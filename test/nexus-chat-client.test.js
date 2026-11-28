@@ -23,6 +23,6 @@ test('NEXUS browser client uses a scoped user JWT and contains no privileged/pro
 test('NEXUS does not fabricate replies on failed or malformed API responses', () => {
   assert.match(client, /if \(!response\.ok\)/);
   assert.match(client, /typeof result\.answer !== 'string'/);
-  assert.match(client, /error\.payload = body/);
+  assert.match(client, /err\.payload = body/);
   assert.match(page, /id="chat"/);
 });
