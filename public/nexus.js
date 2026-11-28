@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 
-// Supabase publishable key is intentionally public; never place service_role or model keys here.
+// gitleaks:allow — Supabase publishable key is intentionally public; never place service_role or model keys here.
 const PROJECT_URL = 'https://zhvznjcsxrtybqcpbryu.supabase.co';
 const PUBLISHABLE_KEY = 'sb_publishable_-5cPA89hiblo_l4M15-j5A_crDNuBXK';
 const $ = (id) => document.getElementById(id);
