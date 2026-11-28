@@ -63,3 +63,9 @@ Immediate next actions
 - NEXUS SQL worker candidate: cron-only deterministic tick every 5 minutes when pg_cron exists; Stage 0 healthcheck, Stage 1 proposal-only knowledge ingest; no LLM, external calls or approval. Exact-head CI and production activation pending.
 
 - 28 Nov: NEXUS provider fallback PR #181 merged to develop as 0f53c2dc0273504a8351b461418eeb09f9469653 and deployed to radar-nexus-core nexus-chat v19 (ACTIVE/JWT). Free-only order NVIDIA Gemma 4 → Gemini 3.8 Flash → Groq GPT-OSS 20B → OpenRouter Free; skips missing keys and falls through on quota/auth/network/5xx/empty failures. Mistral and Cloudflare intentionally excluded for Rp0 uncertainty. CI/security passed; real authenticated provider response still needs BOS chat test. See master context §165 and docs/nexus-free-provider-fallback.md.
+
+
+## NEXUS access UX — 28 November 2026
+- BOS requests direct NEXUS access without email/password. PR #189 (`feat/nexus-auto-anonymous-session-20261128` → `develop`) replaces the login form with a persistent Supabase anonymous session; JWT verification remains enabled and chat data stays scoped to the Supabase user ID.
+- Requires Supabase Auth → Anonymous Sign-Ins enabled. Current connector can inspect the ACTIVE_HEALTHY project and `nexus-chat` v19 (`verify_jwt=true`) but cannot read/change the Auth provider toggle. If disabled, UI fails closed with a setup message; do not disable JWT or expose the chat function publicly.
+- Anonymous conversation identity is browser-local; clearing site data or switching devices loses access to that anonymous history. PR CI/browser verification pending.
