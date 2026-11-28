@@ -69,3 +69,5 @@ Immediate next actions
 - BOS requests direct NEXUS access without email/password. PR #189 (`feat/nexus-auto-anonymous-session-20261128` → `develop`) replaces the login form with a persistent Supabase anonymous session; JWT verification remains enabled and chat data stays scoped to the Supabase user ID.
 - Requires Supabase Auth → Anonymous Sign-Ins enabled. Current connector can inspect the ACTIVE_HEALTHY project and `nexus-chat` v19 (`verify_jwt=true`) but cannot read/change the Auth provider toggle. If disabled, UI fails closed with a setup message; do not disable JWT or expose the chat function publicly.
 - Anonymous conversation identity is browser-local; clearing site data or switching devices loses access to that anonymous history. PR CI/browser verification pending.
+
+- CI note for PR #189: first run found stale frontend contract assertions and a Gitleaks false positive on the already-public Supabase publishable key. Test assertions were updated; `.gitleaks.toml` narrowly allowlists that exact key only in `public/nexus.js`. Latest exact-head scans are pending.
