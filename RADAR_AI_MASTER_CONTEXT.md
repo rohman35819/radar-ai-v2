@@ -3855,3 +3855,15 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - If this browser has no previously saved public key, the page reports that one-time app configuration is missing; no service_role or model key is requested. The Supabase connector could not retrieve the publishable key due to an authorization error, so this branch intentionally does not invent or embed a key.
 - Code commit: `188d2eb6453b050e74d96a654098b532d13ea54e` (PR #188 branch; not merged). Tests, browser E2E, deployment and live behavior were not run/verified in this session.
 - NEXT: verify PR #188 exact-head CI and mergeability, then test the current browser's stored key/session on the development deployment. If the key is absent, configure it once through an authorized server-side/app setup path; do not ask BOS to paste credentials into chat.
+
+
+
+## 166. NEXUS TANPA FORM LOGIN — SESI ANONIM OTOMATIS — 28 NOVEMBER 2026
+
+- BOS meminta NEXUS langsung terbuka tanpa email dan kata sandi. Branch `feat/nexus-auto-anonymous-session-20261128` mengganti layar login dengan halaman chat yang memanggil Supabase Auth `signInAnonymously()` otomatis ketika belum ada sesi.
+- Sesi Supabase disimpan di localStorage (`persistSession: true`, `autoRefreshToken: true`); JWT tetap wajib untuk Edge Function `nexus-chat` (`verify_jwt=true`). Backend v19 memvalidasi JWT dengan `auth.getUser()` dan menyimpan percakapan berdasarkan user ID, sehingga perubahan ini tidak mematikan autentikasi atau membuka endpoint chat secara publik.
+- Client memakai publishable key publik yang telah ada pada source main; tidak ada service_role, secret provider, email, atau password di browser. Tombol logout sengaja dihilangkan agar sesi anonim tidak terhapus dan identitas percakapan tetap stabil.
+- Konsekuensi: sesi/riwayat anonim terikat ke browser/perangkat. Jika data situs/localStorage dihapus atau memakai perangkat/browser lain, identitas anonim lama dan riwayatnya tidak dapat dipulihkan tanpa proses linking akun.
+- Prasyarat belum diverifikasi: Supabase Auth project `radar-nexus-core` harus mengizinkan Anonymous Sign-Ins. Konektor dapat membaca project ACTIVE_HEALTHY dan Edge Function `nexus-chat` v19 ACTIVE dengan `verify_jwt=true`, tetapi tidak menyediakan pembacaan/pengubahan toggle Auth provider. Jika belum aktif, halaman menampilkan pesan konfigurasi dan tidak mengirim chat. Jangan menonaktifkan JWT atau membuka fungsi ke publik sebagai workaround.
+- Test baru `test/nexus-no-login.test.js` memeriksa tidak ada form email/password, sesi anonim persisten, dan JWT tetap dikirim. CI dan deploy masih menunggu PR.
+- NEXT: jalankan npm test dan security scan exact-head; review PR; verifikasi/aktifkan Anonymous Sign-Ins pada Supabase Auth dashboard (tanpa perubahan RLS/schema); setelah merge/deploy, uji sesi otomatis dan satu chat dari browser BOS. Tetap Rp0, worker OFF, trading/order/withdrawal OFF.
