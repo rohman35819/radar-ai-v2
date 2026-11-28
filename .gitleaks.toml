@@ -1,0 +1,14 @@
+title = "RADAR AI V2 Gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "Supabase publishable client key is intentionally public and is not a privileged secret"
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''sb_publishable_-5cPA89hiblo_l4M15-j5A_crDNuBXK''']
+paths = ['''public/nexus\.js''']
