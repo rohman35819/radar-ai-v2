@@ -1,9 +1,10 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
 
-const html = await readFile(new URL('../public/nexus.html', import.meta.url), 'utf8');
-const client = await readFile(new URL('../public/nexus.js', import.meta.url), 'utf8');
+const html = fs.readFileSync(require.resolve('../public/nexus.html'), 'utf8');
+const client = fs.readFileSync(require.resolve('../public/nexus.js'), 'utf8');
 
 test('NEXUS opens without an email/password login form', () => {
   assert.doesNotMatch(html, /type=["']password["']|type=["']email["']|id=["']login["']|id=["']signup["']/i);
