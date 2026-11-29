@@ -6,42 +6,57 @@
 <meta name="theme-color" content="#071323">
 <meta name="description" content="RADAR NEXUS — AI Workspace">
 <title>NEXUS · RADAR AI</title>
-<link rel="stylesheet" href="/style.css?v=v2.3.1">
-<style>
-.nx{max-width:980px;margin:24px auto;padding:0 16px;color:var(--text,#e8eef8)}
-.nx-panel{background:var(--panel,#101d30);border:1px solid var(--line,#26364b);border-radius:14px;padding:18px;margin:14px 0}
-.nx textarea{width:100%;background:var(--panel2,#0b1728);color:inherit;border:1px solid var(--line,#26364b);border-radius:9px;padding:11px;margin:8px 0 12px}
-.nx button{background:var(--accent,#48a6ff);color:#061321;border:0;border-radius:9px;padding:10px 15px;font-weight:700;margin:4px;cursor:pointer}
-.nx button:disabled{opacity:.55;cursor:wait}
-.nx button.secondary{background:var(--panel2,#203149);color:inherit;border:1px solid var(--line,#34465e)}
-.nx small,.nx .muted{color:var(--muted,#91a2b8)}
-.nx .messages{height:52vh;min-height:280px;overflow:auto;display:flex;flex-direction:column;gap:10px}
-.nx .msg{padding:12px;border-radius:10px;background:var(--panel2,#0b1728);white-space:pre-wrap;overflow-wrap:anywhere}
-.nx .user{border:1px solid #347fc4}.nx .assistant{border:1px solid #267e65}
-.nx .row{display:flex;gap:8px;align-items:center;justify-content:space-between}
-.nx .history-list{display:flex;gap:6px;flex-wrap:wrap}
-.nx .history-list button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nx [hidden]{display:none!important}
-</style>
+<link rel="stylesheet" href="/nexus.css?v=1">
 <script src="/nexus.js?v=3" defer></script>
 </head>
-<body>
-<main class="nx">
-<p><a href="/">← Kembali ke RADAR AI V2</a></p>
-<h1>NEXUS <small>AI WORKSPACE</small></h1>
-<p class="muted">Ruang percakapan pribadi BOS. NEXUS memakai sesi anonim yang tersimpan di browser ini.</p>
-<section id="loading" class="nx-panel" role="status" aria-live="polite">
-<h2>Menyiapkan NEXUS…</h2><p id="boot-status" class="muted">Membuka sesi pribadi. Mohon tunggu sebentar.</p>
-<button id="retry" type="button" class="secondary" hidden>Coba lagi</button>
-</section>
-<section id="chat" class="nx-panel" hidden>
-<div class="row"><div><h2>Chat NEXUS</h2><small id="identity">Sesi anonim pribadi</small></div><small>Login otomatis · tanpa sandi</small></div>
-<div><strong>Percakapan</strong><div id="conversations" class="history-list" aria-label="Riwayat percakapan"></div><button id="new-chat" type="button" class="secondary">+ Percakapan baru</button></div>
-<div id="messages" class="messages" aria-live="polite"><p class="muted">Mulai percakapan dengan NEXUS.</p></div>
-<form id="message-form"><label class="muted" for="prompt">Pesan untuk NEXUS</label><textarea id="prompt" rows="3" maxlength="12000" placeholder="Tulis pesan untuk NEXUS…" required></textarea><div class="row"><small>Enter untuk kirim · Shift+Enter untuk baris baru</small><button id="send" type="submit">Kirim pesan</button></div></form>
-<p id="chat-status" class="muted" role="status" aria-live="polite"></p>
-</section>
-<footer class="muted">Provider AI: jalur gratis saja. Sesi dan riwayat akun ini tersimpan pada browser ini.</footer>
-</main>
+<body class="nexus-page">
+<div class="nx-app">
+  <aside class="nx-rail">
+    <a class="nx-brand" href="/" aria-label="Kembali ke RADAR AI V2">
+      <span class="nx-logo">N</span>
+      <span><b>RADAR <em>NEXUS</em></b><small>PERSONAL AI WORKSPACE</small></span>
+    </a>
+    <div class="nx-rail-label">WORKSPACE</div>
+    <button id="new-chat" class="nx-new-chat" type="button"><span>＋</span> Percakapan baru</button>
+    <div class="nx-history-heading">RIWAYAT TERBARU</div>
+    <div id="conversations" class="history-list nx-history" aria-label="Riwayat percakapan"></div>
+    <div class="nx-rail-bottom">
+      <div class="nx-secure"><span class="nx-secure-icon">✳</span><span><b>PRIVATE SESSION</b><small>Autentikasi anonim aktif</small></span><i></i></div>
+      <a class="nx-back" href="/">← Kembali ke RADAR AI V2</a>
+    </div>
+  </aside>
+
+  <main class="nx-main">
+    <header class="nx-topbar">
+      <div class="nx-top-title"><span class="nx-kicker">RADAR AI / PERSONAL INTELLIGENCE</span><h1>NEXUS <span>Workspace</span></h1></div>
+      <div class="nx-top-meta"><span class="nx-live-dot"></span><span>PRIVATE · SESSION ACTIVE</span></div>
+    </header>
+
+    <section id="loading" class="nx-loading" role="status" aria-live="polite">
+      <div class="nx-orb">N</div><p class="nx-kicker">INITIALIZING WORKSPACE</p>
+      <h2>Menghubungkan NEXUS</h2><p id="boot-status">Membuka sesi pribadi. Mohon tunggu sebentar.</p>
+      <button id="retry" type="button" class="nx-button nx-secondary" hidden>Coba lagi</button>
+    </section>
+
+    <section id="chat" class="nx-chat" hidden>
+      <div class="nx-welcome">
+        <div><span class="nx-kicker">YOUR PRIVATE AI SPACE</span><h2>Selamat datang kembali, BOS.</h2><p>Tempat berpikir, bertanya, dan membangun ide bersama NEXUS.</p></div>
+        <div class="nx-session"><span class="nx-live-dot"></span><span><b>SESI ANONIM</b><small id="identity">Login otomatis · tanpa sandi</small></span></div>
+      </div>
+
+      <div class="nx-chat-surface">
+        <div class="nx-chat-heading"><div class="nx-avatar">N</div><div><b>NEXUS AI</b><small>RADAR Intelligence Assistant</small></div><span class="nx-model-tag">AI WORKSPACE</span></div>
+        <div id="messages" class="messages nx-messages" aria-live="polite"><div class="nx-empty"><div class="nx-empty-orb">✳</div><b>Mulai dari satu pertanyaan.</b><p>NEXUS siap membantu BOS mengeksplorasi ide dan informasi.</p></div></div>
+        <form id="message-form" class="nx-composer">
+          <label class="nx-compose-label" for="prompt">PESAN UNTUK NEXUS</label>
+          <div class="nx-input-wrap"><textarea id="prompt" rows="2" maxlength="12000" placeholder="Tulis pesan untuk NEXUS…" required></textarea><button id="send" type="submit" class="nx-send"><span>Kirim</span><b>↑</b></button></div>
+          <div class="nx-compose-foot"><small>Enter untuk mengirim · Shift + Enter untuk baris baru</small><small>AI dapat membuat kekeliruan. Periksa informasi penting.</small></div>
+        </form>
+      </div>
+      <p id="chat-status" class="nx-status" role="status" aria-live="polite"></p>
+    </section>
+    <footer class="nx-footer"><span>RADAR NEXUS <i>•</i> PRIVATE AI WORKSPACE</span><span>ZERO-COST PROVIDER ROUTING</span></footer>
+  </main>
+</div>
 </body>
 </html>
