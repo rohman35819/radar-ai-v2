@@ -13,9 +13,9 @@ test('NEXUS opens without an email/password login form', () => {
 });
 
 test('NEXUS creates a persistent anonymous session instead of disabling JWT auth', () => {
-  assert.match(client, /signInAnonymously\(\)/);
-  assert.match(client, /persistSession:\s*true/);
-  assert.match(client, /autoRefreshToken:\s*true/);
+  assert.match(client, /authRequest\('signup',\s*\{\s*data:\s*\{\s*app:\s*'radar-nexus'\s*\}\s*\}\)/);
+  assert.match(client, /localStorage\.setItem\(SESSION_KEY,\s*JSON\.stringify\(value\)\)/);
+  assert.match(client, /authRequest\('token\?grant_type=refresh_token'/);
   assert.match(client, /Authorization['"]?\s*:\s*['"]Bearer /);
   assert.doesNotMatch(client, /auth\.signOut\(/);
 });
