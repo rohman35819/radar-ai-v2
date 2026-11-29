@@ -62,7 +62,7 @@ Immediate next actions
 
 - NEXUS SQL worker candidate: cron-only deterministic tick every 5 minutes when pg_cron exists; Stage 0 healthcheck, Stage 1 proposal-only knowledge ingest; no LLM, external calls or approval. Exact-head CI and production activation pending.
 
-- 29 Nov live audit: Supabase `radar-nexus-core` is ACTIVE_HEALTHY; `nexus-chat` v19 ACTIVE/JWT source still includes Groq between Gemini and OpenRouter Free. Strict Rp0 candidate branch `fix/nexus-strict-rp0-provider-allowlist-20261129` removes Groq; exact-head CI pending. Do not claim live Groq exclusion until redeployed and source/version rechecked.
+- 29 Nov live audit: Supabase `radar-nexus-core` is ACTIVE_HEALTHY; `nexus-chat` v19 ACTIVE/JWT source still includes Groq between Gemini and OpenRouter Free. Strict Rp0 PR #193 branch `fix/nexus-strict-rp0-provider-allowlist-20261129` removes Groq; exact-head npm tests, Branch source policy, Gitleaks and Trivy passed at `d9498261`. Normal merge is blocked by four required status contexts while commit status API shows zero legacy contexts; no bypass. Live v19 still includes Groq until merge/redeploy.
 
 
 ## NEXUS access UX — 28 November 2026
