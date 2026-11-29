@@ -6,22 +6,26 @@ const fs = require('node:fs');
 const html = fs.readFileSync(require.resolve('../public/nexus.html'), 'utf8');
 const client = fs.readFileSync(require.resolve('../public/nexus.js'), 'utf8');
 
-test('NEXUS opens without an email/password login form', () => {
-  assert.doesNotMatch(html, /type=["']password["']|type=["']email["']|id=["']login["']|id=["']signup["']/i);
-  assert.match(html, /Menyiapkan NEXUS/);
-  assert.match(html, /id=["']chat["']/);
+test('NEXUS preserves the existing owner email/password login and recovery UI', () => {
+  assert.ok(html.includes('id="auth-form"'));
+  assert.ok(html.includes('type="email"'));
+  assert.ok(html.includes('type="password"'));
+  assert.ok(html.includes('id="forgot-password"'));
+  assert.ok(html.includes('id="recovery-panel"'));
+  assert.ok(html.includes('id="chat-panel"'));
 });
 
-test('NEXUS creates a persistent anonymous session instead of disabling JWT auth', () => {
-  assert.match(client, /authRequest\('signup',\s*\{\s*data:\s*\{\s*app:\s*'radar-nexus'\s*\}\s*\}\)/);
-  assert.match(client, /localStorage\.setItem\(SESSION_KEY,\s*JSON\.stringify\(value\)\)/);
-  assert.match(client, /authRequest\('token\?grant_type=refresh_token'/);
-  assert.match(client, /Authorization['"]?\s*:\s*['"]Bearer /);
-  assert.doesNotMatch(client, /auth\.signOut\(/);
+test('NEXUS restores and refreshes an existing authenticated session without anonymous sign-in', () => {
+  assert.ok(client.includes('/auth/v1/token?grant_type=password'));
+  assert.ok(client.includes('/auth/v1/token?grant_type=refresh_token'));
+  assert.ok(client.includes('/auth/v1/user'));
+  assert.ok(client.includes('sessionStorage'));
+  assert.doesNotMatch(client, /signInAnonymously|is_anonymous|anonymous:true|localStorage/);
+  assert.ok(client.includes('Authorization'));
 });
 
-test('NEXUS chat remains scoped to a Supabase user session', () => {
-  assert.match(client, /functions\/v1\/nexus-chat/);
-  assert.match(client, /session\.access_token/);
-  assert.match(client, /apikey/);
+test('NEXUS chat remains scoped to the authenticated Supabase user session', () => {
+  assert.ok(client.includes('/functions/v1/nexus-chat'));
+  assert.ok(client.includes('session.access_token'));
+  assert.ok(client.includes('apikey'));
 });

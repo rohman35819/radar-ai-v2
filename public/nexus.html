@@ -1,47 +1,8 @@
 <!doctype html>
-<html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#071323">
-<meta name="description" content="RADAR NEXUS — AI Workspace">
-<title>NEXUS · RADAR AI</title>
-<link rel="stylesheet" href="/style.css?v=v2.3.1">
-<style>
-.nx{max-width:980px;margin:24px auto;padding:0 16px;color:var(--text,#e8eef8)}
-.nx-panel{background:var(--panel,#101d30);border:1px solid var(--line,#26364b);border-radius:14px;padding:18px;margin:14px 0}
-.nx textarea{width:100%;background:var(--panel2,#0b1728);color:inherit;border:1px solid var(--line,#26364b);border-radius:9px;padding:11px;margin:8px 0 12px}
-.nx button{background:var(--accent,#48a6ff);color:#061321;border:0;border-radius:9px;padding:10px 15px;font-weight:700;margin:4px;cursor:pointer}
-.nx button:disabled{opacity:.55;cursor:wait}
-.nx button.secondary{background:var(--panel2,#203149);color:inherit;border:1px solid var(--line,#34465e)}
-.nx small,.nx .muted{color:var(--muted,#91a2b8)}
-.nx .messages{height:52vh;min-height:280px;overflow:auto;display:flex;flex-direction:column;gap:10px}
-.nx .msg{padding:12px;border-radius:10px;background:var(--panel2,#0b1728);white-space:pre-wrap;overflow-wrap:anywhere}
-.nx .user{border:1px solid #347fc4}.nx .assistant{border:1px solid #267e65}
-.nx .row{display:flex;gap:8px;align-items:center;justify-content:space-between}
-.nx .history-list{display:flex;gap:6px;flex-wrap:wrap}
-.nx .history-list button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nx [hidden]{display:none!important}
-</style>
-<script src="/nexus.js?v=3" defer></script>
-</head>
-<body>
-<main class="nx">
-<p><a href="/">← Kembali ke RADAR AI V2</a></p>
-<h1>NEXUS <small>AI WORKSPACE</small></h1>
-<p class="muted">Ruang percakapan pribadi BOS. NEXUS memakai sesi anonim yang tersimpan di browser ini.</p>
-<section id="loading" class="nx-panel" role="status" aria-live="polite">
-<h2>Menyiapkan NEXUS…</h2><p id="boot-status" class="muted">Membuka sesi pribadi. Mohon tunggu sebentar.</p>
-<button id="retry" type="button" class="secondary" hidden>Coba lagi</button>
-</section>
-<section id="chat" class="nx-panel" hidden>
-<div class="row"><div><h2>Chat NEXUS</h2><small id="identity">Sesi anonim pribadi</small></div><small>Login otomatis · tanpa sandi</small></div>
-<div><strong>Percakapan</strong><div id="conversations" class="history-list" aria-label="Riwayat percakapan"></div><button id="new-chat" type="button" class="secondary">+ Percakapan baru</button></div>
-<div id="messages" class="messages" aria-live="polite"><p class="muted">Mulai percakapan dengan NEXUS.</p></div>
-<form id="message-form"><label class="muted" for="prompt">Pesan untuk NEXUS</label><textarea id="prompt" rows="3" maxlength="12000" placeholder="Tulis pesan untuk NEXUS…" required></textarea><div class="row"><small>Enter untuk kirim · Shift+Enter untuk baris baru</small><button id="send" type="submit">Kirim pesan</button></div></form>
-<p id="chat-status" class="muted" role="status" aria-live="polite"></p>
-</section>
-<footer class="muted">Provider AI: jalur gratis saja. Sesi dan riwayat akun ini tersimpan pada browser ini.</footer>
-</main>
-</body>
-</html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#071323"><meta name="description" content="NEXUS AI Workspace — RADAR AI"><title>NEXUS · RADAR AI</title><link rel="stylesheet" href="/nexus.css?v=1"><script src="/nexus.js?v=2" defer></script></head>
+<body><main class="nx-shell">
+<header class="nx-header"><a class="nx-back" href="/">← RADAR AI V2</a><p class="nx-kicker">RADAR AI · CORE INTELLIGENCE</p><h1>NEXUS <span>AI WORKSPACE</span></h1><p class="nx-muted">Asisten percakapan dengan riwayat tersimpan di database NEXUS.</p></header>
+<section id="auth-panel" class="nx-panel"><h2>Masuk ke NEXUS</h2><p class="nx-muted">Gunakan akun NEXUS atau daftar dengan email aktif.</p><form id="auth-form"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required maxlength="254"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required minlength="6" maxlength="128"><div class="nx-actions"><button type="submit">Masuk</button><button id="signup" type="button" class="nx-secondary">Daftar akun</button></div><button id="forgot-password" type="button" class="nx-secondary">Lupa password?</button></form><p id="auth-status" class="nx-status" role="status" aria-live="polite">Menghubungkan layanan autentikasi…</p></section>
+<section id="recovery-panel" class="nx-panel" hidden><h2>Atur password baru</h2><p class="nx-muted">Buat password baru untuk akun NEXUS Anda.</p><form id="recovery-form"><label for="new-password">Password baru</label><input id="new-password" type="password" autocomplete="new-password" required minlength="8" maxlength="128"><label for="confirm-password">Ulangi password baru</label><input id="confirm-password" type="password" autocomplete="new-password" required minlength="8" maxlength="128"><div class="nx-actions"><button id="save-password" type="submit">Simpan password baru</button></div></form><p id="recovery-status" class="nx-status" role="status" aria-live="polite">Memvalidasi tautan pemulihan…</p></section>
+<section id="chat-panel" class="nx-panel" hidden><div class="nx-chat-head"><div><h2>Chat NEXUS</h2><p id="identity" class="nx-muted"></p></div><button id="logout" type="button" class="nx-secondary">Keluar</button></div><div class="nx-conversations"><div class="nx-section-head"><strong>Percakapan</strong><button id="new-chat" type="button" class="nx-secondary">+ Baru</button></div><div id="conversations" class="nx-history" aria-label="Daftar percakapan"></div></div><div id="messages" class="nx-messages" aria-live="polite"><p class="nx-empty">Mulai percakapan dengan NEXUS.</p></div><form id="message-form" class="nx-composer"><label class="nx-sr-only" for="prompt">Pesan untuk NEXUS</label><textarea id="prompt" rows="3" maxlength="12000" placeholder="Tulis pesan untuk NEXUS…" required></textarea><div class="nx-send-row"><span class="nx-muted">Enter untuk kirim · Shift+Enter untuk baris baru</span><button id="send" type="submit">Kirim pesan</button></div></form><p id="chat-status" class="nx-status" role="status" aria-live="polite"></p></section>
+<footer class="nx-footer">Model bawaan: provider gratis sesuai kebijakan Rp0. Tidak ada fallback berbayar.</footer></main></body></html>
