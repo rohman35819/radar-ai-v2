@@ -12,7 +12,7 @@ function selectExchange(name){
   button.classList.toggle('active',active);
   button.setAttribute('aria-pressed',String(active));
   const state=button.querySelector('.tab-state');
-  if(state)state.textContent=active?'DIPILIH':(button.dataset.exchangeTab==='Bybit'?'SIAP DISIAPKAN':'SEGERA');
+  if(state)state.textContent=active?'DIPILIH':(button.dataset.exchangeTab==='Binance'?'SIAP DISIAPKAN':'SEGERA');
  });
  document.getElementById('exchange').value=selected;
  document.getElementById('exchange-title').textContent=selected;
@@ -49,7 +49,7 @@ function clearAccount(){
  const identityEmpty=document.createElement('div');identityEmpty.innerHTML='<small>IDENTITAS AKUN</small><b>Belum terhubung</b>';
  const identityHint=document.createElement('span');identityHint.textContent='Menunggu verifikasi API';identityPanel.append(identityEmpty,identityHint);
  summary.replaceChildren();assetList.replaceChildren();positionList.replaceChildren();
- const empty=document.createElement('div');empty.className='account-empty';empty.textContent='Klik “Periksa koneksi” untuk mengambil data akun secara aman.';summary.append(empty);
+ const empty=document.createElement('div');empty.className='account-empty';empty.textContent='Akun akan dimuat otomatis setelah autentikasi pemilik tersedia.';summary.append(empty);
  const a=document.createElement('p');a.className='muted';a.textContent='Belum ada data akun.';assetList.append(a);
  const p=document.createElement('p');p.className='muted';p.textContent='Belum ada posisi.';positionList.append(p);
  document.getElementById('account-checked-at').textContent='Data privat tidak disimpan ke database RADAR AI dan tidak digunakan untuk mengirim order.';
@@ -112,30 +112,30 @@ function renderAccount(data){
  const futuresTradingEnabled=data.exchange==='binance'&&permissionCheckAvailable&&Boolean(apiPermissions.futures_trading);
  const binanceWithdrawalsEnabled=data.exchange==='binance'&&permissionCheckAvailable&&Boolean(apiPermissions.withdrawals);
  const binanceTransferEnabled=data.exchange==='binance'&&permissionCheckAvailable&&(Boolean(apiPermissions.internal_transfer)||Boolean(apiPermissions.universal_transfer));
- const bybitWriteEnabled=data.exchange==='bybit'&&permissionCheckAvailable&&(
+ const binanceWriteEnabled=data.exchange==='binance'&&permissionCheckAvailable&&(
   apiPermissions.read_only!==true||Boolean(apiPermissions.spot_trading)||Boolean(apiPermissions.contract_trading)||
   Boolean(apiPermissions.withdrawals)||Boolean(apiPermissions.transfers));
- const tradingPermissionEnabled=spotTradingEnabled||futuresTradingEnabled||binanceWithdrawalsEnabled||binanceTransferEnabled||bybitWriteEnabled;
+ const tradingPermissionEnabled=spotTradingEnabled||futuresTradingEnabled||binanceWithdrawalsEnabled||binanceTransferEnabled||binanceWriteEnabled;
  const permissionUnknown=!permissionCheckAvailable;
- const permissionWarning=data.exchange==='bybit'
+ const permissionWarning=data.exchange==='binance'
   ?[apiPermissions.read_only!==true?'API Key tidak read-only':'',apiPermissions.spot_trading?'Spot Trading':'',
     apiPermissions.contract_trading?'Contract Trading':'',apiPermissions.withdrawals?'Withdrawal':'',
     apiPermissions.transfers?'Transfer':''].filter(Boolean).join(', ')
   :[spotTradingEnabled?'Spot Trading':'',futuresTradingEnabled?'Futures Trading':'',
     binanceWithdrawalsEnabled?'Withdrawal':'',binanceTransferEnabled?'Transfer':''].filter(Boolean).join(', ');
- const bybitPermissionDetails=data.exchange==='bybit'&&apiPermissions.categories
+ const binancePermissionDetails=data.exchange==='binance'&&apiPermissions.categories
   ?Object.entries(apiPermissions.categories).filter(([,items])=>Array.isArray(items)&&items.length)
    .map(([category,items])=>category+': '+items.join(', ')).join(' · '):'';
  const permissionStatus=tradingPermissionEnabled
-  ?'PERINGATAN KEAMANAN: '+(data.exchange==='bybit'?'permission Bybit aktif: ':'izin API Key Binance aktif: ')+permissionWarning+'. RADAR tetap hanya membaca data dan tidak mengirim order.'
+  ?'PERINGATAN KEAMANAN: '+(data.exchange==='binance'?'permission Binance aktif: ':'izin API Key Binance aktif: ')+permissionWarning+'. RADAR tetap hanya membaca data dan tidak mengirim order.'
   :permissionUnknown
    ?'Status izin API Key belum dapat diverifikasi oleh endpoint resmi. Jangan anggap key sudah read-only sebelum diperiksa langsung di exchange.'
    :data.exchange==='binance'
     ?'Izin API Key terverifikasi: Spot & Margin Trading, Futures Trading, Withdrawal, dan Transfer nonaktif.'
     :apiPermissions.read_only===true
-     ?'Izin API Key Bybit terverifikasi read-only; permission trading, transfer, dan withdrawal tidak terdeteksi.'
-     :'Status permission Bybit belum memenuhi kriteria read-only.';
- document.getElementById('account-checked-at').textContent=(permissionStatus?permissionStatus+' ':'')+(bybitPermissionDetails?'Rincian permission Bybit: '+bybitPermissionDetails+'. ':'')+'Terakhir diperiksa: '+new Date(data.checked_at).toLocaleString()+' · RADAR hanya membaca data; tidak ada order, transfer, atau withdrawal.';
+     ?'Izin API Key Binance terverifikasi read-only; permission trading, transfer, dan withdrawal tidak terdeteksi.'
+     :'Status permission Binance belum memenuhi kriteria read-only.';
+ document.getElementById('account-checked-at').textContent=(permissionStatus?permissionStatus+' ':'')+(binancePermissionDetails?'Rincian permission Binance: '+binancePermissionDetails+'. ':'')+'Terakhir diperiksa: '+new Date(data.checked_at).toLocaleString()+' · RADAR hanya membaca data; tidak ada order, transfer, atau withdrawal.';
  document.getElementById('account-checked-at').classList.toggle('account-warning',tradingPermissionEnabled||permissionUnknown||!positionsAvailable);
  accountConnected=true;
 
