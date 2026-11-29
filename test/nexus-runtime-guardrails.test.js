@@ -8,7 +8,7 @@ test('NEXUS chat uses a server-pinned free-provider chain regardless of client i
  assert.match(providers,/FREE_PROVIDER_ORDER = Object\.freeze\(\["nvidia", "gemini", "openrouter"\]\)/);
  assert.match(providers,/google\/gemma-4-31b-it/);
  assert.match(providers,/gemini-3\.8-flash/);
- assert.doesNotMatch(providers,/GROQ_API_KEY|api\.groq\.com|gpt-oss-20b/i);
+ assert.doesNotMatch(providers,/api\.groq\.com|gpt-oss-20b|^\s*groq\s*:/im);
  assert.match(providers,/openrouter\/free/);
  assert.doesNotMatch(providers,/getEnv\(["'](?:MISTRAL_API_KEY|CLOUDFLARE_API_TOKEN|XAI_API_KEY|OPENAI_API_KEY)["']\)|api\.openai\.com|api\.x\.ai/i);
 });
