@@ -7,7 +7,7 @@ test('NEXUS exposes an account password recovery path',()=>{
  assert.match(html,/id="recovery-panel"/);
  assert.match(html,/id="recovery-form"/);
  assert.match(js,/\/auth\/v1\/recover\?redirect_to=/);
- assert.match(js,/params\\.get\\('type'\\)!=='recovery'/);
+ assert.match(js,/get\('type'\)!=='recovery'/);
  assert.match(js,/\/auth\/v1\/user/);
  assert.match(js,/method:'PUT'/);
 });
