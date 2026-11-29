@@ -144,7 +144,7 @@ function createApp({ cfg = ingest.loadConfig(), src = sources, state, exchangeSe
 
   const send = (res, code, body, type = 'application/json', extra = {}) => {
     res.writeHead(code, { 'content-type': type, 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer',
-      'content-security-policy': "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'",
+      'content-security-policy': "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self' https://zhvznjcsxrtybqcpbryu.supabase.co; frame-ancestors 'none'",
       ...(cfg.corsOrigin ? { 'access-control-allow-origin': cfg.corsOrigin, vary: 'Origin' } : {}), ...extra });
     res.end(type === 'application/json' ? JSON.stringify(body) : body);
   };
