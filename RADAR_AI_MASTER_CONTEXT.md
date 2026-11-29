@@ -3430,3 +3430,12 @@ BOS memberikan kewenangan tetap kepada AI untuk mengusulkan dan menetapkan tamba
 1. Add NEXUS runtime_controls default-disabled/paused/kill-switch/Rp0 gate and restrict claim RPC to healthcheck + proposal-only knowledge.ingest.
 2. Add memory_records scope/retention/provenance adapter and connect authenticated chat retrieval after disposable PostgreSQL tests.
 3. Verify Hostless /nexus.html deployment, login/signup, chat response, persistence/history and owner isolation in a real browser. Provider key presence remains unverified until a real authenticated request.
+
+
+## 161. BOS DECISION — ANONYMOUS TRIAL & FUTURE EXCHANGE ONBOARDING — 29 NOVEMBER 2026
+
+- During the current trial, NEXUS must open with an anonymous browser session: no email/password registration or login prompt. This is the selected UX; do not claim it is live until deployment and real anonymous-auth + chat round-trip are verified.
+- During the current RADAR AI V2 trial, Binance Exchange Hub must remain usable in anonymous/public-data mode wherever Binance public market data is sufficient. Do not request, collect, store, or configure BOS login credentials/API keys now. Do not add an Exchange Hub login screen during the trial.
+- Future onboarding decision (deferred): only after BOS confirms the trial is stable and authorizes the next phase, add the RADAR AI V2 login/onboarding screen at the initial app entry. BOS will provide the intended login details/connection method at that time. Until then, keep account/private exchange connectivity unconfigured and do not infer credentials or authentication method.
+- Any future Binance private-account connection must be separately designed with least-privilege, read-only permissions by default. Trading, order placement, transfers and withdrawals remain disabled unless separately approved through the project's safety process. Never request a Binance account password; prefer scoped API credentials if a private read-only connection is later explicitly approved.
+- This is a product/rollout decision only. No Exchange Hub auth code, credential storage, or login UI is to be implemented in this trial task.
