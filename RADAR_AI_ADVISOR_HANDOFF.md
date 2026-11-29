@@ -261,3 +261,17 @@ Snapshot yang diverifikasi pada 22 November 2026:
 - NEXUS shared knowledge: five active approved docs; two stale v4/v1 status docs expired; retrieval for Divisi 06 and latest runtime status verified.
 - Provider secret presence, authenticated chat E2E, Hostless /nexus.html deployment and browser owner-isolation tests remain unverified.
 - Next: deploy default-disabled runtime_controls migration + claim guard, add memory_records adapter/retrieval, verify Hostless and real user chat.
+
+
+## 20. BOS UX / AUTH DECISION — 29 NOVEMBER 2026
+- NEXUS: anonymous browser session is the selected trial UX; no email/password login prompt. The CDN-free REST implementation is merged to develop (PR #190, merge commit 293a0f3e); Railway deployment and real anonymous-auth/chat E2E are still unverified.
+- Binance Exchange Hub: keep the trial anonymous and public-market-data-first. Do not add login, ask for BOS credentials/API keys, or configure private account access during this trial.
+- Deferred future phase: after BOS declares the trial stable and authorizes it, put RADAR AI V2 login/onboarding at the initial app entry. BOS will provide the intended login/connection method then. Do not implement this now.
+- Future private Binance access, if separately approved, defaults to least-privilege read-only API scopes. No trading/orders/transfers/withdrawals.
+
+
+## 21. Binance Terminal Product Direction — 29 November 2026
+- BOS clarified the target: RADAR AI V2 becomes the primary Binance account terminal with account/market visibility and, after separate approval, Futures-only trading; withdrawals remain exclusively on official Binance.
+- Do not build an Exchange Hub login or connect private account/API credentials during the current anonymous trial. Public market data only for now.
+- Future private connection must use server-side least-privilege credentials, Futures trade permission only, withdrawal disabled, strict backend endpoint allowlist denying all withdrawal/transfer/fund-movement routes, audit/risk limits/kill switch. Never request Binance password.
+- Sequence: public tools → approved read-only account view → Futures testnet validation → live Futures only after explicit BOS go-live approval. This direction is not current trading authorization.
