@@ -1,13 +1,12 @@
 (() => {
 'use strict';
-
-// gitleaks:allow — Supabase publishable key is intentionally public; never place service_role or model keys here.
 const PROJECT_URL = 'https://zhvznjcsxrtybqcpbryu.supabase.co';
 const PUBLISHABLE_KEY = 'sb_publishable_-5cPA89hiblo_l4M15-j5A_crDNuBXK';
+const SESSION_KEY = 'radar-nexus-auth-session-v1';
 const $ = (id) => document.getElementById(id);
-let client;
 let conversationId = null;
 let busy = false;
+let session = null;
 
 function setBootStatus(message, canRetry = false) {
   $('boot-status').textContent = message;
@@ -26,28 +25,67 @@ function showChat() {
   $('loading').hidden = true;
   $('chat').hidden = false;
 }
-async function ensureSession() {
-  const { data, error } = await client.auth.getSession();
-  if (error) throw error;
-  if (data.session) return data.session;
-
-  // Anonymous Auth still issues a scoped JWT; the Edge Function keeps verify_jwt enabled
-  // and stores each conversation under that JWT's user id.
-  const { data: created, error: createError } = await client.auth.signInAnonymously();
-  if (createError) {
-    if (/anonymous.*disabled|anonymous sign.?ins.*disabled/i.test(createError.message || '')) {
-      throw new Error('Login otomatis belum diaktifkan pada pengaturan Auth NEXUS. Admin perlu mengaktifkan Anonymous Sign-Ins satu kali.');
-    }
-    throw createError;
+function saveSession(value) {
+  session = value;
+  localStorage.setItem(SESSION_KEY, JSON.stringify(value));
+}
+function readSession() {
+  try {
+    const value = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+    return value && typeof value.access_token === 'string' && typeof value.refresh_token === 'string' ? value : null;
+  } catch { return null; }
+}
+async function authRequest(path, body) {
+  const response = await fetch(PROJECT_URL + '/auth/v1/' + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: PUBLISHABLE_KEY },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(20000)
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message = String(result.msg || result.message || result.error_description || result.error || '');
+    const error = new Error(message || 'Layanan autentikasi belum dapat dihubungi (HTTP ' + response.status + ').');
+    error.status = response.status;
+    throw error;
   }
-  if (!created.session) throw new Error('Sesi otomatis NEXUS tidak berhasil dibuat. Coba muat ulang halaman.');
-  return created.session;
+  return result;
+}
+async function refreshSession() {
+  if (!session?.refresh_token) return null;
+  try {
+    const refreshed = await authRequest('token?grant_type=refresh_token', { refresh_token: session.refresh_token });
+    if (!refreshed.access_token || !refreshed.refresh_token) throw new Error('Sesi NEXUS tidak lengkap.');
+    saveSession(refreshed);
+    return session;
+  } catch (error) {
+    if ([400, 401, 403].includes(error.status)) {
+      localStorage.removeItem(SESSION_KEY);
+      session = null;
+      return null;
+    }
+    throw error;
+  }
+}
+async function ensureSession() {
+  session = readSession();
+  if (session?.access_token) {
+    const expiresAt = Number(session.expires_at || 0);
+    if (expiresAt > Math.floor(Date.now() / 1000) + 60) return session;
+    const refreshed = await refreshSession();
+    if (refreshed) return refreshed;
+  }
+  // Supabase anonymous signup creates a normal JWT subject; nexus-chat still verifies it.
+  const created = await authRequest('signup', { data: { app: 'radar-nexus' } });
+  if (!created.access_token || !created.refresh_token || !created.user?.id) {
+    throw new Error('Supabase belum mengizinkan sesi anonim. Admin perlu mengaktifkan Anonymous Sign-Ins.');
+  }
+  saveSession(created);
+  return session;
 }
 async function api(payload) {
-  const { data, error } = await client.auth.getSession();
-  if (error) throw error;
-  const session = data.session || await ensureSession();
-  const response = await fetch(PROJECT_URL + '/functions/v1/nexus-chat', {
+  await ensureSession();
+  let response = await fetch(PROJECT_URL + '/functions/v1/nexus-chat', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -57,6 +95,17 @@ async function api(payload) {
     body: JSON.stringify(payload),
     signal: AbortSignal.timeout(45000)
   });
+  if (response.status === 401) {
+    const refreshed = await refreshSession();
+    if (refreshed) {
+      response = await fetch(PROJECT_URL + '/functions/v1/nexus-chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + session.access_token, 'apikey': PUBLISHABLE_KEY },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(45000)
+      });
+    }
+  }
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
     const err = new Error(body.error || body.msg || ('HTTP ' + response.status));
@@ -118,13 +167,8 @@ async function sendMessage(event) {
   addMessage('user', message);
   $('chat-status').textContent = 'NEXUS sedang memproses pesan…';
   try {
-    const result = await api({
-      message,
-      ...(conversationId ? { conversation_id: conversationId } : {})
-    });
-    if (!result.conversation_id || typeof result.answer !== 'string' || !result.answer.trim()) {
-      throw new Error('Respons NEXUS tidak lengkap; balasan tidak ditampilkan.');
-    }
+    const result = await api({ message, ...(conversationId ? { conversation_id: conversationId } : {}) });
+    if (!result.conversation_id || typeof result.answer !== 'string' || !result.answer.trim()) throw new Error('Respons NEXUS tidak lengkap; balasan tidak ditampilkan.');
     conversationId = result.conversation_id;
     localStorage.setItem('nexus-conversation-id', conversationId);
     addMessage('assistant', result.answer);
@@ -146,36 +190,28 @@ async function sendMessage(event) {
 }
 async function boot() {
   $('retry').hidden = true;
-  setBootStatus('Membuka sesi pribadi otomatis…');
+  setBootStatus('Membuka sesi anonim…');
   try {
-    if (!window.supabase?.createClient) throw new Error('Library autentikasi gagal dimuat. Periksa koneksi internet lalu coba lagi.');
-    if (!client) {
-      client = window.supabase.createClient(PROJECT_URL, PUBLISHABLE_KEY, {
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-      });
-    }
     await ensureSession();
     showChat();
-    $('identity').textContent = 'Sesi pribadi otomatis aktif pada browser ini';
+    $('identity').textContent = 'Sesi anonim aktif pada browser ini';
     $('chat-status').textContent = 'NEXUS siap.';
     try {
       await loadConversations();
       const saved = localStorage.getItem('nexus-conversation-id');
       if (saved) await loadHistory(saved);
-    } catch (error) {
-      showChatError(error);
-    }
+    } catch (error) { showChatError(error); }
   } catch (error) {
-    setBootStatus(error?.message || 'NEXUS belum dapat dibuka. Coba lagi.', true);
+    const detail = /anonymous|signup|sign.?ups/i.test(error.message || '')
+      ? 'Sesi anonim belum diizinkan pada Supabase. Admin perlu mengaktifkan Anonymous Sign-Ins.'
+      : error.message || 'NEXUS belum dapat dibuka. Coba lagi.';
+    setBootStatus(detail, true);
   }
 }
 $('retry').addEventListener('click', boot);
 $('message-form').addEventListener('submit', sendMessage);
 $('prompt').addEventListener('keydown', (event) => {
-  if (event.key === 'Enter' && !event.shiftKey) {
-    event.preventDefault();
-    $('message-form').requestSubmit();
-  }
+  if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); $('message-form').requestSubmit(); }
 });
 $('new-chat').addEventListener('click', () => {
   conversationId = null;
