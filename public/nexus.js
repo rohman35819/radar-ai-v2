@@ -7,6 +7,7 @@ const $ = (id) => document.getElementById(id);
 let conversationId = null;
 let busy = false;
 let session = null;
+let authStage = 'inisialisasi';
 
 function setBootStatus(message, canRetry = false) {
   $('boot-status').textContent = message;
@@ -36,12 +37,23 @@ function readSession() {
   } catch { return null; }
 }
 async function authRequest(path, body) {
-  const response = await fetch(PROJECT_URL + '/auth/v1/' + path, {
+  authStage = path.startsWith('signup') ? 'membuat sesi anonim' : 'memperbarui sesi';
+  let response;
+  try {
+    response = await fetch(PROJECT_URL + '/auth/v1/' + path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', apikey: PUBLISHABLE_KEY },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(20000)
-  });
+      signal: AbortSignal.timeout(20000)
+    });
+  } catch (cause) {
+    const error = new Error(cause?.name === 'TimeoutError'
+      ? 'Koneksi ke Supabase melewati batas waktu saat ' + authStage + '.'
+      : 'Browser gagal menghubungi Supabase saat ' + authStage + ' (network/CORS/DNS). Periksa koneksi atau pemblokir jaringan.');
+    error.code = cause?.name || 'NetworkError';
+    error.stage = authStage;
+    throw error;
+  }
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
     const message = String(result.msg || result.message || result.error_description || result.error || '');
@@ -202,9 +214,9 @@ async function boot() {
       if (saved) await loadHistory(saved);
     } catch (error) { showChatError(error); }
   } catch (error) {
-    const detail = /anonymous|signup|sign.?ups/i.test(error.message || '')
-      ? 'Sesi anonim belum diizinkan pada Supabase. Admin perlu mengaktifkan Anonymous Sign-Ins.'
-      : error.message || 'NEXUS belum dapat dibuka. Coba lagi.';
+    const detail = /anonymous|signup|sign.?ups/i.test(error.message || '') && error.status
+      ? 'Supabase menolak pembuatan sesi anonim (HTTP ' + error.status + '). Periksa pengaturan Auth dan batas pengguna.'
+      : (error.message || 'NEXUS belum dapat dibuka. Coba lagi.') + (error.code ? ' [Tahap: ' + (error.stage || authStage) + '; kode: ' + error.code + ']' : '');
     setBootStatus(detail, true);
   }
 }
