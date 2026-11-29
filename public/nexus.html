@@ -23,26 +23,25 @@
 .nx .history-list button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nx [hidden]{display:none!important}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js" defer></script>
-<script src="/nexus.js?v=2" defer></script>
+<script src="/nexus.js?v=3" defer></script>
 </head>
 <body>
 <main class="nx">
 <p><a href="/">← Kembali ke RADAR AI V2</a></p>
 <h1>NEXUS <small>AI WORKSPACE</small></h1>
-<p class="muted">Ruang percakapan pribadi BOS. NEXUS disiapkan otomatis tanpa email dan kata sandi.</p>
+<p class="muted">Ruang percakapan pribadi BOS. NEXUS memakai sesi anonim yang tersimpan di browser ini.</p>
 <section id="loading" class="nx-panel" role="status" aria-live="polite">
-<h2>Menyiapkan NEXUS…</h2><p id="boot-status" class="muted">Membuka sesi pribadi otomatis. Mohon tunggu sebentar.</p>
+<h2>Menyiapkan NEXUS…</h2><p id="boot-status" class="muted">Membuka sesi pribadi. Mohon tunggu sebentar.</p>
 <button id="retry" type="button" class="secondary" hidden>Coba lagi</button>
 </section>
 <section id="chat" class="nx-panel" hidden>
-<div class="row"><div><h2>Chat NEXUS</h2><small id="identity">Sesi pribadi otomatis</small></div><small>Login otomatis · tanpa sandi</small></div>
+<div class="row"><div><h2>Chat NEXUS</h2><small id="identity">Sesi anonim pribadi</small></div><small>Login otomatis · tanpa sandi</small></div>
 <div><strong>Percakapan</strong><div id="conversations" class="history-list" aria-label="Riwayat percakapan"></div><button id="new-chat" type="button" class="secondary">+ Percakapan baru</button></div>
 <div id="messages" class="messages" aria-live="polite"><p class="muted">Mulai percakapan dengan NEXUS.</p></div>
 <form id="message-form"><label class="muted" for="prompt">Pesan untuk NEXUS</label><textarea id="prompt" rows="3" maxlength="12000" placeholder="Tulis pesan untuk NEXUS…" required></textarea><div class="row"><small>Enter untuk kirim · Shift+Enter untuk baris baru</small><button id="send" type="submit">Kirim pesan</button></div></form>
 <p id="chat-status" class="muted" role="status" aria-live="polite"></p>
 </section>
-<footer class="muted">Provider AI: jalur gratis saja. Riwayat tersimpan pada sesi browser ini.</footer>
+<footer class="muted">Provider AI: jalur gratis saja. Sesi dan riwayat akun ini tersimpan pada browser ini.</footer>
 </main>
 </body>
 </html>
