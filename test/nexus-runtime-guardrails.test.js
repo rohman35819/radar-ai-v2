@@ -5,7 +5,7 @@ const providers=fs.readFileSync(require.resolve('../supabase/functions/nexus-cha
 test('NEXUS chat uses a server-pinned free-provider chain regardless of client input',()=>{
  assert.match(source,/askWithFreeProviderFallback\(messages\)/);
  assert.doesNotMatch(source,/body\.provider|body\.model/);
- assert.match(providers,/FREE_PROVIDER_ORDER = Object\.freeze\(\["nvidia", "gemini", "groq", "openrouter"\]\)/);
+ assert.match(providers,/FREE_PROVIDER_ORDER = Object\\.freeze\\(\\["nvidia", "gemini", "openrouter"\\]\\)/);
  assert.match(providers,/google\/gemma-4-31b-it/);
  assert.match(providers,/gemini-3\.8-flash/);
  assert.match(providers,/openai\/gpt-oss-20b/);
