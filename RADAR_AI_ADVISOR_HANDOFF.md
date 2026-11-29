@@ -337,3 +337,13 @@ Do not report offline autonomy until scheduler, durable queue/state, worker runt
 - The migration schedules every five minutes only when pg_cron exists. CI disposable Postgres may skip schedule creation if pg_cron is unavailable; SQL worker smoke still tests Stage 0/1, task finalization and approval exclusion.
 - This SQL worker performs no model calls, external network or paid compute. The custom-token Edge Function proxy is reserved for a later model-backed worker.
 - No production migration or worker activation until PR exact-head CI passes.
+
+
+## 23. NEXUS ACCESS RECOVERY + STRICT Rp0 REDEPLOY — 29 NOVEMBER 2026
+- Supabase was already connected under two available account links. Correct production project is `radar-nexus-core` (`zhvznjcsxrtybqcpbryu`), ACTIVE_HEALTHY. Do not ask BOS to reconnect before inspecting available links/projects.
+- Live `nexus-chat` v19 is JWT-protected and its source still includes Groq in the provider order. The strict Rp0 provider patch must remove Groq and keep NVIDIA → Gemini → OpenRouter Free. The earlier PR #187 base became stale/non-mergeable; its code/tests/docs are being reconstructed on current `develop` in `fix/nexus-strict-rp0-provider-allowlist-20261129`. Require exact-head tests before merge and redeploy.
+- Auth logs show password-grant `invalid_credentials`; account exists and email is confirmed. No password was read or reset by the advisor. PR #192 merged to main with self-service password recovery. Hostless deployment and actual email recovery round-trip are still unverified.
+- After Hostless serves the new UI: use the existing registered email, select **Lupa password?**, follow the email link, set a new password, then verify login → chat → conversation list/history. Never ask BOS to paste passwords, reset links, JWTs or secrets into chat.
+- Live data counts at audit: 0 conversations, 0 messages, 5 memory records, 7 knowledge documents. No authenticated chat persistence round-trip is verified yet.
+- Worker audit: runtime_controls is Stage 0 / USD 0 / concurrency 1 with worker_enabled=true, paused=false, kill_switch=false, but cron.job is empty. No scheduled or 24/7 worker was verified. Do not enable higher autonomy or claim offline operation.
+- No paid resources, database migration, trading, order, transfer or withdrawal were changed.
