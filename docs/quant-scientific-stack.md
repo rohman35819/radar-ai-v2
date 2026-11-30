@@ -82,3 +82,6 @@ At commit 90eeea9eb794c0b9c73eaf51ed2efb70b8be93ae, GitHub Actions installed all
 
 ### Execution timing correction — 30 November 2026
 The M5 research pipeline aligns a signal observed after candle close `i` with entry at the next candle open and exit at the following candle open (`signal_after_close__entry_next_open__exit_following_open`). The final candle is excluded from return calculations because its next-open exit price is not yet available. Close-to-close returns remain a volatility/ADF diagnostic only; they are not used as the strategy fill return. This avoids assuming a fill at the just-closed candle price after the signal is known. Fees and slippage are charged on position turnover. The result remains a single-window diagnostic and is not walk-forward/OOS accepted.
+
+
+The annualized-return denominator is the actual number of retained forward open-to-open return observations (the final candle is excluded), not the number of gaps between rows. This convention is covered by a deterministic regression test.
