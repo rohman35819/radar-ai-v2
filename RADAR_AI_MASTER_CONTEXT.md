@@ -3889,3 +3889,22 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - PC1 is not automatically labelled market factor; inspect loadings, breadth and rolling stability. PC2+ are not automatically sector factors. PCA does not forecast, issue BUY/SELL signals or imply profitability.
 - Exact-head GitHub Actions on code head 80e150dac21ea467d8bed727ae9099974cc4c7ef passed: test workflow #1929 (npm test, strict TypeScript, Python offline research tests, disposable PostgreSQL schema/queue/memory/market-data checks, branch-source policy) and security workflow #882 (Gitleaks + Trivy). Hostless readiness probe was skipped by workflow and Hostless Build/LIVE remain unverified. No new dependency, paid resource, data fetch, strategy wiring, paper ledger, worker, order, transfer or withdrawal.
 - NEXT: run Python and exact-head CI/security; add timestamp-aligned, provenance/checksum-verified M5 multi-asset return fixtures; test eigen residuals and rolling stability; evaluate incremental OOS contribution before any strategy integration.
+
+
+---
+
+## 161. OPTIONAL SCIENTIFIC PYTHON STACK FOR QUANT RESEARCH — 30 NOVEMBER 2026
+
+- Scope: optional research-only dependencies in `research/python/requirements.txt`: NumPy, pandas, Matplotlib, SciPy, statsmodels and yfinance. Installation guide: `docs/quant-scientific-stack.md`; environment check: `research/python/check_scientific_stack.py`.
+- Integration branch: `feat/quant-scientific-stack`, based on verified `develop` HEAD `d97b6d21d798197e762c5d536a035ca28e497308`. Dependency/checker commits include `7a53b53208d6771dae2200bf9b0ae12346cbb3eb`, `04a71a706e90771f5a85a0ab1e29f181cfb783f`, and `4fb7aa747bfd51ea148f240e73209e62dec268f8`; runbook/foundation documentation updated afterward.
+- Decision: packages are isolated to a dedicated Python research virtual environment. They are not Node.js runtime dependencies and are not installed automatically in Hostless or the default dependency-free CI test path. The existing standard-library research engine remains the baseline.
+- Data policy: Binance public OHLCV remains primary for crypto research. yfinance is supplementary only; record source, symbol mapping, interval, timezone, adjustment mode, retrieval timestamp and checksum, then run existing OHLCV quality/provenance validation. Do not silently merge provider histories.
+- Research policy: bounded optimization only on training/validation data; ADF is diagnostic, not proof of cointegration; random simulations require recorded seeds/assumptions; preserve causal features and untouched OOS validation.
+- Validation status: GitHub file declarations/docs added. No pip installation or scientific package import check was run in this GitHub-only session. Run `python -m pip install -r research/python/requirements.txt` and `python research/python/check_scientific_stack.py` in a dedicated environment before calling the stack installed/ready. Existing Python offline tests and CI were not run in this session.
+- Safety: no worker, scheduler, paper ledger, shadow execution, live order, transfer, withdrawal, production deployment or paid service was activated. Hostless Build/LIVE not checked.
+
+### NEXT TASK
+1. Install the optional stack in a disposable research environment and record resolved versions; run the scientific-stack checker and existing Python offline suite.
+2. Implement a provenance-preserving yfinance import adapter only after comparing its schema/timezone/adjustment behavior against `quant_data.py`; keep Binance as the canonical crypto feed.
+3. Add small, deterministic NumPy/pandas/SciPy/statsmodels examples with tests for return alignment, OLS/ADF diagnostics and bounded optimization; do not move dependencies into production runtime or default CI without a measured need.
+4. Keep M5 strategy validation, holdout integrity and execution-safety gates unchanged.
