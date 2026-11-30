@@ -157,7 +157,7 @@ async function loadExchangeStatus(){
   const response=await fetch('/api/exchanges/status',{cache:'no-store'});const body=await response.json();
   if(!response.ok||body.status!=='success')throw new Error('Status API tidak tersedia.');
   Object.assign(exchangeConfigs,body.exchanges||{});updateConnectionUi();if(exchangeConfigs.binance?.configured)connectExchange();
- }catch(error){exchangeAccessConfigured=false;feedback.textContent='Tidak dapat memeriksa backend. Perbarui halaman setelah deployment selesai.';document.getElementById('api-state').textContent='Backend exchange belum tersedia';}
+ }catch(error){feedback.textContent='Tidak dapat memeriksa backend. Perbarui halaman setelah deployment selesai.';document.getElementById('api-state').textContent='Backend exchange belum tersedia';}
 }
 refreshStatusButton.addEventListener('click',async()=>{refreshStatusButton.disabled=true;refreshStatusButton.textContent='Memeriksa…';try{await loadExchangeStatus();}finally{refreshStatusButton.disabled=false;refreshStatusButton.textContent='Perbarui status server';}});
 const marketButton=document.getElementById('load-market');
