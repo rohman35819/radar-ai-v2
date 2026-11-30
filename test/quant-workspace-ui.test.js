@@ -91,3 +91,8 @@ test('Quant Formula Lab includes z-score and PCA calculations',()=>{
  assert.equal(p.result.assets,2);
  assert.ok(p.result.explainedVarianceRatio[0]>.99);
 });
+
+test('Formula Lab assets use cache-busted versions',()=>{
+ assert.match(html,/quant\.css\?v=2/);
+ assert.match(html,/quant\.js\?v=2/);
+});
