@@ -359,3 +359,12 @@ Do not report offline autonomy until scheduler, durable queue/state, worker runt
 - Exact-head CI verified at 90eeea9eb794c0b9c73eaf51ed2efb70b8be93ae: scientific dependency install + checker + Python suite 46/46 passed; repository test workflow passed; source-branch policy passed; Trivy and Gitleaks passed. Statsmodels emitted non-fatal Pandas 4 deprecation warnings. Manual real-data Binance workflow has not yet run, so no fresh candle artifact/result is claimed.
 - No cron/scheduled run, worker, production deployment, paid resource, paper ledger, live order, transfer or withdrawal activated.
 - Next: exact-head CI → manual BTCUSDT M5 run → inspect artifact and costs/data quality → add strict walk-forward/OOS gates → only then define read-only signal integration. No live execution without separate BOS approval.
+
+
+## Quant Trading TOP-URGENT handoff — 30 November 2026
+- BOS set Quant Trading as TOP URGENT/P0 priority. This is a scheduling priority, not an emergency exception or permission to bypass CI, security, review, cost, or financial safeguards.
+- Continue PR #206 (feat/quant-scientific-stack → develop) as the active M5 scientific research path. It already contains optional NumPy/pandas/Matplotlib/SciPy/statsmodels/yfinance tooling, Binance public OHLCV ingestion, quality/provenance checks, a causal breakout diagnostic, fee/slippage accounting, JSON/CSV/chart artifacts and manual GitHub Actions research workflow.
+- Self-review found and fixed a critical timing assumption: signals observed after candle close must not earn the immediately preceding close-to-close return. New convention is signal at close i → entry open i+1 → exit open i+2. Final candle is excluded from PnL. Regression tests and three docs were updated.
+- Latest code head at handoff: dd442eb32d35ab518092440ee4733d5c10183955. Fresh exact-head test/scientific/security workflows were still running/pending at last check. Re-check before merge.
+- Manual BTCUSDT M5 live-data workflow has not run yet; no fresh market artifact or profitability claim. Hostless Build/LIVE not verified. PR remains draft/unmerged. No dashboard wiring, paper ledger, worker, live order or paid resource.
+- Immediate next: exact-head CI/security → manually dispatch BTCUSDT 5m/1000 candle workflow → inspect provenance/quality/costs/execution model → preregister walk-forward/OOS validation → separate release to main → verify Hostless Build/LIVE. Do not enable live trading.
