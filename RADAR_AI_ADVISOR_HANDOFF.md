@@ -416,3 +416,12 @@ Do not report offline autonomy until scheduler, durable queue/state, worker runt
 - PR #212 adds `/quant.html`, dashboard navigation and read-only `/api/quant/status`; it reports code presence separately from runtime readiness and keeps research-run, paper, worker, scheduler, event stream and live execution OFF. Exact head `6944d42b1d1af533cf8d194722699340a0853187` passed tests `46397041573` and security `46397040447`; still Draft at last check.
 - Main is `5b0c79421e8173de62ae5c4c2a8ccca2e63d89b1`; develop is `1e69bed8dd07b93fea0d1427880a2699781361cc`, 70 ahead/7 behind across 180 files. Issue #211 tracks a scoped normal release review; do not bulk merge.
 - No manual BTC/ETH M5 artifact, Hostless Build/LIVE or production deployment yet. The workflow_dispatch file is not on default main. No paper/live trading.
+
+
+## Quant workspace strategy integration — 30 Nov 2026
+- Added a strategy registry in `/quant.html` that maps existing Python modules: M5 breakout, statistical arbitrage/pairs, PCA factors, advanced quant models, and cost-aware strategy/backtest engine.
+- Added a server-side theoretical Black–Scholes–Merton Greeks calculator using the existing `lib/options-greeks.js` through `GET /api/quant/greeks`; includes input validation and clear theoretical-model provenance.
+- Added market microstructure reference (bid/ask, spread, depth, liquidity, VWAP, slippage, market impact). No live book data is claimed.
+- Runtime boundary unchanged: Python job runner, durable artifacts, event stream, paper ledger, worker, scheduler, order submission, withdrawals and live execution remain OFF. Research run control remains disabled.
+- Deployment: strategy integration PR pending; current deployed dashboard commit `1bcbf41ae0630e80f1f4d2a76b3901b07e7c97fe` does not yet include this follow-up.
+- Next: run exact-head CI/security, validate Greeks API and mobile UI, then deploy to RADAR AI V2 Development. Next engineering slice is bounded Python job runner + persistent job/artifact history.
