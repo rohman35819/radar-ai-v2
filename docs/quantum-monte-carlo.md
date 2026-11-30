@@ -10,7 +10,7 @@ For each bar, the engine uses the GBM log-price step:
 
 `log(S[t+1]/S[t]) = (mu - 0.5 * sigma^2) + sigma * Z[t]`
 
-where `Z[t]` is standard normal, and one time unit is one input candle. The implementation estimates mean and sample standard deviation of historical log returns from the final lookback window. Estimated drift is shrunk toward zero (default 25%) to reduce overconfidence in noisy short-horizon drift estimates.
+where `Z[t]` is standard normal, and one time unit is one input candle. The implementation estimates sample volatility from historical log returns and recovers the GBM SDE drift as `mu_hat = mean(log_return) + 0.5 * sigma_hat^2`. The estimated SDE drift is shrunk toward zero (default 25%) to reduce overconfidence in noisy short-horizon drift estimates.
 
 ## Output
 
