@@ -12,7 +12,7 @@ The read-only `GET /api/quant/status` endpoint reports source presence for:
 - Volatility/regime diagnostics.
 - PCA market-factor analysis.
 
-The page also lists advanced formula and options/Greeks research capabilities as research-only. A source-presence flag is not proof that a job ran or that a strategy is profitable.
+The page also lists advanced formula and options/Greeks research capabilities as research-only. A dependency-free theoretical BSM calculator is exposed through the validated read-only `GET /api/quant/greeks` endpoint; outputs are explicitly marked theoretical and not exchange-observed. A source-presence flag is not proof that a job ran or that a strategy is profitable.
 
 ### Safety boundaries
 
