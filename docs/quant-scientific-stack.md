@@ -74,3 +74,7 @@ This is a functioning market-data-to-research pipeline, not a synthetic demonstr
 - The live-data workflow is manual-only for now. No recurring schedule, worker, or production automation is enabled. A scheduled research cadence can be added after artifact review, cost/quota checks and data-quality monitoring.
 
 The yfinance adapter (`fetch_yfinance.py`) is a separate supplementary downloader. Its output must not be mixed with Binance data; it remains subject to source-specific calendar/interval validation before strategy use.
+
+### Verification record — 30 November 2026
+
+At commit 90eeea9eb794c0b9c73eaf51ed2efb70b8be93ae, GitHub Actions installed all declared dependencies, passed the import/version checker and ran 46/46 Python tests. The repository's main test workflow, branch-source policy, Trivy and Gitleaks jobs also passed. Non-fatal Pandas 4 deprecation warnings were emitted by statsmodels. The manual live-Binance workflow has not yet been run; real-market artifact generation therefore remains pending.
