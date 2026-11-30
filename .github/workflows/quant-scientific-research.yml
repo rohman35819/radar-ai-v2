@@ -8,6 +8,11 @@ on:
         required: true
         default: BTCUSDT
         type: string
+      pair_symbol:
+        description: Second Binance spot symbol for pair research
+        required: true
+        default: ETHUSDT
+        type: string
       interval:
         description: Candle interval
         required: true
@@ -50,10 +55,19 @@ jobs:
           --symbol "${{ inputs.symbol }}"
           --interval "${{ inputs.interval }}"
           --limit "${{ inputs.limit }}"
+      - name: Run Binance pair-trading research
+        run: >-
+          python research/python/run_pair_research.py
+          --symbol-a "${{ inputs.symbol }}"
+          --symbol-b "${{ inputs.pair_symbol }}"
+          --interval "${{ inputs.interval }}"
+          --limit "${{ inputs.limit }}"
       - name: Upload research artifacts
         uses: actions/upload-artifact@v4
         with:
           name: quant-research-${{ inputs.symbol }}-${{ inputs.interval }}-${{ github.run_id }}
-          path: research/python/output/scientific-run/
+          path: |
+            research/python/output/scientific-run/
+            research/python/output/pair-research/
           if-no-files-found: error
           retention-days: 14
