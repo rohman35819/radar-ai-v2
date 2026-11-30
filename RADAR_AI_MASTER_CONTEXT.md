@@ -3908,3 +3908,19 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 2. Implement a provenance-preserving yfinance import adapter only after comparing its schema/timezone/adjustment behavior against `quant_data.py`; keep Binance as the canonical crypto feed.
 3. Add small, deterministic NumPy/pandas/SciPy/statsmodels examples with tests for return alignment, OLS/ADF diagnostics and bounded optimization; do not move dependencies into production runtime or default CI without a measured need.
 4. Keep M5 strategy validation, holdout integrity and execution-safety gates unchanged.
+
+
+## 162. EXECUTABLE SCIENTIFIC QUANT RESEARCH PIPELINE — 30 NOVEMBER 2026
+
+- Extended `feat/quant-scientific-stack` beyond dependency declarations: `research/python/run_quant_pipeline.py` fetches completed public Binance candles, validates them through `quant_data.py`, computes causal breakout features/signals, shifts position to the next bar, deducts fee/slippage assumptions, and emits JSON metrics, signal/return CSV and equity chart. Scientific stack usage includes NumPy, pandas, Matplotlib, SciPy distribution diagnostics and statsmodels ADF diagnostics.
+- Added `research/python/fetch_yfinance.py` as a separate supplementary downloader; never silently merge provider data. Source-specific market-calendar validation is still required before using Yahoo data in cross-asset/strategy work.
+- Added `research/python/test_scientific_pipeline.py`, `Quant Scientific CI` (push/PR install + offline tests), and manually dispatched `Quant Scientific Research (manual)` workflow (public Binance fetch + 14-day artifact). Manual workflow inputs include symbol, interval and 60–1000 candle limit.
+- Pipeline outputs are diagnostics, not strategy validation: no walk-forward/OOS certification, no claim of profitability, no dashboard/live execution wiring. Signals do not submit orders or access private exchange APIs.
+- CI has not yet been observed passing on the final head in this session. Treat dependencies as pending install verification until `Quant Scientific CI` passes. The real-data workflow has not yet been dispatched; no fetched live data is claimed.
+- No scheduled research workflow, worker, paper ledger, live order, transfer, withdrawal, production deployment or paid resource enabled.
+
+### NEXT
+1. Verify exact-head `Quant Scientific CI` passes, including dependency install and all Python tests.
+2. Dispatch the manual Binance workflow for BTCUSDT M5; inspect data quality, artifact provenance, cost assumptions and report.
+3. Extend to walk-forward/untouched OOS and realistic spread/fees before candidate ranking; do not treat a single 1000-candle sample as proof.
+4. Only after validated signals, design a read-only signal consumer/API contract for dashboard integration; live order execution remains separately gated.
