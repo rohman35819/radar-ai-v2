@@ -402,3 +402,10 @@ Do not report offline autonomy until scheduler, durable queue/state, worker runt
 - These are research primitives only: Pearson, Engle–Granger residual diagnostic, AR(1)/OU, Hawkes likelihood/branching ratio, fractional Kelly, Black–Scholes/Greeks, IV inversion and raw RND. No OOS validation or market data; no trade authorization.
 - The branch requires a merge commit with current develop ancestry, followed by fresh exact-head tests/scientific CI/security. Do not merge PR #206 until mergeability is true and checks pass.
 - Manual BTC/ETH M5 workflow remains unavailable until the workflow is released onto default branch `main`. No Hostless Build/LIVE or market artifact is verified.
+
+
+## Quant P0 handoff — 30 Nov 2026
+- PR #206 merged to develop at `5754ca9f8db61499bcec2cd3c24017dc385998b5`; exact merge-head tests `46396106191` and security `46396106179` passed; pre-merge scientific CI `46395855497` passed. No Binance M5 artifact yet.
+- PR #204 is the active follow-up for theoretical BSM Greeks and the market-microstructure framework (Bullish/Bearish vs Long/Short, bid/ask, spread, depth, volume, liquidity, volatility, market-order VWAP/slippage). Research-only; no live signal/order integration.
+- Sync PR #204 to latest develop, verify exact-head checks/security, merge when green. Then plan normal develop→main release; main is 7 commits ahead and develop 69 commits ahead with unrelated scope, so do not bulk merge or use hotfix for routine research.
+- Manual research workflow is not on default main; no manual dispatch or market artifact. Hostless Build/LIVE unverified. Live trading OFF.
