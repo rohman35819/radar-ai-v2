@@ -53,3 +53,24 @@ npm run test:python
 ```
 
 The scientific-stack check verifies imports and installed package versions only. It does not certify data quality, strategy performance, or production readiness.
+
+
+## Executable research path
+
+The repository now includes a real-data research entry point:
+
+```sh
+python research/python/run_quant_pipeline.py --symbol BTCUSDT --interval 5m --limit 1000
+```
+
+The command downloads completed candles from Binance's public market-data endpoint (no API key), passes the CSV through `quant_data.py` quality/provenance validation, then calculates a causal 20-bar breakout diagnostic with next-bar returns, fee/slippage deductions, exposure, drawdown, annualized Sharpe, SciPy distribution diagnostics and a statsmodels ADF return diagnostic. It writes `report.json`, `signals_and_returns.csv` and `equity_curve.png` under `research/python/output/scientific-run/`.
+
+This is a functioning market-data-to-research pipeline, not a synthetic demonstration. It is still a single-window research diagnostic: it does not perform walk-forward/OOS acceptance, certify profitability, connect the dashboard, or submit orders. Do not promote its signal to an execution service without independent validation and risk/execution integration.
+
+### GitHub Actions
+
+- `Quant Scientific CI` installs the bounded dependencies and runs offline Python tests on pushes/PRs to this branch.
+- `Quant Scientific Research (manual)` is manually dispatched with symbol/interval/limit inputs. It fetches current public Binance candles and stores the report/CSV/chart as a 14-day Actions artifact.
+- The live-data workflow is manual-only for now. No recurring schedule, worker, or production automation is enabled. A scheduled research cadence can be added after artifact review, cost/quota checks and data-quality monitoring.
+
+The yfinance adapter (`fetch_yfinance.py`) is a separate supplementary downloader. Its output must not be mixed with Binance data; it remains subject to source-specific calendar/interval validation before strategy use.
