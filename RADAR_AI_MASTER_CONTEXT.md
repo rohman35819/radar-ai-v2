@@ -3869,3 +3869,34 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - NEXT: jalankan npm test dan security scan exact-head; review PR; verifikasi/aktifkan Anonymous Sign-Ins pada Supabase Auth dashboard (tanpa perubahan RLS/schema); setelah merge/deploy, uji sesi otomatis dan satu chat dari browser BOS. Tetap Rp0, worker OFF, trading/order/withdrawal OFF.
 
 - CI correction: initial test run exposed an outdated `test/nexus-chat-client.test.js` contract after moving client logic into `public/nexus.js`; that test was updated to inspect the new module. Gitleaks also classified the already-public Supabase publishable key as `generic-api-key`; `.gitleaks.toml` now allowlists only that exact publishable key in `public/nexus.js` (AND-matched path + value). Latest exact-head rerun is pending; do not treat earlier failed runs as passing.
+
+
+## 161. QUANT M5 FACTOR FOUNDATION — 30 NOVEMBER 2026
+
+- PR #203 (draft, target `develop`) now combines causal M5 volatility/regime research with dependency-free factor primitives for rolling z-score (mean-reversion research), time-series momentum return, and OLS hedge-ratio/residual spread.
+- Volatility branch adds realised/downside volatility, ATR%, Parkinson and Garman–Klass estimators, historical percentile and descriptive regimes. Regime thresholds use prior observations only; prefix-invariance coverage is included.
+- `research/python/quant_factors.py` deliberately labels OLS output `HEDGE_RATIO_ESTIMATE_ONLY`; it does not claim cointegration. Engle–Granger/ADF stationarity testing and multiple-pair correction remain unimplemented.
+- Focused local offline factor tests: 7/7 passed. Exact-head full Python suite, npm/TypeScript/database/security workflows are still pending GitHub Actions for head `ee332ae170750f91f5772867b0368bccf95d5d10`.
+- Research-only: no signal engine integration, exchange access, paper/live execution, order, transfer, withdrawal, paid resource or runtime activation. No strategy acceptance/profit claim.
+- NEXT: verify exact-head CI and review PR #203; then add a provenance-checked public M5 fixture and pre-register isolated mean-reversion/momentum hypotheses with walk-forward/OOS, fee/slippage/funding stress and no-trade baseline. Add a calibrated cointegration test only after methodology and dependency review.
+
+
+## 167. PCA MARKET FACTOR ENGINE — 30 NOVEMBER 2026
+
+- Extended the existing M5 quantitative research PR #203 with research-only, dependency-free PCA at research/python/pca_factors.py and deterministic offline tests at research/python/test_pca_factors.py.
+- Supports centered T-by-N synchronized asset returns, sample covariance PCA, optional correlation PCA, symmetric Jacobi eigendecomposition, descending eigenvalues, deterministic eigenvector signs, explained-variance ratios and factor scores Z=XQ.
+- Rows are observations and columns are assets in a stable caller-supplied order. Fit only on training windows and apply the frozen means/scales/eigenvectors to later observations to prevent look-ahead leakage.
+- PC1 is not automatically labelled market factor; inspect loadings, breadth and rolling stability. PC2+ are not automatically sector factors. PCA does not forecast, issue BUY/SELL signals or imply profitability.
+- Exact-head GitHub Actions on code head 80e150dac21ea467d8bed727ae9099974cc4c7ef passed: test workflow #1929 (npm test, strict TypeScript, Python offline research tests, disposable PostgreSQL schema/queue/memory/market-data checks, branch-source policy) and security workflow #882 (Gitleaks + Trivy). Hostless readiness probe was skipped by workflow and Hostless Build/LIVE remain unverified. No new dependency, paid resource, data fetch, strategy wiring, paper ledger, worker, order, transfer or withdrawal.
+- NEXT: run Python and exact-head CI/security; add timestamp-aligned, provenance/checksum-verified M5 multi-asset return fixtures; test eigen residuals and rolling stability; evaluate incremental OOS contribution before any strategy integration.
+
+
+## 168. MONTE CARLO GBM SCENARIO ENGINE — 30 NOVEMBER 2026
+
+- Added research-only `research/python/monte_carlo.py` as an isolated extension to the quantitative Python research pipeline. It estimates per-bar log-return drift and sample volatility from a caller-supplied closed-candle lookback, then simulates GBM terminal-price distributions with a reproducible seed.
+- Reports mean/median and P05/P25/P75/P95 terminal prices, probability of positive/negative terminal return, and 95% VaR/CVaR loss estimates. Drift is shrunk toward zero by default (0.25) to reduce noisy short-horizon drift overconfidence; the model remains conditional on GBM assumptions.
+- Added offline tests for reproducibility, distribution ordering, risk statistics, drift shrinkage, invalid input/resource limits, and caller-supplied history cutoffs. Added `docs/quantum-monte-carlo.md` with usage and promotion gates.
+- Implementation uses Python standard library rather than NumPy to preserve the existing offline/dependency-light test path; no new dependency or paid compute is justified before benchmarking.
+- Research-only: not connected to BUY/SELL signals, paper ledger, exchange account, worker, order, transfer or withdrawal. No strategy performance or predictive edge is claimed. Promotion requires fixed walk-forward/OOS calibration, realized interval coverage, fee/slippage/funding stress, incremental value over simple baselines, Divisi 05 QA and Divisi 01 review.
+- The three-file code/documentation branch passed GitHub Actions test runs #46387712918, #46387705104 and #46387698211 on the individual implementation commits. After this handoff update, the final branch head requires a fresh exact-head test. Exact-head Gitleaks/Trivy and Hostless Build/LIVE are not verified.
+- NEXT: keep this as an isolated feature branch until the PR WIP queue has capacity; run exact-head CI/security, then evaluate probability calibration and quantile coverage on pre-registered M5 walk-forward folds before signal integration.
