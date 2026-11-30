@@ -386,3 +386,11 @@ Do not report offline autonomy until scheduler, durable queue/state, worker runt
 - Manual workflow adds a second symbol and uploads pair artifacts. No cron/scheduler/worker and no execution.
 - Local synthetic tests: 5/5 passed. GitHub exact-head CI and real Binance artifact remain pending. Do not claim deploy/live validation.
 - Follow-up: run exact-head CI; manually inspect BTCUSDT/ETHUSDT M5 artifact; implement walk-forward formation/trading windows, multiple-testing correction, stability tests and cost-aware two-leg pair backtest before paper consideration.
+
+
+### Exact-head verification update — 30 November 2026
+- Latest branch head after fail-closed constant-return guard and optional-dependency-safe tests: cd33730d820db4c8c905e13f8b50462f65f1a708.
+- Exact-head Quant Scientific CI run 46395039341 SUCCESS; all 51 Python tests passed, including 5 pair-trading tests. RADAR AI test run 46395039146 SUCCESS (npm test, Python offline suite, strict TypeScript and disposable PostgreSQL checks; Hostless LIVE probe skipped). Security run 46395039433 SUCCESS: Gitleaks and Trivy both passed.
+- Statsmodels emitted non-fatal Pandas 4 deprecation warnings. No test failure.
+- Manual BTCUSDT/ETHUSDT M5 workflow is still not dispatched; current GitHub connector cannot invoke workflow_dispatch. No real-market pair report or artifact has been generated. Hostless Build/LIVE remain unverified.
+- PR #206 remains Draft/unmerged pending manual market-data artifact review. No production deployment, recurring schedule, worker, paper ledger or trading execution.
