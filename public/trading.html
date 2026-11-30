@@ -7,27 +7,26 @@
 <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/trading.css">
 </head>
 <body class="trading-page">
-<header class="trade-header"><a class="back-link" href="/">← RADAR AI</a><div><b>EXCHANGE HUB</b><small>Binance personal trading workspace</small></div><span class="status-pill" id="hub-status">READ-ONLY / MEMERIKSA SERVER</span></header>
+<header class="trade-header"><a class="back-link" href="/">← RADAR AI</a><div><b>EXCHANGE HUB</b><small>Binance account workspace</small></div><span class="status-pill" id="hub-status">READ-ONLY / MEMERIKSA SERVER</span></header>
 <main class="trade-wrap">
-<section class="trade-intro"><div class="eyebrow">RADAR EXCHANGE WORKSPACE</div><h1>Terminal Binance pribadi.</h1><p>Binance terhubung otomatis menggunakan kredensial server. Pantau akun dan siapkan transaksi dari satu tempat.</p></section>
+<section class="trade-intro"><div class="eyebrow">RADAR EXCHANGE WORKSPACE</div><h1>Akun Binance langsung terhubung.</h1><p>Pantau akun Binance Spot dan USDⓈ-M Futures tanpa memasukkan token akses tambahan. Halaman ini read-only; tidak mengirim order.</p></section>
 <section class="exchange-switcher" aria-label="Pilih exchange">
   <button type="button" class="exchange-tab active" data-exchange-tab="Binance" aria-pressed="true"><span class="exchange-mark binance-mark">B</span><span><b>Binance</b><small>USDⓈ-M Futures · Spot</small></span><i class="tab-state">DIPILIH</i></button>
-  <button type="button" class="exchange-tab future-tab" disabled><span class="exchange-mark">＋</span><span><b>Exchange lain</b><small>Ditambahkan berikutnya</small></span><i class="tab-state">SEGERA</i></button>
 </section>
 <section class="exchange-overview trade-panel" aria-live="polite">
-  <div class="exchange-overview-top"><div><div class="eyebrow" id="exchange-kicker">EXCHANGE AKTIF</div><h2 id="exchange-title">Binance</h2><p id="exchange-description">Spot dan USDⓈ-M Futures. Akun dimuat otomatis dari server.</p></div><span class="pending" id="exchange-status" role="status">BELUM TERHUBUNG</span></div>
-  <div class="exchange-facts"><div><small>STATUS API</small><b id="api-state">Memeriksa konfigurasi server…</b></div><div><small>DATA MARKET</small><b>Publik · tanpa API key</b></div><div><small>AKSES AKUN</small><b>Koneksi server · Binance</b></div></div>
-  <p class="exchange-note" id="exchange-note">API Key dan Secret tetap di server. Exchange Hub memakai akses privat deployment RADAR.</p><div class="connection-actions"><button type="button" class="secondary-action" id="refresh-exchange-status">Perbarui status server</button><span id="connection-feedback" role="status">Memeriksa konfigurasi server…</span></div>
+  <div class="exchange-overview-top"><div><div class="eyebrow" id="exchange-kicker">EXCHANGE AKTIF</div><h2 id="exchange-title">Binance</h2><p id="exchange-description">Spot dan USDⓈ-M Futures. Akun dimuat otomatis dari kredensial server.</p></div><span class="pending" id="exchange-status" role="status">BELUM TERHUBUNG</span></div>
+  <div class="exchange-facts"><div><small>STATUS API</small><b id="api-state">Memeriksa konfigurasi server…</b></div><div><small>DATA MARKET</small><b>Publik · tanpa API key</b></div><div><small>AKSES AKUN</small><b>Read-only · Binance</b></div></div>
+  <p class="exchange-note" id="exchange-note">API Key dan Secret tetap di server. Halaman ini memuat akun otomatis tanpa token browser; batasi akses halaman ke pemilik melalui pengaturan deployment.</p><p id="connection-feedback" role="status">Memeriksa status server…</p>
 </section>
 <section class="trade-panel account-panel" id="account-panel" aria-live="polite">
-  <div class="panel-heading"><div><h2>Ringkasan akun</h2><p>Saldo, aset, dan posisi yang dibaca langsung dari API exchange.</p></div><div class="panel-tools"><span class="demo-tag">READ-ONLY</span><button type="button" class="secondary-action" id="refresh-account" disabled>Perbarui akun</button></div></div>
+  <div class="panel-heading"><div><h2>Ringkasan akun</h2><p>Saldo, aset, dan posisi yang dibaca langsung dari API exchange.</p></div><div class="panel-tools"><span class="demo-tag">READ-ONLY</span></div></div>
   <div id="account-identity" class="account-identity" aria-live="polite"><div><small>IDENTITAS AKUN</small><b>Belum terhubung</b></div><span>Menunggu verifikasi API</span></div>
-  <div id="account-summary" class="account-stats"><div class="account-empty">Memuat saldo dan posisi Binance secara otomatis.</div></div>
+  <div id="account-summary" class="account-stats"><div class="account-empty">Memuat saldo dan posisi Binance dari server…</div></div>
   <div class="account-columns">
     <div><h3>Aset &amp; saldo</h3><div id="asset-list" class="data-table-wrap"><p class="muted">Belum ada data akun.</p></div></div>
     <div><h3>Posisi terbuka</h3><div id="position-list" class="data-table-wrap"><p class="muted">Belum ada posisi.</p></div></div>
   </div>
-  <p class="exchange-note" id="account-checked-at">Data akun tidak disimpan ke database RADAR AI. Withdraw tidak didukung.</p>
+  <p class="exchange-note" id="account-checked-at">Data akun tidak disimpan ke database RADAR AI dan tidak digunakan untuk mengirim order.</p>
 </section>
 <section class="trade-layout">
 <article class="trade-panel">
@@ -44,9 +43,9 @@
 </article>
 <article class="trade-panel safety-panel">
 <div class="panel-heading"><div><h2>Gerbang keamanan</h2><p>Persiapan sebelum transaksi live dibuka.</p></div></div>
-<ul class="safety-list"><li><span>✓</span> API Secret tetap di server</li><li><span>✓</span> Withdraw tidak disediakan RADAR AI</li><li><span>✓</span> Kalkulator dan persiapan order tetap tersedia</li><li><span>◷</span> Eksekusi order live belum diaktifkan</li><li><span>◷</span> Validasi ukuran lot, margin, SL/TP, dan risiko</li><li><span>◷</span> Konfirmasi order dan kill switch sebelum live</li></ul>
-<div class="notice"><b>Mode akun: order tanpa withdraw</b><p>Saldo dan posisi dibaca dari Binance. Kalkulator order tetap tersedia; pengiriman order live memerlukan modul eksekusi dan validasi risiko. RADAR AI tidak menyediakan endpoint penarikan dana. Izin withdrawal wajib nonaktif di Binance.</p></div>
+<ul class="safety-list"><li><span>✓</span> API Secret tidak pernah dikirim ke browser</li><li><span>✓</span> Izin penarikan dana tidak diperlukan</li><li><span>✓</span> Order live tetap dinonaktifkan</li><li><span>◷</span> Koneksi API read-only</li><li><span>◷</span> Demo/Testnet dan validasi order</li><li><span>◷</span> Konfirmasi order, SL/TP, dan kill switch</li></ul>
+<div class="notice"><b>Mode akun: read-only</b><p>Saldo dan posisi dibaca dari exchange. RADAR AI tidak membuat, mengubah, atau membatalkan order. Izin trading dan withdrawal harus tetap nonaktif.</p></div>
 </article>
 </section>
-<section class="trade-panel roadmap-panel"><h2>Rencana aktivasi</h2><div class="roadmap"><div><b>01 · Exchange Hub</b><small>Binance personal terminal</small><strong class="done">Fondasi UI</strong></div><div><b>02 · Koneksi API</b><small>API resmi, secret hanya di server</small><strong>Berikutnya</strong></div><div><b>03 · Demo trading</b><small>Testnet, order dan proteksi</small><strong>Wajib diuji</strong></div><div><b>04 · Live trading</b><small>Manual dahulu, auto setelah evaluasi</small><strong>Butuh persetujuan</strong></div></div></section>
+<section class="trade-panel roadmap-panel"><h2>Rencana aktivasi</h2><div class="roadmap"><div><b>01 · Exchange Hub</b><small>Binance satu-satunya exchange aktif</small><strong class="done">Fondasi UI</strong></div><div><b>02 · Koneksi API</b><small>API resmi, secret hanya di server</small><strong class="done">Akun otomatis</strong></div><div><b>03 · Demo trading</b><small>Testnet, order dan proteksi</small><strong>Wajib diuji</strong></div><div><b>04 · Live trading</b><small>Manual dahulu, auto setelah evaluasi</small><strong>Butuh persetujuan</strong></div></div></section>
 </main><script src="/trading.js"></script></body></html>
