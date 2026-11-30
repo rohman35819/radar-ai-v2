@@ -3881,7 +3881,7 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - NEXT: verify exact-head CI and review PR #203; then add a provenance-checked public M5 fixture and pre-register isolated mean-reversion/momentum hypotheses with walk-forward/OOS, fee/slippage/funding stress and no-trade baseline. Add a calibrated cointegration test only after methodology and dependency review.
 
 
-## 162. PCA MARKET FACTOR ENGINE — 30 NOVEMBER 2026
+## 167. PCA MARKET FACTOR ENGINE — 30 NOVEMBER 2026
 
 - Extended the existing M5 quantitative research PR #203 with research-only, dependency-free PCA at research/python/pca_factors.py and deterministic offline tests at research/python/test_pca_factors.py.
 - Supports centered T-by-N synchronized asset returns, sample covariance PCA, optional correlation PCA, symmetric Jacobi eigendecomposition, descending eigenvalues, deterministic eigenvector signs, explained-variance ratios and factor scores Z=XQ.
