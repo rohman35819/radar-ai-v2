@@ -27,8 +27,8 @@ function bootQuantLive(): void {
       feederConfig: {
         baseUrls: [],
         proxyBase: '/api/quant/binance',
-        tickerRefreshMs: 20_000,
-        klineRefreshMs: 120_000,
+        tickerRefreshMs: 30_000,
+        klineRefreshMs: 300_000,
         maxRetries: 0,
         maxConcurrency: 5,
       },
