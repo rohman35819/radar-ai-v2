@@ -351,13 +351,15 @@ function createApp({ cfg = ingest.loadConfig(), src = sources, state, exchangeSe
             m5_single_asset: fs.existsSync(path.join(__dirname, 'research/python/run_quant_pipeline.py')),
             pair_trading: fs.existsSync(path.join(__dirname, 'research/python/pair_trading.py')) && fs.existsSync(path.join(__dirname, 'research/python/run_pair_research.py')),
             volatility_regime: fs.existsSync(path.join(__dirname, 'research/python/volatility_regime.py')),
-            pca_factors: fs.existsSync(path.join(__dirname, 'research/python/pca_factors.py'))
+            pca_factors: fs.existsSync(path.join(__dirname, 'research/python/pca_factors.py')),
+            options_greeks: fs.existsSync(path.join(__dirname, 'lib/options-greeks.js'))
           };
           return send(res, 200, {
             status: 'success',
             checked_at: new Date().toISOString(),
             research_source_available: engineCatalog.m5_single_asset,
             pair_research_source_available: engineCatalog.pair_trading,
+            options_greeks_available: engineCatalog.options_greeks,
             paper_engine_source_available: fs.existsSync(path.join(__dirname, 'src/quant/paper.mts')),
             validation_source_available: fs.existsSync(path.join(__dirname, 'research/python/validation.py')),
             engine_catalog: engineCatalog,
