@@ -3481,3 +3481,9 @@ BOS memberikan kewenangan tetap kepada AI untuk mengusulkan dan menetapkan tamba
 - Canvas is the primary visual: 3D formula core + data-driven lightning with four translucent overlays (timeframe + category scores, coin candlesticks/signals, formula registry, paper log). One crossfading formula snippet in the core; all 20 formulas still evaluated and aggregated into `compositeAlphaScore`.
 - Guardrails: `live_trading=false`, no order path, no withdrawal, no new auth/login/password, no secrets; Binance public fetch falls back to the allowlisted same-origin proxy with OFFLINE/DEGRADED banner and `DATA_STALE` entry rejection.
 - Local verification on the release tree: `node --check server.js` OK; `npm test` 233/233 passed; no secret strings in new source (only test fixture strings). Exact-head CI/security and Hostless Build/LIVE must be recorded separately after merge; no LIVE claim is made here.
+
+## 174. QUANT CANVAS CSP FIX — 30 NOVEMBER 2026
+- Production LIVE render was blank because the live CSP is `style-src 'self'` and the canvas view injected an inline `<style>` plus inline `style=` attributes; both are blocked.
+- Moved all `.nq-*` rules to `public/quant-canvas.css?v=1` linked from `/quant.html`, removed `ensureStyles()` and every inline `style.setProperty/width/color` call from `src/quant/QuantTradingView.tsx`; direction/score colors and bar widths now use CSS classes.
+- Bundle bumped to `quant-live.js?v=2`; regression test asserts no inline style creation/attributes remain. Local `npm test` 234/234, `node --check server.js` OK, no secrets. No auth/login, live trading or withdrawal change.
+

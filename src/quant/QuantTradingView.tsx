@@ -137,78 +137,6 @@ const CONTINENTS: readonly (readonly (readonly [number, number])[])[] = [
 // Styles (self-contained, scoped, tidak mengubah CSS dashboard existing)
 // ---------------------------------------------------------------------------
 
-const STYLE_ID = 'nq-quant-trading-view-styles';
-
-const CSS = `
-.nq-root{--nq-bg:#060d1a;--nq-panel:#0b1730;--nq-accent:#5ad8ff;--nq-gold:#ffd47a;--nq-green:#5ce6a8;--nq-red:#ff7b8a;--nq-text:#e7edf7;--nq-muted:#8fa3bf;--nq-line:#1c3050;
- position:relative;background:transparent;color:var(--nq-text);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;box-sizing:border-box}
-.nq-stage{position:relative;min-width:0;min-height:720px;border:1px solid rgba(90,216,255,.18);border-radius:14px;overflow:hidden;background:radial-gradient(circle at 50% 48%,#0d2340 0%,#060d1a 62%)}
-.nq-canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
-.nq-hud{position:absolute;left:50%;transform:translateX(-50%);top:13px;display:flex;justify-content:center;gap:8px;pointer-events:none;flex-wrap:wrap;max-width:calc(100% - 24px)}
-.nq-hud-card{background:rgba(7,20,36,.58);border:1px solid rgba(90,216,255,.22);border-radius:9px;padding:7px 10px;min-width:116px;backdrop-filter:blur(6px)}
-.nq-hud-card small{display:block;font-size:9px;letter-spacing:1px;color:var(--nq-muted)}
-.nq-hud-card b{display:block;font-size:17px;margin-top:4px;letter-spacing:-.5px}
-.nq-hud-card.left b{color:var(--nq-accent)}.nq-hud-card.good b{color:var(--nq-green)}.nq-hud-card.bad b{color:var(--nq-red)}
-.nq-badge{display:inline-block;font-size:9px;letter-spacing:1px;border:1px solid var(--nq-gold);color:var(--nq-gold);border-radius:6px;padding:5px 8px;background:#ffd47a12}
-.nq-foot{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;text-align:center;font-size:9px;color:var(--nq-muted);line-height:1.6;pointer-events:none;white-space:nowrap}
-.nq-fallback{position:absolute;left:50%;top:74px;transform:translateX(-50%);max-width:calc(100% - 32px);text-align:center;font-size:9px;line-height:1.6;color:var(--nq-gold);border:1px solid var(--nq-gold);border-radius:8px;background:rgba(70,48,10,.72);padding:7px 10px;pointer-events:none;display:none;z-index:4}
-.nq-fallback.visible{display:block}
-.nq-overlay{position:absolute;z-index:3;background:rgba(7,20,36,.58);border:1px solid rgba(90,216,255,.20);border-radius:11px;backdrop-filter:blur(7px);padding:10px;box-shadow:0 10px 26px rgba(0,0,0,.28)}
-.nq-overlay-tf{top:104px;left:16px;width:238px;max-height:310px;overflow:auto}
-.nq-overlay-coins{top:104px;right:16px;width:250px;max-height:350px;overflow:auto}
-.nq-overlay-registry{bottom:54px;left:16px;width:262px;max-height:328px;overflow:auto}
-.nq-overlay-log{bottom:54px;right:16px;width:300px;max-height:310px;overflow:auto}
-.nq-overlay .nq-head{margin-bottom:7px}
-.nq-overlay .nq-head h3{font-size:9px;letter-spacing:.9px}
-.nq-overlay .nq-head span{font-size:8px}
-.nq-block{border:0;background:transparent;padding:0;min-width:0}
-.nq-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
-.nq-head h3{margin:0;font-size:11px;letter-spacing:1.2px;color:var(--nq-text)}
-.nq-head span{font-size:9px;color:var(--nq-muted)}
-.nq-tfs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
-.nq-tf{border:1px solid var(--nq-line);background:#071425;color:var(--nq-muted);border-radius:7px;padding:8px 2px;font:inherit;font-size:10px;cursor:pointer}
-.nq-tf.active,.nq-tf:hover{border-color:var(--nq-accent);color:var(--nq-accent);background:#5ad8ff12}
-.nq-coin{display:grid;grid-template-columns:64px 1fr 52px;gap:7px;align-items:center;border-top:1px solid rgba(90,216,255,.14);padding:6px 0;cursor:pointer}
-.nq-coin:first-of-type{border-top:0}
-.nq-coin.active .nq-sym{color:var(--nq-accent)}
-.nq-sym{font-size:11px;font-weight:700;color:var(--nq-text)}
-.nq-sym small{display:block;font-size:8px;color:var(--nq-muted);font-weight:400}
-.nq-mini{width:100%;height:34px;display:block}
-.nq-score{text-align:right;font-size:13px;font-weight:700}
-.nq-score small{display:block;font-size:8px;font-weight:400;color:var(--nq-muted)}
-.nq-bars{display:grid;gap:7px}
-.nq-bar-row{display:grid;grid-template-columns:1fr auto;gap:4px 8px;font-size:9px;color:var(--nq-muted)}
-.nq-bar-row b{color:var(--nq-text);font-size:9px}
-.nq-track{grid-column:1/-1;height:5px;border-radius:4px;background:#071425;border:1px solid var(--nq-line);overflow:hidden}
-.nq-fill{height:100%;background:linear-gradient(90deg,var(--nq-red),var(--nq-gold),var(--nq-accent))}
-.nq-log{display:grid;gap:6px;max-height:168px;overflow:auto}
-.nq-log-row{display:grid;grid-template-columns:52px 70px 1fr;gap:6px;font-size:9px;border-bottom:1px dashed var(--nq-line);padding-bottom:5px;color:var(--nq-muted)}
-.nq-log-row b{color:var(--nq-text)}
-.nq-log-row.win b{color:var(--nq-green)}.nq-log-row.loss b{color:var(--nq-red)}
-.nq-log-empty{font-size:9px;color:var(--nq-muted);line-height:1.6}
-.nq-registry{display:grid;gap:3px;max-height:168px;overflow:auto}
-.nq-registry-row{display:grid;grid-template-columns:1fr 48px 44px;gap:6px;align-items:center;font-size:9px;border-bottom:1px dashed var(--nq-line);padding:5px 0;color:var(--nq-muted)}
-.nq-registry-row b{color:var(--nq-text);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nq-registry-row em{font-style:normal;color:var(--nq-gold);text-align:right}
-.nq-registry-row span{text-align:right;color:var(--nq-accent)}
-.nq-plugin-form{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:9px}
-.nq-plugin-form select,.nq-plugin-form input{background:#071425;color:var(--nq-text);border:1px solid var(--nq-line);border-radius:6px;padding:6px;font:inherit;font-size:9px}
-.nq-plugin-form input{width:62px}
-.nq-plugin-form button{border:1px solid var(--nq-accent);background:transparent;color:var(--nq-accent);border-radius:6px;padding:6px 8px;font:inherit;font-size:9px;cursor:pointer}
-.nq-registry-hint{font-size:8px;color:var(--nq-muted);line-height:1.6;margin-top:7px}
-.nq-registry-hint code{color:var(--nq-accent)}
-@media(max-width:1180px){.nq-overlay-tf{width:210px}.nq-overlay-coins{width:220px}.nq-overlay-registry{width:226px}.nq-overlay-log{width:252px}.nq-hud-card{min-width:104px}}
-@media(max-width:900px){.nq-stage{min-height:0;height:auto;padding-top:470px}.nq-canvas{height:470px;bottom:auto}.nq-hud{top:10px}.nq-fallback{top:68px}.nq-overlay{position:relative;top:auto;bottom:auto;left:auto;right:auto;width:auto;max-height:none;margin:9px 12px}.nq-foot{position:relative;left:auto;transform:none;bottom:auto;margin:10px 12px;text-align:left;white-space:normal}}
-`;
-
-function ensureStyles(): void {
-  if (typeof document === 'undefined' || document.getElementById(STYLE_ID)) return;
-  const style = document.createElement('style');
-  style.id = STYLE_ID;
-  style.textContent = CSS;
-  document.head.appendChild(style);
-}
-
 // ---------------------------------------------------------------------------
 // Small DOM helpers
 // ---------------------------------------------------------------------------
@@ -478,6 +406,7 @@ export class QuantTradingView {
   private readonly painter: CanvasPainter;
   private readonly hudScore: HTMLElement;
   private readonly hudDirection: HTMLElement;
+  private readonly directionCard: HTMLElement;
   private readonly hudVolatility: HTMLElement;
   private readonly hudFeed: HTMLElement;
   private readonly fallbackNotice: HTMLElement;
@@ -513,21 +442,11 @@ export class QuantTradingView {
   public constructor(options: QuantTradingViewOptions) {
     this.options = options;
     this.theme = { ...DEFAULT_THEME, ...(options.theme ?? {}) };
-    ensureStyles();
     const symbols = options.feeder.getConfig().symbols;
     this.activeSymbol = options.symbol ?? symbols[0] ?? 'BTCUSDT';
     this.latestFeed = options.feeder.getSnapshot();
 
     this.root = element('div', 'nq-root');
-    this.root.style.setProperty('--nq-bg', this.theme.background);
-    this.root.style.setProperty('--nq-panel', this.theme.panel);
-    this.root.style.setProperty('--nq-accent', this.theme.accent);
-    this.root.style.setProperty('--nq-gold', this.theme.gold);
-    this.root.style.setProperty('--nq-green', this.theme.green);
-    this.root.style.setProperty('--nq-red', this.theme.red);
-    this.root.style.setProperty('--nq-text', this.theme.text);
-    this.root.style.setProperty('--nq-muted', this.theme.muted);
-    this.root.style.setProperty('--nq-line', this.theme.line);
 
     this.stage = element('div', 'nq-stage');
     this.canvas = element('canvas', 'nq-canvas');
@@ -542,6 +461,7 @@ export class QuantTradingView {
     const directionCard = element('div', 'nq-hud-card');
     directionCard.appendChild(element('small', undefined, 'SINYAL'));
     this.hudDirection = element('b', undefined, 'SCANNING');
+    this.directionCard = directionCard;
     directionCard.appendChild(this.hudDirection);
     const volatilityCard = element('div', 'nq-hud-card');
     volatilityCard.appendChild(element('small', undefined, 'RV TAHUNAN'));
@@ -722,7 +642,7 @@ export class QuantTradingView {
       row.append(element('span', undefined, CATEGORY_LABELS[category]), element('b', undefined, '0.00'));
       const track = element('div', 'nq-track');
       const fill = element('div', 'nq-fill');
-      fill.style.width = '50%';
+      fill.className = 'nq-fill nq-fill-5';
       track.appendChild(fill);
       row.appendChild(track);
       row.dataset.quantCategory = category;
@@ -805,11 +725,8 @@ export class QuantTradingView {
     if (active) {
       this.hudScore.textContent = formatScore(active.compositeAlphaScore);
       this.hudDirection.textContent = active.direction;
-      this.hudDirection.style.color = active.direction === 'LONG'
-        ? this.theme.green
-        : active.direction === 'SHORT'
-          ? this.theme.red
-          : this.theme.muted;
+      this.directionCard.classList.toggle('good', active.direction === 'LONG');
+      this.directionCard.classList.toggle('bad', active.direction === 'SHORT');
       this.hudVolatility.textContent = `${(active.diagnostics.annualisedVolatility * 100).toFixed(1)}%`;
       this.updateBars(active);
       this.updateRegistry(active);
@@ -823,11 +740,9 @@ export class QuantTradingView {
         document.createTextNode(formatScore(snapshot.compositeAlphaScore)),
         element('small', undefined, data.lastPrice > 0 ? `$${data.lastPrice.toLocaleString('en-US')}` : 'NO DATA'),
       );
-      scoreNode.style.color = snapshot.direction === 'LONG'
-        ? this.theme.green
-        : snapshot.direction === 'SHORT'
-          ? this.theme.red
-          : this.theme.text;
+      scoreNode.classList.toggle('nq-score-long', snapshot.direction === 'LONG');
+      scoreNode.classList.toggle('nq-score-short', snapshot.direction === 'SHORT');
+      scoreNode.classList.toggle('nq-score-neutral', snapshot.direction === 'NEUTRAL');
     }
     const mini = this.miniCanvases.get(symbol);
     if (mini) drawMiniChart(mini, candles, this.theme);
@@ -840,7 +755,7 @@ export class QuantTradingView {
       const value = snapshot.categoryScores[category];
       const fill = row.querySelector<HTMLElement>('.nq-fill');
       const label = row.querySelector<HTMLElement>('b');
-      if (fill) fill.style.width = `${((value + 1) / 2) * 100}%`;
+      if (fill) fill.className = `nq-fill nq-fill-${Math.round(((value + 1) / 2) * 10)}`;
       if (label) label.textContent = formatScore(value);
     }
   }
