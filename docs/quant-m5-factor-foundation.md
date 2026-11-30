@@ -39,3 +39,7 @@ No live trading or autonomous execution is enabled by this change.
 - The standard-library quant engine remains the deterministic baseline. Scientific packages are isolated to a dedicated research virtual environment, not the Node.js application/runtime or default CI job.
 - Binance public OHLCV remains the primary crypto source; yfinance is supplementary only and its output must be normalized and validated through existing quality/provenance controls.
 - No package installs were run in this GitHub-only session; environment readiness remains unverified until the documented install/check runs. No strategy, worker, paper ledger, live order, transfer or withdrawal was enabled.
+
+
+### Execution timing correction — 30 November 2026
+The M5 research pipeline aligns a signal observed after candle close `i` with entry at the next candle open and exit at the following candle open (`signal_after_close__entry_next_open__exit_following_open`). The final candle is excluded from return calculations because its next-open exit price is not yet available. Close-to-close returns remain a volatility/ADF diagnostic only; they are not used as the strategy fill return. This avoids assuming a fill at the just-closed candle price after the signal is known. Fees and slippage are charged on position turnover. The result remains a single-window diagnostic and is not walk-forward/OOS accepted.
