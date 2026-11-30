@@ -1,0 +1,96 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+
+const ROOT = join(__dirname, '..');
+const FIXTURES = join(ROOT, 'research', 'python', 'fixtures');
+const REPORT_PATH = join(ROOT, 'research', 'python', 'output', 'batch1_public_report.json');
+
+function fixture(name) {
+  const csv = readFileSync(join(FIXTURES, `${name}_5m_public.csv`), 'utf8');
+  const provenance = JSON.parse(readFileSync(
+    join(FIXTURES, `${name}_5m_public.provenance.json`), 'utf8',
+  ));
+  assert.equal(createHash('sha256').update(csv).digest('hex'), provenance.checksum_sha256);
+  assert.equal(provenance.data_kind, 'public_api');
+  assert.equal(provenance.interval, '5m');
+  assert.equal(provenance.symbol, name.toUpperCase());
+  const lines = csv.trim().split('\n');
+  assert.equal(lines.shift(), 'timestamp,open,high,low,close,volume');
+  const candles = lines.map((line) => {
+    const [timestamp, open, high, low, close, volume] = line.split(',');
+    return {
+      openTime: Date.parse(timestamp),
+      open: Number(open), high: Number(high), low: Number(low),
+      close: Number(close), volume: Number(volume),
+    };
+  });
+  assert.equal(candles.length, provenance.rows);
+  assert.ok(candles.every((item) => Number.isFinite(item.openTime) && item.close > 0));
+  return { candles, provenance };
+}
+
+async function evaluate() {
+  const quant = await import('../src/quant/quantEngine.ts');
+  const btc = fixture('btcusdt');
+  const eth = fixture('ethusdt');
+  const engine = quant.createDefaultEngine();
+  const snapshot = engine.evaluateAll({
+    symbol: 'BTCUSDT',
+    timeframe: 'M5',
+    candles: btc.candles,
+    benchmarkCandles: eth.candles,
+    ticker: null,
+    orderBook: null,
+    peerCandles: { ETHUSDT: eth.candles },
+    now: Date.parse(btc.provenance.end),
+  });
+  return { quant, engine, snapshot, btc, eth };
+}
+
+test('33 batch-1 formulas evaluate on checksum-verified public M5 candles', async () => {
+  const { quant, engine, snapshot, btc, eth } = await evaluate();
+  assert.equal(engine.listFormulas().length, 53);
+  assert.ok(btc.candles.length >= 100 && eth.candles.length >= 100);
+  assert.equal(snapshot.formulas.length, 53);
+  assert.equal(snapshot.formulas.filter((item) => item.raw !== null).length, 53);
+  const batch = snapshot.formulas.filter((item) => quant.BATCH1_FORMULA_IDS.includes(item.id));
+  assert.equal(batch.length, 33);
+  assert.ok(batch.every((item) => item.raw !== null), 'semua rumus batch 1 aktif pada data publik');
+  for (const result of snapshot.formulas) {
+    assert.ok(Number.isFinite(result.normalized), result.id);
+    if (result.role === 'RISK_FILTER') {
+      assert.ok(result.normalized >= 0 && result.normalized <= 1, result.id);
+    } else {
+      assert.ok(result.normalized >= -1 && result.normalized <= 1, result.id);
+    }
+  }
+  assert.equal(snapshot.paperOnly, true);
+  assert.equal(snapshot.liveTrading, false);
+  assert.ok(snapshot.riskFilterStrength >= 0 && snapshot.riskFilterStrength <= 1);
+});
+
+test('public-data report matches the reproducible offline check', async () => {
+  const { quant, snapshot, btc, eth } = await evaluate();
+  const report = JSON.parse(readFileSync(REPORT_PATH, 'utf8'));
+  assert.equal(report.schema_version, 'quant-batch1-public-check.v1');
+  assert.equal(report.checksums_verified, true);
+  assert.equal(report.paper_only, true);
+  assert.equal(report.live_trading, false);
+  assert.equal(report.source.checksum_sha256, btc.provenance.checksum_sha256);
+  assert.equal(report.source.peer_checksum_sha256, eth.provenance.checksum_sha256);
+  assert.equal(report.engine.registered, 53);
+  assert.equal(report.engine.batch1, 33);
+  assert.equal(report.engine.active, snapshot.formulas.filter((item) => item.raw !== null).length);
+  assert.equal(report.engine.active_batch1, 33);
+  assert.deepEqual(report.formulas.map((item) => item.id), [...quant.BATCH1_FORMULA_IDS]);
+  assert.ok(report.formulas.every((item) => Number.isFinite(item.normalized)));
+  assert.ok(report.risk_filter.windows > 0);
+  assert.ok(report.risk_filter.min > report.risk_filter.gate_threshold,
+    'ambang 0,2 berada di bawah kekuatan tren minimum yang diamati');
+  assert.equal(report.risk_filter.below_gate_fraction, 0);
+});

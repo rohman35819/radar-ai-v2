@@ -1,0 +1,148 @@
+/**
+ * quant-batch1-public-check.mjs — pemeriksaan OFFLINE untuk 33 rumus batch 1.
+ *
+ * Membaca fixture OHLCV publik (BTCUSDT + ETHUSDT M5) beserta sidecar
+ * provenance/checksum, memverifikasi checksum, lalu mengevaluasi engine tanpa
+ * jaringan. Tidak ada order, kredensial, worker, atau live trading.
+ *
+ *   node scripts/quant-batch1-public-check.mjs
+ */
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const ROOT = new URL('..', import.meta.url).pathname;
+const FIXTURES = join(ROOT, 'research', 'python', 'fixtures');
+const OUTPUT = join(
+  ROOT, 'research', 'python', 'output', 'batch1_public_report.json',
+);
+const WINDOW = 80;
+const STEP = 5;
+const RISK_GATE = 0.2;
+
+function loadFixture(name) {
+  const csvPath = join(FIXTURES, `${name}_5m_public.csv`);
+  const sidecarPath = join(FIXTURES, `${name}_5m_public.provenance.json`);
+  const csv = readFileSync(csvPath, 'utf8');
+  const provenance = JSON.parse(readFileSync(sidecarPath, 'utf8'));
+  const checksum = createHash('sha256').update(csv).digest('hex');
+  if (checksum !== provenance.checksum_sha256) throw new Error(`CHECKSUM_MISMATCH:${name}`);
+  if (provenance.data_kind !== 'public_api') throw new Error(`DATA_KIND_INVALID:${name}`);
+  if (provenance.symbol !== name.toUpperCase() || provenance.interval !== '5m') {
+    throw new Error(`PROVENANCE_MISMATCH:${name}`);
+  }
+  const lines = csv.trim().split('\n');
+  if (lines.shift() !== 'timestamp,open,high,low,close,volume') throw new Error(`CSV_HEADER:${name}`);
+  const candles = lines.map((line) => {
+    const [timestamp, open, high, low, close, volume] = line.split(',');
+    return {
+      openTime: Date.parse(timestamp),
+      open: Number(open), high: Number(high), low: Number(low),
+      close: Number(close), volume: Number(volume),
+    };
+  }).filter((candle) => Number.isFinite(candle.openTime) && candle.close > 0);
+  if (candles.length !== provenance.rows) throw new Error(`ROW_COUNT_MISMATCH:${name}`);
+  return { candles, provenance };
+}
+
+function percentile(sorted, fraction) {
+  if (sorted.length === 0) return null;
+  const index = Math.min(sorted.length - 1, Math.max(0, Math.round((sorted.length - 1) * fraction)));
+  return sorted[index];
+}
+
+const quant = await import('../src/quant/quantEngine.ts');
+const btc = loadFixture('btcusdt');
+const eth = loadFixture('ethusdt');
+const engine = quant.createDefaultEngine();
+const now = Date.parse(btc.provenance.end);
+const input = {
+  symbol: 'BTCUSDT',
+  timeframe: 'M5',
+  candles: btc.candles,
+  benchmarkCandles: eth.candles,
+  ticker: null,
+  orderBook: null,
+  peerCandles: { ETHUSDT: eth.candles },
+  now,
+};
+const snapshot = engine.evaluateAll(input);
+
+// Kalibrasi hanya statistik deskriptif pada jendela historis yang sama; bukan
+// bukti edge dan bukan optimasi strategi. Engine risiko dibuat per jendela agar
+// history Z-Score tidak membawa informasi antar-jendela.
+const allDefinitions = engine.listFormulas();
+const adxDefinition = allDefinitions.find((item) => item.id === 'adx_dmi_risk_filter');
+if (!adxDefinition) throw new Error('ADX_DEFINITION_MISSING');
+const strengths = [];
+for (let end = WINDOW; end <= btc.candles.length; end += STEP) {
+  const windowInput = {
+    ...input,
+    candles: btc.candles.slice(end - WINDOW, end),
+    benchmarkCandles: eth.candles.slice(end - WINDOW, end),
+    peerCandles: { ETHUSDT: eth.candles.slice(end - WINDOW, end) },
+  };
+  const riskOnly = new quant.QuantFormulaEngine({}, false);
+  riskOnly.registerFormula(adxDefinition);
+  strengths.push(riskOnly.evaluateAll(windowInput).riskFilterStrength);
+}
+const sorted = [...strengths].sort((left, right) => left - right);
+const batchResults = snapshot.formulas.filter((item) => quant.BATCH1_FORMULA_IDS.includes(item.id));
+const report = {
+  schema_version: 'quant-batch1-public-check.v1',
+  checksums_verified: true,
+  paper_only: snapshot.paperOnly,
+  live_trading: snapshot.liveTrading,
+  source: {
+    symbol: btc.provenance.symbol,
+    interval: btc.provenance.interval,
+    start: btc.provenance.start,
+    end: btc.provenance.end,
+    retrieved_at: btc.provenance.retrieved_at,
+    rows: btc.provenance.rows,
+    peer_symbol: eth.provenance.symbol,
+    peer_rows: eth.provenance.rows,
+    checksum_sha256: btc.provenance.checksum_sha256,
+    peer_checksum_sha256: eth.provenance.checksum_sha256,
+  },
+  engine: {
+    registered: allDefinitions.length,
+    batch1: quant.BATCH1_FORMULA_IDS.length,
+    active: snapshot.formulas.filter((item) => item.raw !== null).length,
+    active_batch1: batchResults.filter((item) => item.raw !== null).length,
+    composite_alpha_score: snapshot.compositeAlphaScore,
+    role_scores: snapshot.roleScores,
+  },
+  risk_filter: {
+    full_window_strength: snapshot.riskFilterStrength,
+    rolling_window_size: WINDOW,
+    rolling_step: STEP,
+    windows: strengths.length,
+    min: sorted[0] ?? null,
+    p10: percentile(sorted, 0.1),
+    median: percentile(sorted, 0.5),
+    p90: percentile(sorted, 0.9),
+    max: sorted[sorted.length - 1] ?? null,
+    below_gate_fraction: strengths.filter((value) => value < RISK_GATE).length / strengths.length,
+    gate_threshold: RISK_GATE,
+  },
+  formulas: batchResults.map((item) => ({
+    id: item.id, role: item.role, raw: item.raw, normalized: item.normalized,
+  })),
+};
+
+writeFileSync(OUTPUT, `${JSON.stringify(report, null, 2, sortKeys())}\n`, 'utf8');
+function sortKeys() {
+  return (key, value) => (
+    value && typeof value === 'object' && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
+      : value
+  );
+}
+console.log(JSON.stringify({
+  report: OUTPUT,
+  registered: report.engine.registered,
+  active: report.engine.active,
+  active_batch1: report.engine.active_batch1,
+  risk: report.risk_filter,
+}, null, 2));

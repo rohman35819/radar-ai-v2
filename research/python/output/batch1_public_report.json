@@ -1,0 +1,243 @@
+{
+  "schema_version": "quant-batch1-public-check.v1",
+  "checksums_verified": true,
+  "paper_only": true,
+  "live_trading": false,
+  "source": {
+    "symbol": "BTCUSDT",
+    "interval": "5m",
+    "start": "2026-11-29T15:15:00Z",
+    "end": "2026-11-30T16:05:00Z",
+    "retrieved_at": "2026-11-30T16:10:20.772531Z",
+    "rows": 299,
+    "peer_symbol": "ETHUSDT",
+    "peer_rows": 299,
+    "checksum_sha256": "981aa2f0fe45365e3abf873b3241668bfa9c535b55b410c304e11230fa6b9d3c",
+    "peer_checksum_sha256": "8fe9f87d2ac61492ed78069c24a37c6bedff4d0225b3f7ead348837886ecaccc"
+  },
+  "engine": {
+    "registered": 53,
+    "batch1": 33,
+    "active": 53,
+    "active_batch1": 33,
+    "composite_alpha_score": 0,
+    "role_scores": {
+      "SIGNAL": 0,
+      "RISK_FILTER": 0.4865220240410728,
+      "RET": 0
+    }
+  },
+  "risk_filter": {
+    "full_window_strength": 0.48652202404107286,
+    "rolling_window_size": 80,
+    "rolling_step": 5,
+    "windows": 44,
+    "min": 0.20807194270304788,
+    "p10": 0.29898730375479826,
+    "median": 0.529343749505929,
+    "p90": 0.9796247847587106,
+    "max": 1,
+    "below_gate_fraction": 0,
+    "gate_threshold": 0.2
+  },
+  "formulas": [
+    {
+      "id": "sma_signal",
+      "role": "SIGNAL",
+      "raw": 0.08123279088825326,
+      "normalized": 0
+    },
+    {
+      "id": "ema_signal",
+      "role": "SIGNAL",
+      "raw": 0.14071205348353463,
+      "normalized": 0
+    },
+    {
+      "id": "wma_signal",
+      "role": "SIGNAL",
+      "raw": -0.24258617273635,
+      "normalized": 0
+    },
+    {
+      "id": "dema_signal",
+      "role": "SIGNAL",
+      "raw": 0.7293710311827959,
+      "normalized": 0
+    },
+    {
+      "id": "tema_signal",
+      "role": "SIGNAL",
+      "raw": 0.669194187211848,
+      "normalized": 0
+    },
+    {
+      "id": "hma_signal",
+      "role": "SIGNAL",
+      "raw": 1,
+      "normalized": 0
+    },
+    {
+      "id": "kama_signal",
+      "role": "SIGNAL",
+      "raw": -1,
+      "normalized": 0
+    },
+    {
+      "id": "vwma_signal",
+      "role": "SIGNAL",
+      "raw": -0.027323294947768997,
+      "normalized": 0
+    },
+    {
+      "id": "macd_signal",
+      "role": "SIGNAL",
+      "raw": 0.11391536813063435,
+      "normalized": 0
+    },
+    {
+      "id": "ppo_signal",
+      "role": "SIGNAL",
+      "raw": -0.030293995634941562,
+      "normalized": 0
+    },
+    {
+      "id": "adx_dmi_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.4865220240410728,
+      "normalized": 0.4865220240410728
+    },
+    {
+      "id": "aroon_signal",
+      "role": "SIGNAL",
+      "raw": -0.48,
+      "normalized": 0
+    },
+    {
+      "id": "parabolic_sar_signal",
+      "role": "SIGNAL",
+      "raw": -0.2982216581792605,
+      "normalized": 0
+    },
+    {
+      "id": "supertrend_signal",
+      "role": "SIGNAL",
+      "raw": -0.3556233835081708,
+      "normalized": 0
+    },
+    {
+      "id": "ichimoku_signal",
+      "role": "SIGNAL",
+      "raw": -0.9358884480072054,
+      "normalized": 0
+    },
+    {
+      "id": "donchian_breakout_signal",
+      "role": "SIGNAL",
+      "raw": -0.02582427374799128,
+      "normalized": 0
+    },
+    {
+      "id": "keltner_breakout_signal",
+      "role": "SIGNAL",
+      "raw": 0.07035602674176732,
+      "normalized": 0
+    },
+    {
+      "id": "rsi_wilder_signal",
+      "role": "SIGNAL",
+      "raw": -0.013921248825312062,
+      "normalized": 0
+    },
+    {
+      "id": "stochastic_signal",
+      "role": "SIGNAL",
+      "raw": 0.5468489119053743,
+      "normalized": 0
+    },
+    {
+      "id": "stoch_rsi_signal",
+      "role": "SIGNAL",
+      "raw": 1,
+      "normalized": 0
+    },
+    {
+      "id": "cci_signal",
+      "role": "SIGNAL",
+      "raw": -0.04091261723107342,
+      "normalized": 0
+    },
+    {
+      "id": "williams_r_signal",
+      "role": "SIGNAL",
+      "raw": 0.5468489119053743,
+      "normalized": 0
+    },
+    {
+      "id": "roc_signal",
+      "role": "SIGNAL",
+      "raw": 0.055534493156836895,
+      "normalized": 0
+    },
+    {
+      "id": "trix_signal",
+      "role": "SIGNAL",
+      "raw": -0.058113591441462185,
+      "normalized": 0
+    },
+    {
+      "id": "awesome_oscillator_signal",
+      "role": "SIGNAL",
+      "raw": -0.7743159587727697,
+      "normalized": 0
+    },
+    {
+      "id": "vortex_signal",
+      "role": "SIGNAL",
+      "raw": -0.03848191471586515,
+      "normalized": 0
+    },
+    {
+      "id": "coppock_signal",
+      "role": "SIGNAL",
+      "raw": -0.22555996528202785,
+      "normalized": 0
+    },
+    {
+      "id": "kst_signal",
+      "role": "SIGNAL",
+      "raw": -0.6105791877284734,
+      "normalized": 0
+    },
+    {
+      "id": "linear_regression_slope_signal",
+      "role": "SIGNAL",
+      "raw": -0.22670373932077972,
+      "normalized": 0
+    },
+    {
+      "id": "kalman_filter_trend_signal",
+      "role": "SIGNAL",
+      "raw": 0.13993788206942126,
+      "normalized": 0
+    },
+    {
+      "id": "tsmom_signal",
+      "role": "RET",
+      "raw": -0.13964692094613942,
+      "normalized": 0
+    },
+    {
+      "id": "cross_sectional_momentum_signal",
+      "role": "RET",
+      "raw": 0.01688495693832559,
+      "normalized": 0
+    },
+    {
+      "id": "heikin_ashi_trend_signal",
+      "role": "SIGNAL",
+      "raw": 0.29898340471408275,
+      "normalized": 0
+    }
+  ]
+}
