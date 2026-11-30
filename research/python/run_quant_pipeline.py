@@ -34,13 +34,16 @@ def build_research_frame(dataset: Any, *, fee_bps: float, slippage_bps: float) -
         "low": c.low, "close": c.close, "volume": c.volume,
     } for c in dataset.candles]
     frame = pd.DataFrame(rows)
-    frame["return"] = frame["close"].pct_change().fillna(0.0)
+    frame["close_return"] = frame["close"].pct_change().fillna(0.0)
     frame["sma20"] = frame["close"].rolling(20, min_periods=20).mean()
     frame["prior_high20"] = frame["high"].rolling(20, min_periods=20).max().shift(1)
-    frame["volatility20"] = frame["return"].rolling(20, min_periods=20).std(ddof=1) * math.sqrt(PERIODS_PER_YEAR[dataset.quality.interval])
+    frame["volatility20"] = frame["close_return"].rolling(20, min_periods=20).std(ddof=1) * math.sqrt(PERIODS_PER_YEAR[dataset.quality.interval])
     frame["signal"] = ((frame["close"] > frame["prior_high20"]) & (frame["close"] > frame["sma20"])).astype(int)
-    # Signal observed at candle close i can only affect the next return (i -> i+1).
+    # Signal is known only after close[i]. Enter at open[i+1] and mark PnL
+    # to open[i+2]; align that executable open-to-open return on row i+1.
     frame["position"] = frame["signal"].shift(1).fillna(0).astype(int)
+    frame["return"] = frame["open"].shift(-1) / frame["open"] - 1.0
+    frame = frame.iloc[:-1].copy()  # final candle has no next-open exit price
     frame["turnover"] = frame["position"].diff().abs().fillna(frame["position"].abs())
     cost_rate = (fee_bps + slippage_bps) / 10000.0
     frame["gross_strategy_return"] = frame["position"] * frame["return"]
@@ -59,9 +62,9 @@ def build_research_frame(dataset: Any, *, fee_bps: float, slippage_bps: float) -
     periods = max(len(frame) - 1, 1)
     annualized = float(frame["equity"].iloc[-1] ** (PERIODS_PER_YEAR[dataset.quality.interval] / periods) - 1.0) if frame["equity"].iloc[-1] > 0 else None
     adf = None
-    if len(frame) >= 50 and np.isfinite(frame["return"]).all():
+    if len(frame) >= 50 and np.isfinite(frame["close_return"]).all():
         try:
-            adf_result = adfuller(frame["return"].iloc[1:].to_numpy(), autolag="AIC")
+            adf_result = adfuller(frame["close_return"].iloc[1:].to_numpy(), autolag="AIC")
             adf = {"statistic": float(adf_result[0]), "pvalue": float(adf_result[1])}
         except (ValueError, np.linalg.LinAlgError):
             adf = {"status": "insufficient_variation"}
@@ -87,6 +90,7 @@ def build_research_frame(dataset: Any, *, fee_bps: float, slippage_bps: float) -
         "fee_bps_per_turnover": fee_bps,
         "slippage_bps_per_turnover": slippage_bps,
         "validation_status": "RESEARCH_ONLY_NOT_VALIDATED",
+        "execution_model": "signal_after_close__entry_next_open__exit_following_open",
         "warning": "Single-window diagnostic only; no walk-forward/OOS certification and no order execution.",
     }
     return frame, metrics
