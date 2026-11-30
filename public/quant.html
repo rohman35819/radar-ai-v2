@@ -28,7 +28,7 @@
     <article><small>LIVE EXECUTION</small><b class="quant-off">NONAKTIF</b><span>Memerlukan persetujuan dan kontrol risiko</span></article>
   </section>
   <nav class="quant-tabs" aria-label="Navigasi Quant Trading">
-    <a href="#overview" class="active">Overview</a><a href="#research">Research Lab</a><a href="#strategies">Strategies</a><a href="#models">Greeks & Microstructure</a><a href="#validation">Validation</a><a href="#paper">Paper Trading</a><a href="#risk">Risk Control</a><a href="#activity">Process Log</a>
+    <a href="#overview" class="active">Overview</a><a href="#research">Research Lab</a><a href="#strategies">Strategies</a><a href="#formula-lab">Formula Lab</a><a href="#models">Greeks & Microstructure</a><a href="#validation">Validation</a><a href="#paper">Paper Trading</a><a href="#risk">Risk Control</a><a href="#activity">Process Log</a>
   </nav>
   <section id="overview" class="quant-grid">
     <article class="quant-panel quant-panel-wide"><div class="quant-panel-head"><div><small>WORKFLOW</small><h2>Alur mesin Quant</h2><p>Setiap tahap harus lulus sebelum hasil diteruskan ke tahap berikutnya.</p></div><span class="quant-tag">GATED PIPELINE</span></div>
@@ -68,6 +68,32 @@
     <p class="quant-note" id="research-note">Runner riset belum terhubung ke runtime aplikasi. Tombol akan tersedia setelah endpoint eksekusi riset dan penyimpanan hasil diuji.</p>
     <div class="quant-placeholder"><span>⌁</span><b>Belum ada eksperimen yang tercatat</b><small>Hasil hanya akan tampil setelah pipeline dijalankan dan artefaknya berhasil disimpan.</small></div>
   </section>
+  <section id="formula-lab" class="quant-panel">
+    <div class="quant-panel-head"><div><small>MODEL WORKBENCH / SERVER CALCULATORS</small><h2>Quant Formula Lab</h2><p>Jalankan kalkulasi faktor dan diagnostik melalui API server. Hasil bersifat riset, bukan sinyal atau instruksi order.</p></div><span class="quant-tag">RESEARCH ONLY</span></div>
+    <div class="quant-formula-controls">
+      <label>Model formula
+        <select id="formula-model">
+          <option value="correlation">Pearson correlation</option>
+          <option value="zscore">Rolling z-score</option>
+          <option value="pca">Cross-asset PCA</option>
+          <option value="volatility">Realized & downside volatility</option>
+          <option value="momentum">Time-series momentum</option>
+          <option value="pairs">Pairs OLS / hedge ratio / z-score</option>
+          <option value="ou">Mean reversion / OU half-life</option>
+          <option value="hawkes">Hawkes likelihood / branching ratio</option>
+          <option value="kelly">Fractional Kelly</option>
+          <option value="options">Black–Scholes / IV / Greeks</option>
+          <option value="risk_neutral_density">Risk-neutral density</option>
+        </select>
+      </label>
+      <div class="quant-formula-actions"><button id="formula-sample" class="quant-button secondary" type="button">Muat contoh</button><button id="formula-run" class="quant-button" type="button">Hitung formula</button></div>
+    </div>
+    <label class="quant-json-label" for="formula-input">Parameter JSON</label>
+    <textarea id="formula-input" class="quant-json-input" rows="8" spellcheck="false" autocapitalize="off"></textarea>
+    <p class="quant-note" id="formula-description">Masukkan data yang sesuai dengan model. Gunakan titik sebagai desimal.</p>
+    <div id="formula-result" class="quant-formula-result" aria-live="polite"><b>Belum ada perhitungan</b><small>Pilih model, muat contoh, atau masukkan parameter JSON lalu hitung.</small></div>
+    <p class="quant-note">Tidak mengambil data privat atau mengirim order. Pairs OLS tidak membuktikan cointegration; Hawkes tidak mengestimasi parameter; Kelly bukan bukti edge; opsi dan density memerlukan data pasar yang bersih untuk interpretasi.</p>
+  </section>
   <section id="strategies" class="quant-grid">
     <article class="quant-panel"><div class="quant-panel-head"><div><small>02 / STRATEGY REGISTRY</small><h2>Daftar strategi</h2></div><span class="quant-tag">READ ONLY</span></div><div class="quant-module-list">
       <div><b>M5 Breakout Diagnostic</b><small><code>run_quant_pipeline.py</code> · breakout 20-bar, SMA20, annualized volatility, skew/kurtosis, ADF diagnostic, fee + slippage</small><span>RESEARCH ONLY · NOT VALIDATED</span></div>
@@ -76,7 +102,7 @@
       <div><b>Advanced Quant Models</b><small><code>quant_advanced.py</code> · Ornstein–Uhlenbeck/AR(1), Hawkes likelihood & branching ratio, fractional Kelly, Black–Scholes–Merton price/IV/Greeks</small><span>MODEL TOOLKIT · INPUT ASSUMPTIONS APPLY</span></div>
       <div><b>Strategy & Backtest Engine</b><small><code>strategy.py</code> + <code>backtest_engine.py</code> · SMA crossover, trend momentum, mean reversion, regime-aware signals, costs, funding and drawdown stop</small><span>HISTORICAL RESEARCH · NOT PAPER EXECUTION</span></div>
     </div></article>
-    <article id="validation" class="quant-panel"><div class="quant-panel-head"><div><small>03 / VALIDATION GATE</small><h2>Gerbang kelayakan</h2></div><span class="quant-tag">FAIL CLOSED</span></div><ul class="quant-checks"><li>Data provenance & kualitas candle</li><li>Biaya transaksi dan slippage</li><li>Out-of-sample tidak disentuh saat tuning</li><li>Walk-forward konsisten antar fold</li><li>Drawdown dan batas risiko terpenuhi</li></ul><p class="quant-note">Strategi tidak boleh dipromosikan ke paper candidate hanya karena hasil backtest satu periode terlihat positif. Semua modul di registry ini adalah kapabilitas riset; belum ada strategi yang mendapat otorisasi trading.</p></article>
+    <article id="validation" class="quant-panel"><div class="quant-panel-head"><div><small>03 / VALIDATION GATE</small><h2>Gerbang kelayakan</h2></div><span class="quant-tag">FAIL CLOSED</span></div><ul class="quant-checks"><li>Data provenance & kualitas candle</li><li>Biaya transaksi dan slippage</li><li>Out-of-sample tidak disentuh saat tuning</li><li>Walk-forward konsisten antar fold</li><li>Drawdown dan batas risiko terpenuhi</li></ul><p class="quant-note">Strategi tidak boleh dipromosikan ke paper candidate hanya karena hasil backtest satu periode terlihat positif.</p></article>
   </section>
   <section id="models" class="quant-grid">
     <article class="quant-panel"><div class="quant-panel-head"><div><small>MODEL REFERENCE</small><h2>Formula & parameter map</h2></div><span class="quant-tag">RESEARCH TOOLKIT</span></div>
@@ -98,7 +124,7 @@
     </article>
   </section>
   <section id="paper" class="quant-grid">
-    <article class="quant-panel"><div class="quant-panel-head"><div><small>04 / PAPER TRADING</small><h2>Simulasi posisi</h2></div><span class="quant-tag">NO REAL ORDERS</span></div><div class="quant-placeholder compact"><b>Paper engine belum terhubung</b><small>Modul simulasi dan risk evaluator tersedia di source code, tetapi runtime, state persisten, dan event stream belum diaktifkan.</small></div></article>
+    <article class="quant-panel"><div class="quant-panel-head"><div><small>04 / PAPER TRADING</small><h2>Simulasi posisi</h2></div><span class="quant-tag">NO REAL ORDERS</span></div><div class="quant-placeholder compact"><b>Paper engine belum terhubung</b><small>Paper engine belum dipasang pada branch produksi. Runtime, state persisten, risk evaluator terintegrasi, dan event stream belum diaktifkan.</small></div></article>
     <article id="risk" class="quant-panel"><div class="quant-panel-head"><div><small>05 / RISK CONTROL</small><h2>Kontrol keselamatan</h2></div><span class="quant-tag">LIVE LOCKED</span></div><div class="quant-risk-list"><div><span>Kill switch</span><b class="quant-off">LIVE LOCKED</b></div><div><span>Max exposure</span><b>Belum dikonfigurasi</b></div><div><span>Daily loss limit</span><b>Belum dikonfigurasi</b></div><div><span>Order permission</span><b class="quant-off">DISABLED</b></div></div></article>
   </section>
   <section id="activity" class="quant-panel"><div class="quant-panel-head"><div><small>06 / OBSERVABILITY</small><h2>Process log</h2><p>Menampilkan tahap, waktu, durasi, hasil, dan alasan penolakan ketika worker sudah terhubung.</p></div><span class="quant-tag">EVENT STREAM OFF</span></div><div class="quant-placeholder"><span>◷</span><b>Belum ada event runtime</b><small>Belum ada worker Quant Trading yang berjalan pada server aplikasi.</small></div></section>
