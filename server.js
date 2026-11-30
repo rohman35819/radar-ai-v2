@@ -10,6 +10,7 @@ const { createSolscanService, SolscanError } = require('./lib/solscan');
 const { createMarketIntelligenceService } = require('./lib/market-intelligence');
 const { createDerivativesService } = require('./lib/derivatives');
 const { calculateOptionGreeks } = require('./lib/options-greeks');
+const { calculateQuantModel } = require('./lib/quant-models');
 const { createDexScreenerService } = require('./lib/dexscreener');
 const { createGoPlusService } = require('./lib/goplus');
 const { analyzeMarket } = require('./lib/ai/gemini');
@@ -320,6 +321,28 @@ function createApp({ cfg = ingest.loadConfig(), src = sources, state, exchangeSe
             return send(res, 400, { status: 'error', code: 'INVALID_GREEKS_INPUT', message: String(error.message || 'Input Greeks tidak valid.') }, 'application/json', { 'cache-control': 'no-store' });
           }
         }
+        if (url.pathname === '/api/quant/models/calculate' && req.method === 'POST') {
+          let size = 0;
+          const chunks = [];
+          req.on('data', (chunk) => {
+            size += chunk.length;
+            if (size <= 20000) chunks.push(chunk);
+          });
+          req.on('end', () => {
+            if (size > 20000) return send(res, 413, { status: 'error', code: 'QUANT_INPUT_TOO_LARGE', message: 'Input model maksimal 20 KB.' }, 'application/json', { 'cache-control': 'no-store' });
+            let input;
+            try { input = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); }
+            catch { return send(res, 400, { status: 'error', code: 'QUANT_JSON_INVALID', message: 'Format JSON tidak valid.' }, 'application/json', { 'cache-control': 'no-store' }); }
+            try {
+              const result = calculateQuantModel(input);
+              return send(res, 200, result, 'application/json', { 'cache-control': 'no-store' });
+            } catch (error) {
+              const message = String(error.message || 'Quant model input invalid').slice(0, 240);
+              return send(res, 400, { status: 'error', code: 'QUANT_MODEL_INPUT_INVALID', message }, 'application/json', { 'cache-control': 'no-store' });
+            }
+          });
+          return;
+        }
         if (url.pathname === '/api/quant/status' && req.method === 'GET') {
           const quantFiles = {
             research_source_available: fs.existsSync(path.join(__dirname, 'research/python/run_quant_pipeline.py')),
@@ -328,6 +351,7 @@ function createApp({ cfg = ingest.loadConfig(), src = sources, state, exchangeSe
             advanced_models_source_available: fs.existsSync(path.join(__dirname, 'research/python/quant_advanced.py')),
             backtest_source_available: fs.existsSync(path.join(__dirname, 'research/python/backtest_engine.py')),
             greeks_source_available: fs.existsSync(path.join(__dirname, 'lib/options-greeks.js')),
+            formula_calculator_available: fs.existsSync(path.join(__dirname, 'lib/quant-models.js')),
             paper_engine_source_available: fs.existsSync(path.join(__dirname, 'src/quant/paper.mts')),
             validation_source_available: fs.existsSync(path.join(__dirname, 'research/python/validation.py'))
           };
@@ -335,6 +359,7 @@ function createApp({ cfg = ingest.loadConfig(), src = sources, state, exchangeSe
             status: 'success',
             checked_at: new Date().toISOString(),
             ...quantFiles,
+            formula_calculator_ready: true,
             research_runtime_ready: false,
             worker_running: false,
             scheduler_running: false,
