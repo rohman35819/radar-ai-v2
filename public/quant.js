@@ -29,6 +29,8 @@ async function refreshQuantStatus(){
   runtime.replaceChildren(
    runtimeRow('Research source',yesNo(data.research_source_available)),
    runtimeRow('Python runtime',data.research_runtime_ready?'AVAILABLE':'NOT VERIFIED'),
+   runtimeRow('Pair Trading engine',yesNo(data.pair_research_source_available)),
+   runtimeRow('Options Greeks API',yesNo(data.options_greeks_available)),
    runtimeRow('Paper engine source',yesNo(data.paper_engine_source_available)),
    runtimeRow('Worker',data.worker_running?'RUNNING':'STOPPED'),
    runtimeRow('Scheduler',data.scheduler_running?'RUNNING':'STOPPED'),
