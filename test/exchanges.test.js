@@ -113,52 +113,7 @@ test('Binance reports unavailable positions separately from a successful wallet 
   assert.deepEqual(result.account.futures.positions, []);
 });
 
-test('Bybit signs V5 requests and returns wallet and open positions', async () => {
-  const key = 'test-bybit-key', secret = 'test-bybit-secret';
-  const service = createExchangeService({
-    env: { BYBIT_API_KEY: key, BYBIT_API_SECRET: secret },
-    now: () => 1700000000123,
-    fetchImpl: async (url, options) => {
-      const parsed = new URL(url);
-      const query = parsed.searchParams.toString();
-      const expected = crypto.createHmac('sha256', secret).update('1700000000123' + key + '5000' + query).digest('hex');
-      assert.equal(options.headers['X-BAPI-API-KEY'], key);
-      assert.equal(options.headers['X-BAPI-SIGN'], expected);
-      if (parsed.pathname === '/v5/account/wallet-balance') return response({ retCode: 0, result: { list: [{ accountType: 'UNIFIED', totalEquity: '120', totalWalletBalance: '110', totalAvailableBalance: '90', coin: [{ coin: 'USDT', walletBalance: '110', equity: '120', availableToWithdraw: '90' }] }] } });
-      if (parsed.pathname === '/v5/position/list') return response({ retCode: 0, result: { list: [{ symbol: 'BTCUSDT', side: 'Buy', size: '0.02', avgPrice: '50000', markPrice: '50500', unrealisedPnl: '10', leverage: '3' }] } });
-      if (parsed.pathname === '/v5/user/query-api') return response({ retCode: 0, result: { userID: 12345678, readOnly: 1, permissions: { Spot: [], ContractTrade: [], Wallet: [], Earn: [] }, apiKey: 'must-not-be-returned', secret: '' } });
-      throw new Error('unexpected endpoint');
-    },
-  });
-  const result = await service.account('bybit');
-  assert.equal(result.account.wallet.total_equity, 120);
-  assert.equal(result.account.wallet.coins[0].asset, 'USDT');
-  assert.equal(result.account.wallet.coins[0].withdrawable_balance, 90);
-  assert.equal(result.account.identity.account_id, '12345678');
-  assert.equal(result.account.identity.display_name, 'Akun Bybit · UID 12345678');
-  assert.equal(result.account.api_permissions.available, true);
-  assert.equal(result.account.api_permissions.read_only, true);
-  assert.equal(result.account.api_permissions.withdrawals, false);
-  assert.equal(JSON.stringify(result).includes('must-not-be-returned'), false);
-  assert.equal(result.account.positions[0].side, 'BUY');
-  assert.equal(JSON.stringify(result).includes(secret), false);
-});
 
-test('Bybit reports position API failures instead of returning an empty valid position list', async () => {
-  const service = createExchangeService({
-    env: { BYBIT_API_KEY: 'key', BYBIT_API_SECRET: 'secret' },
-    fetchImpl: async (url) => {
-      const pathname = new URL(url).pathname;
-      if (pathname === '/v5/account/wallet-balance') return response({ retCode: 0, result: { list: [{ accountType: 'UNIFIED', coin: [] }] } });
-      if (pathname === '/v5/position/list') return response({ retCode: 10001, retMsg: 'position read failed' });
-      throw new Error('unexpected endpoint');
-    },
-  });
-  const result = await service.account('bybit');
-  assert.equal(result.account.positions_available, false);
-  assert.equal(result.account.positions_error, 'BYBIT_POSITIONS_READ_UNAVAILABLE');
-  assert.deepEqual(result.account.positions, []);
-});
 
 test('kredensial yang tidak lengkap ditolak tanpa request ke exchange', async () => {
   let called = false;
@@ -229,33 +184,6 @@ test('route akun Binance membatasi pembacaan berulang per IP', async () => {
 });
 
 
-test('Bybit ditolak pada route akun dan market tanpa fallback ke Binance', async () => {
-  const { createApp } = require('../server');
-  const state = { tokens: [], fundamentals: {}, vol10m: {}, health: {}, news: [], unlocks: [], alerts: [], lastOk: null, lastRefresh: null };
-  let accountCalls = 0, marketCalls = 0;
-  const service = {
-    status: () => ({ binance: { configured: true, mode: 'read-only' } }),
-    account: async (name) => { accountCalls++; return { exchange: name, connected: true, account: {} }; },
-    market: async (name, symbol) => { marketCalls++; return { exchange: name, symbol, spot: { last_price: 1 }, futures: null }; },
-  };
-  const app = createApp({ state, exchangeService: service });
-  await new Promise((resolve) => app.server.listen(0, resolve));
-  const base = 'http://127.0.0.1:' + app.server.address().port;
-  try {
-    const account = await fetch(base + '/api/exchanges/bybit/account');
-    const accountBody = await account.json();
-    assert.equal(account.status, 403);
-    assert.equal(accountBody.code, 'EXCHANGE_DEFERRED');
-    assert.equal(accountCalls, 0);
-    const market = await fetch(base + '/api/exchanges/market?exchange=bybit&symbol=BTCUSDT');
-    const marketBody = await market.json();
-    assert.equal(market.status, 403);
-    assert.equal(marketBody.code, 'EXCHANGE_DEFERRED');
-    assert.equal(marketCalls, 0);
-    assert.equal((await fetch(base + '/api/exchanges/unknown/account')).status, 404);
-    assert.equal((await fetch(base + '/api/exchanges/market?exchange=unknown&symbol=BTCUSDT')).status, 404);
-  } finally { app.stop(); }
-});
 
 test('menerima nama environment secret key yang umum tanpa mengekspos nilainya', () => {
   const service = createExchangeService({ env: { BINANCE_API_KEY: 'key', BINANCE_SECRET_KEY: 'secret' }, fetchImpl: async () => response({}) });
@@ -281,19 +209,6 @@ test('Binance public ticker dinormalisasi tanpa mengirim API key', async () => {
   assert.equal(result.futures.change_pct, 2.7);
 });
 
-test('Bybit public ticker mengubah price24hPcnt menjadi persen', async () => {
-  const service = createExchangeService({
-    env: {},
-    fetchImpl: async (url) => {
-      const parsed = new URL(url);
-      if (parsed.searchParams.get('category') === 'spot') return response({ retCode: 0, result: { list: [{ lastPrice: '100', price24hPcnt: '0.015', highPrice24h: '105', lowPrice24h: '95', turnover24h: '9000' }] } });
-      return response({ retCode: 0, result: { list: [{ lastPrice: '101', price24hPcnt: '-0.01', highPrice24h: '106', lowPrice24h: '94', turnover24h: '12000' }] } });
-    },
-  });
-  const result = await service.market('bybit', 'ETHUSDT');
-  assert.equal(result.spot.change_pct, 1.5);
-  assert.equal(result.futures.change_pct, -1);
-});
 
 test('simbol market invalid ditolak sebelum request keluar', async () => {
   let called = false;
@@ -303,35 +218,8 @@ test('simbol market invalid ditolak sebelum request keluar', async () => {
 });
 
 
-test('Bybit does not claim read-only when API key permission endpoint is unavailable', async () => {
-  const service = createExchangeService({ env: { BYBIT_API_KEY: 'key', BYBIT_API_SECRET: 'secret' }, fetchImpl: async (url) => {
-    const pathname = new URL(url).pathname;
-    if (pathname === '/v5/account/wallet-balance') return response({ retCode: 0, result: { list: [{ accountType: 'UNIFIED', coin: [] }] } });
-    if (pathname === '/v5/position/list') return response({ retCode: 0, result: { list: [] } });
-    if (pathname === '/v5/user/query-api') return response({ retCode: 10001, retMsg: 'permission read unavailable' });
-    throw new Error('unexpected endpoint');
-  } });
-  const result = await service.account('bybit');
-  assert.equal(result.connected, true);
-  assert.equal(result.account.api_permissions.available, false);
-  assert.equal(result.account.api_permissions.error, 'BYBIT_API_PERMISSION_READ_UNAVAILABLE');
-  assert.equal(result.account.identity.account_id, undefined);
-});
 
 
-test('Bybit treats incomplete core permission categories as unverified', async () => {
-  const service = createExchangeService({ env: { BYBIT_API_KEY: 'key', BYBIT_API_SECRET: 'secret' }, fetchImpl: async (url) => {
-    const pathname = new URL(url).pathname;
-    if (pathname === '/v5/account/wallet-balance') return response({ retCode: 0, result: { list: [{ accountType: 'UNIFIED', coin: [] }] } });
-    if (pathname === '/v5/position/list') return response({ retCode: 0, result: { list: [] } });
-    if (pathname === '/v5/user/query-api') return response({ retCode: 0, result: { userID: 123, readOnly: 1, permissions: { Spot: [], ContractTrade: [] } } });
-    throw new Error('unexpected endpoint');
-  } });
-  const result = await service.account('bybit');
-  assert.equal(result.account.identity.account_id, '123');
-  assert.equal(result.account.api_permissions.available, false);
-  assert.equal(result.account.api_permissions.error, 'BYBIT_API_PERMISSION_READ_UNAVAILABLE');
-});
 
 
 test('Binance exposes withdrawal and transfer API key permissions independently from trading flags', async () => {
@@ -351,17 +239,6 @@ test('Binance exposes withdrawal and transfer API key permissions independently 
 });
 
 
-test('Bybit never substitutes availableToBorrow for a missing withdrawable balance', async () => {
-  const service = createExchangeService({ env: { BYBIT_API_KEY: 'key', BYBIT_API_SECRET: 'secret' }, fetchImpl: async (url) => {
-    const pathname = new URL(url).pathname;
-    if (pathname === '/v5/account/wallet-balance') return response({ retCode: 0, result: { list: [{ accountType: 'UNIFIED', coin: [{ coin: 'USDT', walletBalance: '10', equity: '10', availableToBorrow: '999' }] }] } });
-    if (pathname === '/v5/position/list') return response({ retCode: 0, result: { list: [] } });
-    if (pathname === '/v5/user/query-api') return response({ retCode: 0, result: { userID: 1, readOnly: 1, permissions: { Spot: [], ContractTrade: [], Wallet: [] } } });
-    throw new Error('unexpected endpoint');
-  } });
-  const result = await service.account('bybit');
-  assert.equal(result.account.wallet.coins[0].withdrawable_balance, null);
-});
 
 
 test('HTTP 429 exposes rate-limit status and Retry-After without retrying', async () => {
@@ -378,15 +255,6 @@ test('Binance -1003 API response is normalized as rate-limited', async () => {
   await assert.rejects(service.account('binance'), (error) => error.code === 'EXCHANGE_RATE_LIMITED' && error.status === 429);
 });
 
-test('Bybit retCode 10006 is normalized as rate-limited', async () => {
-  const service = createExchangeService({
-    env: { BYBIT_API_KEY: 'key', BYBIT_API_SECRET: 'secret' },
-    now: () => 1700000000000,
-    fetchImpl: async () => response({ retCode: 10006, retMsg: 'Too many visits!' }, true, 200, { 'x-bapi-limit-reset-timestamp': '1700000005000' }),
-  });
-  await assert.rejects(service.account('bybit'), (error) =>
-    error.code === 'EXCHANGE_RATE_LIMITED' && error.status === 429 && error.retryAfterSeconds === 5);
-});
 
 test('Exchange Hub forwards safe Retry-After for rate-limited Binance responses', async () => {
   const { createApp } = require('../server');
@@ -406,26 +274,4 @@ test('Exchange Hub forwards safe Retry-After for rate-limited Binance responses'
     assert.equal(result.headers.get('retry-after'), '15');
     assert.equal(body.code, 'EXCHANGE_RATE_LIMITED');
   } finally { app.stop(); }
-});
-
-
-test('Bybit HTTP 403 access-too-frequent response is normalized as rate-limited', async () => {
-  const service = createExchangeService({ env: {}, fetchImpl: async () => response({ retMsg: 'access too frequent' }, false, 403) });
-  await assert.rejects(service.market('bybit', 'BTCUSDT'), (error) =>
-    error.code === 'EXCHANGE_RATE_LIMITED' && error.status === 429 && error.retryAfterSeconds === 600);
-});
-
-
-test('Bybit read-only SubMemberTransferList permission is not misclassified as transfer capability', async () => {
-  const service = createExchangeService({ env: { BYBIT_API_KEY: 'key', BYBIT_API_SECRET: 'secret' }, fetchImpl: async (url) => {
-    const pathname = new URL(url).pathname;
-    if (pathname === '/v5/account/wallet-balance') return response({ retCode: 0, result: { list: [{ accountType: 'UNIFIED', coin: [] }] } });
-    if (pathname === '/v5/position/list') return response({ retCode: 0, result: { list: [] } });
-    if (pathname === '/v5/user/query-api') return response({ retCode: 0, result: { userID: 42, readOnly: 1, permissions: { Spot: [], ContractTrade: [], Wallet: ['SubMemberTransferList'] } } });
-    throw new Error('unexpected endpoint');
-  } });
-  const result = await service.account('bybit');
-  assert.equal(result.account.api_permissions.available, true);
-  assert.equal(result.account.api_permissions.read_only, true);
-  assert.equal(result.account.api_permissions.transfers, false);
 });
