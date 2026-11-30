@@ -61,10 +61,16 @@ def build_research_frame(dataset: Any, *, fee_bps: float, slippage_bps: float) -
     adf = None
     if len(frame) >= 50 and np.isfinite(frame["return"]).all():
         try:
-            adf = {"statistic": float(adfuller(frame["return"].iloc[1:].to_numpy(), autolag="AIC")[0]),
-                   "pvalue": float(adfuller(frame["return"].iloc[1:].to_numpy(), autolag="AIC")[1])}
+            adf_result = adfuller(frame["return"].iloc[1:].to_numpy(), autolag="AIC")
+            adf = {"statistic": float(adf_result[0]), "pvalue": float(adf_result[1])}
         except (ValueError, np.linalg.LinAlgError):
             adf = {"status": "insufficient_variation"}
+    return_skew = float(skew(returns, bias=False)) if len(returns) > 2 else None
+    return_kurtosis = float(kurtosis(returns, fisher=True, bias=False)) if len(returns) > 3 else None
+    if return_skew is not None and not math.isfinite(return_skew):
+        return_skew = None
+    if return_kurtosis is not None and not math.isfinite(return_kurtosis):
+        return_kurtosis = None
     metrics = {
         "candles": int(len(frame)),
         "strategy_total_return": total_return,
@@ -75,8 +81,8 @@ def build_research_frame(dataset: Any, *, fee_bps: float, slippage_bps: float) -
         "exposure_pct": float((frame["position"] != 0).mean() * 100.0),
         "position_changes": int((frame["turnover"] > 0).sum()),
         "mean_active_return_per_bar": float(np.mean(active)) if len(active) else None,
-        "return_skew": float(skew(returns, bias=False)) if len(returns) > 2 else None,
-        "return_excess_kurtosis": float(kurtosis(returns, fisher=True, bias=False)) if len(returns) > 3 else None,
+        "return_skew": return_skew,
+        "return_excess_kurtosis": return_kurtosis,
         "adf_return_diagnostic": adf,
         "fee_bps_per_turnover": fee_bps,
         "slippage_bps_per_turnover": slippage_bps,
