@@ -32,37 +32,13 @@
 - Divisi 08: Executive Office / cross-division coordination.
 - Detailed charters: docs/architecture/division-06-agent-platform.md and docs/architecture/division-07-knowledge-memory.md.
 
-## Verified current status — 28 November 2026
-- main HEAD at last audit: f38d25a6203ab486d7170369e86874f838af627a. develop HEAD: 313dc358b39b2766340bad797961febee5acbad2. Recheck live before merges.
-- NEXUS Supabase project radar-nexus-core (zhvznjcsxrtybqcpbryu), ap-south-1, ACTIVE_HEALTHY on Free.
-- NEXUS Edge Functions nexus-chat v4 and nexus-agent-runtime v1 ACTIVE, verify_jwt=true. Ten private nexus.* tables exist with RLS enabled. Conversation/message/task/memory rows were zero at audit; no authenticated provider E2E verified.
-- NEXUS chat retrieves approved knowledge_documents using keyword search; it does not yet retrieve memory_records. OPENROUTER_API_KEY presence unverified; missing key returns 503. No model request made in audit.
-- nexus-agent-runtime is an active function, not a scheduled worker. No scheduler/continuous worker verified. Its current queue RPC lacks a global pause/kill-switch control row; keep it OFF until D06 adds and tests that gate.
-- PR #169 merged NEXUS chat backend/schema into develop as 313dc358. Main dashboard UI PR #172 merged to main as `a6fdbfb`; exact-head CI/security passed. Hostless deployment, public route and authenticated browser E2E remain unverified.
-- P1 pure Divisi 06/07 modules and division charters merged to develop as `e841ac38` via PR #173; exact-head npm 248/248, strict TypeScript, Python, disposable PostgreSQL, branch policy, Gitleaks and Trivy passed.
-- Supabase Security Advisor warning public.rls_auto_enable() was fixed by revoking EXECUTE from PUBLIC/anon/authenticated; event trigger ensure_rls remains intact. RLS-enabled private nexus.* tables without direct policies are intentional default-deny. Four FK indexes remain a performance follow-up.
-- Main release PR #172 is a narrow NEXUS UI release, not a bulk develop merge. No Hostless deployment or browser E2E claimed.
-
-- P2 observation contract candidate is on feat/nexus-observation-contract-p2; Binance-only market-observation.v1 → market-observation-input.v1 → OBSERVE_ONLY shadow pipeline. No production caller or scheduler; exact-head CI/security pending.
-
-- 28 Nov security audit: live nexus-chat v4 still accepted client-selected paid providers (default OpenAI) despite UI sending OpenRouter Free; nexus-agent-runtime v1 allowed knowledge.approve via worker. Branch fix/nexus-free-only-provider-approval-gate pins OpenRouter Free only and removes worker approval. Until deployment verified, live versions remain v4/v1; no paid provider should be used.
-
-## P2 candidate branch feat/nexus-runtime-controls-memory-adapter adds NEXUS default-disabled runtime controls, a claim guard, memory schema adapter and chat v6 scoped retrieval. Migration is not deployed; worker remains OFF.
-
-Immediate next actions
-1. Complete exact-head CI/security and deploy NEXUS free-only provider / no-self-approval hardening.
-2. Run exact-head CI and disposable PostgreSQL smoke for NEXUS runtime_controls + memory adapter; apply migration only after pass, seed source-backed project memories, then deploy chat v6.
-3. Verify Hostless deployment and authenticated browser E2E for the main NEXUS chat UI.
-4. Verify OpenRouter Free secret presence without revealing its value; seed only source-backed approved project knowledge.
-5. Keep NEXUS worker unscheduled until D06 control row, lease/fencing, budget, audit, pause/kill-switch, restart recovery and Rp0 acceptance tests pass.
-
-- Governance: Grok and future AI agents have equal project-level contributor rights subject to actual permissions; one writer per branch/worktree. Grok has dashboard creative autonomy within preserved-feature/security/QA gates. Rp0/free-only is mandatory until BOS explicitly approves paid spend; see AGENTS.md.
-
-- NEXUS scheduled-worker transport candidate: custom 256-bit token validated against private SHA-256 hash, cron proxy forwards only worker_tick; pg_cron/pg_net + Vault provisioning remains post-merge, no schedule active yet.
-
-- NEXUS SQL worker candidate: cron-only deterministic tick every 5 minutes when pg_cron exists; Stage 0 healthcheck, Stage 1 proposal-only knowledge ingest; no LLM, external calls or approval. Exact-head CI and production activation pending.
-
-- 28 Nov: NEXUS provider fallback PR #181 merged to develop as 0f53c2dc0273504a8351b461418eeb09f9469653 and deployed to radar-nexus-core nexus-chat v19 (ACTIVE/JWT). Free-only order NVIDIA Gemma 4 → Gemini 3.8 Flash → Groq GPT-OSS 20B → OpenRouter Free; skips missing keys and falls through on quota/auth/network/5xx/empty failures. Mistral and Cloudflare intentionally excluded for Rp0 uncertainty. CI/security passed; real authenticated provider response still needs BOS chat test. See master context §165 and docs/nexus-free-provider-fallback.md.
+## Verified status snapshot (28–30 Nov 2026; master context is authoritative)
+- main `f38d25a`/`5b0c794` era; develop moved on with Quant PRs. Recheck live before any merge.
+- NEXUS Supabase `radar-nexus-core` (ap-south-1, Free, ACTIVE_HEALTHY); private `nexus.*` tables are RLS/default-deny. `nexus-chat` v19 ACTIVE, `verify_jwt=true`; free-only provider order NVIDIA Gemma → Gemini → Groq → OpenRouter Free (see master context §165). `nexus-agent-runtime` is not a scheduled worker: keep OFF until runtime-control row, lease/fencing, budget, audit, pause/kill-switch, restart recovery and Rp0 tests pass.
+- PR #181 free-provider failover merged and deployed; real authenticated provider response still needs a BOS chat test. PR #189 replaces login with a persistent anonymous session: needs Supabase Anonymous Sign-Ins enabled, JWT stays on, no public exposure. Gitleaks allowlists only the public Supabase key in `public/nexus.js`.
+- Prior live defects until hardening verified: `nexus-chat` v4 accepted client-selected paid providers and `nexus-agent-runtime` v1 allowed worker self-approval. `nexus-chat` retrieves approved knowledge_documents only, not memory_records. Supabase `rls_auto_enable()` warning fixed; four FK indexes remain a follow-up.
+- NEXUS next: exact-head CI/security, disposable PostgreSQL smoke, BOS authenticated chat test, Hostless/browser E2E, then controlled migration/deploy. Observation/runtime-control/memory-adapter candidates exist but are not production callers.
+- Governance: equal AI contributor rights subject to actual permissions; one writer per branch; Grok has dashboard creative autonomy; Rp0 is mandatory until BOS approves spend (see AGENTS.md).
 
 
 ## NEXUS access UX — 28 November 2026
@@ -73,16 +49,8 @@ Immediate next actions
 - CI note for PR #189: first run found stale frontend contract assertions and a Gitleaks false positive on the already-public Supabase publishable key. Test assertions were updated; `.gitleaks.toml` narrowly allowlists that exact key only in `public/nexus.js`. Latest exact-head scans are pending.
 
 
-## 30 Nov 2026 — Quant P0 integration
-- PR #206 merged to develop: `5754ca9f8db61499bcec2cd3c24017dc385998b5`; merge-head tests `46396106191` and security `46396106179` passed; scientific CI `46395855497` passed. Manual Binance M5 artifact not run.
-- PR #204 is follow-up for theoretical BSM Greeks + microstructure definitions; sync to latest develop, rerun exact CI/security, then merge. Research-only, no signal/order wiring.
-- Main `5b0c79421e8173de62ae5c4c2a8ccca2e63d89b1`; develop ahead 69/behind 7 with unrelated scope. No bulk release/hotfix. Manual workflow not on default main. No Hostless Build/LIVE or live trading.
-
-
-## 30 Nov 2026 — Quant P0
-- PR #206 M5/pair research and PR #204 theoretical Greeks/microstructure merged to develop; exact merge-head tests/security passed (#206: `46396106191`/`46396106179`; #204: `46396809861`/`46396809826`).
-- PR #212 dashboard Quant workspace + read-only status API, research button disabled and all runtime/worker/live flags OFF. Exact tests `46397041573` and security `46397040447` passed; PR was Draft at last check.
-- Main vs develop: 70 ahead/7 behind, 180 files. Issue #211 tracks scoped release, manual BTC/ETH M5 artifact and OOS validation. No Hostless deploy or live trading.
+## Quant P0 integration — 30 Nov 2026
+- PR #206 (M5/pair research) and PR #204 (theoretical BSM Greeks + microstructure) merged to develop with exact-head test/security green. PR #212 `/quant.html` workspace + read-only status API keeps runtime/worker/live flags OFF and research button disabled. Main vs develop diverged (~70 ahead/7 behind); no bulk release. Issue #211 tracks scoped release, manual M5 artifact and OOS validation. No Hostless/LIVE, paper ledger activation, live trading or withdrawal.
 
 
 ## Quant workspace strategy integration — 30 Nov 2026
