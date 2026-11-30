@@ -7,7 +7,7 @@
 <meta name="description" content="RADAR AI V2 Quant Trading workspace">
 <title>Quant Trading · RADAR AI V2</title>
 <link rel="stylesheet" href="/style.css?v=v2.3.1">
-<link rel="stylesheet" href="/quant.css?v=2">
+<link rel="stylesheet" href="/quant.css?v=3">
 </head>
 <body class="quant-page">
 <div class="quant-shell">
@@ -76,7 +76,7 @@
           <option value="correlation">Pearson correlation</option>
           <option value="zscore">Rolling z-score</option>
           <option value="pca">Cross-asset PCA</option>
-          <option value="volatility">Realized & downside volatility</option>
+          <option value="volatility">Volatility Suite · OHLC / Yang–Zhang / ATR</option>
           <option value="momentum">Time-series momentum</option>
           <option value="pairs">Pairs OLS / hedge ratio / z-score</option>
           <option value="ou">Mean reversion / OU half-life</option>
@@ -92,7 +92,7 @@
     <textarea id="formula-input" class="quant-json-input" rows="8" spellcheck="false" autocapitalize="off"></textarea>
     <p class="quant-note" id="formula-description">Masukkan data yang sesuai dengan model. Gunakan titik sebagai desimal.</p>
     <div id="formula-result" class="quant-formula-result" aria-live="polite"><b>Belum ada perhitungan</b><small>Pilih model, muat contoh, atau masukkan parameter JSON lalu hitung.</small></div>
-    <p class="quant-note">Tidak mengambil data privat atau mengirim order. Pairs OLS tidak membuktikan cointegration; Hawkes tidak mengestimasi parameter; Kelly bukan bukti edge; opsi dan density memerlukan data pasar yang bersih untuk interpretasi.</p>
+    <p class="quant-note">Volatility Suite menerima OHLC lengkap untuk ATR, Parkinson, Garman–Klass, dan Yang–Zhang; jika hanya prices tersedia, hasil terbatas pada close-to-close. Tidak mengambil data privat atau mengirim order. Pairs OLS tidak membuktikan cointegration; Hawkes tidak mengestimasi parameter; Kelly bukan bukti edge; opsi dan density memerlukan data pasar yang bersih untuk interpretasi.</p>
   </section>
   <section id="strategies" class="quant-grid">
     <article class="quant-panel"><div class="quant-panel-head"><div><small>02 / STRATEGY REGISTRY</small><h2>Daftar strategi</h2></div><span class="quant-tag">READ ONLY</span></div><div class="quant-module-list">
@@ -131,6 +131,6 @@
   <footer class="quant-footer">RADAR AI V2 · QUANT TRADING · STATUS DITAMPILKAN BERDASARKAN KONDISI SERVER</footer>
 </main>
 </div>
-<script src="/quant.js?v=2"></script>
+<script src="/quant.js?v=3"></script>
 </body>
 </html>

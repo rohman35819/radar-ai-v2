@@ -96,3 +96,20 @@ test('Formula Lab assets use cache-busted versions',()=>{
  assert.match(html,/quant\.css\?v=2/);
  assert.match(html,/quant\.js\?v=2/);
 });
+
+test('Volatility Suite calculates OHLC range estimators and rejects invalid candle geometry',()=>{
+ const result=quantModels.calculateQuantModel({model:'volatility',
+  opens:[100,101,100.5,102,101.2,103],highs:[102,102,102,103,103,105],
+  lows:[99,100,99.8,100,100,102],closes:[101,100.5,102,101.2,103,104],periodsPerYear:105120});
+ for(const key of ['atr','atrPercent','parkinsonVolatilityPerBar','garmanKlassVolatilityPerBar','yangZhangVolatilityPerBar','annualizedYangZhangVolatility']) {
+  assert.ok(Number.isFinite(result.result[key]) && result.result[key]>=0,key);
+ }
+ assert.match(result.result.status,/OHLC_VOLATILITY_RESEARCH_ONLY/);
+ assert.throws(()=>quantModels.calculateQuantModel({model:'volatility',opens:[100,101,102],highs:[99,102,103],lows:[98,100,101],closes:[101,102,102]}),/Invalid OHLC/);
+});
+test('Quant Formula Lab exposes the expanded OHLC volatility suite in its selector and example',()=>{
+ assert.match(html,/Volatility Suite · OHLC/);
+ assert.match(js,/yangZhangVolatilityPerBar/);
+ assert.match(js,/highs:\[/);
+ assert.match(html,/quant\.js\?v=3/);
+});
