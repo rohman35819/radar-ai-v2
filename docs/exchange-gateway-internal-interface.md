@@ -1,6 +1,8 @@
 # Internal ExchangeGateway + Market Observation Contract — P2 (28 November 2026)
 
-**Owner:** BOS · **Lead:** Grok (primary Quantum executor) · **Status:** implemented as code-only on `feat/nexus-observation-contract-p2`; no production caller, no deployment, no live order.
+> **Superseded for Exchange Hub account auth (30 November 2026):** Season 1 now auto-loads the Binance account without `x-exchange-access-token`. The internal gateway remains token-free; the public account route is intentionally not token-gated, so deployment access must be restricted to the owner. See README.
+>
+> **Owner:** BOS · **Lead:** Grok (primary Quantum executor) · **Status:** implemented as code-only on `feat/nexus-observation-contract-p2`; no production caller, no deployment, no live order.
 **Authority:** BOS P0 WIP exception for Exchange Gateway (issue #154 comment 2026-11-27T07:43Z). Normal non-draft WIP toward `develop` was 4; this PR is the documented exception. PR #159 validation exception remains separately tracked.
 
 ## 1. What changed
@@ -17,7 +19,7 @@
 
 ## 2. Boundaries preserved
 
-- **Dashboard/human route unchanged:** `GET /api/exchanges/:exchange/account` still requires `x-exchange-access-token`. Existing tests prove 401 without it; this branch does not modify `server.js`.
+- **Dashboard/human route at the time of this document:** `GET /api/exchanges/:exchange/account` required `x-exchange-access-token`; this was superseded on 30 November 2026 by Binance-only auto-load (no browser token). See the note above.
 - **No HTTP bypass:** the gateway is dependency-injected in-process; no public unauthenticated internal route was added.
 - **No token in Python/agents/CLI:** factory signature has no token parameter. `EXCHANGE_ACCESS_TOKEN` is never passed to the gateway, Python research, fixtures or artifacts.
 - **Secrets stay server-side:** Binance key/secret remain inside `createExchangeService` environment; outputs and errors are scrubbed and asserted free of secret material.
@@ -50,7 +52,7 @@
 ## 6. E4 — Hostless status (verified 2026-11-27T09:30:49Z)
 
 Public sanitized probes returned HTTP 200:
-- `GET /api/exchanges/status` → `status=success`, `binance.configured=true`, `mode=read-only`, products `spot` and `usd-m-futures`; Bybit is not part of this gateway contract; `access_configured=true`.
+- `GET /api/exchanges/status` → `status=success`, `binance.configured=true`, `mode=read-only`, products `spot` and `usd-m-futures`; Bybit is not part of this gateway contract; `access_configured=true` (historical probe; that field and the browser token were removed from the Season 1 Exchange Hub on 30 November 2026).
 - `GET /api/ready` → `status=ready`, `storage.status=ok`, `code=null`.
 
 No credential value, balance, position, private account payload or raw provider response was requested, displayed or stored. Configuration presence is **not** proof of a successful account connection; no private account read was performed.

@@ -20,6 +20,9 @@ const { getAIRequestQueueSnapshot } = require('./lib/ai/request-queue');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const PUB = path.join(__dirname, 'public');
+// Exchange Hub Season 1: Binance is the only active exchange. Bybit stays
+// deferred and is rejected at the public API boundary.
+const ACTIVE_EXCHANGE = 'binance';
 
 function resolveClientIp(req, trustedProxyHops = 0) {
   const socketIp = String(req.socket?.remoteAddress || 'unknown');
@@ -52,7 +55,7 @@ function createRateLimiter({ limit = 60, windowMs = 60000, maxKeys = 5000, sweep
   };
 }
 
-function createApp({ cfg = ingest.loadConfig(), src = sources, state, exchangeService, exchangeAccessToken, solscanService, marketIntelligenceService, derivativesService, dexScreenerService, goPlusService } = {}) {
+function createApp({ cfg = ingest.loadConfig(), src = sources, state, exchangeService, solscanService, marketIntelligenceService, derivativesService, dexScreenerService, goPlusService } = {}) {
   const exchangeApi = exchangeService || createExchangeService();
   const solscanApi = solscanService || createSolscanService();
   const marketIntelligence = marketIntelligenceService || createMarketIntelligenceService({ apiKey: cfg.cgKey });
@@ -65,8 +68,6 @@ function createApp({ cfg = ingest.loadConfig(), src = sources, state, exchangeSe
     const actual = Buffer.from(provided);
     return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
   };
-  const privateExchangeToken = String(exchangeAccessToken !== undefined ? exchangeAccessToken : (process.env.EXCHANGE_ACCESS_TOKEN || cfg.adminToken || ''));
-  const hasValidExchangeToken = (provided) => matchesToken(privateExchangeToken, provided);
   const hasValidAdminToken = (provided) => matchesToken(cfg.adminToken, provided);
   const remoteStorage = Boolean(process.env.SUPABASE_URL || process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY);
   const st = state || (remoteStorage ? ingest.emptyState() : ingest.load(cfg));
@@ -114,6 +115,7 @@ function createApp({ cfg = ingest.loadConfig(), src = sources, state, exchangeSe
   const workspaceHour = Math.max(0, Math.min(23, Number(process.env.AI_WORKSPACE_HOUR || 10)));
   const reportHour = Math.max(0, Math.min(23, Number(process.env.AI_REPORT_HOUR || 9)));
   const limited = createRateLimiter({ limit: 60, windowMs: 60000, maxKeys: 5000 });
+  const exchangeAccountLimited = createRateLimiter({ limit: 10, windowMs: 60000, maxKeys: 1000 });
   const solscanLimited = createRateLimiter({ limit: 10, windowMs: 60000, maxKeys: 1000 });
   const dexScreenerGlobalLimited = createRateLimiter({ limit: 240, windowMs: 60000, maxKeys: 1000 });
   const dexScreenerLimited = createRateLimiter({ limit: 30, windowMs: 60000, maxKeys: 1000 });
@@ -186,13 +188,28 @@ function createApp({ cfg = ingest.loadConfig(), src = sources, state, exchangeSe
           return send(res, 404, { status: 'error', code: 'SOLSCAN_ROUTE_NOT_FOUND' }, 'application/json', { 'cache-control': 'no-store' });
         }
         if (url.pathname === '/api/exchanges/status' && req.method === 'GET') {
-          return send(res, 200, { status: 'success', exchanges: exchangeApi.status(), access_configured: Boolean(privateExchangeToken) }, 'application/json', { 'cache-control': 'no-store' });
+          const rawStatus = exchangeApi.status() || {};
+          const binance = rawStatus.binance || { configured: false };
+          return send(res, 200, {
+            status: 'success',
+            active_exchange: ACTIVE_EXCHANGE,
+            exchanges: {
+              binance: { configured: Boolean(binance.configured), mode: 'read-only', products: ['spot', 'usd-m-futures'] },
+            },
+          }, 'application/json', { 'cache-control': 'no-store' });
         }
-        const exchangeAccount = url.pathname.match(/^\/api\/exchanges\/(binance|bybit)\/account$/);
+        const exchangeAccount = url.pathname.match(/^\/api\/exchanges\/([a-z0-9-]+)\/account$/);
+        if (exchangeAccount && exchangeAccount[1] !== ACTIVE_EXCHANGE) {
+          const deferred = exchangeAccount[1] === 'bybit';
+          return send(res, deferred ? 403 : 404, {
+            status: 'error', exchange: exchangeAccount[1],
+            code: deferred ? 'EXCHANGE_DEFERRED' : 'EXCHANGE_NOT_SUPPORTED',
+            message: deferred ? 'Bybit dinonaktifkan. Exchange Hub Season 1 hanya menggunakan Binance.' : 'Exchange tidak dikenal.',
+          }, 'application/json', { 'cache-control': 'no-store' });
+        }
         if (exchangeAccount && req.method === 'GET') {
-          if (!privateExchangeToken) return send(res, 503, { status: 'error', code: 'EXCHANGE_ACCESS_NOT_CONFIGURED', message: 'Akses privat Exchange Hub belum dikonfigurasi di server.' }, 'application/json', { 'cache-control': 'no-store' });
-          if (!hasValidExchangeToken(req.headers['x-exchange-access-token'])) return send(res, 401, { status: 'error', code: 'EXCHANGE_ACCESS_DENIED', message: 'Token akses Exchange Hub tidak valid.' }, 'application/json', { 'cache-control': 'no-store' });
-          exchangeApi.account(exchangeAccount[1]).then((account) => {
+          if (exchangeAccountLimited(ip)) return send(res, 429, { status: 'error', code: 'EXCHANGE_ACCOUNT_RATE_LIMITED', message: 'Permintaan akun Binance terlalu sering. Tunggu satu menit.' }, 'application/json', { 'retry-after': '60', 'cache-control': 'no-store' });
+          exchangeApi.account(ACTIVE_EXCHANGE).then((account) => {
             send(res, 200, { status: 'success', ...account }, 'application/json', { 'cache-control': 'no-store' });
           }).catch((error) => {
             const known = error instanceof ExchangeError;
@@ -207,12 +224,21 @@ function createApp({ cfg = ingest.loadConfig(), src = sources, state, exchangeSe
               'Koneksi exchange gagal. Periksa konfigurasi server.';
             const headers = { 'cache-control': 'no-store' };
             if (known && error.retryAfterSeconds) headers['retry-after'] = String(error.retryAfterSeconds);
-            send(res, status, { status: 'error', exchange: exchangeAccount[1], code, message }, 'application/json', headers);
+            send(res, status, { status: 'error', exchange: ACTIVE_EXCHANGE, code, message }, 'application/json', headers);
           });
           return;
         }
         if (url.pathname === '/api/exchanges/market' && req.method === 'GET') {
-          exchangeApi.market(url.searchParams.get('exchange'), url.searchParams.get('symbol')).then((market) => {
+          const requestedExchange = String(url.searchParams.get('exchange') || ACTIVE_EXCHANGE).toLowerCase();
+          if (requestedExchange !== ACTIVE_EXCHANGE) {
+            const deferred = requestedExchange === 'bybit';
+            return send(res, deferred ? 403 : 404, {
+              status: 'error', exchange: requestedExchange,
+              code: deferred ? 'EXCHANGE_DEFERRED' : 'EXCHANGE_NOT_SUPPORTED',
+              message: deferred ? 'Bybit dinonaktifkan. Exchange Hub Season 1 hanya menggunakan Binance.' : 'Exchange tidak dikenal.',
+            }, 'application/json', { 'cache-control': 'no-store' });
+          }
+          exchangeApi.market(ACTIVE_EXCHANGE, url.searchParams.get('symbol')).then((market) => {
             send(res, 200, { status: 'success', ...market }, 'application/json', { 'cache-control': 'public, max-age=10' });
           }).catch((error) => {
             const known = error instanceof ExchangeError;

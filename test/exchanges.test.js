@@ -6,10 +6,10 @@ const { createExchangeService, ExchangeError } = require('../lib/exchanges');
 
 const response = (body, ok = true, status = 200, headers = {}) => ({ ok, status, headers: { get: (name) => headers[String(name).toLowerCase()] || null }, json: async () => body });
 
-test('status hanya mengungkap keberadaan konfigurasi, bukan nilai kredensial', () => {
+test('status hanya mengungkap Binance dan keberadaan konfigurasi, bukan nilai kredensial', () => {
   const service = createExchangeService({ env: { BINANCE_API_KEY: 'key', BINANCE_API_SECRET: 'secret' }, fetchImpl: async () => response({}) });
   assert.deepEqual(service.status().binance, { configured: true, mode: 'read-only', products: ['spot', 'usd-m-futures'] });
-  assert.equal(service.status().bybit.configured, false);
+  assert.equal(service.status().bybit, undefined);
   assert.equal(JSON.stringify(service.status()).includes('secret'), false);
 });
 
@@ -175,47 +175,85 @@ test('kegagalan HTTP upstream tidak meneruskan body sensitif', async () => {
   await assert.rejects(service.account('binance'), (error) => error.code === 'EXCHANGE_UPSTREAM_HTTP_401' && !error.message.includes('secret should not leak'));
 });
 
-test('server menyediakan status dan data akun melalui route read-only tanpa secret', async () => {
+test('server memuat akun Binance otomatis tanpa token browser dan hanya mengumumkan Binance', async () => {
   const { createApp } = require('../server');
   const state = { tokens: [], fundamentals: {}, vol10m: {}, health: {}, news: [], unlocks: [], alerts: [], lastOk: null, lastRefresh: null };
+  let accountCalls = 0;
   const service = {
-    status: () => ({ binance: { configured: true, mode: 'read-only' }, bybit: { configured: false, mode: 'read-only' } }),
-    account: async (name) => ({ exchange: name, connected: true, checked_at: '2026-11-22T00:00:00.000Z', account: { spot: { balances: [] } } }),
+    status: () => ({ binance: { configured: true, mode: 'read-only' }, bybit: { configured: true, mode: 'read-only' } }),
+    account: async (name) => { accountCalls++; return { exchange: name, connected: true, checked_at: '2026-11-22T00:00:00.000Z', account: { spot: { balances: [] } } }; },
     market: async (name, symbol) => ({ exchange: name, symbol, spot: { last_price: 1 }, futures: null }),
   };
-  const app = createApp({ state, exchangeService: service, exchangeAccessToken: 'owner-session-test-token' });
+  const app = createApp({ state, exchangeService: service });
   await new Promise((resolve) => app.server.listen(0, resolve));
   const base = 'http://127.0.0.1:' + app.server.address().port;
   try {
     const status = await (await fetch(base + '/api/exchanges/status')).json();
+    assert.equal(status.active_exchange, 'binance');
     assert.equal(status.exchanges.binance.configured, true);
-    assert.equal(status.access_configured, true);
-    const denied = await fetch(base + '/api/exchanges/binance/account');
-    assert.equal(denied.status, 401);
-    const accountResponse = await fetch(base + '/api/exchanges/binance/account', { headers: { 'x-exchange-access-token': 'owner-session-test-token' } });
+    assert.equal(status.exchanges.bybit, undefined);
+    assert.equal(status.access_configured, undefined);
+    const accountResponse = await fetch(base + '/api/exchanges/binance/account');
     const account = await accountResponse.json();
     assert.equal(accountResponse.status, 200);
     assert.equal(account.connected, true);
+    assert.equal(accountCalls, 1);
     assert.equal(JSON.stringify(account).includes('secret'), false);
     const market = await (await fetch(base + '/api/exchanges/market?exchange=binance&symbol=BTCUSDT')).json();
     assert.equal(market.symbol, 'BTCUSDT');
-    assert.equal((await fetch(base + '/api/exchanges/unknown/account')).status, 404);
   } finally { app.stop(); }
 });
 
 
-test('private exchange account routes require a configured owner token', async () => {
+test('route akun Binance membatasi pembacaan berulang per IP', async () => {
   const { createApp } = require('../server');
   const state = { tokens: [], fundamentals: {}, vol10m: {}, health: {}, news: [], unlocks: [], alerts: [], lastOk: null, lastRefresh: null };
-  const service = { status: () => ({ binance: { configured: true, mode: 'read-only' } }), account: async () => { throw new Error('must not be called'); }, market: async () => ({}) };
-  const app = createApp({ state, exchangeService: service, exchangeAccessToken: '' });
+  let accountCalls = 0;
+  const service = {
+    status: () => ({ binance: { configured: true, mode: 'read-only' } }),
+    account: async () => { accountCalls++; return { exchange: 'binance', connected: true, account: {} }; },
+    market: async () => ({}),
+  };
+  const app = createApp({ state, exchangeService: service });
   await new Promise((resolve) => app.server.listen(0, resolve));
+  const base = 'http://127.0.0.1:' + app.server.address().port;
   try {
-    const base = 'http://127.0.0.1:' + app.server.address().port;
-    const response = await fetch(base + '/api/exchanges/binance/account');
-    const body = await response.json();
-    assert.equal(response.status, 503);
-    assert.equal(body.code, 'EXCHANGE_ACCESS_NOT_CONFIGURED');
+    for (let i = 0; i < 10; i++) assert.equal((await fetch(base + '/api/exchanges/binance/account')).status, 200);
+    const limited = await fetch(base + '/api/exchanges/binance/account');
+    const body = await limited.json();
+    assert.equal(limited.status, 429);
+    assert.equal(limited.headers.get('retry-after'), '60');
+    assert.equal(body.code, 'EXCHANGE_ACCOUNT_RATE_LIMITED');
+    assert.equal(accountCalls, 10);
+  } finally { app.stop(); }
+});
+
+
+test('Bybit ditolak pada route akun dan market tanpa fallback ke Binance', async () => {
+  const { createApp } = require('../server');
+  const state = { tokens: [], fundamentals: {}, vol10m: {}, health: {}, news: [], unlocks: [], alerts: [], lastOk: null, lastRefresh: null };
+  let accountCalls = 0, marketCalls = 0;
+  const service = {
+    status: () => ({ binance: { configured: true, mode: 'read-only' } }),
+    account: async (name) => { accountCalls++; return { exchange: name, connected: true, account: {} }; },
+    market: async (name, symbol) => { marketCalls++; return { exchange: name, symbol, spot: { last_price: 1 }, futures: null }; },
+  };
+  const app = createApp({ state, exchangeService: service });
+  await new Promise((resolve) => app.server.listen(0, resolve));
+  const base = 'http://127.0.0.1:' + app.server.address().port;
+  try {
+    const account = await fetch(base + '/api/exchanges/bybit/account');
+    const accountBody = await account.json();
+    assert.equal(account.status, 403);
+    assert.equal(accountBody.code, 'EXCHANGE_DEFERRED');
+    assert.equal(accountCalls, 0);
+    const market = await fetch(base + '/api/exchanges/market?exchange=bybit&symbol=BTCUSDT');
+    const marketBody = await market.json();
+    assert.equal(market.status, 403);
+    assert.equal(marketBody.code, 'EXCHANGE_DEFERRED');
+    assert.equal(marketCalls, 0);
+    assert.equal((await fetch(base + '/api/exchanges/unknown/account')).status, 404);
+    assert.equal((await fetch(base + '/api/exchanges/market?exchange=unknown&symbol=BTCUSDT')).status, 404);
   } finally { app.stop(); }
 });
 
@@ -350,7 +388,7 @@ test('Bybit retCode 10006 is normalized as rate-limited', async () => {
     error.code === 'EXCHANGE_RATE_LIMITED' && error.status === 429 && error.retryAfterSeconds === 5);
 });
 
-test('private Exchange Hub forwards safe Retry-After for rate-limited exchange responses', async () => {
+test('Exchange Hub forwards safe Retry-After for rate-limited Binance responses', async () => {
   const { createApp } = require('../server');
   const state = { tokens: [], fundamentals: {}, vol10m: {}, health: {}, news: [], unlocks: [], alerts: [], lastOk: null, lastRefresh: null };
   const service = {
@@ -358,11 +396,11 @@ test('private Exchange Hub forwards safe Retry-After for rate-limited exchange r
     account: async () => { throw new ExchangeError('EXCHANGE_RATE_LIMITED', 429, 15); },
     market: async () => ({}),
   };
-  const app = createApp({ state, exchangeService: service, exchangeAccessToken: 'owner-session-test-token' });
+  const app = createApp({ state, exchangeService: service });
   await new Promise((resolve) => app.server.listen(0, resolve));
   try {
     const base = 'http://127.0.0.1:' + app.server.address().port;
-    const result = await fetch(base + '/api/exchanges/binance/account', { headers: { 'x-exchange-access-token': 'owner-session-test-token' } });
+    const result = await fetch(base + '/api/exchanges/binance/account');
     const body = await result.json();
     assert.equal(result.status, 429);
     assert.equal(result.headers.get('retry-after'), '15');
