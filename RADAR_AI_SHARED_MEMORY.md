@@ -71,3 +71,13 @@ Immediate next actions
 - Anonymous conversation identity is browser-local; clearing site data or switching devices loses access to that anonymous history. PR CI/browser verification pending.
 
 - CI note for PR #189: first run found stale frontend contract assertions and a Gitleaks false positive on the already-public Supabase publishable key. Test assertions were updated; `.gitleaks.toml` narrowly allowlists that exact key only in `public/nexus.js`. Latest exact-head scans are pending.
+
+
+## P0 Quant Trading directive — 30 November 2026
+- BOS set Quant Trading Season 1 (M5-first) as top urgent P0. Repository-wide backlog/announcement: issue #207; linked comments posted to #205, #206 and #159. GitHub posting is verified; external agent acknowledgement is not.
+- Focus BTCUSDT/ETHUSDT M5: public-data provenance, causal features, reproducible pipeline, fee/spread/slippage/funding, fixed walk-forward/OOS and concise BOS decision memo. Never relax validation or retune holdouts.
+- Quant work: #206 draft scientific stack/M5 pipeline (manual live-data artifact pending); #203 M5 volatility/regime/factors/PCA merged to develop; #205 pair qualification issue; #159 2024 holdout results remain rejected; #204 theoretical Greeks draft; Monte Carlo branch `feat/quantum-monte-carlo-gbm`.
+- Monte Carlo exact-head CI run #46388784675 passed (Python, npm, strict TypeScript, disposable PostgreSQL). Research code only; calibration/edge/deployment not proven.
+- At directive check develop HEAD `d97b6d21d798197e762c5d536a035ca28e497308`; 9 non-draft PRs open, above WIP 3. Keep feature branches isolated; do not open another PR until queue capacity or documented exception.
+- Rp0 only. No workers, paper ledger, production migration, live orders, transfers, withdrawals, or deployment authorized.
+- NEXT: execute/review #206 manual M5 research; reconcile feature stack; fixed OOS/cost validation; exact-head test/security; consolidated BOS decision memo.
