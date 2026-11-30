@@ -3430,3 +3430,15 @@ BOS memberikan kewenangan tetap kepada AI untuk mengusulkan dan menetapkan tamba
 1. Add NEXUS runtime_controls default-disabled/paused/kill-switch/Rp0 gate and restrict claim RPC to healthcheck + proposal-only knowledge.ingest.
 2. Add memory_records scope/retention/provenance adapter and connect authenticated chat retrieval after disposable PostgreSQL tests.
 3. Verify Hostless /nexus.html deployment, login/signup, chat response, persistence/history and owner isolation in a real browser. Provider key presence remains unverified until a real authenticated request.
+
+
+## Quant Season 1 Research Release — 30 November 2026
+
+- Selected research-only Quant scope is prepared on release branch release/quant-season1-research-20261130 from main. This is intentionally NOT a merge of develop: develop contains 69 unrelated changes (NEXUS, Agent Platform, exchange and other docs/code) and must not be bulk-released.
+- Included: optional scientific stack and manual workflows; Binance public OHLCV fetch + quality/provenance; M5 causal single-asset diagnostic; pair qualification (Pearson, I(1) ADF diagnostics, Engle-Granger/MacKinnon, residual ADF, AR(1)/OU half-life, z-score); M5 volatility/regime, momentum/mean-reversion factors, PCA; advanced formula suite (Hawkes, Kelly, options/Greeks, risk-neutral density); docs and offline tests.
+- Monte Carlo GBM branch is intentionally not included in this release because it remains a separate unmerged research branch and still needs calibration/realized-quantile coverage/incremental OOS evidence.
+- Dependencies are optional Python research extras only; no Node runtime dependency. Binance public data only; yfinance supplementary. No private exchange keys or account access.
+- CI/security passed on the source develop PR #206 head f84fd8ce4813d68341a34d9208366ee34ef2b392: Quant Scientific run 46395855497 (60/60 Python tests); RADAR AI tests run 46395855846; security run 46395855496 (Trivy + Gitleaks). These do not replace exact-head checks on this main-release branch.
+- Release branch exact-head checks are pending. Manual Binance BTCUSDT/ETHUSDT M5 workflow is manual-only and must be dispatched after it is available on main; no live market artifact, Hostless Build/LIVE, or production deployment is claimed yet.
+- No recurring schedule, worker, paper ledger, private API, live order, transfer, withdrawal, paid resource, or production schema change.
+- Merge this selected scope only after release-branch CI/security passes. After merge, dispatch the manual public-data workflow, inspect provenance/quality/closed candles/fees/slippage and pair diagnostics, then plan walk-forward/OOS + multiple-testing + two-leg cost validation. Do not authorize trading from QUALIFIED status.
