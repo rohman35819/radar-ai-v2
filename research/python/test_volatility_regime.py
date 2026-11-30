@@ -35,7 +35,7 @@ class VolatilityRegimeTests(unittest.TestCase):
             closes.append(closes[-1] * (1.001 if index % 3 else 0.997))
         features = compute_volatility_features(
             candles_from_closes(closes),
-            VolatilityConfig(window=10, annualization_periods=288, min_regime_history=15),
+            VolatilityConfig(window=10, annualization_periods=105120, min_regime_history=15),
         )
         for feature in features:
             for value in (
