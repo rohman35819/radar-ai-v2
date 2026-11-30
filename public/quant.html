@@ -28,7 +28,7 @@
     <article><small>LIVE EXECUTION</small><b class="quant-off">NONAKTIF</b><span>Memerlukan persetujuan dan kontrol risiko</span></article>
   </section>
   <nav class="quant-tabs" aria-label="Navigasi Quant Trading">
-    <a href="#overview" class="active">Overview</a><a href="#research">Research Lab</a><a href="#strategies">Strategies</a><a href="#validation">Validation</a><a href="#paper">Paper Trading</a><a href="#risk">Risk Control</a><a href="#activity">Process Log</a>
+    <a href="#overview" class="active">Overview</a><a href="#research">Research Lab</a><a href="#strategies">Strategies</a><a href="#models">Greeks & Microstructure</a><a href="#validation">Validation</a><a href="#paper">Paper Trading</a><a href="#risk">Risk Control</a><a href="#activity">Process Log</a>
   </nav>
   <section id="overview" class="quant-grid">
     <article class="quant-panel quant-panel-wide"><div class="quant-panel-head"><div><small>WORKFLOW</small><h2>Alur mesin Quant</h2><p>Setiap tahap harus lulus sebelum hasil diteruskan ke tahap berikutnya.</p></div><span class="quant-tag">GATED PIPELINE</span></div>
@@ -51,12 +51,51 @@
       <label>Jumlah candle<select id="quant-limit"><option value="500">500</option><option value="1000" selected>1.000</option></select></label>
       <button id="quant-run" class="quant-button" type="button" disabled>Jalankan riset</button>
     </div>
+    <article class="quant-panel quant-greeks-panel">
+      <div class="quant-panel-head"><div><small>MODEL TOOLKIT / BSM</small><h2>Options Greeks Calculator</h2><p>Perhitungan teoritis Black–Scholes–Merton. Bukan data Greeks bursa atau sinyal trading.</p></div><span class="quant-tag">SERVER CALCULATION</span></div>
+      <div class="quant-controls quant-greeks-controls">
+        <label>Spot price<input id="greeks-spot" type="number" min="0.000001" step="any" value="100000" inputmode="decimal"></label>
+        <label>Strike price<input id="greeks-strike" type="number" min="0.000001" step="any" value="100000" inputmode="decimal"></label>
+        <label>Days to expiry<input id="greeks-days" type="number" min="0.01" step="any" value="30" inputmode="decimal"></label>
+        <label>Volatility (%)<input id="greeks-vol" type="number" min="0.01" step="any" value="60" inputmode="decimal"></label>
+        <label>Risk-free rate (%)<input id="greeks-rate" type="number" step="any" value="0" inputmode="decimal"></label>
+        <label>Option type<select id="greeks-type"><option value="call">Call</option><option value="put">Put</option></select></label>
+        <button id="greeks-calculate" class="quant-button" type="button">Hitung Greeks</button>
+      </div>
+      <p class="quant-note">Input volatilitas dan suku bunga dalam persen; waktu jatuh tempo dikonversi ke tahun kalender 365 hari.</p>
+      <div id="greeks-result" class="quant-greeks-result" aria-live="polite"><b>Belum dihitung</b><small>Masukkan parameter opsi lalu hitung untuk memperoleh Delta, Gamma, Theta, Vega, dan Rho.</small></div>
+    </article>
     <p class="quant-note" id="research-note">Runner riset belum terhubung ke runtime aplikasi. Tombol akan tersedia setelah endpoint eksekusi riset dan penyimpanan hasil diuji.</p>
     <div class="quant-placeholder"><span>⌁</span><b>Belum ada eksperimen yang tercatat</b><small>Hasil hanya akan tampil setelah pipeline dijalankan dan artefaknya berhasil disimpan.</small></div>
   </section>
   <section id="strategies" class="quant-grid">
-    <article class="quant-panel"><div class="quant-panel-head"><div><small>02 / STRATEGY REGISTRY</small><h2>Daftar strategi</h2></div><span class="quant-tag">READ ONLY</span></div><div class="quant-module-list"><div><b>M5 Breakout Diagnostic</b><small>Diagnostik breakout kausal · research only</small><span>NOT VALIDATED</span></div><div><b>Pair Research</b><small>Correlation, Engle–Granger, ADF, AR(1)</small><span>RESEARCH ONLY</span></div><div><b>Advanced Quant Factors</b><small>PCA, volatility, Greeks dan statistik</small><span>ANALYSIS ONLY</span></div></div></article>
+    <article class="quant-panel"><div class="quant-panel-head"><div><small>02 / STRATEGY REGISTRY</small><h2>Daftar strategi</h2></div><span class="quant-tag">READ ONLY</span></div><div class="quant-module-list">
+      <div><b>M5 Breakout Diagnostic</b><small><code>run_quant_pipeline.py</code> · breakout 20-bar, SMA20, annualized volatility, skew/kurtosis, ADF diagnostic, fee + slippage</small><span>RESEARCH ONLY · NOT VALIDATED</span></div>
+      <div><b>Statistical Arbitrage / Pairs Trading</b><small><code>pair_trading.py</code> · Pearson return correlation, I(1) checks, Engle–Granger, residual ADF, hedge ratio, AR(1) half-life, rolling spread z-score</small><span>RESEARCH ONLY · TWO-LEG COSTS NOT CERTIFIED</span></div>
+      <div><b>Cross-Asset PCA Factors</b><small><code>pca_factors.py</code> · covariance/correlation PCA, eigenvalues, explained variance and factor scores</small><span>FACTOR RESEARCH ONLY</span></div>
+      <div><b>Advanced Quant Models</b><small><code>quant_advanced.py</code> · Ornstein–Uhlenbeck/AR(1), Hawkes likelihood & branching ratio, fractional Kelly, Black–Scholes–Merton price/IV/Greeks</small><span>MODEL TOOLKIT · INPUT ASSUMPTIONS APPLY</span></div>
+      <div><b>Strategy & Backtest Engine</b><small><code>strategy.py</code> + <code>backtest_engine.py</code> · SMA crossover, trend momentum, mean reversion, regime-aware signals, costs, funding and drawdown stop</small><span>HISTORICAL RESEARCH · NOT PAPER EXECUTION</span></div>
+    </div></article>
     <article id="validation" class="quant-panel"><div class="quant-panel-head"><div><small>03 / VALIDATION GATE</small><h2>Gerbang kelayakan</h2></div><span class="quant-tag">FAIL CLOSED</span></div><ul class="quant-checks"><li>Data provenance & kualitas candle</li><li>Biaya transaksi dan slippage</li><li>Out-of-sample tidak disentuh saat tuning</li><li>Walk-forward konsisten antar fold</li><li>Drawdown dan batas risiko terpenuhi</li></ul><p class="quant-note">Strategi tidak boleh dipromosikan ke paper candidate hanya karena hasil backtest satu periode terlihat positif.</p></article>
+  </section>
+  <section id="models" class="quant-grid">
+    <article class="quant-panel"><div class="quant-panel-head"><div><small>MODEL REFERENCE</small><h2>Formula & parameter map</h2></div><span class="quant-tag">RESEARCH TOOLKIT</span></div>
+      <div class="quant-formula-list">
+        <div><b>Pairs spread</b><code>log(A) − (α + β log(B))</code><small>β adalah hedge ratio hasil formation window; wajib diuji stabilitas dan walk-forward.</small></div>
+        <div><b>Spread z-score</b><code>(spread − rolling mean) / rolling σ</code><small>Gunakan hanya informasi yang tersedia saat keputusan; entry/exit belum berarti order.</small></div>
+        <div><b>AR(1) half-life</b><code>ln(0.5) / ln(φ), 0 &lt; φ &lt; 1</code><small>Half-life tidak valid jika dinamika spread tidak mean-reverting.</small></div>
+        <div><b>Kelly fraction</b><code>f* = (b·p − q) / b</code><small>Gunakan fractional Kelly setelah estimasi probabilitas dan payoff out-of-sample; bukan sizing otomatis.</small></div>
+      </div>
+    </article>
+    <article class="quant-panel"><div class="quant-panel-head"><div><small>MARKET MICROSTRUCTURE</small><h2>Kualitas eksekusi yang wajib diukur</h2></div><span class="quant-tag">NOT LIVE FEED</span></div>
+      <div class="quant-formula-list">
+        <div><b>Bid / Ask & spread</b><small>Bid = harga beli tertinggi; ask = harga jual terendah. Spread absolut = ask − bid; relative spread = (ask − bid) / mid.</small></div>
+        <div><b>Order-book depth & liquidity</b><small>Ukur notional bid/ask per level, imbalance, konsentrasi depth, dan dampak ukuran order.</small></div>
+        <div><b>VWAP & slippage</b><small>VWAP = Σ(price × quantity) / Σ(quantity). Bandingkan fill teoretis dengan mid/arrival price untuk mengukur slippage.</small></div>
+        <div><b>Volatility & market impact</b><small>Volatilitas, spread, depth, volume, funding, dan dampak pasar harus masuk asumsi biaya sebelum strategi lolos.</small></div>
+      </div>
+      <p class="quant-note">Bagian ini adalah definisi/model framework. Belum ada live order-book feed atau estimasi fill yang diklaim aktif.</p>
+    </article>
   </section>
   <section id="paper" class="quant-grid">
     <article class="quant-panel"><div class="quant-panel-head"><div><small>04 / PAPER TRADING</small><h2>Simulasi posisi</h2></div><span class="quant-tag">NO REAL ORDERS</span></div><div class="quant-placeholder compact"><b>Paper engine belum terhubung</b><small>Modul simulasi dan risk evaluator tersedia di source code, tetapi runtime, state persisten, dan event stream belum diaktifkan.</small></div></article>
