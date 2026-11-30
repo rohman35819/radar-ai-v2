@@ -341,7 +341,7 @@ Do not report offline autonomy until scheduler, durable queue/state, worker runt
 
 ## 12. Quant Scientific Python Stack — 30 November 2026
 - BOS requested NumPy, pandas, Matplotlib, SciPy, statsmodels and yfinance for the Quant Trading research project.
-- Added bounded optional requirements in `research/python/requirements.txt`, import/version checker `research/python/check_scientific_stack.py`, and install/data-governance guide `docs/quant-scientific-stack.md`; linked the existing Quant MVP and M5 foundation docs.
+- Added bounded optional requirements in `research/python/requirements.txt`, import/version checker `research/python/check_scientific_stack.py`, dependency-free manifest/syntax test `research/python/test_scientific_stack.py`, and install/data-governance guide `docs/quant-scientific-stack.md`; linked the existing Quant MVP and M5 foundation docs.
 - This is a research-only extra in a dedicated Python virtual environment. It is not a Node.js runtime dependency, not automatically installed on Hostless, and does not change the default dependency-free Python test path.
 - Binance public OHLCV remains the primary crypto source. yfinance is supplementary only and must pass timestamp, adjustment, provenance, checksum and OHLCV quality checks before use.
 - Branch: `feat/quant-scientific-stack`, based on `develop` HEAD `d97b6d21d798197e762c5d536a035ca28e497308`. Code/dependency commits: `7a53b53208d6771dae2200bf9b0ae12346cbb3eb`, `04a71a706e90771f5a85a0aab1e29f181cfb783f`, `4fb7aa747bfd51ea148f240e73209e62dec268f8`; documentation commits follow in this branch.
