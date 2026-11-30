@@ -125,3 +125,16 @@ python research/python/check_scientific_stack.py
 ```
 
 This does not change the Node.js runtime or CI's dependency-free research baseline. Binance remains the primary crypto feed; Yahoo Finance/yfinance is supplementary and must pass the same OHLCV/provenance checks. The scientific stack is tooling only and does not enable paper/live execution.
+
+
+
+
+## 11. Scientific market-data research pipeline (candidate branch)
+
+The optional scientific stack now has a runnable public-data path on `feat/quant-scientific-stack`:
+
+```sh
+python research/python/run_quant_pipeline.py --symbol BTCUSDT --interval 5m --limit 1000
+```
+
+It fetches completed Binance public candles, enforces existing OHLCV/provenance checks, computes causal next-bar strategy diagnostics and deducts configured fee/slippage bps. Outputs: JSON report, signal/return CSV and equity chart. GitHub Actions provides dependency-install/offline-test CI and a separate manual real-data workflow. This single-window diagnostic is not an accepted strategy, not walk-forward/OOS validated and not wired to paper/live execution. See `quant-scientific-stack.md` for details.
