@@ -77,3 +77,9 @@ Immediate next actions
 - PR #206 merged to develop: `5754ca9f8db61499bcec2cd3c24017dc385998b5`; merge-head tests `46396106191` and security `46396106179` passed; scientific CI `46395855497` passed. Manual Binance M5 artifact not run.
 - PR #204 is follow-up for theoretical BSM Greeks + microstructure definitions; sync to latest develop, rerun exact CI/security, then merge. Research-only, no signal/order wiring.
 - Main `5b0c79421e8173de62ae5c4c2a8ccca2e63d89b1`; develop ahead 69/behind 7 with unrelated scope. No bulk release/hotfix. Manual workflow not on default main. No Hostless Build/LIVE or live trading.
+
+
+## 30 Nov 2026 — Quant P0
+- PR #206 M5/pair research and PR #204 theoretical Greeks/microstructure merged to develop; exact merge-head tests/security passed (#206: `46396106191`/`46396106179`; #204: `46396809861`/`46396809826`).
+- PR #212 dashboard Quant workspace + read-only status API, research button disabled and all runtime/worker/live flags OFF. Exact tests `46397041573` and security `46397040447` passed; PR was Draft at last check.
+- Main vs develop: 70 ahead/7 behind, 180 files. Issue #211 tracks scoped release, manual BTC/ETH M5 artifact and OOS validation. No Hostless deploy or live trading.
