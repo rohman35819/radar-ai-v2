@@ -25,6 +25,13 @@ class MonteCarloTests(unittest.TestCase):
         self.assertGreaterEqual(result.cvar_95_loss_pct, result.var_95_loss_pct)
         self.assertTrue(math.isfinite(result.mean_terminal_price))
 
+    def test_drift_estimator_recovers_gbm_sde_mu(self):
+        result = simulate_gbm(self.prices, horizon_bars=5, simulations=100, seed=1,
+                              lookback_bars=100, drift_shrinkage=1.0)
+        returns = [math.log(self.prices[i] / self.prices[i - 1]) for i in range(21, 121)]
+        expected_mu = sum(returns) / len(returns) + 0.5 * result.volatility_per_bar ** 2
+        self.assertAlmostEqual(result.drift_per_bar, expected_mu)
+
     def test_drift_is_shrunk_toward_zero(self):
         full = simulate_gbm(self.prices, horizon_bars=5, simulations=100, seed=1,
                             lookback_bars=100, drift_shrinkage=1.0)
