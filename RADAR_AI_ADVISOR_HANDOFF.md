@@ -394,3 +394,11 @@ Do not report offline autonomy until scheduler, durable queue/state, worker runt
 - Statsmodels emitted non-fatal Pandas 4 deprecation warnings. No test failure.
 - Manual BTCUSDT/ETHUSDT M5 workflow is still not dispatched; current GitHub connector cannot invoke workflow_dispatch. No real-market pair report or artifact has been generated. Hostless Build/LIVE remain unverified.
 - PR #206 remains Draft/unmerged pending manual market-data artifact review. No production deployment, recurring schedule, worker, paper ledger or trading execution.
+
+
+## Quant P0 — develop ancestry sync (30 Nov 2026)
+- Latest develop advanced to `ac4bce7765d80091e3d037396e37ed683bc16f59` with PR #208 advanced formula suite merged at `c04ca639c1eb8315a2a24fbe9a0f0e59920943d2`. The active Quant P0 branch now carries the same suite files so its ancestry can be synchronized cleanly.
+- Added/ported `docs/advanced-quant-formula-suite.md`, `research/python/quant_advanced.py`, `research/python/test_quant_advanced.py`.
+- These are research primitives only: Pearson, Engle–Granger residual diagnostic, AR(1)/OU, Hawkes likelihood/branching ratio, fractional Kelly, Black–Scholes/Greeks, IV inversion and raw RND. No OOS validation or market data; no trade authorization.
+- The branch requires a merge commit with current develop ancestry, followed by fresh exact-head tests/scientific CI/security. Do not merge PR #206 until mergeability is true and checks pass.
+- Manual BTC/ETH M5 workflow remains unavailable until the workflow is released onto default branch `main`. No Hostless Build/LIVE or market artifact is verified.
