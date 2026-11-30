@@ -26,41 +26,45 @@ def _matrix(values: Sequence[Sequence[float]]) -> list[list[float]]:
 
 
 def _jacobi_symmetric(matrix: list[list[float]], tolerance: float = 1e-12) -> tuple[list[float], list[list[float]]]:
-    """Return eigenvalues and eigenvectors as columns, for a symmetric matrix."""
+    """Return eigenvalues and eigenvectors as columns, for a symmetric matrix.
+
+    Cyclic Jacobi sweeps avoid repeatedly rescanning the full matrix for its
+    largest off-diagonal entry. Each sweep is O(N^3), suitable for bounded
+    research universes without introducing a numerical dependency.
+    """
     n = len(matrix)
     a = [row[:] for row in matrix]
     vectors = [[1.0 if i == j else 0.0 for j in range(n)] for i in range(n)]
-    max_sweeps = max(1, 100 * n * n)
+    max_sweeps = 50
+    scale = max(1.0, max(abs(a[i][i]) for i in range(n)))
 
     for _ in range(max_sweeps):
-        p, q, largest = 0, 0, 0.0
-        for i in range(n):
-            for j in range(i + 1, n):
-                magnitude = abs(a[i][j])
-                if magnitude > largest:
-                    p, q, largest = i, j, magnitude
-        scale = max(1.0, max(abs(a[i][i]) for i in range(n)))
-        if largest <= tolerance * scale:
+        changed = False
+        for p in range(n - 1):
+            for q in range(p + 1, n):
+                apq = a[p][q]
+                if abs(apq) <= tolerance * scale:
+                    continue
+                changed = True
+                tau = (a[q][q] - a[p][p]) / (2.0 * apq)
+                t = math.copysign(1.0, tau) / (abs(tau) + math.sqrt(1.0 + tau * tau)) if tau else 1.0
+                c = 1.0 / math.sqrt(1.0 + t * t)
+                s = t * c
+                app, aqq = a[p][p], a[q][q]
+
+                a[p][p] = app - t * apq
+                a[q][q] = aqq + t * apq
+                a[p][q] = a[q][p] = 0.0
+                for k in range(n):
+                    if k != p and k != q:
+                        akp, akq = a[k][p], a[k][q]
+                        a[k][p] = a[p][k] = c * akp - s * akq
+                        a[k][q] = a[q][k] = s * akp + c * akq
+                    vkp, vkq = vectors[k][p], vectors[k][q]
+                    vectors[k][p] = c * vkp - s * vkq
+                    vectors[k][q] = s * vkp + c * vkq
+        if not changed:
             break
-
-        apq = a[p][q]
-        tau = (a[q][q] - a[p][p]) / (2.0 * apq)
-        t = math.copysign(1.0, tau) / (abs(tau) + math.sqrt(1.0 + tau * tau)) if tau else 1.0
-        c = 1.0 / math.sqrt(1.0 + t * t)
-        s = t * c
-        app, aqq = a[p][p], a[q][q]
-
-        a[p][p] = app - t * apq
-        a[q][q] = aqq + t * apq
-        a[p][q] = a[q][p] = 0.0
-        for k in range(n):
-            if k != p and k != q:
-                akp, akq = a[k][p], a[k][q]
-                a[k][p] = a[p][k] = c * akp - s * akq
-                a[k][q] = a[q][k] = s * akp + c * akq
-            vkp, vkq = vectors[k][p], vectors[k][q]
-            vectors[k][p] = c * vkp - s * vkq
-            vectors[k][q] = s * vkp + c * vkq
     else:
         raise ArithmeticError("Jacobi eigensolver tidak konvergen")
 
@@ -75,7 +79,6 @@ def _jacobi_symmetric(matrix: list[list[float]], tolerance: float = 1e-12) -> tu
         eigenvalues.append(0.0 if value < 0 and abs(value) <= tolerance * scale else value)
         columns.append(column)
     return eigenvalues, columns
-
 
 def pca_returns(
     returns: Sequence[Sequence[float]],
