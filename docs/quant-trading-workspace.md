@@ -35,3 +35,11 @@ Quant Trading is a first-class page inside the RADAR AI V2 dashboard at `/quant.
 - Market microstructure reference covers bid/ask, spread, depth, liquidity, volume, VWAP, slippage and market impact. This is a framework, not a live order-book feed.
 - Research jobs remain disabled: no Python process runner, durable job/artifact store, event stream, paper ledger or execution runtime is introduced by this slice. Strategy catalog presence is not a validation verdict.
 - No exchange private credentials, orders, transfers, withdrawals, scheduler or live trading are used.
+
+
+## Formula Lab integration
+- The dashboard's Formula Lab sends bounded JSON inputs to `POST /api/quant/models/calculate`; the server runs dependency-free calculators and returns timestamped research diagnostics.
+- UI calculators: Pearson correlation, rolling z-score, PCA, realized/downside volatility (default crypto M5 annualization 105,120), time-series momentum, pairs OLS/hedge ratio/spread z-score, AR(1)/OU half-life, exponential Hawkes likelihood/branching ratio, fractional Kelly, European BSM price/Greeks/optional implied volatility, and raw Breeden–Litzenberger density.
+- The API accepts at most 20 KB JSON, validates model-specific values, and labels every response `RESEARCH_ONLY_NOT_TRADE_AUTHORIZATION`. Invalid inputs fail closed.
+- Python-only Engle–Granger/ADF, full strategy/backtest and walk-forward remain source-level research capabilities; the page does not claim these are run by the Node server. OLS in Formula Lab is explicitly not a cointegration test.
+- The formula API is a calculator only. It does not download market candles, persist experiment jobs, run workers, create paper positions, or submit orders. User-provided arrays are not market data provenance.

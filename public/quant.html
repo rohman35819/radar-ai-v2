@@ -28,7 +28,7 @@
     <article><small>LIVE EXECUTION</small><b class="quant-off">NONAKTIF</b><span>Memerlukan persetujuan dan kontrol risiko</span></article>
   </section>
   <nav class="quant-tabs" aria-label="Navigasi Quant Trading">
-    <a href="#overview" class="active">Overview</a><a href="#research">Research Lab</a><a href="#strategies">Strategies</a><a href="#models">Greeks & Microstructure</a><a href="#validation">Validation</a><a href="#paper">Paper Trading</a><a href="#risk">Risk Control</a><a href="#activity">Process Log</a>
+    <a href="#overview" class="active">Overview</a><a href="#research">Research Lab</a><a href="#strategies">Strategies</a><a href="#formula-lab">Formula Lab</a><a href="#models">Greeks & Microstructure</a><a href="#validation">Validation</a><a href="#paper">Paper Trading</a><a href="#risk">Risk Control</a><a href="#activity">Process Log</a>
   </nav>
   <section id="overview" class="quant-grid">
     <article class="quant-panel quant-panel-wide"><div class="quant-panel-head"><div><small>WORKFLOW</small><h2>Alur mesin Quant</h2><p>Setiap tahap harus lulus sebelum hasil diteruskan ke tahap berikutnya.</p></div><span class="quant-tag">GATED PIPELINE</span></div>
@@ -67,6 +67,32 @@
     </article>
     <p class="quant-note" id="research-note">Runner riset belum terhubung ke runtime aplikasi. Tombol akan tersedia setelah endpoint eksekusi riset dan penyimpanan hasil diuji.</p>
     <div class="quant-placeholder"><span>⌁</span><b>Belum ada eksperimen yang tercatat</b><small>Hasil hanya akan tampil setelah pipeline dijalankan dan artefaknya berhasil disimpan.</small></div>
+  </section>
+  <section id="formula-lab" class="quant-panel">
+    <div class="quant-panel-head"><div><small>MODEL WORKBENCH / SERVER CALCULATORS</small><h2>Quant Formula Lab</h2><p>Jalankan kalkulasi faktor dan diagnostik melalui API server. Hasil bersifat riset, bukan sinyal atau instruksi order.</p></div><span class="quant-tag">RESEARCH ONLY</span></div>
+    <div class="quant-formula-controls">
+      <label>Model formula
+        <select id="formula-model">
+          <option value="correlation">Pearson correlation</option>
+          <option value="zscore">Rolling z-score</option>
+          <option value="pca">Cross-asset PCA</option>
+          <option value="volatility">Realized & downside volatility</option>
+          <option value="momentum">Time-series momentum</option>
+          <option value="pairs">Pairs OLS / hedge ratio / z-score</option>
+          <option value="ou">Mean reversion / OU half-life</option>
+          <option value="hawkes">Hawkes likelihood / branching ratio</option>
+          <option value="kelly">Fractional Kelly</option>
+          <option value="options">Black–Scholes / IV / Greeks</option>
+          <option value="risk_neutral_density">Risk-neutral density</option>
+        </select>
+      </label>
+      <div class="quant-formula-actions"><button id="formula-sample" class="quant-button secondary" type="button">Muat contoh</button><button id="formula-run" class="quant-button" type="button">Hitung formula</button></div>
+    </div>
+    <label class="quant-json-label" for="formula-input">Parameter JSON</label>
+    <textarea id="formula-input" class="quant-json-input" rows="8" spellcheck="false" autocapitalize="off"></textarea>
+    <p class="quant-note" id="formula-description">Masukkan data yang sesuai dengan model. Gunakan titik sebagai desimal.</p>
+    <div id="formula-result" class="quant-formula-result" aria-live="polite"><b>Belum ada perhitungan</b><small>Pilih model, muat contoh, atau masukkan parameter JSON lalu hitung.</small></div>
+    <p class="quant-note">Tidak mengambil data privat atau mengirim order. Pairs OLS tidak membuktikan cointegration; Hawkes tidak mengestimasi parameter; Kelly bukan bukti edge; opsi dan density memerlukan data pasar yang bersih untuk interpretasi.</p>
   </section>
   <section id="strategies" class="quant-grid">
     <article class="quant-panel"><div class="quant-panel-head"><div><small>02 / STRATEGY REGISTRY</small><h2>Daftar strategi</h2></div><span class="quant-tag">READ ONLY</span></div><div class="quant-module-list">
