@@ -16,7 +16,7 @@ test('Quant Canvas is added to the existing workspace without changing its contr
   assert.match(html, /id="quant-live-host"/);
   assert.match(html, /href="#market-pulse"/);
   assert.match(html, /<script src="\/quant\.js\?v=1"><\/script>/);
-  assert.match(html, /<script type="module" src="\/quant-live\.js\?v=2"><\/script>/);
+  assert.match(html, /<script type="module" src="\/quant-live\.js\?v=3"><\/script>/);
   assert.match(html, /quant\.css\?v=2/);
   assert.match(html, /<link rel="stylesheet" href="\/quant-canvas\.css\?v=1">/);
   assert.match(css, /\.quant-canvas-section/);
@@ -43,6 +43,8 @@ test('Server serves the allowlisted public proxy and keeps trading locks OFF', (
   assert.match(server, /url\.pathname === '\/api\/quant\/binance'/);
   assert.match(server, /buildPublicFuturesRequest\(url\.searchParams\)/);
   assert.match(server, /QUANT_BINANCE_UNAVAILABLE/);
+  assert.match(server, /QUANT_BINANCE_LOCAL_RATE_LIMITED/);
+  assert.match(server, /quantBinanceLimited\(ip\)/);
   for (const flag of ['live_execution_enabled: false', 'order_submission_enabled: false', 'withdrawal_enabled: false']) {
     assert.match(server, new RegExp(flag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   }

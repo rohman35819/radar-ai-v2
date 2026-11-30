@@ -118,6 +118,7 @@ function createApp({ cfg = ingest.loadConfig(), src = sources, state, exchangeSe
   const workspaceHour = Math.max(0, Math.min(23, Number(process.env.AI_WORKSPACE_HOUR || 10)));
   const reportHour = Math.max(0, Math.min(23, Number(process.env.AI_REPORT_HOUR || 9)));
   const limited = createRateLimiter({ limit: 60, windowMs: 60000, maxKeys: 5000 });
+  const quantBinanceLimited = createRateLimiter({ limit: 120, windowMs: 60000, maxKeys: 2000 });
   const exchangeAccountLimited = createRateLimiter({ limit: 10, windowMs: 60000, maxKeys: 1000 });
   const solscanLimited = createRateLimiter({ limit: 10, windowMs: 60000, maxKeys: 1000 });
   const dexScreenerGlobalLimited = createRateLimiter({ limit: 240, windowMs: 60000, maxKeys: 1000 });
@@ -165,6 +166,30 @@ function createApp({ cfg = ingest.loadConfig(), src = sources, state, exchangeSe
       const ip = resolveClientIp(req, cfg.trustedProxyHops);
       const url = new URL(req.url, 'http://x');
       if (url.pathname.startsWith('/api/')) {
+        if (url.pathname === '/api/quant/binance' && req.method === 'GET') {
+          if (quantBinanceLimited(ip)) return send(res, 429, { status: 'error', code: 'QUANT_BINANCE_LOCAL_RATE_LIMITED', message: 'Permintaan data publik Quant dibatasi. Tunggu sebentar.' }, 'application/json', { 'retry-after': '60', 'cache-control': 'no-store' });
+          let upstream;
+          try {
+            upstream = buildPublicFuturesRequest(url.searchParams);
+          } catch (error) {
+            const code = /^[A-Z0-9_]+$/.test(String(error.code || '')) ? String(error.code) : 'INVALID_QUANT_BINANCE_REQUEST';
+            return send(res, 400, { status: 'error', code, message: 'Permintaan data publik Binance tidak valid.' }, 'application/json', { 'cache-control': 'no-store' });
+          }
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 6000);
+          fetch(upstream.url, { signal: controller.signal, headers: { accept: 'application/json' } })
+            .then(async (response) => {
+              clearTimeout(timer);
+              if (!response.ok) throw new Error('UPSTREAM_HTTP_' + response.status);
+              const payload = await response.json();
+              send(res, 200, payload, 'application/json', { 'cache-control': `public, max-age=${upstream.cacheSeconds}` });
+            })
+            .catch(() => {
+              clearTimeout(timer);
+              send(res, 502, { status: 'error', code: 'QUANT_BINANCE_UNAVAILABLE', message: 'Data publik Binance belum tersedia. Visualisasi tetap aman dan tidak membuka posisi.' }, 'application/json', { 'cache-control': 'no-store' });
+            });
+          return;
+        }
         if (limited(ip)) return send(res, 429, { status: 'error', message: 'Terlalu banyak permintaan' }, 'application/json', { 'retry-after': '60' });
         if (url.pathname.startsWith('/api/solscan/')) {
           if (solscanLimited(ip)) return send(res, 429, { status: 'error', code: 'SOLSCAN_LOCAL_RATE_LIMITED', message: 'Terlalu banyak permintaan Solscan. Tunggu sebentar.' }, 'application/json', { 'retry-after': '60', 'cache-control': 'no-store' });
@@ -313,29 +338,6 @@ function createApp({ cfg = ingest.loadConfig(), src = sources, state, exchangeSe
             order_submission_enabled: false,
             withdrawal_enabled: false
           }, 'application/json', { 'cache-control': 'no-store' });
-        }
-        if (url.pathname === '/api/quant/binance' && req.method === 'GET') {
-          let upstream;
-          try {
-            upstream = buildPublicFuturesRequest(url.searchParams);
-          } catch (error) {
-            const code = /^[A-Z0-9_]+$/.test(String(error.code || '')) ? String(error.code) : 'INVALID_QUANT_BINANCE_REQUEST';
-            return send(res, 400, { status: 'error', code, message: 'Permintaan data publik Binance tidak valid.' }, 'application/json', { 'cache-control': 'no-store' });
-          }
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 6000);
-          fetch(upstream.url, { signal: controller.signal, headers: { accept: 'application/json' } })
-            .then(async (response) => {
-              clearTimeout(timer);
-              if (!response.ok) throw new Error('UPSTREAM_HTTP_' + response.status);
-              const payload = await response.json();
-              send(res, 200, payload, 'application/json', { 'cache-control': `public, max-age=${upstream.cacheSeconds}` });
-            })
-            .catch(() => {
-              clearTimeout(timer);
-              send(res, 502, { status: 'error', code: 'QUANT_BINANCE_UNAVAILABLE', message: 'Data publik Binance belum tersedia. Visualisasi tetap aman dan tidak membuka posisi.' }, 'application/json', { 'cache-control': 'no-store' });
-            });
-          return;
         }
         if (url.pathname === '/api/health') {
           const storage = { status: storageErrorCode ? 'error' : storageChecked ? 'ok' : 'unchecked', code: storageErrorCode };

@@ -3487,3 +3487,8 @@ BOS memberikan kewenangan tetap kepada AI untuk mengusulkan dan menetapkan tamba
 - Moved all `.nq-*` rules to `public/quant-canvas.css?v=1` linked from `/quant.html`, removed `ensureStyles()` and every inline `style.setProperty/width/color` call from `src/quant/QuantTradingView.tsx`; direction/score colors and bar widths now use CSS classes.
 - Bundle bumped to `quant-live.js?v=2`; regression test asserts no inline style creation/attributes remain. Local `npm test` 234/234, `node --check server.js` OK, no secrets. No auth/login, live trading or withdrawal change.
 
+## 175. QUANT CANVAS RATE-LIMIT ISOLATION — 30 NOVEMBER 2026
+- Production canvas initially shared the global 60 req/min API limiter; with 5 symbols x 2 ticker/depth endpoints every 20 s it consumed ~30 req/min and could trigger global 429s for both the canvas and other endpoints.
+- Moved `/api/quant/binance` ahead of the global limiter and gave it a dedicated 120 req/min limiter (`QUANT_BINANCE_LOCAL_RATE_LIMITED`); reduced browser polling to ticker 30 s and klines 300 s; bundle bumped to `quant-live.js?v=3`.
+- No auth/login, live trading, withdrawal or menu change. `node --check server.js` OK and `npm test` run separately before merge.
+
