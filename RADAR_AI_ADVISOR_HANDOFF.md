@@ -4,6 +4,16 @@
 > Sumber kebenaran kode tetap repository dan `RADAR_AI_MASTER_CONTEXT.md`; dokumen ini adalah mandat dan ringkasan handoff, bukan pengganti master.
 > Owner: BOS. Product: RADAR AI V2 → V3. Repository: https://github.com/rohman35819/radar-ai-v2
 
+
+## 0.1 P0 TOP URGENT — QUANT TRADING SEASON 1 (30 NOVEMBER 2026)
+
+BOS has designated Quant Trading (M5-first) as the top urgent repository workstream to reduce routine technical review load. The authoritative repository-wide work order is issue [#207](https://github.com/rohman35819/radar-ai-v2/issues/207). Comments were posted to quant work #205, #206 and #159. This confirms GitHub publication, not acknowledgement by external agents.
+
+Immediate order: finish the public Binance M5 data-to-evidence pipeline for BTCUSDT/ETHUSDT; reconcile causal volatility/regime, momentum/mean-reversion, PCA, pair qualification, theoretical Greeks and Monte Carlo without duplicate implementations; evaluate fixed walk-forward/OOS windows net of fees, spread/slippage and funding; preserve all rejected holdout outcomes; produce a consolidated decision-ready BOS memo. Do not promote an uncalibrated model or connect research scores to order execution.
+
+Verified: Monte Carlo GBM feature branch `feat/quantum-monte-carlo-gbm` exact-head CI run #46388784675 passed (offline Python, npm, strict TypeScript and disposable PostgreSQL). This is not proof of predictive edge or deployment. PR #206 remains draft pending a manual M5 live-data artifact review. Nine non-draft PRs were open at the priority check versus normal WIP limit 3; keep branches isolated and do not open another PR until queue capacity exists or a documented exception is approved. Rp0 only; no workers, paper ledger, production changes, live orders, transfers or withdrawals are authorized.
+
+
 ## 1. Mandat Penasihat Strategis
 
 Penasihat adalah arsitek organisasi, strategi, dan kapabilitas otonom RADAR AI. Penasihat:
