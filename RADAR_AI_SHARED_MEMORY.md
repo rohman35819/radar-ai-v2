@@ -83,3 +83,12 @@ Immediate next actions
 - PR #206 M5/pair research and PR #204 theoretical Greeks/microstructure merged to develop; exact merge-head tests/security passed (#206: `46396106191`/`46396106179`; #204: `46396809861`/`46396809826`).
 - PR #212 dashboard Quant workspace + read-only status API, research button disabled and all runtime/worker/live flags OFF. Exact tests `46397041573` and security `46397040447` passed; PR was Draft at last check.
 - Main vs develop: 70 ahead/7 behind, 180 files. Issue #211 tracks scoped release, manual BTC/ETH M5 artifact and OOS validation. No Hostless deploy or live trading.
+
+
+## Quant workspace strategy integration — 30 Nov 2026
+- Added a strategy registry in `/quant.html` that maps existing Python modules: M5 breakout, statistical arbitrage/pairs, PCA factors, advanced quant models, and cost-aware strategy/backtest engine.
+- Added a server-side theoretical Black–Scholes–Merton Greeks calculator using the existing `lib/options-greeks.js` through `GET /api/quant/greeks`; includes input validation and clear theoretical-model provenance.
+- Added market microstructure reference (bid/ask, spread, depth, liquidity, VWAP, slippage, market impact). No live book data is claimed.
+- Runtime boundary unchanged: Python job runner, durable artifacts, event stream, paper ledger, worker, scheduler, order submission, withdrawals and live execution remain OFF. Research run control remains disabled.
+- Deployment: strategy integration PR pending; current deployed dashboard commit `1bcbf41ae0630e80f1f4d2a76b3901b07e7c97fe` does not yet include this follow-up.
+- Next: run exact-head CI/security, validate Greeks API and mobile UI, then deploy to RADAR AI V2 Development. Next engineering slice is bounded Python job runner + persistent job/artifact history.

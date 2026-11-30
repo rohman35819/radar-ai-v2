@@ -41,3 +41,40 @@ document.querySelectorAll('.quant-tabs a').forEach((link)=>link.addEventListener
  document.querySelectorAll('.quant-tabs a').forEach((item)=>item.classList.toggle('active',item===link));
 }));
 refreshQuantStatus();
+
+function formatGreek(value, digits = 6) {
+ return Number.isFinite(value) ? value.toLocaleString('en-US',{maximumFractionDigits:digits}) : '—';
+}
+async function calculateGreeks(){
+ const button=$('#greeks-calculate'),result=$('#greeks-result');
+ const read=(id)=>Number($(id).value);
+ const spot=read('#greeks-spot'),strike=read('#greeks-strike'),days=read('#greeks-days'),vol=read('#greeks-vol'),rate=read('#greeks-rate');
+ const optionType=$('#greeks-type').value;
+ if(![spot,strike,days,vol,rate].every(Number.isFinite)||spot<=0||strike<=0||days<=0||vol<=0){
+  result.replaceChildren(Object.assign(document.createElement('b'),{textContent:'Input tidak valid'}),Object.assign(document.createElement('small'),{textContent:'Spot, strike, hari, dan volatilitas harus positif; seluruh input harus berupa angka.'}));
+  return;
+ }
+ button.disabled=true;button.textContent='Menghitung…';
+ try{
+  const params=new URLSearchParams({spot:String(spot),strike:String(strike),timeToExpiryYears:String(days/365),volatility:String(vol/100),riskFreeRate:String(rate/100),optionType});
+  const response=await fetch('/api/quant/greeks?'+params.toString(),{cache:'no-store',headers:{accept:'application/json'}});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.message||data.code||'GREEKS_CALCULATION_FAILED');
+  const values=[
+   ['Delta',formatGreek(data.greeks.delta.value),'sensitivitas harga opsi terhadap spot'],
+   ['Gamma',formatGreek(data.greeks.gamma.value),'perubahan Delta terhadap spot'],
+   ['Theta / day',formatGreek(data.greeks.theta.perDay),'time decay; model memakai 365 hari'],
+   ['Vega / 1 vol point',formatGreek(data.greeks.vega.perVolatilityPoint),'sensitivitas per 1 percentage point volatilitas'],
+   ['Rho / 1 rate point',formatGreek(data.greeks.rho.perRatePoint),'sensitivitas per 1 percentage point suku bunga']
+  ];
+  result.replaceChildren();
+  const heading=document.createElement('b');heading.textContent='Hasil model BSM · '+optionType.toUpperCase();result.append(heading);
+  const grid=document.createElement('div');grid.className='quant-greek-values';
+  for(const [label,value,description] of values){const card=document.createElement('div');const name=document.createElement('small');name.textContent=label;const number=document.createElement('strong');number.textContent=value;const note=document.createElement('em');note.textContent=description;card.append(name,number,note);grid.append(card);}
+  result.append(grid);
+  const foot=document.createElement('small');foot.textContent='Dihitung '+new Date(data.calculated_at).toLocaleString('id-ID')+'. Theoretical estimate only; not exchange-observed Greeks.';result.append(foot);
+ }catch(error){
+  result.replaceChildren(Object.assign(document.createElement('b'),{textContent:'Perhitungan gagal'}),Object.assign(document.createElement('small'),{textContent:String(error.message||error)}));
+ }finally{button.disabled=false;button.textContent='Hitung Greeks';}
+}
+$('#greeks-calculate').addEventListener('click',calculateGreeks);

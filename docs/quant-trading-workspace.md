@@ -28,3 +28,10 @@ Quant Trading is a first-class page inside the RADAR AI V2 dashboard at `/quant.
 - Empty history is displayed as empty; no sample performance or synthetic "live" activity is shown as real.
 - All actions are disabled until the corresponding backend capability is implemented and tested.
 - Existing default Node.js runtime remains dependency-free; optional Python research dependencies remain isolated.
+
+## Strategy and model integration — 30 Nov 2026
+- The Strategy Registry now maps the existing research modules: causal M5 breakout, Engle–Granger/ADF pairs research, PCA cross-asset factors, OU/AR(1), Hawkes, fractional Kelly, BSM/IV/Greeks, and cost-aware strategy/backtest engines.
+- The page includes a server-calculated theoretical BSM Greeks tool through `GET /api/quant/greeks`. Inputs are validated server-side; outputs label Theta per calendar day and Vega/Rho per one percentage-point change. The module explicitly labels values as theoretical, not exchange-observed.
+- Market microstructure reference covers bid/ask, spread, depth, liquidity, volume, VWAP, slippage and market impact. This is a framework, not a live order-book feed.
+- Research jobs remain disabled: no Python process runner, durable job/artifact store, event stream, paper ledger or execution runtime is introduced by this slice. Strategy catalog presence is not a validation verdict.
+- No exchange private credentials, orders, transfers, withdrawals, scheduler or live trading are used.

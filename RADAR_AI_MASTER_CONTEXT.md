@@ -3994,3 +3994,12 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - PR #212 exact head `6944d42b1d1af533cf8d194722699340a0853187`: RADAR tests #2091 / run `46397041573` SUCCESS; security #916 / run `46397040447` SUCCESS. PR remains Draft pending final review/merge.
 - Main `5b0c79421e8173de62ae5c4c2a8ccca2e63d89b1`; develop `1e69bed8dd07b93fea0d1427880a2699781361cc`; compare 70 ahead / 7 behind across 180 files. Normal release review is required; no bulk merge or hotfix for routine research. Issue #211 tracks scoped release and manual M5 artifact/OOS acceptance.
 - Manual workflow remains absent from default main, so no live BTC/ETH M5 artifact can yet be dispatched. Hostless Build/LIVE unverified. No deployment, paid resources, private exchange access, paper ledger, worker, scheduler, order, transfer, withdrawal or live trading.
+
+
+## Quant workspace strategy integration — 30 Nov 2026
+- Added a strategy registry in `/quant.html` that maps existing Python modules: M5 breakout, statistical arbitrage/pairs, PCA factors, advanced quant models, and cost-aware strategy/backtest engine.
+- Added a server-side theoretical Black–Scholes–Merton Greeks calculator using the existing `lib/options-greeks.js` through `GET /api/quant/greeks`; includes input validation and clear theoretical-model provenance.
+- Added market microstructure reference (bid/ask, spread, depth, liquidity, VWAP, slippage, market impact). No live book data is claimed.
+- Runtime boundary unchanged: Python job runner, durable artifacts, event stream, paper ledger, worker, scheduler, order submission, withdrawals and live execution remain OFF. Research run control remains disabled.
+- Deployment: strategy integration PR pending; current deployed dashboard commit `1bcbf41ae0630e80f1f4d2a76b3901b07e7c97fe` does not yet include this follow-up.
+- Next: run exact-head CI/security, validate Greeks API and mobile UI, then deploy to RADAR AI V2 Development. Next engineering slice is bounded Python job runner + persistent job/artifact history.

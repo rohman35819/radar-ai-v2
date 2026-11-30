@@ -9,6 +9,7 @@ const sources = require('./lib/sources');
 const { createSolscanService, SolscanError } = require('./lib/solscan');
 const { createMarketIntelligenceService } = require('./lib/market-intelligence');
 const { createDerivativesService } = require('./lib/derivatives');
+const { calculateOptionGreeks } = require('./lib/options-greeks');
 const { createDexScreenerService } = require('./lib/dexscreener');
 const { createGoPlusService } = require('./lib/goplus');
 const { analyzeMarket } = require('./lib/ai/gemini');
@@ -293,9 +294,40 @@ function createApp({ cfg = ingest.loadConfig(), src = sources, state, exchangeSe
           });
           return;
         }
+        if (url.pathname === '/api/quant/greeks' && req.method === 'GET') {
+          const numericFields = ['spot', 'strike', 'timeToExpiryYears', 'volatility'];
+          const input = {};
+          for (const field of numericFields) {
+            const raw = url.searchParams.get(field);
+            if (raw === null || raw.trim() === '') {
+              return send(res, 400, { status: 'error', code: 'INVALID_GREEKS_INPUT', message: 'Input Greeks belum lengkap.' }, 'application/json', { 'cache-control': 'no-store' });
+            }
+            input[field] = Number(raw);
+            if (!Number.isFinite(input[field])) {
+              return send(res, 400, { status: 'error', code: 'INVALID_GREEKS_INPUT', message: 'Input Greeks harus berupa angka finite.' }, 'application/json', { 'cache-control': 'no-store' });
+            }
+          }
+          input.riskFreeRate = Number(url.searchParams.get('riskFreeRate') || 0);
+          input.dividendYield = Number(url.searchParams.get('dividendYield') || 0);
+          input.optionType = url.searchParams.get('optionType') || 'call';
+          if (!Number.isFinite(input.riskFreeRate) || !Number.isFinite(input.dividendYield)) {
+            return send(res, 400, { status: 'error', code: 'INVALID_GREEKS_INPUT', message: 'Rate harus berupa angka finite.' }, 'application/json', { 'cache-control': 'no-store' });
+          }
+          try {
+            const result = calculateOptionGreeks(input);
+            return send(res, 200, { status: 'success', calculated_at: new Date().toISOString(), ...result }, 'application/json', { 'cache-control': 'no-store' });
+          } catch (error) {
+            return send(res, 400, { status: 'error', code: 'INVALID_GREEKS_INPUT', message: String(error.message || 'Input Greeks tidak valid.') }, 'application/json', { 'cache-control': 'no-store' });
+          }
+        }
         if (url.pathname === '/api/quant/status' && req.method === 'GET') {
           const quantFiles = {
             research_source_available: fs.existsSync(path.join(__dirname, 'research/python/run_quant_pipeline.py')),
+            pair_research_source_available: fs.existsSync(path.join(__dirname, 'research/python/pair_trading.py')),
+            factor_research_source_available: fs.existsSync(path.join(__dirname, 'research/python/pca_factors.py')),
+            advanced_models_source_available: fs.existsSync(path.join(__dirname, 'research/python/quant_advanced.py')),
+            backtest_source_available: fs.existsSync(path.join(__dirname, 'research/python/backtest_engine.py')),
+            greeks_source_available: fs.existsSync(path.join(__dirname, 'lib/options-greeks.js')),
             paper_engine_source_available: fs.existsSync(path.join(__dirname, 'src/quant/paper.mts')),
             validation_source_available: fs.existsSync(path.join(__dirname, 'research/python/validation.py'))
           };

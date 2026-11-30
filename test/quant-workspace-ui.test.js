@@ -33,3 +33,22 @@ test('Quant status API reports source presence without claiming active execution
  assert.match(server,/order_submission_enabled: false/);
  assert.match(server,/withdrawal_enabled: false/);
 });
+
+test('Quant strategy registry exposes the existing research modules without claiming validation',()=>{
+ for(const name of ['pair_trading.py','pca_factors.py','quant_advanced.py','backtest_engine.py','run_quant_pipeline.py'])assert.ok(html.includes(name),name);
+ assert.match(html,/RESEARCH ONLY/);
+ assert.match(html,/NOT PAPER EXECUTION/);
+});
+test('Quant workspace exposes the theoretical BSM Greeks calculator and microstructure reference',()=>{
+ assert.match(html,/id="greeks-calculate"/);
+ assert.match(html,/id="greeks-result"/);
+ assert.match(html,/Market microstructure/i);
+ assert.match(js,/api\/quant\/greeks/);
+ assert.match(server,/url\.pathname === '\/api\/quant\/greeks'/);
+ assert.match(server,/calculateOptionGreeks/);
+});
+test('Greeks API validates numeric inputs and remains a theoretical model endpoint',()=>{
+ assert.match(server,/INVALID_GREEKS_INPUT/);
+ assert.match(server,/withdrawal_enabled: false/);
+ assert.match(server,/order_submission_enabled: false/);
+});
