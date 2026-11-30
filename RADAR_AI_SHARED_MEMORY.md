@@ -84,6 +84,6 @@ Immediate next actions
 - Main vs develop: 70 ahead/7 behind, 180 files. Issue #211 tracks scoped release, manual BTC/ETH M5 artifact and OOS validation. No Hostless deploy or live trading.
 
 ## 30 Nov 2026 — Exchange Hub Binance-only auto-connect
-- Branch `feat/exchange-hub-binance-auto-20261130` from develop `1e69bed`; commit `60ddca3eadc6648acea30185f90c268609a66c6f`: `/trading.html` auto-loads the Binance account from server credentials with no browser token; Bybit is removed from the UI and rejected by account/market routes with `403 EXCHANGE_DEFERRED`; status exposes Binance only; account reads limited to 10/min/IP; service worker shell v16.
-- `npm test` passed 300/300 in 46 files. Not merged or deployed; Hostless Build/LIVE unverified.
-- Security blocker: removing the token means anyone who can open the deployment can read displayed Binance balances/positions. BOS/Hostless must restrict page access to the owner before deployment; use read-only keys. PR #215 (draft, base develop) supersedes #202; exact-head CI/security pending.
+- Branch `feat/exchange-hub-binance-auto-20261130` rebased onto develop `1bcbf41`; implementation commit `12b1a4f`: `/trading.html` auto-loads the Binance account from server credentials with no browser token; Bybit is removed from the UI and rejected by account/market routes with `403 EXCHANGE_DEFERRED`; status exposes Binance only; account reads limited to 10/min/IP; service worker shell v16.
+- `npm test` passed 304/304 in 47 files after rebase. Not merged or deployed; Hostless Build/LIVE unverified.
+- Security blocker: removing the token means anyone who can open the deployment can read displayed Binance balances/positions. BOS/Hostless must restrict page access to the owner before deployment; use read-only keys. PR #215 (draft, base develop) supersedes and closes #202; exact-head CI/security to be rechecked after rebased force-push.
