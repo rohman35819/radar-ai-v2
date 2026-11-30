@@ -29,3 +29,11 @@
 4. Add a vetted cointegration test implementation or dependency only after license, reproducibility and statistical calibration review.
 
 No live trading or autonomous execution is enabled by this change.
+
+## PCA Market Factor Engine (30 November 2026)
+
+- Added research-only, dependency-free PCA for T-by-N asset returns: sample covariance PCA and optional correlation PCA, symmetric Jacobi eigen decomposition, descending eigenvalues, deterministic eigenvector signs, explained-variance ratios, and factor scores Z = XQ.
+- Added offline tests for eigenvalue ordering, orthonormal eigenvectors, projection dimensions, component reduction, correlation mode, and invalid/degenerate inputs.
+- Data convention: rows are timestamped observations and columns are assets in a fixed caller-supplied order. The module does not fetch data, infer missing bars, trade, or make forecasts. Fit on training windows only; apply fitted means/scales/eigenvectors to later observations without refitting to avoid look-ahead leakage.
+- PCA is a feature/research layer for market-factor and cross-asset risk analysis. PC1 is not assumed to be the market factor without inspecting loadings and breadth; components are not automatically sector labels or trade signals.
+- Integrate with M5 only after validated candle-return inputs, timestamp alignment, missing-data policy, rolling fit cadence, and walk-forward/OOS tests. Keep all execution disabled.
