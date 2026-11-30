@@ -25,4 +25,6 @@ test('Quant API reports engine source presence separately from runtime and tradi
  assert.match(server,/url\.pathname === '\/api\/quant\/status'/);
  for(const flag of ['research_runtime_ready: false','worker_running: false','scheduler_running: false','live_execution_enabled: false','order_submission_enabled: false','withdrawal_enabled: false'])assert.match(server,new RegExp(flag.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));
  assert.match(server,/pair_trading:/);
+ assert.match(server,/options_greeks:/);
+ assert.match(server,/url\\.pathname === '\\/api\\/quant\\/greeks'/);
 });
