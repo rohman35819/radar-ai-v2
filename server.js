@@ -65,8 +65,6 @@ function createApp({ cfg = ingest.loadConfig(), src = sources, state, exchangeSe
     const actual = Buffer.from(provided);
     return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
   };
-  const privateExchangeToken = String(exchangeAccessToken !== undefined ? exchangeAccessToken : (process.env.EXCHANGE_ACCESS_TOKEN || cfg.adminToken || ''));
-  const hasValidExchangeToken = (provided) => matchesToken(privateExchangeToken, provided);
   const hasValidAdminToken = (provided) => matchesToken(cfg.adminToken, provided);
   const remoteStorage = Boolean(process.env.SUPABASE_URL || process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY);
   const st = state || (remoteStorage ? ingest.emptyState() : ingest.load(cfg));
@@ -186,12 +184,10 @@ function createApp({ cfg = ingest.loadConfig(), src = sources, state, exchangeSe
           return send(res, 404, { status: 'error', code: 'SOLSCAN_ROUTE_NOT_FOUND' }, 'application/json', { 'cache-control': 'no-store' });
         }
         if (url.pathname === '/api/exchanges/status' && req.method === 'GET') {
-          return send(res, 200, { status: 'success', exchanges: exchangeApi.status(), access_configured: Boolean(privateExchangeToken) }, 'application/json', { 'cache-control': 'no-store' });
+          return send(res, 200, { status: 'success', exchanges: exchangeApi.status() }, 'application/json', { 'cache-control': 'no-store' });
         }
-        const exchangeAccount = url.pathname.match(/^\/api\/exchanges\/(binance|bybit)\/account$/);
+        const exchangeAccount = url.pathname.match(/^\/api\/exchanges\/(binance)\/account$/);
         if (exchangeAccount && req.method === 'GET') {
-          if (!privateExchangeToken) return send(res, 503, { status: 'error', code: 'EXCHANGE_ACCESS_NOT_CONFIGURED', message: 'Akses privat Exchange Hub belum dikonfigurasi di server.' }, 'application/json', { 'cache-control': 'no-store' });
-          if (!hasValidExchangeToken(req.headers['x-exchange-access-token'])) return send(res, 401, { status: 'error', code: 'EXCHANGE_ACCESS_DENIED', message: 'Token akses Exchange Hub tidak valid.' }, 'application/json', { 'cache-control': 'no-store' });
           exchangeApi.account(exchangeAccount[1]).then((account) => {
             send(res, 200, { status: 'success', ...account }, 'application/json', { 'cache-control': 'no-store' });
           }).catch((error) => {
