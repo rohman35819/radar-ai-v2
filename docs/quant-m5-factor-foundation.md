@@ -29,3 +29,13 @@
 4. Add a vetted cointegration test implementation or dependency only after license, reproducibility and statistical calibration review.
 
 No live trading or autonomous execution is enabled by this change.
+
+
+## Optional scientific Python stack — 30 November 2026
+
+- Added `research/python/requirements.txt` for bounded optional dependencies: NumPy, pandas, Matplotlib, SciPy, statsmodels and yfinance.
+- Added `research/python/check_scientific_stack.py` to verify importability and installed distribution versions after installation.
+- Installation and data/research guardrails: `docs/quant-scientific-stack.md`.
+- The standard-library quant engine remains the deterministic baseline. Scientific packages are isolated to a dedicated research virtual environment, not the Node.js application/runtime or default CI job.
+- Binance public OHLCV remains the primary crypto source; yfinance is supplementary only and its output must be normalized and validated through existing quality/provenance controls.
+- No package installs were run in this GitHub-only session; environment readiness remains unverified until the documented install/check runs. No strategy, worker, paper ledger, live order, transfer or withdrawal was enabled.
