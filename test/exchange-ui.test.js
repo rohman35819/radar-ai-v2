@@ -10,6 +10,7 @@ const exchangeService = fs.readFileSync(require.resolve('../lib/exchanges.js'), 
 
 test('Exchange Hub hanya menampilkan Binance dan memuat akun otomatis tanpa token atau tombol Connect', () => {
   assert.match(html, /data-exchange-tab="Binance"/);
+  assert.match(html, /\/trading\.js\?v=v2\.4\.0/);
   assert.doesNotMatch(html, /Bybit|bybit|exchange-access-token|connect-exchange|refresh-account|refresh-exchange-status/);
   assert.doesNotMatch(html, /menunggu autentikasi|terkunci/i);
   assert.doesNotMatch(js, /localStorage|sessionStorage|x-exchange-access-token|EXCHANGE_ACCESS_TOKEN/);
