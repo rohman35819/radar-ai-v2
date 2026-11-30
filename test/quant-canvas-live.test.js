@@ -16,9 +16,11 @@ test('Quant Canvas is added to the existing workspace without changing its contr
   assert.match(html, /id="quant-live-host"/);
   assert.match(html, /href="#market-pulse"/);
   assert.match(html, /<script src="\/quant\.js\?v=1"><\/script>/);
-  assert.match(html, /<script type="module" src="\/quant-live\.js\?v=1"><\/script>/);
+  assert.match(html, /<script type="module" src="\/quant-live\.js\?v=2"><\/script>/);
   assert.match(html, /quant\.css\?v=2/);
+  assert.match(html, /<link rel="stylesheet" href="\/quant-canvas\.css\?v=1">/);
   assert.match(css, /\.quant-canvas-section/);
+  assert.match(fs.readFileSync(require.resolve('../public/quant-canvas.css'), 'utf8'), /\.nq-overlay-tf/);
   for (const id of ['research', 'strategies', 'validation', 'paper', 'risk', 'activity']) {
     assert.match(html, new RegExp('id="' + id + '"'));
   }
@@ -28,6 +30,7 @@ test('Canvas bundle is self-contained, paper-only and has no secrets', () => {
   assert.ok(bundle.length > 1000);
   assert.doesNotMatch(bundle, /^\s*import\s/m);
   assert.doesNotMatch(bundle, /require\(/);
+  assert.doesNotMatch(bundle, /createElement\("style"\)|\.style\.setProperty|\.style\.(width|color)\s*=/);
   assert.doesNotMatch(bundle, /api[_-]?key|password|private[_-]?key/i);
   assert.match(bundle, /nq-overlay-tf/);
   assert.match(bundle, /FORMULA AKTIF/);
