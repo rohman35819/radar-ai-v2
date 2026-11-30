@@ -2,7 +2,7 @@ name: Quant Scientific CI
 
 on:
   push:
-    branches: [feat/quant-scientific-stack]
+    branches: [main, develop, feat/quant-scientific-stack]
     paths:
       - "research/python/**"
       - "docs/quant-scientific-stack.md"
