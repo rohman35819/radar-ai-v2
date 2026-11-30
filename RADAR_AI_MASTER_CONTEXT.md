@@ -3879,3 +3879,13 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Focused local offline factor tests: 7/7 passed. Exact-head full Python suite, npm/TypeScript/database/security workflows are still pending GitHub Actions for head `ee332ae170750f91f5772867b0368bccf95d5d10`.
 - Research-only: no signal engine integration, exchange access, paper/live execution, order, transfer, withdrawal, paid resource or runtime activation. No strategy acceptance/profit claim.
 - NEXT: verify exact-head CI and review PR #203; then add a provenance-checked public M5 fixture and pre-register isolated mean-reversion/momentum hypotheses with walk-forward/OOS, fee/slippage/funding stress and no-trade baseline. Add a calibrated cointegration test only after methodology and dependency review.
+
+
+## 162. PCA MARKET FACTOR ENGINE — 30 NOVEMBER 2026
+
+- Extended the existing M5 quantitative research PR #203 with research-only, dependency-free PCA at research/python/pca_factors.py and deterministic offline tests at research/python/test_pca_factors.py.
+- Supports centered T-by-N synchronized asset returns, sample covariance PCA, optional correlation PCA, symmetric Jacobi eigendecomposition, descending eigenvalues, deterministic eigenvector signs, explained-variance ratios and factor scores Z=XQ.
+- Rows are observations and columns are assets in a stable caller-supplied order. Fit only on training windows and apply the frozen means/scales/eigenvectors to later observations to prevent look-ahead leakage.
+- PC1 is not automatically labelled market factor; inspect loadings, breadth and rolling stability. PC2+ are not automatically sector factors. PCA does not forecast, issue BUY/SELL signals or imply profitability.
+- Tests are committed but not yet executed in this session. Exact-head CI/security pending. Hostless build/LIVE not checked. No new dependency, paid resource, data fetch, strategy wiring, paper ledger, worker, order, transfer or withdrawal.
+- NEXT: run Python and exact-head CI/security; add timestamp-aligned, provenance/checksum-verified M5 multi-asset return fixtures; test eigen residuals and rolling stability; evaluate incremental OOS contribution before any strategy integration.
