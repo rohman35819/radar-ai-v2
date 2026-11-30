@@ -22,6 +22,7 @@ async function refreshQuantStatus(){
   $('#quant-mode').textContent='RESEARCH MODE · LIVE OFF';
   runtime.replaceChildren(
    runtimeRow('Research source',yesNo(data.research_source_available)),
+   runtimeRow('Formula calculators',data.formula_calculator_ready?'READY':'NOT AVAILABLE'),
    runtimeRow('Python runtime',data.research_runtime_ready?'AVAILABLE':'NOT VERIFIED'),
    runtimeRow('Paper engine source',yesNo(data.paper_engine_source_available)),
    runtimeRow('Worker',data.worker_running?'RUNNING':'STOPPED'),
@@ -29,7 +30,7 @@ async function refreshQuantStatus(){
    runtimeRow('Event stream',data.event_stream_enabled?'CONNECTED':'OFF'),
    runtimeRow('Live orders',data.live_execution_enabled?'ENABLED':'DISABLED')
   );
-  $('#research-note').textContent=data.research_runtime_ready?'Runtime tersedia, tetapi endpoint job dan penyimpanan artefak belum diaktifkan.':'Source pipeline tersedia di repository, tetapi runtime riset belum dijalankan oleh server aplikasi. Tombol eksekusi tetap dikunci.';
+  $('#research-note').textContent=data.formula_calculator_ready?'Formula Lab server-side tersedia untuk kalkulasi diagnostik. Pipeline Python untuk job historis, validasi OOS dan penyimpanan artefak tetap belum diaktifkan.':'Formula API belum tersedia. Pipeline Python juga belum dijalankan oleh server aplikasi.';
  }catch(error){
   connection.lastChild.textContent=' Server tidak terhubung';
   runtime.replaceChildren(runtimeRow('API status','UNAVAILABLE'));
@@ -78,3 +79,62 @@ async function calculateGreeks(){
  }finally{button.disabled=false;button.textContent='Hitung Greeks';}
 }
 $('#greeks-calculate').addEventListener('click',calculateGreeks);
+
+const formulaExamples = {
+ correlation: {model:'correlation',x:[0.01,0.02,-0.01,0.03,0.015],y:[0.012,0.018,-0.008,0.025,0.02]},
+ zscore: {model:'zscore',values:[1.01,1.02,0.99,1.03,1.015,1.04,1.02],window:5},
+ pca: {model:'pca',returns:[[.01,.012],[-.02,-.018],[.015,.014],[-.01,-.009],[.02,.018],[.005,.006],[-.012,-.01]],nComponents:2,standardize:false},
+ volatility: {model:'volatility',prices:[100,101,100.5,102,101.2,103,104,102.8],periodsPerYear:105120},
+ momentum: {model:'momentum',prices:[100,101,99,102,104,103,106,108,107,110],period:5},
+ pairs: {model:'pairs',pricesA:[100,101,102,101,103,104,103,105,106,107,106,108,109,110,109,111,112,113,112,114],pricesB:[50,50.4,50.8,50.3,51.2,51.6,51.1,52,52.4,52.8,52.3,53.2,53.6,54,53.5,54.4,54.8,55.2,54.7,55.6],zscoreWindow:10},
+ ou: {model:'ou',spread:[0.2,-0.1,0.15,-0.05,0.1,-0.08,0.04,-0.02,0.03,-0.01,0.02,-0.015,0.01,-0.008,0.006,-0.004,0.003,-0.002,0.001,-0.001,0.0005]},
+ hawkes: {model:'hawkes',eventTimes:[0.2,0.7,1.4,1.8,2.3],horizon:3,mu:0.5,alpha:0.4,beta:1.0},
+ kelly: {model:'kelly',winProbability:0.55,netWinLossRatio:1.2,fraction:0.25},
+ options: {model:'options',spot:100,strike:100,timeToExpiryYears:0.25,volatility:0.6,riskFreeRate:0.02,optionType:'call',marketPrice:13.0},
+ risk_neutral_density: {model:'risk_neutral_density',strikes:[80,90,100,110,120],callPrices:[21,15,10,6,3],rate:0.02,timeToExpiryYears:1}
+};
+const formulaDescriptions = {
+ correlation:'Pearson mengukur hubungan linear dua seri. Korelasi bukan cointegration atau kausalitas.',
+ zscore:'Hitung deviasi observasi terakhir terhadap mean dan sample standard deviation pada window.',
+ pca:'PCA covariance/correlation untuk matriks return T×N. Fit pada training data saja; jangan fit ulang pada OOS.',
+ volatility:'Masukkan harga berurutan. Default annualisasi M5 crypto = 105.120 bar/tahun (24/7).',
+ momentum:'Return harga selama N bar. Deskriptif; belum menjadi sinyal atau strategi tervalidasi.',
+ pairs:'OLS log-price menghasilkan hedge ratio dan residual z-score. Belum melakukan Engle–Granger/ADF.',
+ ou:'Estimasi AR(1) pada spread; half-life hanya tersedia bila 0 < phi < 1.',
+ hawkes:'Hitung likelihood Hawkes eksponensial dan branching ratio. Parameter diberikan, bukan di-fit.',
+ kelly:'Hitung full/fractional Kelly dari p dan payoff. Jangan dipakai untuk sizing tanpa edge OOS.',
+ options:'Harga teoritis BSM, Greeks dan IV opsional jika marketPrice diberikan. Model opsi Eropa.',
+ risk_neutral_density:'Estimasi raw Breeden–Litzenberger dari call prices pada strike berjarak seragam.'
+};
+function updateFormulaExample(){
+ const model=$('#formula-model').value;
+ $('#formula-description').textContent=formulaDescriptions[model];
+ $('#formula-input').value=JSON.stringify(formulaExamples[model],null,2);
+}
+$('#formula-model').addEventListener('change',updateFormulaExample);
+$('#formula-sample').addEventListener('click',updateFormulaExample);
+$('#formula-run').addEventListener('click',async()=>{
+ const button=$('#formula-run'),result=$('#formula-result');
+ let input;
+ try{input=JSON.parse($('#formula-input').value);}catch{
+  result.replaceChildren(Object.assign(document.createElement('b'),{textContent:'JSON tidak valid'}),Object.assign(document.createElement('small'),{textContent:'Periksa tanda kutip, koma, kurung, dan format angka.'}));
+  return;
+ }
+ if(!input||typeof input!=='object'||Array.isArray(input)||input.model!==$('#formula-model').value){
+  result.replaceChildren(Object.assign(document.createElement('b'),{textContent:'Parameter model tidak cocok'}),Object.assign(document.createElement('small'),{textContent:'Field model di JSON harus sama dengan pilihan model.'}));
+  return;
+ }
+ button.disabled=true;button.textContent='Menghitung…';
+ try{
+  const response=await fetch('/api/quant/models/calculate',{method:'POST',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify(input),cache:'no-store'});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.message||data.code||'QUANT_MODEL_FAILED');
+  result.replaceChildren();
+  const heading=document.createElement('b');heading.textContent='Hasil · '+data.model+' · '+data.result.status;result.append(heading);
+  const output=document.createElement('pre');output.className='quant-json-output';output.textContent=JSON.stringify(data.result,null,2);result.append(output);
+  const foot=document.createElement('small');foot.textContent='Dihitung '+new Date(data.calculatedAt).toLocaleString('id-ID')+' · '+data.authorization;result.append(foot);
+ }catch(error){
+  result.replaceChildren(Object.assign(document.createElement('b'),{textContent:'Perhitungan gagal'}),Object.assign(document.createElement('small'),{textContent:String(error.message||error)}));
+ }finally{button.disabled=false;button.textContent='Hitung formula';}
+});
+updateFormulaExample();
