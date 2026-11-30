@@ -11,6 +11,7 @@ const { createMarketIntelligenceService } = require('./lib/market-intelligence')
 const { createDerivativesService } = require('./lib/derivatives');
 const { calculateOptionGreeks } = require('./lib/options-greeks');
 const { calculateQuantModel } = require('./lib/quant-models');
+const { buildPublicFuturesRequest } = require('./lib/quant-binance-proxy');
 const { createDexScreenerService } = require('./lib/dexscreener');
 const { createGoPlusService } = require('./lib/goplus');
 const { analyzeMarket } = require('./lib/ai/gemini');
@@ -368,6 +369,29 @@ function createApp({ cfg = ingest.loadConfig(), src = sources, state, exchangeSe
             order_submission_enabled: false,
             withdrawal_enabled: false
           }, 'application/json', { 'cache-control': 'no-store' });
+        }
+        if (url.pathname === '/api/quant/binance' && req.method === 'GET') {
+          let upstream;
+          try {
+            upstream = buildPublicFuturesRequest(url.searchParams);
+          } catch (error) {
+            const code = /^[A-Z0-9_]+$/.test(String(error.code || '')) ? String(error.code) : 'INVALID_QUANT_BINANCE_REQUEST';
+            return send(res, 400, { status: 'error', code, message: 'Permintaan data publik Binance tidak valid.' }, 'application/json', { 'cache-control': 'no-store' });
+          }
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 6000);
+          fetch(upstream.url, { signal: controller.signal, headers: { accept: 'application/json' } })
+            .then(async (response) => {
+              clearTimeout(timer);
+              if (!response.ok) throw new Error('UPSTREAM_HTTP_' + response.status);
+              const payload = await response.json();
+              send(res, 200, payload, 'application/json', { 'cache-control': `public, max-age=${upstream.cacheSeconds}` });
+            })
+            .catch(() => {
+              clearTimeout(timer);
+              send(res, 502, { status: 'error', code: 'QUANT_BINANCE_UNAVAILABLE', message: 'Data publik Binance belum tersedia. Visualisasi tetap aman dan tidak membuka posisi.' }, 'application/json', { 'cache-control': 'no-store' });
+            });
+          return;
         }
         if (url.pathname === '/api/health') {
           const storage = { status: storageErrorCode ? 'error' : storageChecked ? 'ok' : 'unchecked', code: storageErrorCode };
