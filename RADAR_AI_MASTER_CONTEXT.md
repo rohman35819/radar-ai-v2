@@ -3889,3 +3889,14 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - PC1 is not automatically labelled market factor; inspect loadings, breadth and rolling stability. PC2+ are not automatically sector factors. PCA does not forecast, issue BUY/SELL signals or imply profitability.
 - Exact-head GitHub Actions on code head 80e150dac21ea467d8bed727ae9099974cc4c7ef passed: test workflow #1929 (npm test, strict TypeScript, Python offline research tests, disposable PostgreSQL schema/queue/memory/market-data checks, branch-source policy) and security workflow #882 (Gitleaks + Trivy). Hostless readiness probe was skipped by workflow and Hostless Build/LIVE remain unverified. No new dependency, paid resource, data fetch, strategy wiring, paper ledger, worker, order, transfer or withdrawal.
 - NEXT: run Python and exact-head CI/security; add timestamp-aligned, provenance/checksum-verified M5 multi-asset return fixtures; test eigen residuals and rolling stability; evaluate incremental OOS contribution before any strategy integration.
+
+
+## 168. MONTE CARLO GBM SCENARIO ENGINE — 30 NOVEMBER 2026
+
+- Added research-only `research/python/monte_carlo.py` to the existing quantitative research PR #203 branch. It estimates per-bar log-return drift and sample volatility from a caller-supplied closed-candle lookback, then simulates GBM terminal-price distributions with a reproducible seed.
+- Reports mean/median and P05/P25/P75/P95 terminal prices, probability of positive/negative terminal return, and 95% VaR/CVaR loss estimates. Drift is shrunk toward zero by default (0.25) to reduce noisy short-horizon drift overconfidence; the model remains conditional on GBM assumptions.
+- Added offline tests for reproducibility, distribution ordering, risk statistics, drift shrinkage, invalid input/resource limits, and caller-supplied history cutoffs. Added `docs/quantum-monte-carlo.md` with usage and promotion gates.
+- Implementation intentionally uses Python standard library rather than NumPy: current research workflow is offline/dependency-light and no new dependency or paid compute is justified before benchmarking.
+- Research-only: not connected to BUY/SELL signals, paper ledger, exchange account, worker, order, transfer or withdrawal. No strategy performance or predictive edge is claimed. Promotion requires fixed walk-forward/OOS calibration, realized interval coverage, fee/slippage/funding stress, incremental value over simple baselines, Divisi 05 QA and Divisi 01 review.
+- Exact-head Python/Node/TypeScript/database/security CI and Hostless Build/LIVE have not yet been verified for the resulting PR head.
+- NEXT: inspect exact-head Actions for PR #203; fix any failures; evaluate probability calibration and quantile coverage on pre-registered M5 walk-forward folds before any signal integration.
