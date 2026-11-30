@@ -368,3 +368,11 @@ Do not report offline autonomy until scheduler, durable queue/state, worker runt
 - Latest code head at handoff: dd442eb32d35ab518092440ee4733d5c10183955. Fresh exact-head test/scientific/security workflows were still running/pending at last check. Re-check before merge.
 - Manual BTCUSDT M5 live-data workflow has not run yet; no fresh market artifact or profitability claim. Hostless Build/LIVE not verified. PR remains draft/unmerged. No dashboard wiring, paper ledger, worker, live order or paid resource.
 - Immediate next: exact-head CI/security → manually dispatch BTCUSDT 5m/1000 candle workflow → inspect provenance/quality/costs/execution model → preregister walk-forward/OOS validation → separate release to main → verify Hostless Build/LIVE. Do not enable live trading.
+
+
+## Quant P0 final self-review update — 30 Nov 2026
+- Corrected strategy PnL to forward open-to-open returns: signal after close i, enter open i+1, exit open i+2; last candle excluded. Close-to-close returns are diagnostics only.
+- Corrected annualized-return exponent to use the retained forward-return observation count. Tests assert next-open return alignment, one-bar signal lag, final-row exclusion, execution-model metadata and annualization math.
+- Code/test commits: aaea00afac14fd6c42ed1c03e2f1b0dcd1ca2fcd and 1589cf8f36814dfb91e483a9c8bc59efed70b5b6. Master-context update: e914d36a9dbf6daa04fcf0e9d87d118b369c4a31.
+- Exact-head CI/security must be rechecked after this handoff commit. Manual real-data workflow, market artifact, Hostless build and LIVE are still unverified. PR #206 remains Draft/unmerged.
+- Continue: exact-head checks → manual BTCUSDT M5 workflow → artifact review → walk-forward/OOS and independent report QA → merge to develop → separate main release → Hostless verification. Live trading remains OFF.
