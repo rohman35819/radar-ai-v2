@@ -42,7 +42,7 @@ class QuantFactorTests(unittest.TestCase):
 
     def test_ols_spread_recovers_known_hedge_ratio_without_claiming_cointegration(self):
         x = [10, 12, 14, 16, 18]
-        y = [3 + 2 * value + residual for value, residual in zip(x, [1, -1, 0, -1, 1])]
+        y = [3 + 2 * value + residual for value, residual in zip(x, [1, -2, 0, 2, -1])]
         result = ols_spread(y, x)
         self.assertAlmostEqual(result["beta"], 2.0, places=8)
         self.assertFalse(result["cointegration_tested"])
