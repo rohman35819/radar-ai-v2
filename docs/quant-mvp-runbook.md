@@ -112,3 +112,33 @@ python3 research/python/quant_cli.py research/python/fixtures/btcusdt_1d_public.
 ## 10. NEXT TASK
 
 Jalankan dengan data publik nyata (`fetch_ohlcv.py`) pada lingkungan berjaringan, evaluasi apakah kriteria validasi lolos, lalu — hanya jika lolos dan disetujui — lanjut ke paper ledger TypeScript dengan reconciliation. Tetap tanpa order sungguhan.
+
+## 6. Optional scientific research environment
+
+The optional scientific stack is documented in [quant-scientific-stack.md](quant-scientific-stack.md). Install it only in a dedicated Python environment with:
+
+```sh
+python3 -m venv .venv-quant
+. .venv-quant/bin/activate
+python -m pip install -r research/python/requirements.txt
+python research/python/check_scientific_stack.py
+```
+
+This does not change the Node.js runtime or CI's dependency-free research baseline. Binance remains the primary crypto feed; Yahoo Finance/yfinance is supplementary and must pass the same OHLCV/provenance checks. The scientific stack is tooling only and does not enable paper/live execution.
+
+
+
+
+## 11. Scientific market-data research pipeline (candidate branch)
+
+The optional scientific stack now has a runnable public-data path on `feat/quant-scientific-stack`:
+
+```sh
+python research/python/run_quant_pipeline.py --symbol BTCUSDT --interval 5m --limit 1000
+```
+
+It fetches completed Binance public candles, enforces existing OHLCV/provenance checks, computes causal next-bar strategy diagnostics and deducts configured fee/slippage bps. Outputs: JSON report, signal/return CSV and equity chart. GitHub Actions provides dependency-install/offline-test CI and a separate manual real-data workflow. This single-window diagnostic is not an accepted strategy, not walk-forward/OOS validated and not wired to paper/live execution. See `quant-scientific-stack.md` for details.
+
+
+### Execution timing correction — 30 November 2026
+The M5 research pipeline aligns a signal observed after candle close `i` with entry at the next candle open and exit at the following candle open (`signal_after_close__entry_next_open__exit_following_open`). The final candle is excluded from return calculations because its next-open exit price is not yet available. Close-to-close returns remain a volatility/ADF diagnostic only; they are not used as the strategy fill return. This avoids assuming a fill at the just-closed candle price after the signal is known. Fees and slippage are charged on position turnover. The result remains a single-window diagnostic and is not walk-forward/OOS accepted.

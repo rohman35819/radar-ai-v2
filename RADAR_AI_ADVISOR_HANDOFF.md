@@ -337,3 +337,75 @@ Do not report offline autonomy until scheduler, durable queue/state, worker runt
 - The migration schedules every five minutes only when pg_cron exists. CI disposable Postgres may skip schedule creation if pg_cron is unavailable; SQL worker smoke still tests Stage 0/1, task finalization and approval exclusion.
 - This SQL worker performs no model calls, external network or paid compute. The custom-token Edge Function proxy is reserved for a later model-backed worker.
 - No production migration or worker activation until PR exact-head CI passes.
+
+
+## 12. Quant Scientific Python Stack — 30 November 2026
+- BOS requested NumPy, pandas, Matplotlib, SciPy, statsmodels and yfinance for the Quant Trading research project.
+- Added bounded optional requirements in `research/python/requirements.txt`, import/version checker `research/python/check_scientific_stack.py`, dependency-free manifest/syntax test `research/python/test_scientific_stack.py`, and install/data-governance guide `docs/quant-scientific-stack.md`; linked the existing Quant MVP and M5 foundation docs.
+- This is a research-only extra in a dedicated Python virtual environment. It is not a Node.js runtime dependency, not automatically installed on Hostless, and does not change the default dependency-free Python test path.
+- Binance public OHLCV remains the primary crypto source. yfinance is supplementary only and must pass timestamp, adjustment, provenance, checksum and OHLCV quality checks before use.
+- Branch: `feat/quant-scientific-stack`, based on `develop` HEAD `d97b6d21d798197e762c5d536a035ca28e497308`. Code/dependency commits: `7a53b53208d6771dae2200bf9b0ae12346cbb3eb`, `04a71a706e90771f5a85a0aab1e29f181cfb783f`, `4fb7aa747bfd51ea148f240e73209e62dec268f8`; documentation commits follow in this branch.
+- Installation/import verification and full Python tests were not run in this GitHub-only session. Do not describe packages as installed/ready until the checker passes in a real research environment.
+- No worker, paper ledger, trading, transfer, withdrawal, paid service or production deployment was enabled.
+- Next: install/check in disposable Python environment; add a provenance-preserving yfinance adapter and optional scientific examples only after review; retain existing validation/OOS gates.
+
+
+## 13. EXECUTABLE SCIENTIFIC QUANT RESEARCH PIPELINE — 30 NOVEMBER 2026
+- Branch `feat/quant-scientific-stack` now contains a functioning Binance-public-data-to-research path: `research/python/run_quant_pipeline.py` fetches completed candles, validates via `quant_data.py`, computes a causal 20-bar breakout diagnostic, shifts positions one bar, applies fee/slippage costs, and emits `report.json`, `signals_and_returns.csv`, `equity_curve.png`.
+- The pipeline uses NumPy/pandas/Matplotlib/SciPy/statsmodels; yfinance is a separate supplementary downloader in `fetch_yfinance.py`, not a canonical crypto feed and not merged with Binance.
+- Added optional-stack test `test_scientific_pipeline.py`, `quant-scientific-ci.yml` for dependency installation + offline tests on branch updates/PR, and `quant-scientific-research.yml` manual dispatch for live public Binance data and 14-day artifacts.
+- Manual run command: `python research/python/run_quant_pipeline.py --symbol BTCUSDT --interval 5m --limit 1000`.
+- This is a real market-data research pipeline, not a synthetic-only demo, but its strategy output is a single-window diagnostic. It is not OOS/walk-forward validated, does not prove profitability, does not connect to dashboard or paper ledger, and never submits exchange orders/private API calls.
+- Exact-head CI verified at 90eeea9eb794c0b9c73eaf51ed2efb70b8be93ae: scientific dependency install + checker + Python suite 46/46 passed; repository test workflow passed; source-branch policy passed; Trivy and Gitleaks passed. Statsmodels emitted non-fatal Pandas 4 deprecation warnings. Manual real-data Binance workflow has not yet run, so no fresh candle artifact/result is claimed.
+- No cron/scheduled run, worker, production deployment, paid resource, paper ledger, live order, transfer or withdrawal activated.
+- Next: exact-head CI → manual BTCUSDT M5 run → inspect artifact and costs/data quality → add strict walk-forward/OOS gates → only then define read-only signal integration. No live execution without separate BOS approval.
+
+
+## Quant Trading TOP-URGENT handoff — 30 November 2026
+- BOS set Quant Trading as TOP URGENT/P0 priority. This is a scheduling priority, not an emergency exception or permission to bypass CI, security, review, cost, or financial safeguards.
+- Continue PR #206 (feat/quant-scientific-stack → develop) as the active M5 scientific research path. It already contains optional NumPy/pandas/Matplotlib/SciPy/statsmodels/yfinance tooling, Binance public OHLCV ingestion, quality/provenance checks, a causal breakout diagnostic, fee/slippage accounting, JSON/CSV/chart artifacts and manual GitHub Actions research workflow.
+- Self-review found and fixed a critical timing assumption: signals observed after candle close must not earn the immediately preceding close-to-close return. New convention is signal at close i → entry open i+1 → exit open i+2. Final candle is excluded from PnL. Regression tests and three docs were updated.
+- Latest code head at handoff: dd442eb32d35ab518092440ee4733d5c10183955. Fresh exact-head test/scientific/security workflows were still running/pending at last check. Re-check before merge.
+- Manual BTCUSDT M5 live-data workflow has not run yet; no fresh market artifact or profitability claim. Hostless Build/LIVE not verified. PR remains draft/unmerged. No dashboard wiring, paper ledger, worker, live order or paid resource.
+- Immediate next: exact-head CI/security → manually dispatch BTCUSDT 5m/1000 candle workflow → inspect provenance/quality/costs/execution model → preregister walk-forward/OOS validation → separate release to main → verify Hostless Build/LIVE. Do not enable live trading.
+
+
+## Quant P0 final self-review update — 30 Nov 2026
+- Corrected strategy PnL to forward open-to-open returns: signal after close i, enter open i+1, exit open i+2; last candle excluded. Close-to-close returns are diagnostics only.
+- Corrected annualized-return exponent to use the retained forward-return observation count. Tests assert next-open return alignment, one-bar signal lag, final-row exclusion, execution-model metadata and annualization math.
+- Code/test commits: aaea00afac14fd6c42ed1c03e2f1b0dcd1ca2fcd and 1589cf8f36814dfb91e483a9c8bc59efed70b5b6. Master-context update: e914d36a9dbf6daa04fcf0e9d87d118b369c4a31.
+- Exact-head CI/security must be rechecked after this handoff commit. Manual real-data workflow, market artifact, Hostless build and LIVE are still unverified. PR #206 remains Draft/unmerged.
+- Continue: exact-head checks → manual BTCUSDT M5 workflow → artifact review → walk-forward/OOS and independent report QA → merge to develop → separate main release → Hostless verification. Live trading remains OFF.
+
+
+## 30 NOV 2026 — Pair Trading Research Implementation
+
+- Pair Trading is integrated into PR #206 (feat/quant-scientific-stack), not a competing PR, because that PR already installs the optional scientific stack and provides a manual Binance M5 research workflow.
+- New files: research/python/pair_trading.py; research/python/test_pair_trading.py; research/python/run_pair_research.py.
+- Methods: Pearson on aligned log returns; ADF level/first-difference diagnostics; Engle-Granger via statsmodels/MacKinnon; residual ADF diagnostic; discrete AR(1) half-life and OU approximation; rolling spread z-score.
+- Manual workflow adds a second symbol and uploads pair artifacts. No cron/scheduler/worker and no execution.
+- Local synthetic tests: 5/5 passed. GitHub exact-head CI and real Binance artifact remain pending. Do not claim deploy/live validation.
+- Follow-up: run exact-head CI; manually inspect BTCUSDT/ETHUSDT M5 artifact; implement walk-forward formation/trading windows, multiple-testing correction, stability tests and cost-aware two-leg pair backtest before paper consideration.
+
+
+### Exact-head verification update — 30 November 2026
+- Latest branch head after fail-closed constant-return guard and optional-dependency-safe tests: cd33730d820db4c8c905e13f8b50462f65f1a708.
+- Exact-head Quant Scientific CI run 46395039341 SUCCESS; all 51 Python tests passed, including 5 pair-trading tests. RADAR AI test run 46395039146 SUCCESS (npm test, Python offline suite, strict TypeScript and disposable PostgreSQL checks; Hostless LIVE probe skipped). Security run 46395039433 SUCCESS: Gitleaks and Trivy both passed.
+- Statsmodels emitted non-fatal Pandas 4 deprecation warnings. No test failure.
+- Manual BTCUSDT/ETHUSDT M5 workflow is still not dispatched; current GitHub connector cannot invoke workflow_dispatch. No real-market pair report or artifact has been generated. Hostless Build/LIVE remain unverified.
+- PR #206 remains Draft/unmerged pending manual market-data artifact review. No production deployment, recurring schedule, worker, paper ledger or trading execution.
+
+
+## Quant P0 — develop ancestry sync (30 Nov 2026)
+- Latest develop advanced to `ac4bce7765d80091e3d037396e37ed683bc16f59` with PR #208 advanced formula suite merged at `c04ca639c1eb8315a2a24fbe9a0f0e59920943d2`. The active Quant P0 branch now carries the same suite files so its ancestry can be synchronized cleanly.
+- Added/ported `docs/advanced-quant-formula-suite.md`, `research/python/quant_advanced.py`, `research/python/test_quant_advanced.py`.
+- These are research primitives only: Pearson, Engle–Granger residual diagnostic, AR(1)/OU, Hawkes likelihood/branching ratio, fractional Kelly, Black–Scholes/Greeks, IV inversion and raw RND. No OOS validation or market data; no trade authorization.
+- The branch requires a merge commit with current develop ancestry, followed by fresh exact-head tests/scientific CI/security. Do not merge PR #206 until mergeability is true and checks pass.
+- Manual BTC/ETH M5 workflow remains unavailable until the workflow is released onto default branch `main`. No Hostless Build/LIVE or market artifact is verified.
+
+
+## Quant P0 handoff — 30 Nov 2026
+- PR #206 merged to develop at `5754ca9f8db61499bcec2cd3c24017dc385998b5`; exact merge-head tests `46396106191` and security `46396106179` passed; pre-merge scientific CI `46395855497` passed. No Binance M5 artifact yet.
+- PR #204 is the active follow-up for theoretical BSM Greeks and the market-microstructure framework (Bullish/Bearish vs Long/Short, bid/ask, spread, depth, volume, liquidity, volatility, market-order VWAP/slippage). Research-only; no live signal/order integration.
+- Sync PR #204 to latest develop, verify exact-head checks/security, merge when green. Then plan normal develop→main release; main is 7 commits ahead and develop 69 commits ahead with unrelated scope, so do not bulk merge or use hotfix for routine research.
+- Manual research workflow is not on default main; no manual dispatch or market artifact. Hostless Build/LIVE unverified. Live trading OFF.
