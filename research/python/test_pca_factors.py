@@ -34,6 +34,22 @@ class PcaReturnTests(unittest.TestCase):
         self.assertEqual(len(result["scores"]), len(self.returns))
         self.assertEqual(len(result["scores"][0]), 3)
 
+    def test_correlated_returns_satisfy_eigen_equation(self):
+        correlated = [
+            [-2, -1, 1],
+            [-1, 0, -1],
+            [1, 0, -1],
+            [2, 1, 1],
+            [-1, 2, 0],
+            [1, -2, 0],
+        ]
+        result = pca_returns(correlated)
+        covariance = result["covariance"]
+        for eigenvalue, vector in zip(result["eigenvalues"], result["eigenvectors"]):
+            for row in range(3):
+                projected = math.fsum(covariance[row][column] * vector[column] for column in range(3))
+                self.assertAlmostEqual(projected, eigenvalue * vector[row], places=9)
+
     def test_component_reduction_and_correlation_pca(self):
         reduced = pca_returns(self.returns, n_components=2)
         self.assertEqual(len(reduced["eigenvalues"]), 2)
