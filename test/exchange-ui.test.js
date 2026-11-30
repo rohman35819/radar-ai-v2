@@ -10,7 +10,7 @@ const exchangeService = fs.readFileSync(require.resolve('../lib/exchanges.js'), 
 
 test('Exchange Hub hanya menampilkan Binance dan memuat akun otomatis tanpa token atau tombol Connect', () => {
   assert.match(html, /data-exchange-tab="Binance"/);
-  assert.match(html, /\/trading\.js\?v=v2\.4\.1/);
+  assert.match(html, /\/trading\.js\?v=v2\.4\.2/);
   assert.doesNotMatch(html, /Bybit|bybit|exchange-access-token|connect-exchange|refresh-account|refresh-exchange-status/);
   assert.doesNotMatch(html, /menunggu autentikasi|terkunci/i);
   assert.doesNotMatch(js, /localStorage|sessionStorage|x-exchange-access-token|EXCHANGE_ACCESS_TOKEN/);
@@ -68,4 +68,16 @@ test('Exchange Hub never labels an unverified API key as read-only', () => {
   assert.ok(js.includes('TERHUBUNG / IZIN BELUM TERVERIFIKASI'));
   assert.ok(!js.includes('READ-ONLY / IZIN BELUM TERVERIFIKASI'));
   assert.ok(js.includes('PERINGATAN / PERMISSION API AKTIF'));
+});
+
+test('Exchange Hub menampilkan saldo utama di atas dengan pembaruan real time dan navigasi balik yang jelas', () => {
+  assert.match(html, /id="balance-hero"/);
+  assert.match(html, /id="primary-balance"/);
+  assert.match(html, /id="refresh-live"/);
+  assert.match(html, /aria-label="Kembali ke dashboard RADAR AI"/);
+  assert.match(css, /\.balance-hero/);
+  assert.match(js, /setInterval\(/);
+  assert.match(js, /60000/);
+  assert.match(js, /30000/);
+  assert.match(js, /renderPrimaryBalance/);
 });

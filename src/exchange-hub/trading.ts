@@ -38,6 +38,12 @@ const positionList = byId('position-list');
 const marketButton = byId('load-market') as HTMLButtonElement;
 const marketOutput = byId('market-data');
 const marketFeedback = byId('market-feedback');
+const refreshLiveButton = byId('refresh-live') as HTMLButtonElement;
+const primaryBalance = byId('primary-balance');
+const balanceBreakdown = byId('balance-breakdown');
+const liveDot = byId('live-dot');
+const liveLabel = byId('live-label');
+const liveUpdated = byId('live-updated');
 
 const fmt = (n: number): string => Number.isFinite(n) ? n.toLocaleString('en-US', { maximumFractionDigits: 6 }) : '—';
 const money = (value: unknown): string =>
@@ -102,6 +108,35 @@ function clearMarket(): void {
   marketFeedback.textContent = 'Harga publik, tanpa API key.';
 }
 
+function setLiveState(state: 'live' | 'stale' | 'error', label?: string): void {
+  liveDot.classList.remove('stale', 'error');
+  if (state !== 'live') liveDot.classList.add(state);
+  liveLabel.textContent = label || (state === 'live' ? 'SALDO UTAMA · LIVE' : state === 'stale' ? 'SALDO UTAMA · MENUNGGU' : 'SALDO UTAMA · GAGAL');
+}
+
+function renderPrimaryBalance(data: AccountPayload): void {
+  const futures = data.account?.futures || {};
+  const spotBalances = (data.account?.spot?.balances || []).filter((item) => item.asset === 'USDT');
+  const spotUsdt = spotBalances.reduce((sum, item) => sum + item.total, 0);
+  const futuresBalance = futures.available ? numberSafe(futures.wallet_balance) : null;
+  const total = futuresBalance === null ? spotUsdt : futuresBalance + spotUsdt;
+  primaryBalance.textContent = money(total) + ' USDT';
+  const parts: string[] = [];
+  if (futuresBalance !== null) parts.push('Futures ' + money(futuresBalance) + ' USDT');
+  parts.push('Spot USDT ' + money(spotUsdt));
+  const assetCount = (data.account?.spot?.balances || []).length;
+  parts.push(assetCount + ' aset aktif');
+  balanceBreakdown.textContent = parts.join(' · ');
+  const time = new Date(data.checked_at).toLocaleTimeString();
+  liveUpdated.textContent = 'Diperbarui ' + time + ' · otomatis tiap 60 detik';
+  setLiveState('live');
+}
+
+const numberSafe = (value: unknown): number => {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
 function permissionState(account: AccountPayload['account']): { warning: string; enabled: boolean; unknown: boolean; status: string; details: string } {
   const p: ApiPermissions = account.api_permissions || { available: false };
   const available = p.available === true;
@@ -140,6 +175,7 @@ function renderAccount(data: AccountPayload): void {
   }
   const verified = document.createElement('span'); verified.className = 'identity-verified'; verified.textContent = 'API akun berhasil merespons';
   identityPanel.append(identityMain, verified);
+  renderPrimaryBalance(data);
 
   const spot = account.spot || {}, futures = account.futures || {};
   const assets = (spot.balances || []).map((x) => [x.asset, money(x.free), money(x.locked), money(x.total)]);
@@ -217,7 +253,7 @@ function renderMarket(data: any): void {
   marketFeedback.textContent = 'Harga ' + data.symbol + ' diperbarui · ' + new Date(data.checked_at).toLocaleTimeString() + ' · data publik.';
 }
 
-marketButton.addEventListener('click', async () => {
+async function loadMarket(): Promise<void> {
   const symbol = (byId('pair') as HTMLInputElement).value.trim().toUpperCase();
   if (!/^[A-Z0-9]{3,24}$/.test(symbol)) { marketFeedback.textContent = 'Pair tidak valid. Gunakan huruf/angka, contoh BTCUSDT.'; return; }
   marketButton.disabled = true; marketFeedback.textContent = 'Mengambil ticker ' + symbol + '…';
@@ -230,10 +266,13 @@ marketButton.addEventListener('click', async () => {
   } catch (error: any) {
     marketFeedback.textContent = error.message;
   } finally { marketButton.disabled = false; }
-});
+}
+
+marketButton.addEventListener('click', () => { void loadMarket(); });
 
 async function connectExchange(): Promise<void> {
   const requestId = ++accountRequestId;
+  setLiveState('stale', 'SALDO UTAMA · MEMUAT');
   feedback.textContent = 'Memuat akun Binance secara otomatis…';
   try {
     const response = await fetch('/api/exchanges/binance/account', { cache: 'no-store', signal: AbortSignal.timeout(20000) });
@@ -250,6 +289,8 @@ async function connectExchange(): Promise<void> {
       byId('exchange-status').textContent = 'KONEKSI GAGAL';
       byId('hub-status').textContent = 'BINANCE / PERLU PEMERIKSAAN';
       byId('api-state').textContent = 'Koneksi belum berhasil';
+      setLiveState('error', 'SALDO UTAMA · GAGAL');
+      liveUpdated.textContent = 'Gagal memuat · coba Perbarui';
     }
   }
 }
@@ -301,6 +342,21 @@ form.addEventListener('submit', (event) => {
   note.textContent = 'Perkiraan belum memasukkan fee, funding, slippage, aturan ukuran kontrak, dan harga likuidasi exchange. Ini bukan order dan tidak terhubung ke akun.';
   out.append(note);
 });
+
+refreshLiveButton.addEventListener('click', () => {
+  refreshLiveButton.disabled = true;
+  void connectExchange().finally(() => { refreshLiveButton.disabled = false; });
+  void loadMarket();
+});
+
+// Real-time-ish updates: account every 60s (matches the 10/min server limit),
+// public ticker every 30s. Paused while the tab is hidden to avoid waste.
+setInterval(() => {
+  if (document.visibilityState === 'visible') void connectExchange();
+}, 60000);
+setInterval(() => {
+  if (document.visibilityState === 'visible') void loadMarket();
+}, 30000);
 
 updateConnectionUi();
 clearMarket();

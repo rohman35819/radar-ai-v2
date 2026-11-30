@@ -4,12 +4,19 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#071323"><meta name="description" content="RADAR AI Exchange Hub">
 <title>Exchange Hub · RADAR AI</title>
-<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/trading.css?v=v2.4.1">
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/trading.css?v=v2.4.2">
 </head>
 <body class="trading-page">
-<header class="trade-header"><a class="back-link" href="/">← RADAR AI</a><div><b>EXCHANGE HUB</b><small>Binance account workspace</small></div><span class="status-pill" id="hub-status">READ-ONLY / MEMERIKSA SERVER</span></header>
+<header class="trade-header">
+<a class="back-link" href="/" aria-label="Kembali ke dashboard RADAR AI"><span class="back-arrow" aria-hidden="true">←</span><span class="back-copy"><b>RADAR AI</b><small>Kembali ke dashboard</small></span></a>
+<div><b>EXCHANGE HUB</b><small>Binance account workspace</small></div><span class="status-pill" id="hub-status">READ-ONLY / MEMERIKSA SERVER</span>
+</header>
 <main class="trade-wrap">
-<section class="trade-intro"><div class="eyebrow">RADAR EXCHANGE WORKSPACE</div><h1>Akun Binance langsung terhubung.</h1><p>Pantau akun Binance Spot dan USDⓈ-M Futures tanpa memasukkan token akses tambahan. Halaman ini read-only; tidak mengirim order.</p></section>
+<section class="balance-hero" id="balance-hero" aria-live="polite">
+  <div class="balance-hero-main"><div class="balance-eyebrow"><span class="live-dot" id="live-dot"></span><span id="live-label">SALDO UTAMA · LIVE</span></div><div class="balance-value" id="primary-balance">Memuat saldo…</div><div class="balance-sub" id="balance-breakdown">Menghubungkan ke akun Binance…</div></div>
+  <div class="balance-hero-side"><span class="balance-unit">USDT</span><button type="button" class="balance-refresh" id="refresh-live" aria-label="Perbarui saldo dan posisi">⟳ Perbarui</button><small id="live-updated">Menunggu data pertama…</small></div>
+</section>
+<section class="trade-intro"><div class="eyebrow">RADAR EXCHANGE WORKSPACE</div><h1>Akun Binance langsung terhubung.</h1><p>Pantau akun Binance Spot dan USDⓈ-M Futures tanpa memasukkan token akses tambahan. Data diperbarui otomatis; halaman ini read-only dan tidak mengirim order.</p></section>
 <section class="exchange-switcher" aria-label="Pilih exchange">
   <button type="button" class="exchange-tab active" data-exchange-tab="Binance" aria-pressed="true"><span class="exchange-mark binance-mark">B</span><span><b>Binance</b><small>USDⓈ-M Futures · Spot</small></span><i class="tab-state">DIPILIH</i></button>
 </section>
@@ -48,4 +55,4 @@
 </article>
 </section>
 <section class="trade-panel roadmap-panel"><h2>Rencana aktivasi</h2><div class="roadmap"><div><b>01 · Exchange Hub</b><small>Binance satu-satunya exchange aktif</small><strong class="done">Fondasi UI</strong></div><div><b>02 · Koneksi API</b><small>API resmi, secret hanya di server</small><strong class="done">Akun otomatis</strong></div><div><b>03 · Demo trading</b><small>Testnet, order dan proteksi</small><strong>Wajib diuji</strong></div><div><b>04 · Live trading</b><small>Manual dahulu, auto setelah evaluasi</small><strong>Butuh persetujuan</strong></div></div></section>
-</main><script src="/trading.js?v=v2.4.1"></script></body></html>
+</main><script src="/trading.js?v=v2.4.2"></script></body></html>

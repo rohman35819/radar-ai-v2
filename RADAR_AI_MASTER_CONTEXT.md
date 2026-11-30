@@ -3466,3 +3466,11 @@ BOS memberikan kewenangan tetap kepada AI untuk mengusulkan dan menetapkan tamba
 - `server.js` now delegates all `/api/exchanges/*` handling to `createExchangeHubRoutes`. Frontend/API asset URLs bumped to `?v=v2.4.1`, service worker shell `radar-shell-v18`, to defeat the stale Cloudflare edge response.
 - Verification: `npm test` 222/222 passed in 33 files, including a regression test that rebuilds artifacts from TypeScript and compares them byte-for-byte. No real Hostless account payload was requested in chat; the sanitized account probe before the rebuild returned HTTP 200 `connected:true`.
 - NEXT: exact-head CI/security on this branch, merge to `main`, Hostless deploy, hard refresh, then confirm the browser auto-loads the Binance account.
+
+## EXCHANGE HUB UI POLISH — 30 NOV 2026 (main lane)
+- BOS requested a better back-to-RADAR-AI control, primary balance at the very top, further visual polish, and real-time data.
+- `public/trading.html`: new icon+label back link with clear accessible name; new `#balance-hero` placed as the first section in `<main>` with `SALDO UTAMA`, large primary value, USDT breakdown, live dot, refresh button, and last-update timestamp.
+- `public/trading.css`: enhanced back navigation states/focus, gradient balance hero, live/status dot states, responsive layout, reduced-motion support.
+- `src/exchange-hub/trading.ts`: computes primary balance from futures wallet + Spot USDT, shows explicit breakdown without inventing USD prices for other assets; auto-refreshes account every 60s and public ticker every 30s while the tab is visible; manual refresh button; live/stale/error indicators. Account polling stays within the 10/min/IP server limit.
+- Assets bumped to `?v=v2.4.2`, service worker `radar-shell-v19` to defeat Cloudflare edge caching. `npm test`: 223/223 passed in 33 files.
+- NEXT: exact-head CI/security, merge to `main`, Hostless deploy, hard refresh, verify live hero + account auto-connect.
