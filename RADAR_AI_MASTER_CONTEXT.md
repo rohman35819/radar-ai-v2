@@ -3943,3 +3943,11 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 3. Add preregistered train/validation/walk-forward/untouched-OOS experiments with no-trade and buy-hold baselines, realistic spread/slippage/fees/funding and independent report verification. Preserve prior rejected experiments and do not tune on the holdout.
 4. Review microstructure features (bid/ask, spread, depth, volume, liquidity and volatility) as a separate candidate family with point-in-time source provenance; do not assume they exist in the current candle-only pipeline.
 5. Merge to develop only after exact-head checks and review gates; prepare a separate develop-to-main release, then verify Hostless Build and LIVE SHA. No direct deployment from an unmerged feature branch.
+
+
+## QUANT P0 FOLLOW-UP — EXECUTION AND ANNUALIZATION REVIEW (30 NOV 2026)
+- Follow-up self-review refined the prior correction: strategy returns are forward open-to-open, with signal at close i, entry open i+1 and exit open i+2; final row is excluded. Close-to-close returns are diagnostics only.
+- Fixed annualized-return scaling to use the actual count of retained forward-return observations (not N-2 row gaps). Regression test now checks the annualized-return calculation as well as return alignment and signal lag.
+- Code/test commits: aaea00afac14fd6c42ed1c03e2f1b0dcd1ca2fcd and 1589cf8f36814dfb91e483a9c8bc59efed70b5b6. Execution docs updated; latest docs commit before this note: 6044c733872c83ef14e19fe269a6587ebd84fca0.
+- Latest exact-head workflows are being rerun after these commits; inspect current PR #206 head and all checks before integration. Do not rely on earlier green runs.
+- No manual BTCUSDT M5 data workflow dispatch, artifact, Hostless build or LIVE verification has occurred. Deployment remains blocked on research artifact review and release gates.
