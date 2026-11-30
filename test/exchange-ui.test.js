@@ -47,7 +47,7 @@ test('Exchange Hub memvalidasi pair sebelum mengambil ticker', () => {
 test('Exchange Hub memiliki layout responsif dan fokus keyboard yang terlihat', () => {
   assert.match(css, /@media\(max-width:520px\)/);
   assert.match(css, /button:focus-visible,input:focus-visible/);
-  assert.match(html, /aria-pressed="false"/);
+  assert.match(html, /aria-pressed="true"/);
 });
 test('Exchange Hub memakai status izin API Key khusus Binance, bukan canTrade akun', () => {
   assert.match(exchangeService, /\/sapi\/v1\/account\/apiRestrictions/);
