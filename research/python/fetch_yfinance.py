@@ -20,7 +20,7 @@ def download(symbol: str, period: str, interval: str, output: Path) -> dict:
         raise ValueError("Yahoo Finance returned no rows")
     if hasattr(frame.columns, "nlevels") and frame.columns.nlevels > 1:
         frame.columns = frame.columns.get_level_values(0)
-    frame = frame.rename(columns={str(c).lower(): str(c).lower() for c in frame.columns})
+    frame.columns = [str(c[0] if isinstance(c, tuple) else c).lower() for c in frame.columns]
     required = {"open", "high", "low", "close", "volume"}
     if not required.issubset(set(frame.columns)):
         raise ValueError(f"Missing Yahoo OHLCV columns: {sorted(required - set(frame.columns))}")
