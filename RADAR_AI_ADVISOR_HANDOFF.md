@@ -376,3 +376,13 @@ Do not report offline autonomy until scheduler, durable queue/state, worker runt
 - Code/test commits: aaea00afac14fd6c42ed1c03e2f1b0dcd1ca2fcd and 1589cf8f36814dfb91e483a9c8bc59efed70b5b6. Master-context update: e914d36a9dbf6daa04fcf0e9d87d118b369c4a31.
 - Exact-head CI/security must be rechecked after this handoff commit. Manual real-data workflow, market artifact, Hostless build and LIVE are still unverified. PR #206 remains Draft/unmerged.
 - Continue: exact-head checks → manual BTCUSDT M5 workflow → artifact review → walk-forward/OOS and independent report QA → merge to develop → separate main release → Hostless verification. Live trading remains OFF.
+
+
+## 30 NOV 2026 — Pair Trading Research Implementation
+
+- Pair Trading is integrated into PR #206 (feat/quant-scientific-stack), not a competing PR, because that PR already installs the optional scientific stack and provides a manual Binance M5 research workflow.
+- New files: research/python/pair_trading.py; research/python/test_pair_trading.py; research/python/run_pair_research.py.
+- Methods: Pearson on aligned log returns; ADF level/first-difference diagnostics; Engle-Granger via statsmodels/MacKinnon; residual ADF diagnostic; discrete AR(1) half-life and OU approximation; rolling spread z-score.
+- Manual workflow adds a second symbol and uploads pair artifacts. No cron/scheduler/worker and no execution.
+- Local synthetic tests: 5/5 passed. GitHub exact-head CI and real Binance artifact remain pending. Do not claim deploy/live validation.
+- Follow-up: run exact-head CI; manually inspect BTCUSDT/ETHUSDT M5 artifact; implement walk-forward formation/trading windows, multiple-testing correction, stability tests and cost-aware two-leg pair backtest before paper consideration.
