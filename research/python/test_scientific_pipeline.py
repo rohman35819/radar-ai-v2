@@ -26,11 +26,26 @@ class ScientificPipelineTests(unittest.TestCase):
             for i in range(100):
                 price *= 1.002 if i > 20 else 1.0002
                 stamp = (start + timedelta(minutes=5 * i)).isoformat().replace("+00:00", "Z")
-                rows.append(f"{stamp},{price:.6f},{price * 1.001:.6f},{price * .999:.6f},{price:.6f},100")
+                open_price = price * 0.999
+                rows.append(f"{stamp},{open_price:.6f},{price * 1.001:.6f},{open_price * .999:.6f},{price:.6f},100")
             path.write_text("\n".join(rows) + "\n", encoding="utf-8")
             dataset = load_ohlcv(path, source="test-fixture", symbol="TESTUSDT", interval="5m")
             frame, metrics = build_research_frame(dataset, fee_bps=10, slippage_bps=5)
             self.assertEqual(int(frame["position"].iloc[0]), 0)
+            self.assertEqual(len(frame), len(dataset.candles) - 1)
+            self.assertAlmostEqual(
+                float(frame["return"].iloc[10]),
+                float(frame["open"].iloc[11] / frame["open"].iloc[10] - 1.0),
+                places=12,
+            )
+            self.assertEqual(
+                int(frame["position"].iloc[21]),
+                int(frame["signal"].iloc[20]),
+            )
+            self.assertEqual(
+                "signal_after_close__entry_next_open__exit_following_open",
+                metrics["execution_model"],
+            )
             self.assertTrue((frame["cost"] >= 0).all())
             self.assertTrue((frame["net_strategy_return"] <= frame["gross_strategy_return"] + 1e-12).all())
             self.assertEqual(metrics["validation_status"], "RESEARCH_ONLY_NOT_VALIDATED")
