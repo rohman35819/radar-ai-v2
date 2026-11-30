@@ -62,7 +62,7 @@ Immediate next actions
 
 - NEXUS SQL worker candidate: cron-only deterministic tick every 5 minutes when pg_cron exists; Stage 0 healthcheck, Stage 1 proposal-only knowledge ingest; no LLM, external calls or approval. Exact-head CI and production activation pending.
 
-- 28 Nov: NEXUS provider fallback PR #181 merged to develop as 0f53c2dc0273504a8351b461418eeb09f9469653 and deployed to radar-nexus-core nexus-chat v19 (ACTIVE/JWT). Free-only order NVIDIA Gemma 4 → Gemini 3.8 Flash → Groq GPT-OSS 20B → OpenRouter Free; skips missing keys and falls through on quota/auth/network/5xx/empty failures. Mistral and Cloudflare intentionally excluded for Rp0 uncertainty. CI/security passed; real authenticated provider response still needs BOS chat test. See master context §165 and docs/nexus-free-provider-fallback.md.
+- 29 Nov live audit: Supabase `radar-nexus-core` is ACTIVE_HEALTHY; `nexus-chat` v19 ACTIVE/JWT source still includes Groq between Gemini and OpenRouter Free. Strict Rp0 PR #193 branch `fix/nexus-strict-rp0-provider-allowlist-20261129` removes Groq; exact-head npm tests, Branch source policy, Gitleaks and Trivy passed at `d9498261`. Normal merge is blocked by four required status contexts while commit status API shows zero legacy contexts; no bypass. Live v19 still includes Groq until merge/redeploy.
 
 
 ## NEXUS access UX — 28 November 2026
@@ -71,3 +71,6 @@ Immediate next actions
 - Anonymous conversation identity is browser-local; clearing site data or switching devices loses access to that anonymous history. PR CI/browser verification pending.
 
 - CI note for PR #189: first run found stale frontend contract assertions and a Gitleaks false positive on the already-public Supabase publishable key. Test assertions were updated; `.gitleaks.toml` narrowly allowlists that exact key only in `public/nexus.js`. Latest exact-head scans are pending.
+
+- 29 Nov NEXUS auth audit: account exists and is email-confirmed; Supabase password-grant logs show `invalid_credentials`. PR #192 merged to main (`5b0c7942`) adding password recovery UI; Hostless deployment and recovery-email E2E remain unverified. DB audit: 0 conversations, 0 messages, 5 memory records, 7 knowledge documents.
+- 29 Nov worker audit: runtime_controls Stage 0, USD 0, concurrency 1, worker_enabled=true/paused=false/kill_switch=false; `cron.job` empty. No schedule/24-7 worker verified; do not infer offline autonomy.
