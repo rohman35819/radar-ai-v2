@@ -92,3 +92,13 @@ Immediate next actions
 - Runtime boundary unchanged: Python job runner, durable artifacts, event stream, paper ledger, worker, scheduler, order submission, withdrawals and live execution remain OFF. Research run control remains disabled.
 - Deployment: strategy integration PR pending; current deployed dashboard commit `1bcbf41ae0630e80f1f4d2a76b3901b07e7c97fe` does not yet include this follow-up.
 - Next: run exact-head CI/security, validate Greeks API and mobile UI, then deploy to RADAR AI V2 Development. Next engineering slice is bounded Python job runner + persistent job/artifact history.
+
+
+## Quant workspace integration deployed — 30 Nov 2026 (supersedes pending-deploy note above)
+- PR #218 merged to `develop`; merge commit `4ced38e10e5f311e752baeee557ecf8460f50f1a`.
+- Exact-head checks for PR head `5b2c8b27dbd34828d27d0726d976b361607cabac`: RADAR AI tests SUCCESS (npm test, strict TypeScript, offline Python research tests); Trivy SUCCESS; Gitleaks SUCCESS; branch source policy SUCCESS.
+- Railway Development service `radar-ai-v2-app` deployment `0eae054a-98cf-43f2-8d8e-400aa0d55247` completed SUCCESS for commit `4ced38e10e5f311e752baeee557ecf8460f50f1a`; domain `radar-ai-v2-app-development.up.railway.app`.
+- Quant workspace now includes the research strategy registry, BSM Greeks calculator via `GET /api/quant/greeks`, formula reference and microstructure reference. This is a real calculator and catalog, not live options-market data.
+- No external-browser HTTP smoke test was available in this session; Railway deployment and container start logs are successful.
+- Research job execution, Python app runtime, artifact persistence/history, process event stream, paper ledger, worker, scheduler, order submission, withdrawal and live execution remain OFF. Research-run button remains disabled.
+- Next task: implement bounded backend research job runner with Python runtime strategy, input allowlists, concurrency/timeouts/cancellation, durable immutable artifacts under persistent storage, progress events and read-only history/report APIs; test before enabling the Research Lab run control.
