@@ -3951,3 +3951,14 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Code/test commits: aaea00afac14fd6c42ed1c03e2f1b0dcd1ca2fcd and 1589cf8f36814dfb91e483a9c8bc59efed70b5b6. Execution docs updated; latest docs commit before this note: 6044c733872c83ef14e19fe269a6587ebd84fca0.
 - Latest exact-head workflows are being rerun after these commits; inspect current PR #206 head and all checks before integration. Do not rely on earlier green runs.
 - No manual BTCUSDT M5 data workflow dispatch, artifact, Hostless build or LIVE verification has occurred. Deployment remains blocked on research artifact review and release gates.
+
+
+## 168. PAIR TRADING STATISTICAL RESEARCH ENGINE — 30 NOVEMBER 2026
+
+- Integrated pair-research implementation into PR #206 branch feat/quant-scientific-stack: research/python/pair_trading.py, test_pair_trading.py and run_pair_research.py.
+- Uses statsmodels Engle-Granger coint (MacKinnon p-values/critical values), ADF level/first-difference and residual diagnostics, Pearson correlation on synchronized log returns, exact discrete AR(1) half-life, OU approximation and rolling spread z-score.
+- Public Binance two-symbol pipeline validates both OHLCV datasets through quant_data.py and emits provenance-bearing pair_report.json and pair_spread_diagnostics.csv. Manual GitHub Actions workflow extended with second symbol; no scheduled automation.
+- Strict timestamp equality is required; no forward-fill. Regression direction is fixed A-on-B. Multiple-testing correction, rolling hedge-ratio stability, structural-break analysis, walk-forward/OOS and realistic two-leg costs remain mandatory.
+- Synthetic tests run locally: 5/5 passed. GitHub exact-head CI and live Binance artifact are pending. Do not claim live data validation or production deployment.
+- QUALIFIED means research eligibility only. No private exchange access, worker, paper ledger, order, transfer or withdrawal enabled.
+- NEXT: verify exact-head CI on PR #206, manually dispatch BTCUSDT/ETHUSDT M5 research and review provenance/diagnostics; then add rolling formation/walk-forward pair backtest with multiple-testing correction. Keep worker and execution OFF.
