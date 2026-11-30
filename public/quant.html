@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071323">
+<meta name="description" content="RADAR AI V2 Quant Trading workspace">
+<title>Quant Trading · RADAR AI V2</title>
+<link rel="stylesheet" href="/style.css?v=v2.3.1">
+<link rel="stylesheet" href="/quant.css?v=1">
+</head>
+<body class="quant-page">
+<div class="quant-shell">
+<header class="quant-topbar">
+  <a class="quant-brand" href="/" aria-label="Kembali ke RADAR AI"><span class="quant-mark">R</span><span><b>RADAR<span>AI</span></b><small>QUANT TRADING WORKSPACE</small></span></a>
+  <div class="quant-top-actions"><span id="quant-connection" class="quant-connection"><i></i> Memeriksa sistem</span><a class="quant-back" href="/">← Dashboard utama</a></div>
+</header>
+<main class="quant-main">
+  <section class="quant-hero">
+    <div><div class="quant-eyebrow">RESEARCH · VALIDATION · EXECUTION OBSERVABILITY</div><h1>Quant Trading</h1><p>Satu pusat kendali untuk riset kuantitatif, strategi, validasi, simulasi, risiko, dan pemantauan proses trading.</p></div>
+    <div class="quant-hero-status"><span class="quant-status-dot"></span><div><b id="quant-mode">RESEARCH MODE</b><small id="quant-updated">Status belum diperiksa</small></div></div>
+  </section>
+  <section class="quant-alert" id="quant-safety"><b>MODE AMAN</b><span>Trading live belum diaktifkan. Halaman ini tidak mengirim order, mengakses saldo privat, atau memindahkan dana.</span></section>
+  <section class="quant-stats" aria-label="Status modul">
+    <article><small>RESEARCH ENGINE</small><b id="research-status">Memeriksa…</b><span id="research-detail">Pipeline Python</span></article>
+    <article><small>VALIDATION GATE</small><b id="validation-status">BELUM TERVERIFIKASI</b><span>Out-of-sample & walk-forward</span></article>
+    <article><small>PAPER ENGINE</small><b id="paper-status">BELUM TERHUBUNG</b><span>Simulasi tanpa order</span></article>
+    <article><small>LIVE EXECUTION</small><b class="quant-off">NONAKTIF</b><span>Memerlukan persetujuan dan kontrol risiko</span></article>
+  </section>
+  <nav class="quant-tabs" aria-label="Navigasi Quant Trading">
+    <a href="#overview" class="active">Overview</a><a href="#research">Research Lab</a><a href="#strategies">Strategies</a><a href="#validation">Validation</a><a href="#paper">Paper Trading</a><a href="#risk">Risk Control</a><a href="#activity">Process Log</a>
+  </nav>
+  <section id="overview" class="quant-grid">
+    <article class="quant-panel quant-panel-wide"><div class="quant-panel-head"><div><small>WORKFLOW</small><h2>Alur mesin Quant</h2><p>Setiap tahap harus lulus sebelum hasil diteruskan ke tahap berikutnya.</p></div><span class="quant-tag">GATED PIPELINE</span></div>
+      <div class="quant-pipeline">
+        <div class="quant-step"><i>01</i><b>Market Data</b><small>Binance public OHLCV</small><em id="step-data">SOURCE CODE</em></div>
+        <div class="quant-step"><i>02</i><b>Feature & Model</b><small>Faktor, statistik, sinyal</small><em id="step-model">SOURCE CODE</em></div>
+        <div class="quant-step"><i>03</i><b>Backtest</b><small>Fee, slippage, drawdown</small><em id="step-backtest">SOURCE CODE</em></div>
+        <div class="quant-step"><i>04</i><b>Validation</b><small>OOS & walk-forward</small><em>GATE REQUIRED</em></div>
+        <div class="quant-step"><i>05</i><b>Paper</b><small>Simulasi dan audit</small><em>NOT CONNECTED</em></div>
+        <div class="quant-step"><i>06</i><b>Execution</b><small>Eksekusi berizin</small><em class="quant-off">DISABLED</em></div>
+      </div>
+    </article>
+    <article class="quant-panel"><div class="quant-panel-head"><div><small>ENGINE STATUS</small><h2>Kondisi runtime</h2></div><button id="quant-refresh" class="quant-button secondary" type="button">↻ Refresh</button></div><div id="runtime-list" class="quant-runtime"><p class="quant-muted">Mengambil status dari server…</p></div></article>
+  </section>
+  <section id="research" class="quant-panel">
+    <div class="quant-panel-head"><div><small>01 / RESEARCH LAB</small><h2>Riset pasar & eksperimen</h2><p>Eksperimen historis menggunakan data publik dan jejak sumber.</p></div><span class="quant-tag">BINANCE PUBLIC DATA</span></div>
+    <div class="quant-controls">
+      <label>Symbol<select id="quant-symbol"><option>BTCUSDT</option><option>ETHUSDT</option><option>BNBUSDT</option><option>SOLUSDT</option></select></label>
+      <label>Interval<select id="quant-interval"><option value="5m">5 menit (M5)</option><option value="15m">15 menit</option><option value="1h">1 jam</option><option value="4h">4 jam</option><option value="1d">1 hari</option></select></label>
+      <label>Jumlah candle<select id="quant-limit"><option value="500">500</option><option value="1000" selected>1.000</option></select></label>
+      <button id="quant-run" class="quant-button" type="button" disabled>Jalankan riset</button>
+    </div>
+    <p class="quant-note" id="research-note">Runner riset belum terhubung ke runtime aplikasi. Tombol akan tersedia setelah endpoint eksekusi riset dan penyimpanan hasil diuji.</p>
+    <div class="quant-placeholder"><span>⌁</span><b>Belum ada eksperimen yang tercatat</b><small>Hasil hanya akan tampil setelah pipeline dijalankan dan artefaknya berhasil disimpan.</small></div>
+  </section>
+  <section id="strategies" class="quant-grid">
+    <article class="quant-panel"><div class="quant-panel-head"><div><small>02 / STRATEGY REGISTRY</small><h2>Daftar strategi</h2></div><span class="quant-tag">READ ONLY</span></div><div class="quant-module-list"><div><b>M5 Breakout Diagnostic</b><small>Diagnostik breakout kausal · research only</small><span>NOT VALIDATED</span></div><div><b>Pair Research</b><small>Correlation, Engle–Granger, ADF, AR(1)</small><span>RESEARCH ONLY</span></div><div><b>Advanced Quant Factors</b><small>PCA, volatility, Greeks dan statistik</small><span>ANALYSIS ONLY</span></div></div></article>
+    <article id="validation" class="quant-panel"><div class="quant-panel-head"><div><small>03 / VALIDATION GATE</small><h2>Gerbang kelayakan</h2></div><span class="quant-tag">FAIL CLOSED</span></div><ul class="quant-checks"><li>Data provenance & kualitas candle</li><li>Biaya transaksi dan slippage</li><li>Out-of-sample tidak disentuh saat tuning</li><li>Walk-forward konsisten antar fold</li><li>Drawdown dan batas risiko terpenuhi</li></ul><p class="quant-note">Strategi tidak boleh dipromosikan ke paper candidate hanya karena hasil backtest satu periode terlihat positif.</p></article>
+  </section>
+  <section id="paper" class="quant-grid">
+    <article class="quant-panel"><div class="quant-panel-head"><div><small>04 / PAPER TRADING</small><h2>Simulasi posisi</h2></div><span class="quant-tag">NO REAL ORDERS</span></div><div class="quant-placeholder compact"><b>Paper engine belum terhubung</b><small>Modul simulasi dan risk evaluator tersedia di source code, tetapi runtime, state persisten, dan event stream belum diaktifkan.</small></div></article>
+    <article id="risk" class="quant-panel"><div class="quant-panel-head"><div><small>05 / RISK CONTROL</small><h2>Kontrol keselamatan</h2></div><span class="quant-tag">LIVE LOCKED</span></div><div class="quant-risk-list"><div><span>Kill switch</span><b class="quant-off">LIVE LOCKED</b></div><div><span>Max exposure</span><b>Belum dikonfigurasi</b></div><div><span>Daily loss limit</span><b>Belum dikonfigurasi</b></div><div><span>Order permission</span><b class="quant-off">DISABLED</b></div></div></article>
+  </section>
+  <section id="activity" class="quant-panel"><div class="quant-panel-head"><div><small>06 / OBSERVABILITY</small><h2>Process log</h2><p>Menampilkan tahap, waktu, durasi, hasil, dan alasan penolakan ketika worker sudah terhubung.</p></div><span class="quant-tag">EVENT STREAM OFF</span></div><div class="quant-placeholder"><span>◷</span><b>Belum ada event runtime</b><small>Belum ada worker Quant Trading yang berjalan pada server aplikasi.</small></div></section>
+  <footer class="quant-footer">RADAR AI V2 · QUANT TRADING · STATUS DITAMPILKAN BERDASARKAN KONDISI SERVER</footer>
+</main>
+</div>
+<script src="/quant.js?v=1"></script>
+</body>
+</html>

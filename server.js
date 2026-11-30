@@ -293,6 +293,25 @@ function createApp({ cfg = ingest.loadConfig(), src = sources, state, exchangeSe
           });
           return;
         }
+        if (url.pathname === '/api/quant/status' && req.method === 'GET') {
+          const quantFiles = {
+            research_source_available: fs.existsSync(path.join(__dirname, 'research/python/run_quant_pipeline.py')),
+            paper_engine_source_available: fs.existsSync(path.join(__dirname, 'src/quant/paper.mts')),
+            validation_source_available: fs.existsSync(path.join(__dirname, 'research/python/validation.py'))
+          };
+          return send(res, 200, {
+            status: 'success',
+            checked_at: new Date().toISOString(),
+            ...quantFiles,
+            research_runtime_ready: false,
+            worker_running: false,
+            scheduler_running: false,
+            event_stream_enabled: false,
+            live_execution_enabled: false,
+            order_submission_enabled: false,
+            withdrawal_enabled: false
+          }, 'application/json', { 'cache-control': 'no-store' });
+        }
         if (url.pathname === '/api/health') {
           const storage = { status: storageErrorCode ? 'error' : storageChecked ? 'ok' : 'unchecked', code: storageErrorCode };
           return send(res, 200, { status: 'ok', storage }, 'application/json', { 'cache-control': 'no-store' });

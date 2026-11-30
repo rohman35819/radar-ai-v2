@@ -409,3 +409,10 @@ Do not report offline autonomy until scheduler, durable queue/state, worker runt
 - PR #204 is the active follow-up for theoretical BSM Greeks and the market-microstructure framework (Bullish/Bearish vs Long/Short, bid/ask, spread, depth, volume, liquidity, volatility, market-order VWAP/slippage). Research-only; no live signal/order integration.
 - Sync PR #204 to latest develop, verify exact-head checks/security, merge when green. Then plan normal develop→main release; main is 7 commits ahead and develop 69 commits ahead with unrelated scope, so do not bulk merge or use hotfix for routine research.
 - Manual research workflow is not on default main; no manual dispatch or market artifact. Hostless Build/LIVE unverified. Live trading OFF.
+
+
+## Quant P0 dashboard handoff — 30 Nov 2026
+- PR #206 (M5/pair scientific research) and PR #204 (theoretical BSM Greeks + microstructure spec) are merged to develop. Exact merge-head test/security runs passed: #206 tests `46396106191`, security `46396106179`; #204 tests `46396809861`, security `46396809826`.
+- PR #212 adds `/quant.html`, dashboard navigation and read-only `/api/quant/status`; it reports code presence separately from runtime readiness and keeps research-run, paper, worker, scheduler, event stream and live execution OFF. Exact head `6944d42b1d1af533cf8d194722699340a0853187` passed tests `46397041573` and security `46397040447`; still Draft at last check.
+- Main is `5b0c79421e8173de62ae5c4c2a8ccca2e63d89b1`; develop is `1e69bed8dd07b93fea0d1427880a2699781361cc`, 70 ahead/7 behind across 180 files. Issue #211 tracks a scoped normal release review; do not bulk merge.
+- No manual BTC/ETH M5 artifact, Hostless Build/LIVE or production deployment yet. The workflow_dispatch file is not on default main. No paper/live trading.
