@@ -3869,3 +3869,13 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - NEXT: jalankan npm test dan security scan exact-head; review PR; verifikasi/aktifkan Anonymous Sign-Ins pada Supabase Auth dashboard (tanpa perubahan RLS/schema); setelah merge/deploy, uji sesi otomatis dan satu chat dari browser BOS. Tetap Rp0, worker OFF, trading/order/withdrawal OFF.
 
 - CI correction: initial test run exposed an outdated `test/nexus-chat-client.test.js` contract after moving client logic into `public/nexus.js`; that test was updated to inspect the new module. Gitleaks also classified the already-public Supabase publishable key as `generic-api-key`; `.gitleaks.toml` now allowlists only that exact publishable key in `public/nexus.js` (AND-matched path + value). Latest exact-head rerun is pending; do not treat earlier failed runs as passing.
+
+
+## 167. QUANT PCA MARKET FACTOR ENGINE — 30 NOVEMBER 2026
+
+- Added research-only, dependency-free PCA implementation at research/python/pca_factors.py on feat/quant-m5-factor-foundation-20261130; accompanying tests at research/python/test_pca_factors.py.
+- Supports centered T-by-N asset returns, sample covariance PCA, optional standardization for correlation PCA, symmetric Jacobi eigendecomposition, descending eigenvalues, deterministic eigenvector signs, explained-variance ratios and projected scores.
+- Convention: rows=observations, columns=assets; eigenvectors are returned as vectors corresponding to columns of Q; scores Z=XQ. Fit only on training data and apply the frozen transform to later observations to prevent look-ahead leakage.
+- PCA does not label PC1 as market factor automatically, does not infer sectors, does not forecast returns and does not emit trading signals. M5 integration is pending timestamp/data-quality checks and walk-forward/OOS evaluation. No orders, paper ledger, worker or live execution enabled.
+- Tests added but not yet executed in this session; GitHub exact-head CI is required. Hostless build/LIVE not checked and not claimed.
+- NEXT: run npm run test:python plus full test/security workflows on the exact branch head; validate against timestamp-aligned M5 return fixtures; assess rolling stability and OOS contribution before wiring PCA into any strategy.
