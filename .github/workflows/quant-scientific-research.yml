@@ -1,0 +1,73 @@
+name: Quant Scientific Research (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      symbol:
+        description: Binance spot symbol
+        required: true
+        default: BTCUSDT
+        type: string
+      pair_symbol:
+        description: Second Binance spot symbol for pair research
+        required: true
+        default: ETHUSDT
+        type: string
+      interval:
+        description: Candle interval
+        required: true
+        default: 5m
+        type: choice
+        options: [1m, 5m, 15m, 1h, 4h, 1d]
+      limit:
+        description: Number of recent candles (60-1000)
+        required: true
+        default: "1000"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quant-scientific-research
+  cancel-in-progress: false
+
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: research/python/requirements.txt
+      - name: Install scientific research dependencies
+        run: python -m pip install -r research/python/requirements.txt
+      - name: Verify scientific stack
+        run: python research/python/check_scientific_stack.py
+      - name: Run offline Python unit tests
+        run: python -m unittest discover -s research/python -p 'test_*.py' -v
+      - name: Fetch Binance public candles and run research pipeline
+        run: >-
+          python research/python/run_quant_pipeline.py
+          --symbol "${{ inputs.symbol }}"
+          --interval "${{ inputs.interval }}"
+          --limit "${{ inputs.limit }}"
+      - name: Run Binance pair-trading research
+        run: >-
+          python research/python/run_pair_research.py
+          --symbol-a "${{ inputs.symbol }}"
+          --symbol-b "${{ inputs.pair_symbol }}"
+          --interval "${{ inputs.interval }}"
+          --limit "${{ inputs.limit }}"
+      - name: Upload research artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: quant-research-${{ inputs.symbol }}-${{ inputs.interval }}-${{ github.run_id }}
+          path: |
+            research/python/output/scientific-run/
+            research/python/output/pair-research/
+          if-no-files-found: error
+          retention-days: 14
