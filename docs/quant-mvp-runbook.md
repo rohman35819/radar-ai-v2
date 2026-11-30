@@ -112,3 +112,16 @@ python3 research/python/quant_cli.py research/python/fixtures/btcusdt_1d_public.
 ## 10. NEXT TASK
 
 Jalankan dengan data publik nyata (`fetch_ohlcv.py`) pada lingkungan berjaringan, evaluasi apakah kriteria validasi lolos, lalu — hanya jika lolos dan disetujui — lanjut ke paper ledger TypeScript dengan reconciliation. Tetap tanpa order sungguhan.
+
+## 6. Optional scientific research environment
+
+The optional scientific stack is documented in [quant-scientific-stack.md](quant-scientific-stack.md). Install it only in a dedicated Python environment with:
+
+```sh
+python3 -m venv .venv-quant
+. .venv-quant/bin/activate
+python -m pip install -r research/python/requirements.txt
+python research/python/check_scientific_stack.py
+```
+
+This does not change the Node.js runtime or CI's dependency-free research baseline. Binance remains the primary crypto feed; Yahoo Finance/yfinance is supplementary and must pass the same OHLCV/provenance checks. The scientific stack is tooling only and does not enable paper/live execution.
