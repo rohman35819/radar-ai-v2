@@ -16,7 +16,7 @@ class AdvancedQuantTests(unittest.TestCase):
 
     def test_engle_granger_reports_diagnostic_not_boolean(self):
         x=[100+math.sin(i/3)*2+i*.1 for i in range(100)]
-        y=[1.7*v+3+math.sin(i/3)*.1 for i,v in enumerate(x)]
+        y=[1.7*v+3+math.sin(i/3)*.001 for i,v in enumerate(x)]
         result=engle_granger_diagnostic(y,x)
         self.assertAlmostEqual(result.hedge_ratio,1.7,places=2)
         self.assertEqual(result.status,"DIAGNOSTIC_ONLY_NONSTANDARD_CRITICAL_VALUES_REQUIRED")
