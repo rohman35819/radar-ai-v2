@@ -23,6 +23,7 @@ import {
   type Candle,
   type EngineConfig,
   type FormulaCategory,
+  type FormulaContext,
   type QuantFormulaEngine,
   type QuantSnapshot,
   type TimeframeId,
@@ -103,6 +104,25 @@ const CATEGORY_KEYS: readonly FormulaCategory[] = [
 
 const TAU = Math.PI * 2;
 
+/** Aman: tidak menjalankan kode user, hanya membaca metric engine yang sudah ada. */
+type PluginMetric = 'sharpe' | 'momentum' | 'correlation' | 'volatility';
+
+const PLUGIN_PROBES: Readonly<Record<PluginMetric, (context: FormulaContext) => number | null>> = {
+  sharpe: (ctx) => ctx.features.logReturns.length >= ctx.config.minSamples ? ctx.features.sharpe : null,
+  momentum: (ctx) => ctx.features.logReturns.length >= ctx.config.minSamples ? ctx.features.rollingMomentum : null,
+  correlation: (ctx) => ctx.features.assetAlignedReturns.length >= ctx.config.minSamples ? ctx.features.correlation : null,
+  volatility: (ctx) => ctx.features.logReturns.length >= ctx.config.minSamples ? ctx.features.annualisedVolatility : null,
+};
+
+const PLUGIN_CATEGORIES: Readonly<Record<PluginMetric, FormulaCategory>> = {
+  sharpe: 'return_momentum_volatility',
+  momentum: 'return_momentum_volatility',
+  correlation: 'mean_reversion_statarb',
+  volatility: 'return_momentum_volatility',
+};
+
+const FEATURE_CYCLE_MS = 2600;
+
 /** Bench mark benua dalam koordinat normal [0..1] untuk peta digital redup. */
 const CONTINENTS: readonly (readonly (readonly [number, number])[])[] = [
   [[0.04, 0.18], [0.12, 0.12], [0.20, 0.16], [0.23, 0.27], [0.16, 0.36], [0.13, 0.46], [0.09, 0.36], [0.05, 0.27]],
@@ -159,9 +179,17 @@ const CSS = `
 .nq-log-row b{color:var(--nq-text)}
 .nq-log-row.win b{color:var(--nq-green)}.nq-log-row.loss b{color:var(--nq-red)}
 .nq-log-empty{font-size:9px;color:var(--nq-muted);line-height:1.6}
-.nq-formulas{display:flex;flex-wrap:wrap;gap:5px}
-.nq-chip{font-size:8px;border:1px solid var(--nq-line);border-radius:5px;padding:4px 6px;color:var(--nq-muted)}
-.nq-chip b{color:var(--nq-text)}
+.nq-registry{display:grid;gap:3px;max-height:212px;overflow:auto}
+.nq-registry-row{display:grid;grid-template-columns:1fr 48px 44px;gap:6px;align-items:center;font-size:9px;border-bottom:1px dashed var(--nq-line);padding:5px 0;color:var(--nq-muted)}
+.nq-registry-row b{color:var(--nq-text);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nq-registry-row em{font-style:normal;color:var(--nq-gold);text-align:right}
+.nq-registry-row span{text-align:right;color:var(--nq-accent)}
+.nq-plugin-form{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:9px}
+.nq-plugin-form select,.nq-plugin-form input{background:#071425;color:var(--nq-text);border:1px solid var(--nq-line);border-radius:6px;padding:6px;font:inherit;font-size:9px}
+.nq-plugin-form input{width:62px}
+.nq-plugin-form button{border:1px solid var(--nq-accent);background:transparent;color:var(--nq-accent);border-radius:6px;padding:6px 8px;font:inherit;font-size:9px;cursor:pointer}
+.nq-registry-hint{font-size:8px;color:var(--nq-muted);line-height:1.6;margin-top:7px}
+.nq-registry-hint code{color:var(--nq-accent)}
 @media(max-width:900px){.nq-root{grid-template-columns:1fr}.nq-stage{min-height:460px}.nq-panel{max-height:none}}
 `;
 
@@ -281,7 +309,9 @@ class CanvasPainter {
     rotation: number,
     volatilityIntensity: number,
     score: number,
-    formulas: readonly { readonly name: string; readonly normalized: number }[],
+    featured: { readonly name: string; readonly normalized: number } | null,
+    activeCount: number,
+    totalCount: number,
     now: number,
   ): { x: number; y: number } {
     const ctx = this.context;
@@ -340,22 +370,20 @@ class CanvasPainter {
       ctx.stroke();
     }
 
-    const count = Math.max(1, formulas.length);
+    // Satu cuplikan rumus aktif, crossfade halus antar siklus — bukan semua teks sekaligus.
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    for (let index = 0; index < formulas.length; index += 1) {
-      const formula = formulas[index];
-      if (!formula) continue;
-      const angle = rotation * 0.55 + (index / count) * TAU;
-      const x = centerX + Math.cos(angle) * radius * 0.68;
-      const y = centerY + Math.sin(angle) * radius * 0.44;
-      const depth = (Math.sin(angle) + 1) / 2;
-      ctx.globalAlpha = 0.22 + depth * 0.78;
-      ctx.fillStyle = formula.normalized >= 0 ? '#8ee8ff' : '#ffc2a0';
-      ctx.font = `${Math.round(7 + depth * 4)}px ui-monospace, monospace`;
-      ctx.fillText(`${formula.name} ${formatScore(formula.normalized)}`, x, y);
+    if (featured) {
+      const phase = (now % FEATURE_CYCLE_MS) / FEATURE_CYCLE_MS;
+      const fade = clamp(Math.min(phase / 0.18, (1 - phase) / 0.18), 0, 1);
+      ctx.globalAlpha = fade * 0.94;
+      ctx.fillStyle = featured.normalized >= 0 ? '#9ff0ff' : '#ffd0a0';
+      ctx.font = 'bold 12px ui-monospace, monospace';
+      ctx.fillText(featured.name, centerX, centerY - 11);
+      ctx.font = '11px ui-monospace, monospace';
+      ctx.fillText(formatScore(featured.normalized), centerX, centerY + 8);
+      ctx.globalAlpha = 1;
     }
-    ctx.globalAlpha = 1;
 
     const coreGlow = ctx.createRadialGradient(centerX, centerY, 1, centerX, centerY, radius * 0.3);
     coreGlow.addColorStop(0, score >= 0 ? 'rgba(90,216,255,0.95)' : 'rgba(255,190,120,0.95)');
@@ -374,7 +402,9 @@ class CanvasPainter {
     ctx.font = '10px ui-monospace, monospace';
     ctx.fillStyle = '#8fa3bf';
     ctx.textAlign = 'center';
-    ctx.fillText('NEXUS · QUANT CORE', centerX, centerY + radius + 22);
+    ctx.fillText('NEXUS · QUANT CORE', centerX, centerY + radius + 20);
+    ctx.fillStyle = '#ffd47a';
+    ctx.fillText(`${activeCount}/${totalCount} FORMULA AKTIF`, centerX, centerY + radius + 36);
     return { x: centerX, y: centerY };
   }
 
@@ -446,7 +476,10 @@ export class QuantTradingView {
   private readonly timeframesHost: HTMLElement;
   private readonly coinsHost: HTMLElement;
   private readonly barsHost: HTMLElement;
-  private readonly formulasHost: HTMLElement;
+  private readonly registryHost: HTMLElement;
+  private readonly registryCount: HTMLElement;
+  private readonly pluginMetric: HTMLSelectElement;
+  private readonly pluginWeight: HTMLInputElement;
   private readonly logHost: HTMLElement;
   private readonly coinRows = new Map<string, HTMLElement>();
   private readonly miniCanvases = new Map<string, HTMLCanvasElement>();
@@ -465,6 +498,8 @@ export class QuantTradingView {
   private latestFeed: MarketSnapshot;
   private activeTimeframe: TimeframeId = 'M5';
   private activeSymbol: string;
+  private formulaTotal = 0;
+  private pluginCounter = 0;
   private destroyed = false;
 
   public constructor(options: QuantTradingViewOptions) {
@@ -545,10 +580,34 @@ export class QuantTradingView {
 
     const formulaBlock = element('section', 'nq-block');
     const formulaHead = element('div', 'nq-head');
-    formulaHead.append(element('h3', undefined, 'FORMULA REGISTRY'), element('span', undefined, `${options.engine.listFormulas().length} PLUGIN`));
+    this.registryCount = element('span', undefined, '0/0 AKTIF');
+    formulaHead.append(element('h3', undefined, 'FORMULA REGISTRY'), this.registryCount);
     formulaBlock.appendChild(formulaHead);
-    this.formulasHost = element('div', 'nq-formulas');
-    formulaBlock.appendChild(this.formulasHost);
+    this.registryHost = element('div', 'nq-registry');
+    formulaBlock.appendChild(this.registryHost);
+
+    const pluginForm = element('div', 'nq-plugin-form');
+    this.pluginMetric = element('select');
+    for (const metric of ['sharpe', 'momentum', 'correlation', 'volatility']) {
+      const option = element('option', undefined, metric.toUpperCase());
+      option.value = metric;
+      this.pluginMetric.appendChild(option);
+    }
+    this.pluginWeight = element('input');
+    this.pluginWeight.type = 'number';
+    this.pluginWeight.min = '0.1';
+    this.pluginWeight.max = '5';
+    this.pluginWeight.step = '0.1';
+    this.pluginWeight.value = '0.5';
+    const addPlugin = element('button', undefined, '+ Daftarkan plugin');
+    addPlugin.type = 'button';
+    addPlugin.addEventListener('click', () => this.registerPlugin());
+    pluginForm.append(this.pluginMetric, this.pluginWeight, addPlugin);
+    formulaBlock.appendChild(pluginForm);
+    const hint = element('div', 'nq-registry-hint');
+    hint.appendChild(document.createTextNode('Tambah rumus tanpa menyentuh bola: '));
+    hint.appendChild(element('code', undefined, 'engine.registerFormula({ id, name, category, weight, evaluate })'));
+    formulaBlock.appendChild(hint);
 
     const logBlock = element('section', 'nq-block');
     const logHead = element('div', 'nq-head');
@@ -564,7 +623,7 @@ export class QuantTradingView {
     this.buildTimeframes();
     this.buildCoins(symbols);
     this.buildBars();
-    this.buildFormulaChips();
+    this.buildRegistry();
 
     this.unsubscribeFeeder = options.feeder.subscribe((snapshot) => {
       this.latestFeed = snapshot;
@@ -656,13 +715,42 @@ export class QuantTradingView {
     }
   }
 
-  private buildFormulaChips(): void {
+  private buildRegistry(): void {
+    this.registryHost.replaceChildren();
+    this.formulaTotal = this.options.engine.listFormulas().length;
     for (const definition of this.options.engine.listFormulas()) {
-      const chip = element('span', 'nq-chip');
-      chip.append(document.createTextNode(`${definition.name} `), element('b', undefined, '0.00'));
-      chip.title = `${definition.category} · weight ${definition.weight.toFixed(2)}`;
-      chip.dataset.quantFormula = definition.id;
-      this.formulasHost.appendChild(chip);
+      const row = element('div', 'nq-registry-row');
+      row.append(
+        element('b', undefined, definition.name),
+        element('em', undefined, definition.weight.toFixed(1)),
+        element('span', undefined, '—'),
+      );
+      row.title = `${definition.category} · weight ${definition.weight.toFixed(2)}`;
+      row.dataset.quantFormula = definition.id;
+      this.registryHost.appendChild(row);
+    }
+    this.registryCount.textContent = `0/${this.formulaTotal} AKTIF`;
+  }
+
+  /** Plugin aman: hanya memilih metric yang sudah dihitung engine, bukan eval kode user. */
+  private registerPlugin(): void {
+    const metric = this.pluginMetric.value as PluginMetric;
+    const probe = PLUGIN_PROBES[metric];
+    const weight = Number(this.pluginWeight.value);
+    if (!probe || !Number.isFinite(weight) || weight <= 0) return;
+    this.pluginCounter += 1;
+    try {
+      this.options.engine.registerFormula({
+        id: `custom_${metric}_${this.pluginCounter}`,
+        name: `Custom ${metric.toUpperCase()} #${this.pluginCounter}`,
+        category: PLUGIN_CATEGORIES[metric],
+        weight,
+        evaluate: probe,
+      });
+      this.buildRegistry();
+      this.refresh();
+    } catch {
+      // id duplikat diabaikan; engine tidak berubah.
     }
   }
 
@@ -709,7 +797,7 @@ export class QuantTradingView {
           : this.theme.muted;
       this.hudVolatility.textContent = `${(active.diagnostics.annualisedVolatility * 100).toFixed(1)}%`;
       this.updateBars(active);
-      this.updateFormulaChips(active);
+      this.updateRegistry(active);
     }
   }
 
@@ -742,10 +830,13 @@ export class QuantTradingView {
     }
   }
 
-  private updateFormulaChips(snapshot: QuantSnapshot): void {
+  private updateRegistry(snapshot: QuantSnapshot): void {
+    this.formulaTotal = this.options.engine.listFormulas().length;
+    const active = snapshot.formulas.filter((result) => result.raw !== null).length;
+    this.registryCount.textContent = `${active}/${this.formulaTotal} AKTIF`;
     for (const result of snapshot.formulas) {
-      const chip = this.formulasHost.querySelector<HTMLElement>(`[data-quant-formula="${result.id}"] b`);
-      if (chip) chip.textContent = result.raw === null ? '—' : formatScore(result.normalized);
+      const cell = this.registryHost.querySelector<HTMLElement>(`[data-quant-formula="${result.id}"] span`);
+      if (cell) cell.textContent = result.raw === null ? '—' : formatScore(result.normalized);
     }
   }
 
@@ -831,11 +922,17 @@ export class QuantTradingView {
     if (ctx) ctx.clearRect(0, 0, width, height);
     this.painter.drawWorldMap(width, height);
     const score = active?.compositeAlphaScore ?? 0;
-    const formulas = (active?.formulas ?? []).map((result) => ({
-      name: result.id.replaceAll('_', ' '),
-      normalized: result.normalized,
-    }));
-    this.painter.drawCore(width, height, this.rotation, volatilityIntensity, score, formulas, time);
+    const results = active?.formulas ?? [];
+    const cycleIndex = results.length > 0 ? Math.floor(time / FEATURE_CYCLE_MS) % results.length : 0;
+    const selected = results[cycleIndex];
+    const featured = selected
+      ? { name: selected.name.replaceAll('_', ' '), normalized: selected.normalized }
+      : null;
+    const activeCount = results.reduce((count, result) => count + (result.raw === null ? 0 : 1), 0);
+    this.painter.drawCore(
+      width, height, this.rotation, volatilityIntensity, score,
+      featured, activeCount, this.formulaTotal, time,
+    );
     for (let i = this.bolts.length - 1; i >= 0; i -= 1) {
       const bolt = this.bolts[i];
       if (!bolt) continue;

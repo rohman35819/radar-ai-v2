@@ -106,6 +106,10 @@ test('Realtime Quant Radar uses a separate canvas host without replacing existin
  assert.match(html,/<script src="\/quant\.js\?v=2"><\/script>/);
  assert.match(html,/LIVE TRADING OFF/);
  assert.match(bundle,/TIDAK ADA SINYAL BARU DIBUKA/);
+ assert.match(bundle,/FORMULA AKTIF/);
+ assert.match(bundle,/engine\.registerFormula\(\{ id, name, category, weight, evaluate \}\)/);
+ assert.match(bundle,/nq-registry/);
+ assert.doesNotMatch(bundle,/nq-formulas/);
  assert.ok(bundle.length>1000);
  assert.doesNotMatch(bundle,/^\s*import\s/m);
  assert.doesNotMatch(bundle,/require\(/);
