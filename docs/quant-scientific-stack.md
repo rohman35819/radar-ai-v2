@@ -85,3 +85,13 @@ The M5 research pipeline aligns a signal observed after candle close `i` with en
 
 
 The annualized-return denominator is the actual number of retained forward open-to-open return observations (the final candle is excluded), not the number of gaps between rows. This convention is covered by a deterministic regression test.
+
+
+## Pair Trading — Engle-Granger Research Path (30 November 2026)
+
+- Added a two-asset M5-first analysis module using the optional scientific stack: Pearson correlation on synchronized log returns, ADF level/first-difference diagnostics, statsmodels Engle-Granger cointegration with MacKinnon p-values/critical values, residual ADF diagnostics, exact discrete AR(1) half-life plus OU approximation, and rolling spread z-score.
+- Strict timestamp alignment rejects duplicate/missing bars; no silent forward-fill. Formation regression direction is log(asset A) on log(asset B) and must be frozen before validation.
+- Public Binance two-symbol CLI: python research/python/run_pair_research.py --symbol-a BTCUSDT --symbol-b ETHUSDT --interval 5m --limit 1000. It validates each dataset through quant_data.py and emits pair_report.json plus pair_spread_diagnostics.csv with provenance.
+- The manual Quant Scientific Research workflow accepts a second symbol and runs pair diagnostics alongside the single-asset diagnostic. Manual-only; no recurring schedule or worker.
+- Synthetic offline tests cover timestamp alignment, cointegrated and independent random walks, half-life and invalid inputs. Exact-head CI must verify the GitHub version.
+- QUALIFIED means research eligibility only. Multiple-testing correction, rolling hedge-ratio/structural stability, walk-forward/OOS validation, realistic two-leg cost/fill modelling and independent QA remain release gates. No paper ledger, live order, private API or production execution is connected.
