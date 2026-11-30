@@ -7,7 +7,7 @@
 <meta name="description" content="RADAR AI V2 Quant Trading workspace">
 <title>Quant Trading · RADAR AI V2</title>
 <link rel="stylesheet" href="/style.css?v=v2.3.1">
-<link rel="stylesheet" href="/quant.css?v=1">
+<link rel="stylesheet" href="/quant.css?v=2">
 </head>
 <body class="quant-page">
 <div class="quant-shell">
@@ -21,6 +21,10 @@
     <div class="quant-hero-status"><span class="quant-status-dot"></span><div><b id="quant-mode">RESEARCH MODE</b><small id="quant-updated">Status belum diperiksa</small></div></div>
   </section>
   <section class="quant-alert" id="quant-safety"><b>MODE AMAN</b><span>Trading live belum diaktifkan. Halaman ini tidak mengirim order, mengakses saldo privat, atau memindahkan dana.</span></section>
+  <section id="market-pulse" class="quant-canvas-section" aria-label="Quant Canvas real-time">
+    <div class="quant-canvas-head"><div><small>LIVE MARKET CORE · PAPER ONLY</small><h2>Quant Canvas</h2><p>Bola rumus 3D dan petir sinyal digerakkan oleh data publik Binance Futures. Panel transparan di sekitar inti menampilkan timeframe, koin/sinyal aktif, skor rumus, dan log paper trading.</p></div><span class="quant-tag">LIVE TRADING OFF</span></div>
+    <div id="quant-live-host"></div>
+  </section>
   <section class="quant-stats" aria-label="Status modul">
     <article><small>RESEARCH ENGINE</small><b id="research-status">Memeriksa…</b><span id="research-detail">Pipeline Python</span></article>
     <article><small>VALIDATION GATE</small><b id="validation-status">BELUM TERVERIFIKASI</b><span>Out-of-sample & walk-forward</span></article>
@@ -28,7 +32,7 @@
     <article><small>LIVE EXECUTION</small><b class="quant-off">NONAKTIF</b><span>Memerlukan persetujuan dan kontrol risiko</span></article>
   </section>
   <nav class="quant-tabs" aria-label="Navigasi Quant Trading">
-    <a href="#overview" class="active">Overview</a><a href="#research">Research Lab</a><a href="#strategies">Strategies</a><a href="#models">Greeks & Microstructure</a><a href="#validation">Validation</a><a href="#paper">Paper Trading</a><a href="#risk">Risk Control</a><a href="#activity">Process Log</a>
+    <a href="#overview" class="active">Overview</a><a href="#research">Research Lab</a><a href="#strategies">Strategies</a><a href="#models">Greeks & Microstructure</a><a href="#validation">Validation</a><a href="#paper">Paper Trading</a><a href="#risk">Risk Control</a><a href="#activity">Process Log</a><a href="#market-pulse">Live Quant Radar</a>
   </nav>
   <section id="overview" class="quant-grid">
     <article class="quant-panel quant-panel-wide"><div class="quant-panel-head"><div><small>WORKFLOW</small><h2>Alur mesin Quant</h2><p>Setiap tahap harus lulus sebelum hasil diteruskan ke tahap berikutnya.</p></div><span class="quant-tag">GATED PIPELINE</span></div>
@@ -106,5 +110,6 @@
 </main>
 </div>
 <script src="/quant.js?v=1"></script>
+<script type="module" src="/quant-live.js?v=1"></script>
 </body>
 </html>
