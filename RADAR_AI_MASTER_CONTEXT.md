@@ -3924,3 +3924,22 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 2. Dispatch the manual Binance workflow for BTCUSDT M5; inspect data quality, artifact provenance, cost assumptions and report.
 3. Extend to walk-forward/untouched OOS and realistic spread/fees before candidate ranking; do not treat a single 1000-candle sample as proof.
 4. Only after validated signals, design a read-only signal consumer/API contract for dashboard integration; live order execution remains separately gated.
+
+
+## QUANT TRADING TOP-URGENT EXECUTION UPDATE — 30 NOVEMBER 2026
+
+- BOS elevated Quant Trading to TOP URGENT/P0 for prioritization. This is an internal delivery priority, not an emergency-policy waiver: no safeguards, exact-head checks, approval gates, WIP policy, or financial controls are bypassed.
+- Lead: Divisi 04 Quant Research; support: Divisi 03 market-data/exchange semantics, Divisi 05 test/report verification, Divisi 01 security/data integrity, Divisi 06 only for later bounded orchestration. PR #206 (feat/quant-scientific-stack → develop) is the active implementation path; do not create duplicate quant PRs.
+- Code review found a backtest execution-timing flaw in the scientific pipeline: the previous strategy PnL used close-to-close return after the signal was observed at that same close, implicitly assuming a fill at a price no longer executable. Fixed in research/python/run_quant_pipeline.py: close-derived signal at candle i now maps to entry at open i+1 and exit at open i+2; strategy return is next-open-to-following-open, and the final candle is excluded because no following open exists. Close-to-close returns remain diagnostics for volatility/ADF only. Report records execution_model=signal_after_close__entry_next_open__exit_following_open.
+- Added regression assertions in research/python/test_scientific_pipeline.py for next-open return alignment, one-bar signal lag, final-row exclusion and execution-model metadata. Updated docs/quant-scientific-stack.md, docs/quant-mvp-runbook.md, and docs/quant-m5-factor-foundation.md with the execution convention.
+- Latest branch head after these edits: dd442eb32d35ab518092440ee4733d5c10183955 at the time of this update. GitHub Actions exact-head test #1987, Quant Scientific CI #10 and security scan #891 were still running/pending when checked; re-check exact head before merge.
+- Prior exact head 03ddd19ec6354eaf1bdb9fcd9908a1a8f8cc1f20 had RADAR AI tests, Quant Scientific CI and security scans all completed successfully; the pipeline's new next-open correction requires fresh exact-head checks.
+- Real-data workflow remains manual-only and has not been dispatched. No fresh BTCUSDT M5 artifact or market result is claimed. The available GitHub integration in this session cannot dispatch workflow_dispatch, and this execution environment cannot reach GitHub/Binance directly; use the workflow's Run workflow control when dispatch capability is available.
+- Hostless Build/LIVE: not verified; no deploy is claimed. PR #206 remains Draft/unmerged. No dashboard integration, scheduler, worker, paper ledger, private exchange access, order, transfer, withdrawal, paid resource or live trading enabled.
+
+### Quant P0 next actions
+1. Re-check exact-head test/scientific/security workflows for the latest PR #206 SHA; fix any failure and rerun.
+2. Dispatch Quant Scientific Research (manual) for BTCUSDT / 5m / 1000 candles; inspect the 14-day artifact: data quality, UTC range, checksum, fee/slippage assumptions, execution model and report metrics. Do not accept the single-window result as strategy evidence.
+3. Add preregistered train/validation/walk-forward/untouched-OOS experiments with no-trade and buy-hold baselines, realistic spread/slippage/fees/funding and independent report verification. Preserve prior rejected experiments and do not tune on the holdout.
+4. Review microstructure features (bid/ask, spread, depth, volume, liquidity and volatility) as a separate candidate family with point-in-time source provenance; do not assume they exist in the current candle-only pipeline.
+5. Merge to develop only after exact-head checks and review gates; prepare a separate develop-to-main release, then verify Hostless Build and LIVE SHA. No direct deployment from an unmerged feature branch.
