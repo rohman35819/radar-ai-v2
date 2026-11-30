@@ -8,10 +8,12 @@ const css = fs.readFileSync(require.resolve('../public/trading.css'), 'utf8');
 const js = fs.readFileSync(require.resolve('../public/trading.js'), 'utf8');
 const exchangeService = fs.readFileSync(require.resolve('../lib/exchanges.js'), 'utf8');
 
-test('Exchange Hub hanya menampilkan Binance dan tidak menyediakan input credential atau tombol Connect', () => {
+test('Exchange Hub hanya menampilkan Binance dan memuat akun otomatis tanpa token atau tombol Connect', () => {
   assert.match(html, /data-exchange-tab="Binance"/);
   assert.doesNotMatch(html, /Bybit|bybit|exchange-access-token|connect-exchange|refresh-account|refresh-exchange-status/);
-  assert.doesNotMatch(js, /localStorage|sessionStorage|x-exchange-access-token/);
+  assert.doesNotMatch(html, /menunggu autentikasi|terkunci/i);
+  assert.doesNotMatch(js, /localStorage|sessionStorage|x-exchange-access-token|EXCHANGE_ACCESS_TOKEN/);
+  assert.doesNotMatch(js, /Bybit|bybit|BYBIT/);
   assert.match(js, /fetch\('\/api\/exchanges\/binance\/account'/);
   assert.match(js, /loadExchangeStatus\(\)\.then\(\(\)=>connectExchange\(\)\)/);
 });

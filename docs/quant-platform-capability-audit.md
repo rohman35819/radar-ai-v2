@@ -85,7 +85,7 @@ Aturan pembacaan: `RADAR_AI_SHARED_MEMORY.md`, `AGENTS.md` (termasuk Engineering
 
 | Kapabilitas | Status | Bukti | Celah |
 |---|---|---|---|
-| Exchange read-only adapter | **IMPLEMENTED (main)** | `lib/exchanges.js` (Binance/Bybit signed GET, normalisasi saldo/posisi, timeout, sanitasi error), `test/exchanges.test.js`; endpoint privat dilindungi `EXCHANGE_ACCESS_TOKEN` dengan `timingSafeEqual` | Read-only; bukan execution |
+| Exchange read-only adapter | **IMPLEMENTED (main + Season 1 branch)** | `lib/exchanges.js` (Binance signed GET, normalisasi saldo/posisi, timeout, sanitasi error), `test/exchanges.test.js`; Exchange Hub Binance-only auto-load tanpa token browser (keputusan 30 Nov 2026, lihat README). Bybit ditolak di route aktif | Read-only; bukan execution. Akun dapat dibaca siapa pun yang bisa membuka deployment, jadi akses Hostless wajib dibatasi ke pemilik |
 | Paper trading / simulated orders | **ABSENT** | Tidak ada modul `paper`, `order lifecycle`, `fill`, atau `reconciliation` di kode | Mandat P3 issue #150 |
 | Order lifecycle / fill simulation / reconciliation | **ABSENT** | — | — |
 | Live trading | **ABSENT (sesuai mandat)** | Tidak ada endpoint order/withdraw/transfer | Tetap OFF; hanya boleh dibangun pada P5/P7 dengan persetujuan BOS terpisah |
@@ -129,13 +129,13 @@ Aturan pembacaan: `RADAR_AI_SHARED_MEMORY.md`, `AGENTS.md` (termasuk Engineering
 |---|---|---|
 | Secret hanya server-side; tidak di Git/frontend/log | **ENFORCED (sebagian)** | Gitleaks + Trivy di `.github/workflows/security.yml`; `lib/knowledge/memory.js` menolak secret-like content; `test/exchanges.test.js`/`test/solscan.test.js` menolak kebocoran kredensial; tidak ada secret ditemukan pada diff audit |
 | Admin token constant-time | **IMPLEMENTED (main)** | `server.js` `matchesToken` + `timingSafeEqual`; `test/radar.test.js` |
-| Endpoint akun exchange butuh token privat | **IMPLEMENTED (main)** | `/api/exchanges/{binance,bybit}/account` → 401/503; status publik hanya boolean |
+| Endpoint akun exchange butuh token privat | **SUPERSEDED pada branch Season 1 (belum merge/deploy)** | `main` masih memakai token 401/503. Branch `feat/exchange-hub-binance-auto-20261130` menggantinya dengan Binance-only auto-load tanpa token browser; Bybit ditolak. Kompensasi: rate limit 10/menit dan deployment wajib private. Akses akun tidak lagi terikat identitas pemilik di level aplikasi |
 | Trading live / withdrawal / transfer | **ABSENT (benar)** | Tidak ada endpoint order/withdraw; tidak boleh diaktifkan tanpa BOS |
 | Branch protection `main` | **POLICY-ONLY** | Aturan tertulis di `AGENTS.md`, tetapi `main` dilaporkan unprotected dan tidak ada akses admin untuk memverifikasi/mengubah |
 | Independent QA / Divisi 01–05 sign-off | **POLICY-ONLY (temporary override aktif)** | Self-review + exact-head CI dipakai untuk routine work; QA manual tidak dianggap terjadi tanpa bukti |
 | Hostless Build / LIVE | **UNVERIFIED** | Tidak ada akses dashboard/log; tidak boleh diklaim dari CI |
 
-**Ancaman utama yang masih terbuka:** (1) AI/output bisa tampil meyakinkan tanpa ikatan bukti deterministik; (2) data stale/partial belum diblokir terpusat sebelum keputusan; (3) skema queue/memory tanpa runtime enforcement mudah disalahartikan sebagai "sistem berjalan"; (4) EROFS/Hostless `DATA_DIR` membuat durability apa pun tidak bisa dipastikan; (5) tidak ada audit trail paper-trading karena paper trading belum ada.
+**Ancaman utama yang masih terbuka:** (1) AI/output bisa tampil meyakinkan tanpa ikatan bukti deterministik; (2) data stale/partial belum diblokir terpusat sebelum keputusan; (3) skema queue/memory tanpa runtime enforcement mudah disalahartikan sebagai "sistem berjalan"; (4) EROFS/Hostless `DATA_DIR` membuat durability apa pun tidak bisa dipastikan; (5) tidak ada audit trail paper-trading karena paper trading belum ada; (6) pada branch Season 1, saldo/posisi Binance dapat dibaca siapa pun yang dapat membuka deployment karena route akun tidak lagi memakai token browser—kontrol akses Hostless harus diverifikasi sebelum deploy.
 
 ## 7. Spesifikasi arsitektur target (modular monolith, inkremental)
 
