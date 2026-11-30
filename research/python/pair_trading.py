@@ -53,6 +53,9 @@ def analyze_pair(asset_a: pd.DataFrame, asset_b: pd.DataFrame, *,
         raise ValueError("rentang half-life tidak valid")
     log_a,log_b=np.log(a.to_numpy()),np.log(b.to_numpy())
     ret_a,ret_b=np.diff(log_a),np.diff(log_b)
+    if (not np.isfinite(ret_a).all() or not np.isfinite(ret_b).all()
+            or np.std(ret_a)<=1e-15 or np.std(ret_b)<=1e-15):
+        raise ValueError("korelasi return tidak terdefinisi untuk seri konstan/non-finite")
     corr=pearsonr(ret_a,ret_b)
     adf_la,adf_lb=_adf(log_a),_adf(log_b)
     adf_ra,adf_rb=_adf(ret_a),_adf(ret_b)
