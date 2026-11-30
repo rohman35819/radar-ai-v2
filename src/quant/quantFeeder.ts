@@ -1,0 +1,779 @@
+/**
+ * quantFeeder.ts — NEXUS AI (radar-ai-v2)
+ *
+ * 1) BinanceFuturesFeeder: public USDM-Futures OHLCV + bookTicker + depth.
+ *    Fail-closed: data lama dipertahankan saat request gagal, tidak pernah crash.
+ *    Tidak ada kunci API, tidak ada endpoint private, tidak ada order.
+ * 2) PaperExecutionEngine: simulated isolated-margin futures execution.
+ *    SCANNING -> SIGNAL CONFIRMED / ENTRY -> TP or SL -> auto close + PnL log.
+ *
+ * PAPER ONLY. `liveTrading` selalu false. Tidak ada jaringan di engine eksekusi.
+ */
+import {
+  TIMEFRAME_META,
+  TIMEFRAMES,
+  clamp,
+  computeMicrostructure,
+  type BookTicker,
+  type Candle,
+  type MicrostructureConfig,
+  type OrderBook,
+  type OrderBookLevel,
+  type QuantSnapshot,
+  type TimeframeId,
+} from './quantEngine.ts';
+
+// ---------------------------------------------------------------------------
+// Feeder types
+// ---------------------------------------------------------------------------
+
+export type FeederStatus = 'idle' | 'connecting' | 'live' | 'degraded' | 'offline';
+
+export interface FeederConfig {
+  /** Host langsung; kosongkan bila CSP/blokir geo mengharuskan proxy. */
+  readonly baseUrls: readonly string[];
+  /** Proxy same-origin read-only (fallback saat connect-src menolak host langsung). */
+  readonly proxyBase: string | null;
+  readonly symbols: readonly string[];
+  readonly timeframes: readonly TimeframeId[];
+  readonly klineLimit: number;
+  readonly klineRefreshMs: number;
+  readonly tickerRefreshMs: number;
+  readonly requestTimeoutMs: number;
+  readonly maxRetries: number;
+  readonly maxConcurrency: number;
+}
+
+export const DEFAULT_FEEDER_CONFIG: FeederConfig = {
+  baseUrls: ['https://fapi.binance.com'],
+  proxyBase: '/api/quant/binance',
+  symbols: ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'XRPUSDT', 'BNBUSDT'],
+  timeframes: TIMEFRAMES,
+  klineLimit: 120,
+  klineRefreshMs: 120_000,
+  tickerRefreshMs: 20_000,
+  requestTimeoutMs: 8_000,
+  maxRetries: 0,
+  maxConcurrency: 5,
+};
+
+export interface SymbolMarketData {
+  readonly symbol: string;
+  readonly ticker: BookTicker | null;
+  readonly orderBook: OrderBook | null;
+  readonly candlesByTimeframe: Readonly<Record<TimeframeId, readonly Candle[]>>;
+  readonly lastPrice: number;
+  readonly updatedAt: number;
+}
+
+export interface MarketSnapshot {
+  readonly status: FeederStatus;
+  readonly symbols: Readonly<Record<string, SymbolMarketData>>;
+  readonly errors: readonly string[];
+  readonly lastUpdated: number;
+}
+
+export type MarketListener = (snapshot: MarketSnapshot) => void;
+
+// ---------------------------------------------------------------------------
+// Parsing / safety helpers
+// ---------------------------------------------------------------------------
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function numeric(value: unknown): number | null {
+  const parsed = typeof value === 'number'
+    ? value
+    : typeof value === 'string' && value.trim() !== ''
+      ? Number(value)
+      : Number.NaN;
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function safeError(error: unknown): string {
+  if (error instanceof Error) return error.message.slice(0, 160);
+  return String(error).slice(0, 160);
+}
+
+function parseCandles(payload: unknown): Candle[] {
+  if (!Array.isArray(payload)) return [];
+  const candles: Candle[] = [];
+  for (const row of payload) {
+    if (!Array.isArray(row) || row.length < 6) continue;
+    const openTime = numeric(row[0]);
+    const open = numeric(row[1]);
+    const high = numeric(row[2]);
+    const low = numeric(row[3]);
+    const close = numeric(row[4]);
+    const volume = numeric(row[5]);
+    if (openTime === null || open === null || high === null || low === null ||
+        close === null || volume === null || close <= 0) continue;
+    candles.push({ openTime, open, high, low, close, volume });
+  }
+  return candles;
+}
+
+function parseBookTicker(payload: unknown, fallbackSymbol: string): BookTicker | null {
+  if (!isRecord(payload)) return null;
+  const bidPrice = numeric(payload.bidPrice);
+  const bidQty = numeric(payload.bidQty);
+  const askPrice = numeric(payload.askPrice);
+  const askQty = numeric(payload.askQty);
+  if (bidPrice === null || bidQty === null || askPrice === null || askQty === null ||
+      bidPrice <= 0 || askPrice <= 0) return null;
+  const symbol = typeof payload.symbol === 'string' ? payload.symbol : fallbackSymbol;
+  return { symbol, bidPrice, bidQty, askPrice, askQty };
+}
+
+function parseOrderBook(payload: unknown): OrderBook | null {
+  if (!isRecord(payload) || !Array.isArray(payload.bids) || !Array.isArray(payload.asks)) return null;
+  const toLevel = (row: unknown): OrderBookLevel | null => {
+    if (!Array.isArray(row)) return null;
+    const price = numeric(row[0]);
+    const qty = numeric(row[1]);
+    if (price === null || qty === null || price <= 0 || qty < 0) return null;
+    return { price, qty };
+  };
+  const bids = payload.bids.map(toLevel).filter((level): level is OrderBookLevel => level !== null);
+  const asks = payload.asks.map(toLevel).filter((level): level is OrderBookLevel => level !== null);
+  return bids.length > 0 && asks.length > 0 ? { bids, asks } : null;
+}
+
+function emptyCandles(): Record<TimeframeId, readonly Candle[]> {
+  return { M5: [], M15: [], M30: [], H1: [], H4: [], D1: [] };
+}
+
+function emptySymbol(symbol: string): SymbolMarketData {
+  return {
+    symbol,
+    ticker: null,
+    orderBook: null,
+    candlesByTimeframe: emptyCandles(),
+    lastPrice: 0,
+    updatedAt: 0,
+  };
+}
+
+function deriveLastPrice(data: SymbolMarketData): number {
+  if (data.ticker && data.ticker.bidPrice > 0 && data.ticker.askPrice > 0) {
+    return (data.ticker.bidPrice + data.ticker.askPrice) / 2;
+  }
+  for (const timeframe of TIMEFRAMES) {
+    const candles = data.candlesByTimeframe[timeframe];
+    const last = candles[candles.length - 1];
+    if (last && last.close > 0) return last.close;
+  }
+  return 0;
+}
+
+/** Susun kandidat URL: host langsung dulu, lalu proxy same-origin sebagai fallback. */
+export function buildFetchUrls(path: string, config: FeederConfig): string[] {
+  try {
+    const parsed = new URL(path, 'https://fapi.binance.com');
+    if (!parsed.pathname.startsWith('/fapi/v1/')) return [];
+    const urls = config.baseUrls.map(
+      (base) => `${base.replace(/\/$/, '')}${parsed.pathname}${parsed.search}`,
+    );
+    if (config.proxyBase !== null && config.proxyBase !== '') {
+      const params = new URLSearchParams(parsed.searchParams);
+      params.set('path', parsed.pathname);
+      urls.push(`${config.proxyBase.replace(/\/$/, '')}?${params.toString()}`);
+    }
+    return urls;
+  } catch {
+    return [];
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Binance public futures feeder
+// ---------------------------------------------------------------------------
+
+export class BinanceFuturesFeeder {
+  private readonly config: FeederConfig;
+  private readonly symbols: Map<string, SymbolMarketData> = new Map();
+  private readonly listeners = new Set<MarketListener>();
+  private readonly controllers = new Set<AbortController>();
+  private readonly errors: string[] = [];
+  private timers: number[] = [];
+  private status: FeederStatus = 'idle';
+  private started = false;
+  private klineRefreshing = false;
+  private tickerRefreshing = false;
+  private lastUpdated = 0;
+
+  public constructor(config: Partial<FeederConfig> = {}) {
+    this.config = { ...DEFAULT_FEEDER_CONFIG, ...config };
+    for (const symbol of this.config.symbols) this.symbols.set(symbol, emptySymbol(symbol));
+  }
+
+  public getConfig(): FeederConfig {
+    return this.config;
+  }
+
+  public getStatus(): FeederStatus {
+    return this.status;
+  }
+
+  public getSnapshot(): MarketSnapshot {
+    const record: Record<string, SymbolMarketData> = {};
+    for (const [symbol, data] of this.symbols) record[symbol] = data;
+    return {
+      status: this.status,
+      symbols: record,
+      errors: [...this.errors],
+      lastUpdated: this.lastUpdated,
+    };
+  }
+
+  public subscribe(listener: MarketListener): () => void {
+    this.listeners.add(listener);
+    listener(this.getSnapshot());
+    return () => { this.listeners.delete(listener); };
+  }
+
+  public start(): void {
+    if (this.started) return;
+    this.started = true;
+    this.status = 'connecting';
+    void this.refreshAll();
+    this.timers.push(setInterval(() => { void this.refreshKlines(); }, this.config.klineRefreshMs));
+    this.timers.push(setInterval(() => { void this.refreshTickers(); }, this.config.tickerRefreshMs));
+  }
+
+  public stop(): void {
+    this.started = false;
+    for (const timer of this.timers) clearInterval(timer);
+    this.timers = [];
+    for (const controller of this.controllers) controller.abort();
+    this.controllers.clear();
+    this.status = 'offline';
+    this.publish();
+  }
+
+  public async refreshAll(): Promise<void> {
+    if (!this.started) return;
+    await Promise.all([this.refreshKlines(), this.refreshTickers()]);
+  }
+
+  private async fetchJson(path: string): Promise<unknown> {
+    let lastError: Error | null = null;
+    const candidates = buildFetchUrls(path, this.config);
+    for (let attempt = 0; attempt <= this.config.maxRetries; attempt += 1) {
+      for (const url of candidates) {
+        const controller = new AbortController();
+        this.controllers.add(controller);
+        const timer = setTimeout(() => controller.abort(), this.config.requestTimeoutMs);
+        try {
+          const response = await fetch(url, {
+            signal: controller.signal,
+            cache: 'no-store',
+            headers: { accept: 'application/json' },
+          });
+          if (!response.ok) throw new Error(`HTTP_${response.status}`);
+          const payload: unknown = await response.json();
+          return payload;
+        } catch (error) {
+          lastError = error instanceof Error ? error : new Error(String(error));
+        } finally {
+          clearTimeout(timer);
+          this.controllers.delete(controller);
+        }
+      }
+    }
+    throw lastError ?? new Error('FETCH_FAILED');
+  }
+
+  private async mapWithConcurrency<T>(
+    items: readonly T[],
+    limit: number,
+    task: (item: T) => Promise<void>,
+  ): Promise<void> {
+    const workerCount = Math.max(1, Math.min(limit, items.length || 1));
+    let cursor = 0;
+    const workers = Array.from({ length: workerCount }, async () => {
+      for (;;) {
+        const index = cursor;
+        cursor += 1;
+        const item = items[index];
+        if (item === undefined) break;
+        await task(item);
+      }
+    });
+    await Promise.all(workers);
+  }
+
+  private pushError(scope: string, error: unknown): void {
+    this.errors.push(`${scope}: ${safeError(error)}`);
+    if (this.errors.length > 10) this.errors.splice(0, this.errors.length - 10);
+  }
+
+  private async refreshKlines(): Promise<void> {
+    if (this.klineRefreshing || !this.started) return;
+    this.klineRefreshing = true;
+    let successes = 0;
+    let failures = 0;
+    interface KlineJob { readonly symbol: string; readonly timeframe: TimeframeId }
+    const jobs: KlineJob[] = [];
+    for (const symbol of this.config.symbols) {
+      for (const timeframe of this.config.timeframes) jobs.push({ symbol, timeframe });
+    }
+    await this.mapWithConcurrency(jobs, this.config.maxConcurrency, async (job) => {
+      const interval = TIMEFRAME_META[job.timeframe].binanceInterval;
+      const path = `/fapi/v1/klines?symbol=${encodeURIComponent(job.symbol)}&interval=${interval}&limit=${Math.floor(this.config.klineLimit)}`;
+      try {
+        const candles = parseCandles(await this.fetchJson(path));
+        if (candles.length === 0) throw new Error('EMPTY_KLINES');
+        const previous = this.symbols.get(job.symbol) ?? emptySymbol(job.symbol);
+        const candlesByTimeframe: Record<TimeframeId, readonly Candle[]> = {
+          ...previous.candlesByTimeframe,
+          [job.timeframe]: candles,
+        };
+        this.symbols.set(job.symbol, {
+          ...previous,
+          candlesByTimeframe,
+          lastPrice: deriveLastPrice({ ...previous, candlesByTimeframe }),
+          updatedAt: Date.now(),
+        });
+        successes += 1;
+      } catch (error) {
+        failures += 1;
+        this.pushError(`klines:${job.symbol}:${job.timeframe}`, error);
+      }
+    });
+    this.klineRefreshing = false;
+    this.finishCycle(successes, failures);
+  }
+
+  private async refreshTickers(): Promise<void> {
+    if (this.tickerRefreshing || !this.started) return;
+    this.tickerRefreshing = true;
+    let successes = 0;
+    let failures = 0;
+    await this.mapWithConcurrency(this.config.symbols, this.config.maxConcurrency, async (symbol) => {
+      let ticker: BookTicker | null = null;
+      let orderBook: OrderBook | null = null;
+      try {
+        ticker = parseBookTicker(
+          await this.fetchJson(`/fapi/v1/ticker/bookTicker?symbol=${encodeURIComponent(symbol)}`),
+          symbol,
+        );
+        if (!ticker) throw new Error('INVALID_BOOK_TICKER');
+        successes += 1;
+      } catch (error) {
+        failures += 1;
+        this.pushError(`bookTicker:${symbol}`, error);
+      }
+      try {
+        orderBook = parseOrderBook(
+          await this.fetchJson(`/fapi/v1/depth?symbol=${encodeURIComponent(symbol)}&limit=10`),
+        );
+        if (!orderBook) throw new Error('INVALID_DEPTH');
+        successes += 1;
+      } catch (error) {
+        failures += 1;
+        this.pushError(`depth:${symbol}`, error);
+      }
+      const previous = this.symbols.get(symbol) ?? emptySymbol(symbol);
+      this.symbols.set(symbol, {
+        ...previous,
+        ticker: ticker ?? previous.ticker,
+        orderBook: orderBook ?? previous.orderBook,
+        lastPrice: deriveLastPrice({ ...previous, ticker: ticker ?? previous.ticker }),
+        updatedAt: Date.now(),
+      });
+    });
+    this.tickerRefreshing = false;
+    this.finishCycle(successes, failures);
+  }
+
+  private finishCycle(successes: number, failures: number): void {
+    if (!this.started) return;
+    const hasData = [...this.symbols.values()].some((item) => item.lastPrice > 0);
+    if (!hasData) this.status = 'offline';
+    else if (failures > 0) this.status = successes > 0 ? 'degraded' : 'offline';
+    else this.status = 'live';
+    this.lastUpdated = Date.now();
+    this.publish();
+  }
+
+  private publish(): void {
+    const snapshot = this.getSnapshot();
+    for (const listener of this.listeners) {
+      try { listener(snapshot); } catch { /* listener rusak tidak boleh mematikan feeder */ }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Paper execution engine (isolated margin, simulated fills only)
+// ---------------------------------------------------------------------------
+
+export type ExecutionEventType =
+  | 'SCANNING'
+  | 'SIGNAL_CONFIRMED'
+  | 'SIGNAL_REJECTED'
+  | 'ENTRY'
+  | 'EXIT_TP'
+  | 'EXIT_SL';
+
+export interface ExecutionEvent {
+  readonly id: string;
+  readonly type: ExecutionEventType;
+  readonly symbol: string;
+  readonly timeframe: TimeframeId;
+  readonly side: 'LONG' | 'SHORT' | null;
+  readonly price: number;
+  readonly score: number;
+  readonly timestamp: number;
+  readonly message: string;
+  readonly tradeId: string | null;
+}
+
+export interface PaperConfig extends MicrostructureConfig {
+  readonly startingEquityUsd: number;
+  readonly maxActivePositions: number;
+  readonly cooldownMs: number;
+  readonly takeProfitPct: number;
+  readonly stopLossPct: number;
+  readonly atrMultiplier: number;
+  readonly useAtrTakeProfit: boolean;
+  readonly leverage: number;
+  readonly maxMarginFractionPerTrade: number;
+  readonly minFractionWhenConfirmed: number;
+  readonly minMarginUsd: number;
+  readonly feeBpsPerSide: number;
+  readonly signalThreshold: number;
+  readonly requireOrderBook: boolean;
+  /** Tolak entry bila data pasar lebih tua dari batas ini. */
+  readonly maxDataAgeMs: number;
+}
+
+export const DEFAULT_PAPER_CONFIG: PaperConfig = {
+  startingEquityUsd: 10_000,
+  maxActivePositions: 2,
+  cooldownMs: 180_000,
+  takeProfitPct: 0.03,
+  stopLossPct: 0.015,
+  atrMultiplier: 1.8,
+  useAtrTakeProfit: true,
+  leverage: 3,
+  maxMarginFractionPerTrade: 0.1,
+  minFractionWhenConfirmed: 0.01,
+  minMarginUsd: 20,
+  feeBpsPerSide: 4,
+  signalThreshold: 0.65,
+  maxSpreadBps: 10,
+  minBookLiquidityUsd: 250_000,
+  requireOrderBook: true,
+  maxDataAgeMs: 90_000,
+};
+
+export interface PaperPosition {
+  readonly id: string;
+  readonly symbol: string;
+  readonly timeframe: TimeframeId;
+  readonly side: 'LONG' | 'SHORT';
+  readonly entryPrice: number;
+  readonly marginUsd: number;
+  readonly notionalUsd: number;
+  readonly quantity: number;
+  readonly takeProfitPrice: number;
+  readonly stopLossPrice: number;
+  readonly openedAt: number;
+  readonly score: number;
+  readonly kellyFraction: number;
+  readonly marginMode: 'ISOLATED';
+}
+
+export interface PaperTradeLog {
+  readonly id: string;
+  readonly symbol: string;
+  readonly timeframe: TimeframeId;
+  readonly side: 'LONG' | 'SHORT';
+  readonly entryPrice: number;
+  readonly exitPrice: number;
+  readonly marginUsd: number;
+  readonly pnlUsd: number;
+  readonly pnlPctOnMargin: number;
+  readonly reason: 'TAKE_PROFIT' | 'STOP_LOSS';
+  readonly openedAt: number;
+  readonly closedAt: number;
+  readonly score: number;
+}
+
+export interface PaperState {
+  readonly status: 'SCANNING' | 'SIGNAL_CONFIRMED';
+  readonly equityUsd: number;
+  readonly realisedPnlUsd: number;
+  readonly openPositions: readonly PaperPosition[];
+  readonly log: readonly PaperTradeLog[];
+  readonly lastEvaluatedAt: number;
+  readonly paperOnly: true;
+  readonly liveTrading: false;
+}
+
+export class PaperExecutionEngine {
+  private config: PaperConfig;
+  private positions: PaperPosition[] = [];
+  private log: PaperTradeLog[] = [];
+  private realisedPnlUsd = 0;
+  private readonly cooldownUntil = new Map<string, number>();
+  private readonly listeners = new Set<(event: ExecutionEvent) => void>();
+  private status: 'SCANNING' | 'SIGNAL_CONFIRMED' = 'SCANNING';
+  private firstEvaluation = true;
+  private sequence = 0;
+
+  public constructor(config: Partial<PaperConfig> = {}) {
+    this.config = { ...DEFAULT_PAPER_CONFIG, ...config };
+  }
+
+  public getConfig(): PaperConfig {
+    return this.config;
+  }
+
+  public setConfig(patch: Partial<PaperConfig>): void {
+    this.config = { ...this.config, ...patch };
+  }
+
+  /** Event stream untuk visualizer; tidak ada efek samping jaringan/order. */
+  public onEvent(listener: (event: ExecutionEvent) => void): () => void {
+    this.listeners.add(listener);
+    return () => { this.listeners.delete(listener); };
+  }
+
+  public getState(): PaperState {
+    return {
+      status: this.status,
+      equityUsd: this.config.startingEquityUsd + this.realisedPnlUsd,
+      realisedPnlUsd: this.realisedPnlUsd,
+      openPositions: [...this.positions],
+      log: [...this.log],
+      lastEvaluatedAt: Date.now(),
+      paperOnly: true,
+      liveTrading: false,
+    };
+  }
+
+  /** Satu tick evaluasi: cek exit dulu, lalu evaluasi entry sinyal. */
+  public evaluate(snapshot: QuantSnapshot, market: SymbolMarketData): ExecutionEvent[] {
+    const emitted: ExecutionEvent[] = [];
+    const now = snapshot.evaluatedAt;
+    const price = market.lastPrice > 0 ? market.lastPrice : 0;
+    const emit = (event: Omit<ExecutionEvent, 'id' | 'timestamp'>): void => {
+      const complete: ExecutionEvent = {
+        ...event,
+        id: `evt-${Date.now()}-${(this.sequence += 1)}`,
+        timestamp: now,
+      };
+      emitted.push(complete);
+      for (const listener of this.listeners) {
+        try { listener(complete); } catch { /* listener rusak diabaikan */ }
+      }
+    };
+
+    const previousStatus = this.status;
+    // 1) AUTO SELL / CLOSE: pantau harga live untuk posisi symbol ini.
+    const remaining: PaperPosition[] = [];
+    for (const position of this.positions) {
+      if (position.symbol !== snapshot.symbol || !(price > 0)) {
+        remaining.push(position);
+        continue;
+      }
+      const hitTakeProfit = position.side === 'LONG'
+        ? price >= position.takeProfitPrice
+        : price <= position.takeProfitPrice;
+      const hitStopLoss = position.side === 'LONG'
+        ? price <= position.stopLossPrice
+        : price >= position.stopLossPrice;
+      if (!hitTakeProfit && !hitStopLoss) {
+        remaining.push(position);
+        continue;
+      }
+      const reason = hitTakeProfit ? 'TAKE_PROFIT' : 'STOP_LOSS';
+      const pnlUsd = this.calculatePnl(position, price);
+      this.realisedPnlUsd += pnlUsd;
+      this.log.push({
+        id: position.id,
+        symbol: position.symbol,
+        timeframe: position.timeframe,
+        side: position.side,
+        entryPrice: position.entryPrice,
+        exitPrice: price,
+        marginUsd: position.marginUsd,
+        pnlUsd,
+        pnlPctOnMargin: position.marginUsd > 0 ? (pnlUsd / position.marginUsd) * 100 : 0,
+        reason,
+        openedAt: position.openedAt,
+        closedAt: now,
+        score: position.score,
+      });
+      if (this.log.length > 200) this.log.splice(0, this.log.length - 200);
+      this.cooldownUntil.set(position.symbol, now + this.config.cooldownMs);
+      emit({
+        type: reason === 'TAKE_PROFIT' ? 'EXIT_TP' : 'EXIT_SL',
+        symbol: position.symbol,
+        timeframe: position.timeframe,
+        side: position.side,
+        price,
+        score: position.score,
+        message: reason === 'TAKE_PROFIT'
+          ? 'SELL - PROFIT LOCKED'
+          : 'STOP LOSS HIT',
+        tradeId: position.id,
+      });
+    }
+    this.positions = remaining;
+
+    // 2) SCANNING: tanpa skor >= threshold + filter lolos, tidak ada petir/posisi.
+    const score = Math.abs(snapshot.compositeAlphaScore);
+    const threshold = Math.max(this.config.signalThreshold, snapshot.direction === 'NEUTRAL' ? 1 : 0);
+    if (score < threshold || snapshot.direction === 'NEUTRAL') {
+      const shouldAnnounceScan = this.firstEvaluation || previousStatus === 'SIGNAL_CONFIRMED';
+      this.status = 'SCANNING';
+      this.firstEvaluation = false;
+      if (shouldAnnounceScan && emitted.length === 0) {
+        emit({
+          type: 'SCANNING',
+          symbol: snapshot.symbol,
+          timeframe: snapshot.timeframe,
+          side: null,
+          price,
+          score: snapshot.compositeAlphaScore,
+          message: 'SCANNING - TIDAK ADA SINYAL VALID',
+          tradeId: null,
+        });
+      }
+      return emitted;
+    }
+
+    const dataAge = market.updatedAt > 0 ? now - market.updatedAt : Number.POSITIVE_INFINITY;
+    if (!Number.isFinite(dataAge) || dataAge > this.config.maxDataAgeMs) {
+      emit({
+        type: 'SIGNAL_REJECTED',
+        symbol: snapshot.symbol,
+        timeframe: snapshot.timeframe,
+        side: snapshot.direction,
+        price,
+        score: snapshot.compositeAlphaScore,
+        message: 'SIGNAL DITOLAK - DATA_STALE',
+        tradeId: null,
+      });
+      return emitted;
+    }
+
+    const micro = computeMicrostructure(market.ticker, market.orderBook, this.config);
+    const filtersPass = micro.spreadPass && micro.liquidityPass &&
+      (!this.config.requireOrderBook || market.orderBook !== null);
+    if (!filtersPass || !(price > 0)) {
+      emit({
+        type: 'SIGNAL_REJECTED',
+        symbol: snapshot.symbol,
+        timeframe: snapshot.timeframe,
+        side: snapshot.direction,
+        price,
+        score: snapshot.compositeAlphaScore,
+        message: `SIGNAL DITOLAK - ${filtersPass ? 'HARGA_INVALID' : 'LIQUIDITY_OR_SPREAD_FILTER'}`,
+        tradeId: null,
+      });
+      return emitted;
+    }
+    if (this.positions.length >= this.config.maxActivePositions ||
+        now < (this.cooldownUntil.get(snapshot.symbol) ?? 0)) {
+      emit({
+        type: 'SIGNAL_REJECTED',
+        symbol: snapshot.symbol,
+        timeframe: snapshot.timeframe,
+        side: snapshot.direction,
+        price,
+        score: snapshot.compositeAlphaScore,
+        message: this.positions.length >= this.config.maxActivePositions
+          ? 'SIGNAL DITOLAK - MAX POSISI AKTIF'
+          : 'SIGNAL DITOLAK - COOLDOWN',
+        tradeId: null,
+      });
+      return emitted;
+    }
+
+    // 3) SIGNAL CONFIRMED -> ENTRY simulasi margin isolated.
+    this.status = 'SIGNAL_CONFIRMED';
+    this.firstEvaluation = false;
+    const side = snapshot.direction;
+    emit({
+      type: 'SIGNAL_CONFIRMED',
+      symbol: snapshot.symbol,
+      timeframe: snapshot.timeframe,
+      side,
+      price,
+      score: snapshot.compositeAlphaScore,
+      message: `SIGNAL CONFIRMED - ${side}`,
+      tradeId: null,
+    });
+
+    const kellyFraction = clamp(snapshot.diagnostics.kellyFraction, 0, this.config.maxMarginFractionPerTrade);
+    const fraction = clamp(
+      Math.max(this.config.minFractionWhenConfirmed, kellyFraction),
+      0,
+      this.config.maxMarginFractionPerTrade,
+    );
+    const equity = this.config.startingEquityUsd + this.realisedPnlUsd;
+    const marginUsd = Math.max(this.config.minMarginUsd, equity * fraction);
+    if (marginUsd > equity) {
+      emit({
+        type: 'SIGNAL_REJECTED',
+        symbol: snapshot.symbol,
+        timeframe: snapshot.timeframe,
+        side,
+        price,
+        score: snapshot.compositeAlphaScore,
+        message: 'SIGNAL DITOLAK - MARGIN MELEBIHI EKUITAS',
+        tradeId: null,
+      });
+      return emitted;
+    }
+    const notionalUsd = marginUsd * this.config.leverage;
+    const atrPct = price > 0 ? snapshot.diagnostics.atr / price : 0;
+    const takeProfitPct = this.config.useAtrTakeProfit && atrPct > 0
+      ? Math.max(this.config.takeProfitPct, atrPct * this.config.atrMultiplier)
+      : this.config.takeProfitPct;
+    const directionSign = side === 'LONG' ? 1 : -1;
+    const position: PaperPosition = {
+      id: `paper-${Date.now()}-${(this.sequence += 1)}`,
+      symbol: snapshot.symbol,
+      timeframe: snapshot.timeframe,
+      side,
+      entryPrice: price,
+      marginUsd,
+      notionalUsd,
+      quantity: notionalUsd / price,
+      takeProfitPrice: price * (1 + directionSign * takeProfitPct),
+      stopLossPrice: price * (1 - directionSign * this.config.stopLossPct),
+      openedAt: now,
+      score: snapshot.compositeAlphaScore,
+      kellyFraction,
+      marginMode: 'ISOLATED',
+    };
+    this.positions.push(position);
+    emit({
+      type: 'ENTRY',
+      symbol: snapshot.symbol,
+      timeframe: snapshot.timeframe,
+      side,
+      price,
+      score: snapshot.compositeAlphaScore,
+      message: `BUY/LONG SIMULASI - TP ${(takeProfitPct * 100).toFixed(2)}% SL ${(this.config.stopLossPct * 100).toFixed(2)}%`,
+      tradeId: position.id,
+    });
+    return emitted;
+  }
+
+  private calculatePnl(position: PaperPosition, exitPrice: number): number {
+    const priceMove = position.side === 'LONG'
+      ? (exitPrice - position.entryPrice) / position.entryPrice
+      : (position.entryPrice - exitPrice) / position.entryPrice;
+    const feeRate = (this.config.feeBpsPerSide * 2) / 10_000;
+    return position.notionalUsd * priceMove - position.notionalUsd * feeRate;
+  }
+}
