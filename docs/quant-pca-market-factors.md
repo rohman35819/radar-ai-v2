@@ -36,3 +36,5 @@ Add a cross-asset factor layer to the existing M5 volatility/regime and quant-fa
 2. Add a provenance/checksum-verified, timestamp-aligned public M5 multi-asset return fixture.
 3. Validate eigen residuals, orthonormality, explained variance, missing/stale data handling and rolling stability.
 4. Demonstrate out-of-sample risk/forecast improvement before using PCA factors in strategy selection.
+
+Implementation note: the Jacobi solver uses bounded cyclic sweeps (O(N^3) per sweep) rather than repeatedly scanning for the largest off-diagonal element. A correlated-return eigen-equation residual test guards the actual rotation path.
