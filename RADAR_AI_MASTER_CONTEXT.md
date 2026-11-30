@@ -3970,3 +3970,11 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Statsmodels emitted non-fatal Pandas 4 deprecation warnings. No test failure.
 - Manual BTCUSDT/ETHUSDT M5 workflow is still not dispatched; current GitHub connector cannot invoke workflow_dispatch. No real-market pair report or artifact has been generated. Hostless Build/LIVE remain unverified.
 - PR #206 remains Draft/unmerged pending manual market-data artifact review. No production deployment, recurring schedule, worker, paper ledger or trading execution.
+
+
+## ADVANCED QUANT FORMULA SUITE — DEVELOP SYNC (30 NOV 2026)
+- Latest develop includes PR #208 advanced formula suite, merge commit c04ca639c1eb8315a2a24fbe9a0f0e59920943d2. Integrated the same files into this Quant P0 feature branch before merging develop ancestry: docs/advanced-quant-formula-suite.md, research/python/quant_advanced.py, research/python/test_quant_advanced.py.
+- Formula families: Pearson correlation; Engle–Granger residual OLS + ADF lag-0 diagnostic (no p-value/pass because critical values are non-standard); AR(1)/OU mean and half-life; exponential Hawkes likelihood/branching ratio; fractional Kelly; Black–Scholes pricing/Greeks; implied-volatility bisection; Breeden–Litzenberger raw risk-neutral density.
+- Strict interpretation limits: formula primitives only. No market-data feed, model fitting for Hawkes, accepted cointegration decision, options-chain adapter, OOS strategy proof, dashboard wiring, sizing or execution. Kelly cannot size a trade before robust OOS edge is established.
+- PR #208 exact-head CI/security had passed on develop as recorded by commit ac4bce7765d80091e3d037396e37ed683bc16f59; the Quant P0 feature branch still needs its own exact-head checks after ancestry sync.
+- NEXT: after PR #206 is integrated, run real-data M5 artifact, then add preregistered OOS/walk-forward validation and appropriate Engle–Granger critical-value/bootstrap + multiple-testing correction. Keep options-chain sourcing separate. No paper/live trading.
