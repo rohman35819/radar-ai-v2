@@ -12,7 +12,7 @@ test('Quant Trading workspace is linked from main dashboard',()=>{
 });
 test('Quant workspace exposes research, strategy, validation, paper, risk and process areas',()=>{
  for(const id of ['research','strategies','validation','paper','risk','activity'])assert.match(html,new RegExp('id="'+id+'"'));
- assert.match(html,/Pair Trading \/ Statistical Arbitrage/);
+ assert.match(html,/Statistical Arbitrage \/ Pairs Trading/);
  assert.match(html,/LIVE LOCKED/);
 });
 test('Research execution remains locked until backend job runtime and artifact store are built',()=>{
