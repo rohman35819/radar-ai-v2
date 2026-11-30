@@ -3962,3 +3962,11 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Synthetic tests run locally: 5/5 passed. GitHub exact-head CI and live Binance artifact are pending. Do not claim live data validation or production deployment.
 - QUALIFIED means research eligibility only. No private exchange access, worker, paper ledger, order, transfer or withdrawal enabled.
 - NEXT: verify exact-head CI on PR #206, manually dispatch BTCUSDT/ETHUSDT M5 research and review provenance/diagnostics; then add rolling formation/walk-forward pair backtest with multiple-testing correction. Keep worker and execution OFF.
+
+
+### Exact-head verification update — 30 November 2026
+- Latest branch head after fail-closed constant-return guard and optional-dependency-safe tests: cd33730d820db4c8c905e13f8b50462f65f1a708.
+- Exact-head Quant Scientific CI run 46395039341 SUCCESS; all 51 Python tests passed, including 5 pair-trading tests. RADAR AI test run 46395039146 SUCCESS (npm test, Python offline suite, strict TypeScript and disposable PostgreSQL checks; Hostless LIVE probe skipped). Security run 46395039433 SUCCESS: Gitleaks and Trivy both passed.
+- Statsmodels emitted non-fatal Pandas 4 deprecation warnings. No test failure.
+- Manual BTCUSDT/ETHUSDT M5 workflow is still not dispatched; current GitHub connector cannot invoke workflow_dispatch. No real-market pair report or artifact has been generated. Hostless Build/LIVE remain unverified.
+- PR #206 remains Draft/unmerged pending manual market-data artifact review. No production deployment, recurring schedule, worker, paper ledger or trading execution.
