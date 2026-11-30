@@ -59,7 +59,7 @@ def build_research_frame(dataset: Any, *, fee_bps: float, slippage_bps: float) -
     peak = frame["equity"].cummax()
     drawdown = frame["equity"] / peak - 1.0
     total_return = float(frame["equity"].iloc[-1] - 1.0)
-    periods = max(len(frame) - 1, 1)
+    periods = max(len(frame), 1)  # one forward open-to-open return per retained row
     annualized = float(frame["equity"].iloc[-1] ** (PERIODS_PER_YEAR[dataset.quality.interval] / periods) - 1.0) if frame["equity"].iloc[-1] > 0 else None
     adf = None
     if len(frame) >= 50 and np.isfinite(frame["close_return"]).all():
