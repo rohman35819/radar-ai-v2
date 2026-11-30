@@ -103,3 +103,7 @@ The annualized-return denominator is the actual number of retained forward open-
 - Statsmodels emitted non-fatal Pandas 4 deprecation warnings. No test failure.
 - Manual BTCUSDT/ETHUSDT M5 workflow is still not dispatched; current GitHub connector cannot invoke workflow_dispatch. No real-market pair report or artifact has been generated. Hostless Build/LIVE remain unverified.
 - PR #206 remains Draft/unmerged pending manual market-data artifact review. No production deployment, recurring schedule, worker, paper ledger or trading execution.
+
+
+### Release branch note — 30 November 2026
+Selected research files are being released through the policy-compliant hotfix/quant-season1-research-20261130 branch. This does not activate scheduled jobs or execution.
