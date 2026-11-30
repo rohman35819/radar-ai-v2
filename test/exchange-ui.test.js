@@ -8,13 +8,11 @@ const css = fs.readFileSync(require.resolve('../public/trading.css'), 'utf8');
 const js = fs.readFileSync(require.resolve('../public/trading.js'), 'utf8');
 const exchangeService = fs.readFileSync(require.resolve('../lib/exchanges.js'), 'utf8');
 
-test('Exchange Hub menyediakan kontrol token akses yang bisa ditampilkan dan dihapus', () => {
-  assert.match(html, /id="toggle-access-token"/);
-  assert.match(html, /id="clear-access-token"/);
-  assert.match(js, /accessInput\.type=visible\?'text':'password'/);
-  assert.match(js, /exchangeAccessToken='';accountRequestId\+\+;/);
-  assert.match(js, /accessInput\.type='password'/);
-  assert.doesNotMatch(js, /localStorage|sessionStorage/);
+test('Exchange Hub memuat akun Binance otomatis tanpa token manual atau tab Bybit', () => {
+  assert.doesNotMatch(html, /exchange-access-token|toggle-access-token|clear-access-token|connect-exchange|data-exchange-tab="Bybit"/);
+  assert.match(js, /fetch\('\/api\/exchanges\/binance\/account'/);
+  assert.doesNotMatch(js, /x-exchange-access-token|EXCHANGE_ACCESS_TOKEN|localStorage|sessionStorage/);
+  assert.match(js, /if\(exchangeConfigs\.binance\?\.configured\)connectExchange\(\)/);
 });
 
 test('Exchange Hub menampilkan identitas akun terverifikasi dan fingerprint tanpa menyimpan token browser', () => {
@@ -27,7 +25,7 @@ test('Exchange Hub menampilkan identitas akun terverifikasi dan fingerprint tanp
 test('Exchange Hub memiliki tombol refresh akun yang memakai koneksi privat yang sama', () => {
   assert.match(html, /id="refresh-account"/);
   assert.match(js, /refreshAccountButton\.addEventListener\('click',connectExchange\)/);
-  assert.match(js, /headers:\{'x-exchange-access-token':exchangeAccessToken\}/);
+  assert.doesNotMatch(js, /x-exchange-access-token/);
 });
 
 test('Exchange Hub menghapus saldo dan posisi lama ketika refresh akun gagal', () => {
