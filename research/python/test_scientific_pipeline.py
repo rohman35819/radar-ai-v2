@@ -46,6 +46,8 @@ class ScientificPipelineTests(unittest.TestCase):
                 "signal_after_close__entry_next_open__exit_following_open",
                 metrics["execution_model"],
             )
+            expected_annualized = float(frame["equity"].iloc[-1] ** (105120 / len(frame)) - 1.0)
+            self.assertAlmostEqual(metrics["strategy_annualized_return"], expected_annualized, places=12)
             self.assertTrue((frame["cost"] >= 0).all())
             self.assertTrue((frame["net_strategy_return"] <= frame["gross_strategy_return"] + 1e-12).all())
             self.assertEqual(metrics["validation_status"], "RESEARCH_ONLY_NOT_VALIDATED")
