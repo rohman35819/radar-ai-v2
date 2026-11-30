@@ -1,0 +1,8 @@
+# Optional scientific dependencies for RADAR AI Python Quant Research.
+# Install only in the research environment; these are not Node.js app/runtime dependencies.
+numpy>=2.0,<3
+pandas>=2.2,<4
+matplotlib>=3.9,<4
+scipy>=1.14,<2
+statsmodels>=0.14,<0.15
+yfinance>=0.2.65,<1
