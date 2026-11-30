@@ -3893,7 +3893,7 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 
 ## 168. MONTE CARLO GBM SCENARIO ENGINE — 30 NOVEMBER 2026
 
-- Added research-only `research/python/monte_carlo.py` as an isolated extension to the quantitative Python research pipeline. It estimates per-bar log-return drift and sample volatility from a caller-supplied closed-candle lookback, then simulates GBM terminal-price distributions with a reproducible seed.
+- Added research-only `research/python/monte_carlo.py` as an isolated extension to the quantitative Python research pipeline. It estimates the GBM SDE drift (mean log return + half variance) and sample volatility from a caller-supplied closed-candle lookback, then simulates GBM terminal-price distributions with a reproducible seed.
 - Reports mean/median and P05/P25/P75/P95 terminal prices, probability of positive/negative terminal return, and 95% VaR/CVaR loss estimates. Drift is shrunk toward zero by default (0.25) to reduce noisy short-horizon drift overconfidence; the model remains conditional on GBM assumptions.
 - Added offline tests for reproducibility, distribution ordering, risk statistics, drift shrinkage, invalid input/resource limits, and caller-supplied history cutoffs. Added `docs/quantum-monte-carlo.md` with usage and promotion gates.
 - Implementation uses Python standard library rather than NumPy to preserve the existing offline/dependency-light test path; no new dependency or paid compute is justified before benchmarking.
