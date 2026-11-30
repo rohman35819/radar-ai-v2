@@ -3442,3 +3442,8 @@ BOS memberikan kewenangan tetap kepada AI untuk mengusulkan dan menetapkan tamba
 - Release branch exact-head checks are pending. Manual Binance BTCUSDT/ETHUSDT M5 workflow is manual-only and must be dispatched after it is available on main; no live market artifact, Hostless Build/LIVE, or production deployment is claimed yet.
 - No recurring schedule, worker, paper ledger, private API, live order, transfer, withdrawal, paid resource, or production schema change.
 - Merge this selected scope only after release-branch CI/security passes. After merge, dispatch the manual public-data workflow, inspect provenance/quality/closed candles/fees/slippage and pair diagnostics, then plan walk-forward/OOS + multiple-testing + two-leg cost validation. Do not authorize trading from QUALIFIED status.
+
+
+### Main release policy reconciliation — 30 November 2026
+- Selected Quant research release is carried by hotfix/quant-season1-research-20261130 to satisfy the repository's enforced main-PR source policy (develop or hotfix/* only). PR #214 is the sole P0 selected-scope release; PR #213 was closed without merge because its release/* source failed the branch policy.
+- No source files or runtime behavior changed in this reconciliation note. Exact-head checks must be re-run on the hotfix branch.
