@@ -3916,7 +3916,7 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Added `research/python/fetch_yfinance.py` as a separate supplementary downloader; never silently merge provider data. Source-specific market-calendar validation is still required before using Yahoo data in cross-asset/strategy work.
 - Added `research/python/test_scientific_pipeline.py`, `Quant Scientific CI` (push/PR install + offline tests), and manually dispatched `Quant Scientific Research (manual)` workflow (public Binance fetch + 14-day artifact). Manual workflow inputs include symbol, interval and 60–1000 candle limit.
 - Pipeline outputs are diagnostics, not strategy validation: no walk-forward/OOS certification, no claim of profitability, no dashboard/live execution wiring. Signals do not submit orders or access private exchange APIs.
-- CI has not yet been observed passing on the final head in this session. Treat dependencies as pending install verification until `Quant Scientific CI` passes. The real-data workflow has not yet been dispatched; no fetched live data is claimed.
+- Exact-head GitHub Actions verified on 90eeea9eb794c0b9c73eaf51ed2efb70b8be93ae: Quant Scientific CI passed dependency installation, package import/version checks and all 46 Python tests; main RADAR AI test workflow passed; branch-source policy passed; Trivy and Gitleaks security jobs passed. Statsmodels emitted Pandas 4 deprecation warnings, not test failures. The real-data workflow has not yet been dispatched; no fetched live data is claimed.
 - No scheduled research workflow, worker, paper ledger, live order, transfer, withdrawal, production deployment or paid resource enabled.
 
 ### NEXT
