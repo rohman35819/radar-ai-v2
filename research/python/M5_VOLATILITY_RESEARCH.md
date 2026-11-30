@@ -11,9 +11,9 @@ paper execution, exchange account access, or order execution.
 
 - Log returns and rolling sample standard deviation (realized volatility).
 - Annualized realized volatility using the configured number of periods per year.
-- Downside volatility when at least two negative returns are available.
+- Downside semideviation relative to a zero-return target: sqrt(mean(min(r, 0)^2)).
 - ATR as a percentage of close.
-- Parkinson and Garman–Klass range-based volatility estimators.
+- Parkinson and Garman–Klass range-based volatility estimators.\n- Yang–Zhang OHLC volatility estimator, combining overnight, open-to-close, and Rogers–Satchell components.
 - Historical volatility percentile and low/normal/high volatility regimes.
 
 ## Causality and interpretation
