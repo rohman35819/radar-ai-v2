@@ -319,6 +319,32 @@ function createApp({ cfg = ingest.loadConfig(), src = sources, state, exchangeSe
           });
           return;
         }
+        if (url.pathname === '/api/quant/status' && req.method === 'GET') {
+          const engineCatalog = {
+            m5_single_asset: fs.existsSync(path.join(__dirname, 'research/python/run_quant_pipeline.py')),
+            pair_trading: fs.existsSync(path.join(__dirname, 'research/python/pair_trading.py')) && fs.existsSync(path.join(__dirname, 'research/python/run_pair_research.py')),
+            volatility_regime: fs.existsSync(path.join(__dirname, 'research/python/volatility_regime.py')),
+            pca_factors: fs.existsSync(path.join(__dirname, 'research/python/pca_factors.py'))
+          };
+          return send(res, 200, {
+            status: 'success',
+            checked_at: new Date().toISOString(),
+            research_source_available: engineCatalog.m5_single_asset,
+            pair_research_source_available: engineCatalog.pair_trading,
+            paper_engine_source_available: fs.existsSync(path.join(__dirname, 'src/quant/paper.mts')),
+            validation_source_available: fs.existsSync(path.join(__dirname, 'research/python/validation.py')),
+            engine_catalog: engineCatalog,
+            research_runtime_ready: false,
+            research_job_api_enabled: false,
+            artifact_store_enabled: false,
+            worker_running: false,
+            scheduler_running: false,
+            event_stream_enabled: false,
+            live_execution_enabled: false,
+            order_submission_enabled: false,
+            withdrawal_enabled: false
+          }, 'application/json', { 'cache-control': 'no-store' });
+        }
         if (url.pathname === '/api/health') {
           const storage = { status: storageErrorCode ? 'error' : storageChecked ? 'ok' : 'unchecked', code: storageErrorCode };
           return send(res, 200, { status: 'ok', storage }, 'application/json', { 'cache-control': 'no-store' });
