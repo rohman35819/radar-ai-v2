@@ -60,3 +60,4 @@
 ## 30 Nov 2026 — Exchange Hub hotfix to main (deploy request)
 - BOS requested immediate deployment. Narrow `hotfix/exchange-hub-binance-auto` from main-based PR #202 head (not bulk develop merge): Binance-only auto-connect without browser token, Bybit rejected, account rate limit 10/min, SW v16, docs/tests.
 - Local `npm test` 221/221 in 30 files. PR to main must pass exact-head checks before merge; Hostless LIVE verified only after merge/deployment. Account route is public to anyone who can open the deployment; BOS accepted for viewing, use read-only keys.
+- LIVE follow-up: merge `0795ad4` deployed (`6683a4ca`) and status/HTML verified new, but account looked disconnected because Cloudflare served stale `/trading.js` (`cf-cache-status HIT`, max-age 14400). Fix versions trading.js/css `?v=v2.4.0` + SW shell v17 on `hotfix/exchange-hub-cache-bust`; 221/221 tests pass. Pending merge/deploy, then hard refresh.
