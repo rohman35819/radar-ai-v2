@@ -93,22 +93,28 @@ test('Quant Formula Lab includes z-score and PCA calculations',()=>{
 });
 
 test('Formula Lab assets use cache-busted versions',()=>{
- assert.match(html,/quant\.css\?v=2/);
+ assert.match(html,/quant\.css\?v=3/);
  assert.match(html,/quant\.js\?v=2/);
 });
 
-test('Realtime Quant Radar uses a separate canvas host without replacing existing controls',()=>{
+test('Quant Canvas is the primary visual with compact overlays and unchanged controls',()=>{
  const bundle=fs.readFileSync(require.resolve('../public/quant-live.js'),'utf8');
- assert.match(html,/id="market-pulse"/);
+ const canvasAt=html.indexOf('id="market-pulse"');
+ const statsAt=html.indexOf('class="quant-stats"');
+ assert.ok(canvasAt>0&&statsAt>canvasAt,'canvas harus tampil sebelum panel status');
  assert.match(html,/id="quant-live-host"/);
  assert.match(html,/href="#market-pulse"/);
- assert.match(html,/<script type="module" src="\/quant-live\.js\?v=1"><\/script>/);
+ assert.match(html,/quant-canvas-section/);
+ assert.match(html,/<script type="module" src="\/quant-live\.js\?v=2"><\/script>/);
  assert.match(html,/<script src="\/quant\.js\?v=2"><\/script>/);
  assert.match(html,/LIVE TRADING OFF/);
+ assert.match(bundle,/nq-overlay-tf/);
+ assert.match(bundle,/nq-overlay-coins/);
+ assert.match(bundle,/nq-overlay-registry/);
+ assert.match(bundle,/nq-overlay-log/);
  assert.match(bundle,/TIDAK ADA SINYAL BARU DIBUKA/);
  assert.match(bundle,/FORMULA AKTIF/);
  assert.match(bundle,/engine\.registerFormula\(\{ id, name, category, weight, evaluate \}\)/);
- assert.match(bundle,/nq-registry/);
  assert.doesNotMatch(bundle,/nq-formulas/);
  assert.ok(bundle.length>1000);
  assert.doesNotMatch(bundle,/^\s*import\s/m);
