@@ -261,3 +261,12 @@ Snapshot yang diverifikasi pada 22 November 2026:
 - NEXUS shared knowledge: five active approved docs; two stale v4/v1 status docs expired; retrieval for Divisi 06 and latest runtime status verified.
 - Provider secret presence, authenticated chat E2E, Hostless /nexus.html deployment and browser owner-isolation tests remain unverified.
 - Next: deploy default-disabled runtime_controls migration + claim guard, add memory_records adapter/retrieval, verify Hostless and real user chat.
+
+
+## Quant Season 1 — selected research release handoff (30 Nov 2026)
+
+- PR #206 was merged into develop as 5754ca9f8db61499bcec2cd3c24017dc385998b5 after 60/60 Python tests, RADAR tests and security passed.
+- Main differs from develop substantially (69 ahead / 7 behind at comparison); do not merge develop wholesale. Selected quant-only files are staged on release/quant-season1-research-20261130.
+- Included modules: scientific stack, public Binance OHLCV + provenance, M5 research runner, pair qualification, M5 factors/volatility/PCA, advanced quant formulas and tests. Monte Carlo GBM remains separate pending calibration/OOS; no duplicated module.
+- Release branch exact-head CI/security pending. After checks, open/merge the P0 selected-scope release PR to main, then manually dispatch BTCUSDT/ETHUSDT M5 workflow and inspect artifacts.
+- Manual workflow is not scheduled. No worker, paper ledger, live trading, private API, paid resource, or Hostless deployment is active/verified.
