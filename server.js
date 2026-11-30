@@ -9,9 +9,10 @@ const sources = require('./lib/sources');
 const { createSolscanService, SolscanError } = require('./lib/solscan');
 const { createMarketIntelligenceService } = require('./lib/market-intelligence');
 const { createDerivativesService } = require('./lib/derivatives');
+const { calculateOptionGreeks } = require('./lib/options-greeks');
+const { calculateQuantModel } = require('./lib/quant-models');
 const { createDexScreenerService } = require('./lib/dexscreener');
 const { createGoPlusService } = require('./lib/goplus');
-const { calculateOptionGreeks } = require('./lib/options-greeks');
 const { analyzeMarket } = require('./lib/ai/gemini');
 const { runGroup } = require('./lib/ai/group');
 const { runWorkspaceReview } = require('./lib/ai/workspace');
@@ -320,25 +321,20 @@ function createApp({ cfg = ingest.loadConfig(), src = sources, state, exchangeSe
           });
           return;
         }
+
         if (url.pathname === '/api/quant/greeks' && req.method === 'GET') {
           const numericFields = ['spot', 'strike', 'timeToExpiryYears', 'volatility'];
           const input = {};
           for (const field of numericFields) {
             const raw = url.searchParams.get(field);
-            if (raw === null || raw.trim() === '') {
-              return send(res, 400, { status: 'error', code: 'INVALID_GREEKS_INPUT', message: 'Input Greeks belum lengkap.' }, 'application/json', { 'cache-control': 'no-store' });
-            }
+            if (raw === null || raw.trim() === '') return send(res, 400, { status: 'error', code: 'INVALID_GREEKS_INPUT', message: 'Input Greeks belum lengkap.' }, 'application/json', { 'cache-control': 'no-store' });
             input[field] = Number(raw);
-            if (!Number.isFinite(input[field])) {
-              return send(res, 400, { status: 'error', code: 'INVALID_GREEKS_INPUT', message: 'Input Greeks harus berupa angka finite.' }, 'application/json', { 'cache-control': 'no-store' });
-            }
+            if (!Number.isFinite(input[field])) return send(res, 400, { status: 'error', code: 'INVALID_GREEKS_INPUT', message: 'Input Greeks harus berupa angka finite.' }, 'application/json', { 'cache-control': 'no-store' });
           }
           input.riskFreeRate = Number(url.searchParams.get('riskFreeRate') || 0);
           input.dividendYield = Number(url.searchParams.get('dividendYield') || 0);
           input.optionType = url.searchParams.get('optionType') || 'call';
-          if (!Number.isFinite(input.riskFreeRate) || !Number.isFinite(input.dividendYield)) {
-            return send(res, 400, { status: 'error', code: 'INVALID_GREEKS_INPUT', message: 'Rate harus berupa angka finite.' }, 'application/json', { 'cache-control': 'no-store' });
-          }
+          if (!Number.isFinite(input.riskFreeRate) || !Number.isFinite(input.dividendYield)) return send(res, 400, { status: 'error', code: 'INVALID_GREEKS_INPUT', message: 'Rate harus berupa angka finite.' }, 'application/json', { 'cache-control': 'no-store' });
           try {
             const result = calculateOptionGreeks(input);
             return send(res, 200, { status: 'success', calculated_at: new Date().toISOString(), ...result }, 'application/json', { 'cache-control': 'no-store' });
@@ -346,32 +342,45 @@ function createApp({ cfg = ingest.loadConfig(), src = sources, state, exchangeSe
             return send(res, 400, { status: 'error', code: 'INVALID_GREEKS_INPUT', message: String(error.message || 'Input Greeks tidak valid.') }, 'application/json', { 'cache-control': 'no-store' });
           }
         }
+        if (url.pathname === '/api/quant/models/calculate' && req.method === 'POST') {
+          let size = 0;
+          const chunks = [];
+          req.on('data', (chunk) => {
+            size += chunk.length;
+            if (size <= 20000) chunks.push(chunk);
+          });
+          req.on('end', () => {
+            if (size > 20000) return send(res, 413, { status: 'error', code: 'QUANT_INPUT_TOO_LARGE', message: 'Input model maksimal 20 KB.' }, 'application/json', { 'cache-control': 'no-store' });
+            let input;
+            try { input = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); }
+            catch { return send(res, 400, { status: 'error', code: 'QUANT_JSON_INVALID', message: 'Format JSON tidak valid.' }, 'application/json', { 'cache-control': 'no-store' }); }
+            try {
+              const result = calculateQuantModel(input);
+              return send(res, 200, result, 'application/json', { 'cache-control': 'no-store' });
+            } catch (error) {
+              const message = String(error.message || 'Quant model input invalid').slice(0, 240);
+              return send(res, 400, { status: 'error', code: 'QUANT_MODEL_INPUT_INVALID', message }, 'application/json', { 'cache-control': 'no-store' });
+            }
+          });
+          return;
+        }
         if (url.pathname === '/api/quant/status' && req.method === 'GET') {
-          const engineCatalog = {
-            m5_single_asset: fs.existsSync(path.join(__dirname, 'research/python/run_quant_pipeline.py')),
-            pair_trading: fs.existsSync(path.join(__dirname, 'research/python/pair_trading.py')) && fs.existsSync(path.join(__dirname, 'research/python/run_pair_research.py')),
-            volatility_regime: fs.existsSync(path.join(__dirname, 'research/python/volatility_regime.py')),
-            pca_factors: fs.existsSync(path.join(__dirname, 'research/python/pca_factors.py')),
-            options_greeks: fs.existsSync(path.join(__dirname, 'lib/options-greeks.js'))
+          const quantFiles = {
+            research_source_available: fs.existsSync(path.join(__dirname, 'research/python/run_quant_pipeline.py')),
+            pair_research_source_available: fs.existsSync(path.join(__dirname, 'research/python/pair_trading.py')),
+            factor_research_source_available: fs.existsSync(path.join(__dirname, 'research/python/pca_factors.py')),
+            advanced_models_source_available: fs.existsSync(path.join(__dirname, 'research/python/quant_advanced.py')),
+            backtest_source_available: fs.existsSync(path.join(__dirname, 'research/python/backtest_engine.py')),
+            greeks_source_available: fs.existsSync(path.join(__dirname, 'lib/options-greeks.js')),
+            formula_calculator_available: fs.existsSync(path.join(__dirname, 'lib/quant-models.js')),
+            paper_engine_source_available: fs.existsSync(path.join(__dirname, 'src/quant/paper.mts')),
+            validation_source_available: fs.existsSync(path.join(__dirname, 'research/python/validation.py'))
           };
           return send(res, 200, {
-            status: 'success',
-            checked_at: new Date().toISOString(),
-            research_source_available: engineCatalog.m5_single_asset,
-            pair_research_source_available: engineCatalog.pair_trading,
-            options_greeks_available: engineCatalog.options_greeks,
-            paper_engine_source_available: fs.existsSync(path.join(__dirname, 'src/quant/paper.mts')),
-            validation_source_available: fs.existsSync(path.join(__dirname, 'research/python/validation.py')),
-            engine_catalog: engineCatalog,
-            research_runtime_ready: false,
-            research_job_api_enabled: false,
-            artifact_store_enabled: false,
-            worker_running: false,
-            scheduler_running: false,
-            event_stream_enabled: false,
-            live_execution_enabled: false,
-            order_submission_enabled: false,
-            withdrawal_enabled: false
+            status: 'success', checked_at: new Date().toISOString(), ...quantFiles,
+            formula_calculator_ready: true, research_runtime_ready: false, worker_running: false, scheduler_running: false,
+            event_stream_enabled: false, live_execution_enabled: false,
+            order_submission_enabled: false, withdrawal_enabled: false
           }, 'application/json', { 'cache-control': 'no-store' });
         }
         if (url.pathname === '/api/health') {
