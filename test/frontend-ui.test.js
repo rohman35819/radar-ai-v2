@@ -41,7 +41,7 @@ test('Dashboard assets are versioned so a stale CDN/edge response cannot pair ne
   assert.doesNotMatch(html,/src="\/top5\.js"/);
   const sw=require('node:fs').readFileSync(require.resolve('../public/sw.js'),'utf8');
   assert.match(sw,/ASSET_VERSION = 'v2\.3\.1'/);
-  assert.match(sw,/radar-shell-v18/);
+  assert.match(sw,/radar-shell-v19/);
   assert.match(sw,/\/app\.js\?v=' \+ ASSET_VERSION/);
   assert.match(sw,/\/top5\.js\?v=' \+ ASSET_VERSION/);
 });

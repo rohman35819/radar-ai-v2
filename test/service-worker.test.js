@@ -15,7 +15,7 @@ function loadWorker(options = {}) {
         put: async (request, response) => { calls.cachePuts.push({ request, response }); },
       };
     },
-    keys: async () => ['radar-shell-v18', 'radar-shell-v17', 'radar-shell-v16', 'radar-shell-v15', 'radar-shell-v14', 'radar-shell-v13', 'radar-shell-v12', 'radar-shell-v7', 'radar-api-v7', 'old-cache', 'other-app-cache'],
+    keys: async () => ['radar-shell-v19', 'radar-shell-v18', 'radar-shell-v17', 'radar-shell-v16', 'radar-shell-v15', 'radar-shell-v14', 'radar-shell-v13', 'radar-shell-v12', 'radar-shell-v7', 'radar-api-v7', 'old-cache', 'other-app-cache'],
     delete: async (name) => { calls.cacheDeletes.push(name); return true; },
     match: async () => options.cachedResponse || null,
   };
@@ -56,7 +56,7 @@ test('PWA shell menyediakan aset dashboard terbaru dan membersihkan cache lama',
   let installPromise;
   handlers.install({ waitUntil: (promise) => { installPromise = promise; } });
   await installPromise;
-  assert.ok(calls.cacheOpen.includes('radar-shell-v18'));
+  assert.ok(calls.cacheOpen.includes('radar-shell-v19'));
   assert.ok(calls.staticFiles.includes('/'));
   assert.ok(calls.staticFiles.includes('/index.html?v=v2.3.1'));
   assert.ok(calls.staticFiles.includes('/market.html'));
@@ -65,8 +65,8 @@ test('PWA shell menyediakan aset dashboard terbaru dan membersihkan cache lama',
   assert.ok(calls.staticFiles.includes('/app.js?v=v2.3.1'));
   assert.ok(calls.staticFiles.includes('/top5.js?v=v2.3.1'));
   assert.ok(calls.staticFiles.includes('/trading.html'));
-  assert.ok(calls.staticFiles.includes('/trading.js?v=v2.4.1'));
-  assert.ok(calls.staticFiles.includes('/trading.css?v=v2.4.1'));
+  assert.ok(calls.staticFiles.includes('/trading.js?v=v2.4.2'));
+  assert.ok(calls.staticFiles.includes('/trading.css?v=v2.4.2'));
   assert.ok(calls.staticFiles.includes('/command.html'));
   assert.ok(calls.staticFiles.includes('/command.css'));
   assert.ok(calls.staticFiles.includes('/command.js'));
@@ -74,9 +74,9 @@ test('PWA shell menyediakan aset dashboard terbaru dan membersihkan cache lama',
   let activatePromise;
   handlers.activate({ waitUntil: (promise) => { activatePromise = promise; } });
   await activatePromise;
-  assert.ok(calls.cacheDeletes.includes('radar-shell-v17'));
+  assert.ok(calls.cacheDeletes.includes('radar-shell-v18'));
   assert.ok(calls.cacheDeletes.includes('radar-api-v7'));
-  assert.equal(calls.cacheDeletes.includes('radar-shell-v18'), false);
+  assert.equal(calls.cacheDeletes.includes('radar-shell-v19'), false);
   assert.equal(calls.cacheDeletes.includes('other-app-cache'), false);
 });
 
