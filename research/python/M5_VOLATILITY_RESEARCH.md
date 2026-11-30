@@ -23,9 +23,9 @@ are calculated from prior realized-volatility observations and exclude the
 current observation. A strategy must consume a completed candle's features no
 earlier than the next candle. Warm-up and insufficient history are explicit.
 
-The default annualization factor of 288 means 288 five-minute periods per
-24-hour day; it is a display scaling convention, not evidence of predictive
-power. The regime labels are descriptive classifications, not buy/sell signals.
+The default annualization factor of 105120 means 288 five-minute periods per
+24-hour day multiplied by 365 days (continuous crypto market). It is a scaling
+convention, not evidence of predictive power. The regime labels are descriptive classifications, not buy/sell signals.
 
 ## Reproducible local test
 
