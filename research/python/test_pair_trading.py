@@ -24,8 +24,10 @@ def make_pair(seed, cointegrated, n=1600):
 
 
 @unittest.skipUnless(AVAILABLE, "optional scientific research dependencies are not installed")
+@unittest.skipUnless(AVAILABLE, "optional scientific research dependencies are not installed")
 class PairTradingResearchTests(unittest.TestCase):
     def test_alignment_rejects_missing_or_duplicate_bars(self):
+        from pair_trading import align_close_series
         from pair_trading import align_close_series
         a,b=make_pair(4,True,100)
         x,y=align_close_series(a,b); self.assertTrue(x.index.equals(y.index))
@@ -33,6 +35,7 @@ class PairTradingResearchTests(unittest.TestCase):
         with self.assertRaises(ValueError): align_close_series(pd.concat([a,a.iloc[[-1]]]),b)
 
     def test_engle_granger_and_half_life_on_synthetic_cointegrated_pair(self):
+        from pair_trading import analyze_pair
         from pair_trading import analyze_pair
         a,b=make_pair(12,True); a.attrs["symbol"]="BTCUSDT"; b.attrs["symbol"]="ETHUSDT"
         r=analyze_pair(a,b,zscore_window=288,timeframe="5m")
@@ -44,17 +47,20 @@ class PairTradingResearchTests(unittest.TestCase):
 
     def test_independent_random_walks_fail_cointegration(self):
         from pair_trading import analyze_pair
+        from pair_trading import analyze_pair
         a,b=make_pair(17,False); r=analyze_pair(a,b,zscore_window=288)
         self.assertFalse(r["tests"]["cointegration"]["pass"])
         self.assertNotEqual(r["status"],"QUALIFIED")
 
     def test_adf_spread_diagnostic_is_not_substituted_for_eg_test(self):
         from pair_trading import analyze_pair
+        from pair_trading import analyze_pair
         a,b=make_pair(22,True); r=analyze_pair(a,b)
         self.assertIn("p_value",r["tests"]["adf_spread_diagnostic"])
         self.assertEqual(r["tests"]["cointegration"]["method"],"Engle-Granger / MacKinnon")
 
     def test_invalid_prices_and_zscore_window_fail(self):
+        from pair_trading import analyze_pair
         from pair_trading import analyze_pair
         a,b=make_pair(7,True,100); a.loc[0,"close"]=0
         with self.assertRaises(ValueError): analyze_pair(a,b,zscore_window=20)
