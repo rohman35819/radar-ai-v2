@@ -189,7 +189,7 @@ def implied_volatility(market_price: float, spot: float, strike: float, time_yea
         raise ValueError("invalid IV solver input")
     intrinsic=black_scholes_price(spot,strike,time_years,rate,0.0,option,dividend_yield)
     upper=spot*math.exp(-dividend_yield*time_years) if option=="call" else strike*math.exp(-rate*time_years)
-    if market_price < intrinsic-1e-8 or market_price >= upper+1e-8:
+    if market_price < intrinsic-1e-8 or market_price >= upper-1e-8:
         raise ValueError("market option price violates Black-Scholes no-arbitrage bounds")
     lo,hi=1e-8,5.0
     for _ in range(max_iterations):
