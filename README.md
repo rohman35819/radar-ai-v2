@@ -4,7 +4,7 @@ Tanpa dependensi npm (V2.2) (butuh Node >= 20). Backend + dashboard PWA dalam sa
 
 ## Jalankan
     cp .env.example .env   # opsional; isi nilai lalu: export $(grep -v '^#' .env | xargs)
-    npm test               # 207 test case di 26 file
+    npm test               # 221 test case di 30 file
     npm start              # http://localhost:3000
 
 ## Pasang
@@ -18,11 +18,11 @@ PWA menyimpan shell halaman agar dapat dibuka kembali saat offline. Respons API 
 ## Status fitur (hanya yang diuji = tercantum)
 | Fitur | Status |
 |---|---|
-| Logika screener, FDV, filter kategori, join gecko_id, parser RSS, validasi unlock, aturan alert + cooldown, server + rate limit + path traversal, kegagalan sumber, signature Binance/Bybit, normalisasi saldo/posisi, route Exchange Hub | **Diuji otomatis** (207 test case di 26 file; exchange memakai respons API mock, belum membuktikan koneksi akun Hostless/live) |
+| Logika screener, FDV, filter kategori, join gecko_id, parser RSS, validasi unlock, aturan alert + cooldown, server + rate limit + path traversal, kegagalan sumber, signature Binance, normalisasi saldo/posisi, route Exchange Hub | **Diuji otomatis** (221 test case di 30 file; exchange memakai respons API mock, belum membuktikan koneksi akun Hostless/live) |
 | Panggilan nyata ke CoinGecko, DeFiLlama, RSS | Jalankan `npm run live-check` di mesin ber-internet (tes API nyata). Telegram: belum diuji |
 | Lonjakan volume | Estimasi dari selisih volume 24j bergulir antar refresh (~10 mnt) vs median selisih token itu sendiri; CoinGecko gratis tidak punya volume per-10-menit asli. Butuh ~1 jam riwayat sebelum aktif |
 | Dashboard/PWA di perangkat Android | **Belum diuji di perangkat**; sintaks dan file statis diperiksa |
-| Exchange Hub Binance/Bybit | Backend akun read-only dan ticker market publik tersedia; koneksi akun nyata menunggu verifikasi environment Hostless dan izin API |
+| Exchange Hub Binance-only | Backend akun read-only auto-load dari kredensial server tanpa token browser; Bybit ditolak. Koneksi akun nyata menunggu verifikasi environment Hostless; deployment wajib dibatasi ke pemilik |
 | Token unlock | **Butuh konfigurasi**: tidak ada sumber gratis terverifikasi. Isi `data/unlocks.json` atau `UNLOCKS_URL` (array `[{id (gecko id), symbol, date, amount_usd, pct_supply, source}]`) |
 | NEXUS AI Workspace | Pilot chat terintegrasi: Supabase Auth, OpenRouter Free, riwayat percakapan di database NEXUS. Provider tetap bergantung pada konfigurasi server; worker otonom terjadwal belum aktif. |
 | Telegram | **Butuh konfigurasi**: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` |
@@ -69,28 +69,28 @@ Halaman Market Intelligence menambahkan panel **Futures Flow Intelligence**. Pai
 
 Tidak memerlukan API key. Respons tiap endpoint memiliki status terpisah; kegagalan parsial tetap ditampilkan sebagai N/A, bukan nol. Cache server 5 menit dan fetch hanya saat pengguna meminta pair agar tidak menghabiskan kuota/IP rate limit. Data hanya untuk pair USDⓈ-M USDT yang didukung Binance. Open interest tidak menunjukkan sisi long saja; setiap kontrak memiliki long dan short. Taker flow adalah volume agresor, bukan identitas wallet/whale. Tidak ada order/trading yang dikirim.
 
-## Exchange Hub (read-only)
+## Exchange Hub (Binance-only, read-only)
 
-Halaman `/trading.html` menyediakan satu antarmuka untuk Binance, Bybit, dan integrasi berikutnya. Koneksi akun berjalan di backend; API key dan secret tidak pernah dikirim ke browser.
+Halaman `/trading.html` hanya menampilkan Binance pada Season 1. Akun dimuat otomatis dari kredensial server saat halaman dibuka; tidak ada input token akses atau tombol Connect. Bybit dinonaktifkan pada UI dan ditolak oleh route aktif. API key dan secret tidak pernah dikirim ke browser.
 
 Environment server (Hostless):
 - Binance: `BINANCE_API_KEY`, `BINANCE_API_SECRET`.
-- Bybit: `BYBIT_API_KEY`, `BYBIT_API_SECRET`.
-- Akses privat halaman: `EXCHANGE_ACCESS_TOKEN` (jika kosong, backend memakai `ADMIN_TOKEN` sebagai fallback). Masukkan token tersebut pada kolom kunci akses di Exchange Hub; token hanya berada di memori halaman selama tab terbuka; pengguna dapat menampilkan atau menghapus token dari halaman.
-- Opsional: `BINANCE_API_BASE`, `BINANCE_FUTURES_BASE`, `BYBIT_API_BASE`, `BYBIT_ACCOUNT_TYPE`, `BINANCE_ACCOUNT_LABEL`, `BYBIT_ACCOUNT_LABEL`.
-- `BINANCE_ACCOUNT_LABEL` / `BYBIT_ACCOUNT_LABEL` adalah nama panggilan tampilan yang kamu tentukan sendiri di environment Hostless (contoh: `Akun Utama`). API exchange tidak menyediakan username/email pribadi melalui endpoint akun yang dipakai RADAR. Jika label tidak diisi, halaman menampilkan nama exchange dan fingerprint API Key SHA-256 10 karakter; fingerprint bukan API Key dan tidak dapat dipakai untuk autentikasi.
+- Opsional: `BINANCE_API_BASE`, `BINANCE_FUTURES_BASE`, `BINANCE_ACCOUNT_LABEL`.
+- `BINANCE_ACCOUNT_LABEL` adalah nama panggilan tampilan yang kamu tentukan sendiri di environment Hostless (contoh: `Akun Utama`). API Binance tidak menyediakan username/email pribadi melalui endpoint akun yang dipakai RADAR. Jika label tidak diisi, halaman menampilkan nama exchange dan fingerprint API Key SHA-256 10 karakter; fingerprint bukan API Key dan tidak dapat dipakai untuk autentikasi.
 
 Gunakan kredensial dengan izin baca akun saja. Nonaktifkan withdrawal, spot trading, futures trading, dan transfer. Jangan memasukkan secret ke chat, frontend, repository, atau log.
 
+**Batas keamanan:** Season 1 sengaja tidak memakai token akses browser agar akun Binance langsung terhubung. Karena itu, siapa pun yang dapat membuka halaman deployment dapat membaca saldo/posisi yang ditampilkan. Batasi akses Exchange Hub ke pemilik melalui kontrol akses Hostless/private deployment sebelum mengaktifkannya untuk publik. Jangan gunakan API key dengan izin trading/withdrawal.
+
 Endpoint:
-- `GET /api/exchanges/status`: hanya mengembalikan boolean konfigurasi (tidak mengembalikan nilai key/secret).
-- `GET /api/exchanges/binance/account`: membaca saldo Spot dan, bila diizinkan, wallet/posisi USDⓈ-M Futures.
-- `GET /api/exchanges/bybit/account`: membaca Unified Wallet dan posisi Linear melalui API V5 serta memeriksa status/permission API Key melalui signed `GET /v5/user/query-api`.
-- `GET /api/exchanges/market?exchange=binance|bybit&symbol=BTCUSDT`: membaca ticker publik 24 jam Spot dan Futures/Linear; tidak memerlukan API key.
+- `GET /api/exchanges/status`: hanya mengumumkan Binance dan boolean konfigurasi; tidak mengembalikan nilai key/secret atau status Bybit aktif.
+- `GET /api/exchanges/binance/account`: membaca saldo Spot dan, bila diizinkan, wallet/posisi USDⓈ-M Futures tanpa token browser.
+- `GET /api/exchanges/bybit/account`: ditolak `403 EXCHANGE_DEFERRED`; Bybit tidak dipakai.
+- `GET /api/exchanges/market?exchange=binance&symbol=BTCUSDT`: membaca ticker publik 24 jam Spot dan Futures; tidak memerlukan API key. Exchange lain ditolak.
 
-Rate limit exchange ditangani terpisah: HTTP 429/418, Binance `-1003`, dan Bybit `10006`/`10429` menghasilkan status `EXCHANGE_RATE_LIMITED` (HTTP 429). Header `Retry-After` diteruskan bila tersedia; Bybit `X-Bapi-Limit-Reset-Timestamp` dikonversi menjadi waktu tunggu, dan respons IP `access too frequent` memakai cooldown konservatif 600 detik bila header tidak tersedia. RADAR tidak melakukan retry otomatis setelah rate-limit agar tidak memperparah pembatasan atau IP ban; pengguna harus menunggu sebelum mencoba lagi.
+Rate limit exchange ditangani terpisah: HTTP 429/418 dan Binance `-1003` menghasilkan status `EXCHANGE_RATE_LIMITED` (HTTP 429). Header `Retry-After` diteruskan bila tersedia. RADAR tidak melakukan retry otomatis setelah rate-limit agar tidak memperparah pembatasan atau IP ban; pengguna harus menunggu sebelum mencoba lagi.
 
-Setelah koneksi akun berhasil, Exchange Hub menampilkan identitas akun, label opsional dari environment, serta fingerprint API Key satu arah untuk membedakan konfigurasi key tanpa mengirim key mentah ke browser. Ini bukan username resmi dari Binance/Bybit. Untuk Bybit, endpoint resmi GET /v5/user/query-api juga menyediakan UID akun, status readOnly, dan kategori permission; RADAR hanya mengembalikan UID dan permission yang sudah disanitasi, tidak pernah apiKey atau secret. Koneksi privat dilindungi token pemilik pada header `x-exchange-access-token`; tanpa token server yang dikonfigurasi endpoint akun menolak akses. Status konfigurasi hanya mengungkap boolean dan tidak mengembalikan nilai token atau kredensial exchange. Masukkan `EXCHANGE_ACCESS_TOKEN` (atau `ADMIN_TOKEN` fallback) pada kolom akses privat, lalu tekan tombol uji koneksi. Tombol Perbarui akun memakai token sesi yang sama, dan token dapat dihapus manual dari halaman. Token tidak disimpan ke localStorage/sessionStorage dan hanya digunakan selama halaman terbuka. Data akun hanya diteruskan ke browser untuk ditampilkan dan tidak disimpan ke state RADAR AI. Endpoint ini tidak membuat, mengubah, atau membatalkan order. Koneksi dinyatakan berhasil hanya setelah permintaan privat ke exchange berhasil; keberadaan environment saja bukan bukti koneksi. Untuk Binance, izin trading API Key diperiksa melalui endpoint resmi `GET /sapi/v1/account/apiRestrictions`, menggunakan field `enableSpotAndMarginTrading` dan `enableFutures`. Flag `canTrade` dari `/api/v3/account` atau `/fapi/v2/account` hanya menggambarkan kemampuan trading akun, bukan izin khusus API Key, sehingga tidak boleh dipakai untuk menyimpulkan izin Key. Bila endpoint izin tidak tersedia, UI menyatakan status izin belum terverifikasi dan tidak menganggapnya nonaktif. Izin withdrawal/transfer juga dibaca untuk transparansi; RADAR tidak menyediakan aksi tersebut. RADAR sendiri tetap read-only: seluruh request akun/market menggunakan HTTP GET dan tidak menyediakan endpoint order, transfer, atau withdrawal. Gunakan key dengan izin baca saja dan withdrawal/trading/transfer dinonaktifkan.
+Setelah akun berhasil dibaca, Exchange Hub menampilkan identitas akun, label opsional dari environment, serta fingerprint API Key satu arah untuk membedakan konfigurasi key tanpa mengirim key mentah ke browser. Ini bukan username resmi dari Binance. Data akun hanya diteruskan ke browser untuk ditampilkan dan tidak disimpan ke state RADAR AI. Endpoint ini tidak membuat, mengubah, atau membatalkan order. Koneksi dinyatakan berhasil hanya setelah permintaan privat ke Binance berhasil; keberadaan environment saja bukan bukti koneksi. Izin trading API Key diperiksa melalui endpoint resmi `GET /sapi/v1/account/apiRestrictions`, menggunakan field `enableSpotAndMarginTrading` dan `enableFutures`. Flag `canTrade` dari `/api/v3/account` atau `/fapi/v2/account` hanya menggambarkan kemampuan trading akun, bukan izin khusus API Key, sehingga tidak boleh dipakai untuk menyimpulkan izin Key. Bila endpoint izin tidak tersedia, UI menyatakan status izin belum terverifikasi dan tidak menganggapnya nonaktif. Izin withdrawal/transfer juga dibaca untuk transparansi; RADAR tidak menyediakan aksi tersebut. RADAR sendiri tetap read-only: seluruh request akun/market menggunakan HTTP GET dan tidak menyediakan endpoint order, transfer, atau withdrawal.
 
 ## Catatan
 

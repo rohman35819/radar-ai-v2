@@ -5,7 +5,7 @@
 .exchange-tab>span:nth-child(2){display:grid;gap:3px;min-width:0}
 .exchange-tab b{font-size:13px}.exchange-tab small{font-size:10px;color:#91a6c2;white-space:nowrap}
 .exchange-mark{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:10px;background:#1b3655;color:#dceaff;font-weight:900;font-size:16px}
-.binance-mark{background:#3b321b;color:#f3c64e}.bybit-mark{background:#382b20;color:#f3a64b}
+.binance-mark{background:#3b321b;color:#f3c64e}
 .tab-state{margin-left:auto;font-style:normal;font-size:8px;letter-spacing:.06em;color:#91a6c2;white-space:nowrap}
 .exchange-tab.active .tab-state{color:#7bd0b3}
 .exchange-tab:disabled{opacity:.55;cursor:not-allowed}

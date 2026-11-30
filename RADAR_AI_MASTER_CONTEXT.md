@@ -3431,7 +3431,6 @@ BOS memberikan kewenangan tetap kepada AI untuk mengusulkan dan menetapkan tamba
 2. Add memory_records scope/retention/provenance adapter and connect authenticated chat retrieval after disposable PostgreSQL tests.
 3. Verify Hostless /nexus.html deployment, login/signup, chat response, persistence/history and owner isolation in a real browser. Provider key presence remains unverified until a real authenticated request.
 
-
 ## Quant Season 1 Research Release — 30 November 2026
 
 - Selected research-only Quant scope is prepared on release branch release/quant-season1-research-20261130 from main. This is intentionally NOT a merge of develop: develop contains 69 unrelated changes (NEXUS, Agent Platform, exchange and other docs/code) and must not be bulk-released.
@@ -3447,3 +3446,9 @@ BOS memberikan kewenangan tetap kepada AI untuk mengusulkan dan menetapkan tamba
 ### Main release policy reconciliation — 30 November 2026
 - Selected Quant research release is carried by hotfix/quant-season1-research-20261130 to satisfy the repository's enforced main-PR source policy (develop or hotfix/* only). PR #214 is the sole P0 selected-scope release; PR #213 was closed without merge because its release/* source failed the branch policy.
 - No source files or runtime behavior changed in this reconciliation note. Exact-head checks must be re-run on the hotfix branch.
+
+## EXCHANGE HUB BINANCE-ONLY HOTFIX — 30 NOV 2026 (main lane)
+- BOS explicitly requested immediate deployment to view the UI. Because `develop` is far ahead of `main`, a narrow hotfix branch `hotfix/exchange-hub-binance-auto` was created from the already main-based PR #202 head `a594e3e` instead of a bulk develop→main release.
+- Ported the Season 1 behavior onto main: Binance account auto-loads without a browser token, Bybit removed from UI and rejected by account/market routes (`403 EXCHANGE_DEFERRED`), status announces Binance only, account reads limited to 10/min/IP, service worker shell v16, README/.env.example/tests updated.
+- Local `npm test`: 221/221 passed in 30 files. Deployment is triggered by pushing to `main`; Hostless Build/LIVE must still be verified after the merge. This hotfix does not include later quant/develop features.
+- Security: account route is not identity-gated. BOS accepted deployment on request, but page access should still be restricted to the owner; use read-only Binance keys. No order/withdrawal/transfer.

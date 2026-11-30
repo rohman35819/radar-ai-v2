@@ -8,13 +8,14 @@ const css = fs.readFileSync(require.resolve('../public/trading.css'), 'utf8');
 const js = fs.readFileSync(require.resolve('../public/trading.js'), 'utf8');
 const exchangeService = fs.readFileSync(require.resolve('../lib/exchanges.js'), 'utf8');
 
-test('Exchange Hub menyediakan kontrol token akses yang bisa ditampilkan dan dihapus', () => {
-  assert.match(html, /id="toggle-access-token"/);
-  assert.match(html, /id="clear-access-token"/);
-  assert.match(js, /accessInput\.type=visible\?'text':'password'/);
-  assert.match(js, /exchangeAccessToken='';accountRequestId\+\+;/);
-  assert.match(js, /accessInput\.type='password'/);
-  assert.doesNotMatch(js, /localStorage|sessionStorage/);
+test('Exchange Hub hanya menampilkan Binance dan memuat akun otomatis tanpa token atau tombol Connect', () => {
+  assert.match(html, /data-exchange-tab="Binance"/);
+  assert.doesNotMatch(html, /Bybit|bybit|exchange-access-token|connect-exchange|refresh-account|refresh-exchange-status/);
+  assert.doesNotMatch(html, /menunggu autentikasi|terkunci/i);
+  assert.doesNotMatch(js, /localStorage|sessionStorage|x-exchange-access-token|EXCHANGE_ACCESS_TOKEN/);
+  assert.doesNotMatch(js, /Bybit|bybit|BYBIT/);
+  assert.match(js, /fetch\('\/api\/exchanges\/binance\/account'/);
+  assert.match(js, /loadExchangeStatus\(\)\.then\(\(\)=>connectExchange\(\)\)/);
 });
 
 test('Exchange Hub menampilkan identitas akun terverifikasi dan fingerprint tanpa menyimpan token browser', () => {
@@ -22,12 +23,6 @@ test('Exchange Hub menampilkan identitas akun terverifikasi dan fingerprint tanp
   assert.match(js, /identity\.display_name/);
   assert.match(js, /identity\.key_fingerprint/);
   assert.match(js, /API akun berhasil merespons/);
-});
-
-test('Exchange Hub memiliki tombol refresh akun yang memakai koneksi privat yang sama', () => {
-  assert.match(html, /id="refresh-account"/);
-  assert.match(js, /refreshAccountButton\.addEventListener\('click',connectExchange\)/);
-  assert.match(js, /headers:\{'x-exchange-access-token':exchangeAccessToken\}/);
 });
 
 test('Exchange Hub menghapus saldo dan posisi lama ketika refresh akun gagal', () => {
@@ -49,7 +44,7 @@ test('Exchange Hub memvalidasi pair sebelum mengambil ticker', () => {
 test('Exchange Hub memiliki layout responsif dan fokus keyboard yang terlihat', () => {
   assert.match(css, /@media\(max-width:520px\)/);
   assert.match(css, /button:focus-visible,input:focus-visible/);
-  assert.match(html, /aria-pressed="false"/);
+  assert.match(html, /aria-pressed="true"/);
 });
 test('Exchange Hub memakai status izin API Key khusus Binance, bukan canTrade akun', () => {
   assert.match(exchangeService, /\/sapi\/v1\/account\/apiRestrictions/);
@@ -66,19 +61,6 @@ test('Exchange Hub memakai status izin API Key khusus Binance, bukan canTrade ak
   assert.doesNotMatch(js, /\/api\/v[13]\/order|\/fapi\/v1\/order|\/fapi\/v2\/order/);
 });
 
-
-test('Exchange Hub verifies Bybit API key read-only state, account UID and wallet/trade permissions', () => {
-  assert.ok(exchangeService.includes('/v5/user/query-api'));
-  assert.ok(exchangeService.includes('read_only: rawApiKeyInfo.readOnly === 1'));
-  assert.ok(exchangeService.includes('userID'));
-  assert.ok(exchangeService.includes("withdrawals: walletPermissions.includes('Withdraw')"));
-  assert.ok(js.includes('apiPermissions.read_only'));
-  assert.ok(js.includes('apiPermissions.withdrawals'));
-  assert.ok(js.includes('identity.account_id'));
-  assert.ok(js.includes('apiPermissions.categories'));
-  assert.ok(js.includes('Rincian permission Bybit'));
-  assert.ok(exchangeService.includes('BYBIT_API_PERMISSION_READ_UNAVAILABLE'));
-});
 
 
 test('Exchange Hub never labels an unverified API key as read-only', () => {

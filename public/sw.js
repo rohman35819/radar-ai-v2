@@ -1,5 +1,5 @@
 'use strict';
-const SHELL = 'radar-shell-v15';
+const SHELL = 'radar-shell-v16';
 // Versi aset dashboard mengikat HTML ke JS/CSS yang benar bila CDN edge cache menyimpan respons lama.
 const ASSET_VERSION = 'v2.3.1';
 const FILES = [

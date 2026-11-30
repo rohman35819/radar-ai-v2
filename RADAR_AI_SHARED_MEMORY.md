@@ -56,3 +56,7 @@
 - 28 Nov: radar-nexus-core Supabase ACTIVE_HEALTHY; nexus-chat v4 + nexus-agent-runtime v1 ACTIVE/JWT. Ten private nexus tables RLS-enabled; zero chat/memory rows. PR #169 merged to develop only; main release isolated in hotfix/nexus-chat-main-release-20261128. Provider key and Hostless LIVE unverified. Edge Function active ≠ scheduled worker; offline autonomy OFF.
 
 - 28 Nov live-function audit found nexus-chat v4 still supports paid providers and defaults to OpenAI; nexus-agent-runtime v1 allows knowledge.approve. PR #175 hardens to OpenRouter Free only and proposal-only worker; until deployed, live versions remain v4/v1. Six approved shared knowledge docs are stored and retrieval-tested. Worker remains unscheduled pending runtime_controls gate.
+
+## 30 Nov 2026 — Exchange Hub hotfix to main (deploy request)
+- BOS requested immediate deployment. Narrow `hotfix/exchange-hub-binance-auto` from main-based PR #202 head (not bulk develop merge): Binance-only auto-connect without browser token, Bybit rejected, account rate limit 10/min, SW v16, docs/tests.
+- Local `npm test` 221/221 in 30 files. PR to main must pass exact-head checks before merge; Hostless LIVE verified only after merge/deployment. Account route is public to anyone who can open the deployment; BOS accepted for viewing, use read-only keys.
