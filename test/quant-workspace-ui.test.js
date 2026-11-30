@@ -96,3 +96,28 @@ test('Formula Lab assets use cache-busted versions',()=>{
  assert.match(html,/quant\.css\?v=2/);
  assert.match(html,/quant\.js\?v=2/);
 });
+
+test('Realtime Quant Radar uses a separate canvas host without replacing existing controls',()=>{
+ const bundle=fs.readFileSync(require.resolve('../public/quant-live.js'),'utf8');
+ assert.match(html,/id="market-pulse"/);
+ assert.match(html,/id="quant-live-host"/);
+ assert.match(html,/href="#market-pulse"/);
+ assert.match(html,/<script type="module" src="\/quant-live\.js\?v=1"><\/script>/);
+ assert.match(html,/<script src="\/quant\.js\?v=2"><\/script>/);
+ assert.match(html,/LIVE TRADING OFF/);
+ assert.match(bundle,/TIDAK ADA SINYAL BARU DIBUKA/);
+ assert.ok(bundle.length>1000);
+ assert.doesNotMatch(bundle,/^\s*import\s/m);
+ assert.doesNotMatch(bundle,/require\(/);
+ assert.doesNotMatch(bundle,/api[_-]?key|password|private[_-]?key/i);
+ assert.match(bundle,/\/api\/quant\/binance/);
+});
+
+test('Server exposes only an allowlisted read-only Binance public proxy',()=>{
+ assert.match(server,/require\('\.\/lib\/quant-binance-proxy'\)/);
+ assert.match(server,/url\.pathname === '\/api\/quant\/binance'/);
+ assert.match(server,/buildPublicFuturesRequest\(url\.searchParams\)/);
+ assert.match(server,/QUANT_BINANCE_UNAVAILABLE/);
+ assert.match(server,/live_execution_enabled: false/);
+ assert.match(server,/withdrawal_enabled: false/);
+});

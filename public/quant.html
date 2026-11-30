@@ -28,7 +28,7 @@
     <article><small>LIVE EXECUTION</small><b class="quant-off">NONAKTIF</b><span>Memerlukan persetujuan dan kontrol risiko</span></article>
   </section>
   <nav class="quant-tabs" aria-label="Navigasi Quant Trading">
-    <a href="#overview" class="active">Overview</a><a href="#research">Research Lab</a><a href="#strategies">Strategies</a><a href="#formula-lab">Formula Lab</a><a href="#models">Greeks & Microstructure</a><a href="#validation">Validation</a><a href="#paper">Paper Trading</a><a href="#risk">Risk Control</a><a href="#activity">Process Log</a>
+    <a href="#overview" class="active">Overview</a><a href="#research">Research Lab</a><a href="#strategies">Strategies</a><a href="#formula-lab">Formula Lab</a><a href="#models">Greeks & Microstructure</a><a href="#validation">Validation</a><a href="#paper">Paper Trading</a><a href="#risk">Risk Control</a><a href="#activity">Process Log</a><a href="#market-pulse">Live Quant Radar</a>
   </nav>
   <section id="overview" class="quant-grid">
     <article class="quant-panel quant-panel-wide"><div class="quant-panel-head"><div><small>WORKFLOW</small><h2>Alur mesin Quant</h2><p>Setiap tahap harus lulus sebelum hasil diteruskan ke tahap berikutnya.</p></div><span class="quant-tag">GATED PIPELINE</span></div>
@@ -128,9 +128,15 @@
     <article id="risk" class="quant-panel"><div class="quant-panel-head"><div><small>05 / RISK CONTROL</small><h2>Kontrol keselamatan</h2></div><span class="quant-tag">LIVE LOCKED</span></div><div class="quant-risk-list"><div><span>Kill switch</span><b class="quant-off">LIVE LOCKED</b></div><div><span>Max exposure</span><b>Belum dikonfigurasi</b></div><div><span>Daily loss limit</span><b>Belum dikonfigurasi</b></div><div><span>Order permission</span><b class="quant-off">DISABLED</b></div></div></article>
   </section>
   <section id="activity" class="quant-panel"><div class="quant-panel-head"><div><small>06 / OBSERVABILITY</small><h2>Process log</h2><p>Menampilkan tahap, waktu, durasi, hasil, dan alasan penolakan ketika worker sudah terhubung.</p></div><span class="quant-tag">EVENT STREAM OFF</span></div><div class="quant-placeholder"><span>◷</span><b>Belum ada event runtime</b><small>Belum ada worker Quant Trading yang berjalan pada server aplikasi.</small></div></section>
+  <section id="market-pulse" class="quant-panel">
+    <div class="quant-panel-head"><div><small>LIVE MARKET RADAR / PAPER ONLY</small><h2>Quant Radar — formula engine &amp; simulasi sinyal</h2><p>Bola inti, rotasi, aura, dan petir digerakkan oleh data publik Binance Futures dan perhitungan rumus real-time. Tidak ada order live.</p></div><span class="quant-tag">LIVE TRADING OFF</span></div>
+    <div id="quant-live-host"></div>
+    <p class="quant-note">Jika data publik tidak tersedia, panel tetap menampilkan status OFFLINE/DEGRADED dan tidak membuka posisi baru. Sinyal hanya muncul setelah skor &ge; 0.65 dan filter spread/liquidity lolos.</p>
+  </section>
   <footer class="quant-footer">RADAR AI V2 · QUANT TRADING · STATUS DITAMPILKAN BERDASARKAN KONDISI SERVER</footer>
 </main>
 </div>
 <script src="/quant.js?v=2"></script>
+<script type="module" src="/quant-live.js?v=1"></script>
 </body>
 </html>

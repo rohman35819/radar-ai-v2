@@ -92,3 +92,9 @@ Immediate next actions
 - Runtime boundary unchanged: Python job runner, durable artifacts, event stream, paper ledger, worker, scheduler, order submission, withdrawals and live execution remain OFF. Research run control remains disabled.
 - Deployment: strategy integration PR pending; current deployed dashboard commit `1bcbf41ae0630e80f1f4d2a76b3901b07e7c97fe` does not yet include this follow-up.
 - Next: run exact-head CI/security, validate Greeks API and mobile UI, then deploy to RADAR AI V2 Development. Next engineering slice is bounded Python job runner + persistent job/artifact history.
+
+## 30 Nov 2026 — Realtime quant canvas module (branch feat/quant-realtime-canvas)
+- New isolated modules on branch `feat/quant-realtime-canvas` from `origin/develop` `558e709`: `src/quant/quantEngine.ts` (20 plugin formulas, rolling Z-Score → composite alpha), `src/quant/quantFeeder.ts` (Binance public futures OHLCV/bookTicker/depth + paper-only isolated TP/SL engine), `src/quant/QuantTradingView.tsx` (canvas core/world map/aura/lightning + scanner panel). `tsconfig.json` includes `src/**/*.tsx`.
+- Wired to a separate canvas host on `/quant.html` via bundled browser ESM; existing menus, tabs, Formula Lab, Greeks calculator and status API are untouched. Paper-only: no keys, no order path, no live trading.
+- Wired to `/quant.html` additive host `#quant-live-host` via bundled ESM `public/quant-live.js`; CSP-safe proxy `GET /api/quant/binance` allowlists 3 public endpoints/5 symbols/6 intervals, no credentials. Fail-closed OFFLINE/DEGRADED banner and `DATA_STALE` entry rejection; no lightning while scanning.
+- Verification: strict `tsc` clean, `npm test` 321/321, Python suite pass, exact-head PR #229 checks SUCCESS (test `46431595080`, Gitleaks/Trivy `46431594923`). PR is DRAFT, not merged/deployed. Hostless LIVE and real browser Binance fetch unverified; live trading/withdrawals OFF. Next: owner review, browser verification, then scoped merge.

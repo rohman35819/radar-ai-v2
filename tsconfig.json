@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2022",
+    "jsx": "preserve",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "strict": true,
@@ -16,6 +17,7 @@
   },
   "include": [
     "src/**/*.ts",
+    "src/**/*.tsx",
     "src/**/*.mts"
   ]
 }
