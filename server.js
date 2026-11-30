@@ -5,6 +5,7 @@ const path = require('path');
 const crypto = require('crypto');
 const ingest = require('./lib/ingest');
 const { createExchangeService, ExchangeError } = require('./lib/exchanges');
+const { createExchangeHubRoutes } = require('./lib/exchange-hub/routes');
 const sources = require('./lib/sources');
 const { createSolscanService, SolscanError } = require('./lib/solscan');
 const { createMarketIntelligenceService } = require('./lib/market-intelligence');
@@ -152,6 +153,12 @@ function createApp({ cfg = ingest.loadConfig(), src = sources, state, exchangeSe
     res.end(type === 'application/json' ? JSON.stringify(body) : body);
   };
 
+  // Exchange Hub HTTP contract lives in TypeScript (src/exchange-hub/routes.ts)
+  // and is compiled to this JavaScript artifact by scripts/build-exchange.js.
+  const handleExchangeHub = createExchangeHubRoutes({
+    send, exchangeApi, ExchangeError, accountLimited: exchangeAccountLimited, activeExchange: ACTIVE_EXCHANGE,
+  });
+
   const server = http.createServer((req, res) => {
     try {
       const ip = resolveClientIp(req, cfg.trustedProxyHops);
@@ -188,75 +195,7 @@ function createApp({ cfg = ingest.loadConfig(), src = sources, state, exchangeSe
           }
           return send(res, 404, { status: 'error', code: 'SOLSCAN_ROUTE_NOT_FOUND' }, 'application/json', { 'cache-control': 'no-store' });
         }
-        if (url.pathname === '/api/exchanges/status' && req.method === 'GET') {
-          const rawStatus = exchangeApi.status() || {};
-          const binance = rawStatus.binance || { configured: false };
-          return send(res, 200, {
-            status: 'success',
-            active_exchange: ACTIVE_EXCHANGE,
-            exchanges: {
-              binance: { configured: Boolean(binance.configured), mode: 'read-only', products: ['spot', 'usd-m-futures'] },
-            },
-          }, 'application/json', { 'cache-control': 'no-store' });
-        }
-        const exchangeAccount = url.pathname.match(/^\/api\/exchanges\/([a-z0-9-]+)\/account$/);
-        if (exchangeAccount && exchangeAccount[1] !== ACTIVE_EXCHANGE) {
-          const deferred = exchangeAccount[1] === 'bybit';
-          return send(res, deferred ? 403 : 404, {
-            status: 'error', exchange: exchangeAccount[1],
-            code: deferred ? 'EXCHANGE_DEFERRED' : 'EXCHANGE_NOT_SUPPORTED',
-            message: deferred ? 'Bybit dinonaktifkan. Exchange Hub Season 1 hanya menggunakan Binance.' : 'Exchange tidak dikenal.',
-          }, 'application/json', { 'cache-control': 'no-store' });
-        }
-        if (exchangeAccount && req.method === 'GET') {
-          if (exchangeAccountLimited(ip)) return send(res, 429, { status: 'error', code: 'EXCHANGE_ACCOUNT_RATE_LIMITED', message: 'Permintaan akun Binance terlalu sering. Tunggu satu menit.' }, 'application/json', { 'retry-after': '60', 'cache-control': 'no-store' });
-          exchangeApi.account(ACTIVE_EXCHANGE).then((account) => {
-            send(res, 200, { status: 'success', ...account }, 'application/json', { 'cache-control': 'no-store' });
-          }).catch((error) => {
-            const known = error instanceof ExchangeError;
-            const code = known ? error.code : 'EXCHANGE_INTERNAL_ERROR';
-            const status = known ? error.status : 502;
-            const message = code.endsWith('_CREDENTIALS_NOT_CONFIGURED') ? 'API Key dan API Secret belum lengkap di server.' :
-              code === 'EXCHANGE_TIMEOUT' ? 'Exchange tidak merespons tepat waktu.' :
-              code === 'EXCHANGE_NETWORK_ERROR' ? 'Tidak dapat menjangkau exchange.' :
-              code === 'EXCHANGE_RATE_LIMITED' ? 'Batas permintaan exchange tercapai. Tunggu sebelum mencoba lagi.' :
-              code.startsWith('EXCHANGE_UPSTREAM_HTTP_') ? 'Exchange menolak permintaan. Periksa izin API dan konfigurasi IP.' :
-              code.includes('API_ERROR_') ? 'Exchange menolak permintaan. Periksa izin read-only dan jenis akun.' :
-              'Koneksi exchange gagal. Periksa konfigurasi server.';
-            const headers = { 'cache-control': 'no-store' };
-            if (known && error.retryAfterSeconds) headers['retry-after'] = String(error.retryAfterSeconds);
-            send(res, status, { status: 'error', exchange: ACTIVE_EXCHANGE, code, message }, 'application/json', headers);
-          });
-          return;
-        }
-        if (url.pathname === '/api/exchanges/market' && req.method === 'GET') {
-          const requestedExchange = String(url.searchParams.get('exchange') || ACTIVE_EXCHANGE).toLowerCase();
-          if (requestedExchange !== ACTIVE_EXCHANGE) {
-            const deferred = requestedExchange === 'bybit';
-            return send(res, deferred ? 403 : 404, {
-              status: 'error', exchange: requestedExchange,
-              code: deferred ? 'EXCHANGE_DEFERRED' : 'EXCHANGE_NOT_SUPPORTED',
-              message: deferred ? 'Bybit dinonaktifkan. Exchange Hub Season 1 hanya menggunakan Binance.' : 'Exchange tidak dikenal.',
-            }, 'application/json', { 'cache-control': 'no-store' });
-          }
-          exchangeApi.market(ACTIVE_EXCHANGE, url.searchParams.get('symbol')).then((market) => {
-            send(res, 200, { status: 'success', ...market }, 'application/json', { 'cache-control': 'public, max-age=10' });
-          }).catch((error) => {
-            const known = error instanceof ExchangeError;
-            const code = known ? error.code : 'EXCHANGE_INTERNAL_ERROR';
-            const status = known ? error.status : 502;
-            const message = code === 'INVALID_MARKET_SYMBOL' ? 'Format pair tidak valid.' :
-              code === 'EXCHANGE_TIMEOUT' ? 'Exchange tidak merespons tepat waktu.' :
-              code === 'EXCHANGE_NETWORK_ERROR' ? 'Tidak dapat menjangkau exchange.' :
-              code === 'EXCHANGE_RATE_LIMITED' ? 'Batas permintaan exchange tercapai. Tunggu sebelum mencoba lagi.' :
-              code.startsWith('EXCHANGE_UPSTREAM_HTTP_') ? 'Data market tidak tersedia dari exchange.' :
-              'Gagal mengambil data market.';
-            const headers = { 'cache-control': 'no-store' };
-            if (known && error.retryAfterSeconds) headers['retry-after'] = String(error.retryAfterSeconds);
-            send(res, status, { status: 'error', code, message }, 'application/json', headers);
-          });
-          return;
-        }
+        if (handleExchangeHub(req, res, url, ip)) return;
         if (url.pathname === '/api/market-intelligence' && req.method === 'GET') {
           marketIntelligence.dashboard().then((payload) => {
             const status = payload.status === 'error' ? 502 : 200;

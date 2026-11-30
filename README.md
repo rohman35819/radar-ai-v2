@@ -4,7 +4,7 @@ Tanpa dependensi npm (V2.2) (butuh Node >= 20). Backend + dashboard PWA dalam sa
 
 ## Jalankan
     cp .env.example .env   # opsional; isi nilai lalu: export $(grep -v '^#' .env | xargs)
-    npm test               # 221 test case di 30 file
+    npm test               # 222 test case di 33 file
     npm start              # http://localhost:3000
 
 ## Pasang
@@ -18,7 +18,7 @@ PWA menyimpan shell halaman agar dapat dibuka kembali saat offline. Respons API 
 ## Status fitur (hanya yang diuji = tercantum)
 | Fitur | Status |
 |---|---|
-| Logika screener, FDV, filter kategori, join gecko_id, parser RSS, validasi unlock, aturan alert + cooldown, server + rate limit + path traversal, kegagalan sumber, signature Binance, normalisasi saldo/posisi, route Exchange Hub | **Diuji otomatis** (221 test case di 30 file; exchange memakai respons API mock, belum membuktikan koneksi akun Hostless/live) |
+| Logika screener, FDV, filter kategori, join gecko_id, parser RSS, validasi unlock, aturan alert + cooldown, server + rate limit + path traversal, kegagalan sumber, signature Binance, normalisasi saldo/posisi, route Exchange Hub | **Diuji otomatis** (222 test case di 33 file; exchange memakai respons API mock, belum membuktikan koneksi akun Hostless/live) |
 | Panggilan nyata ke CoinGecko, DeFiLlama, RSS | Jalankan `npm run live-check` di mesin ber-internet (tes API nyata). Telegram: belum diuji |
 | Lonjakan volume | Estimasi dari selisih volume 24j bergulir antar refresh (~10 mnt) vs median selisih token itu sendiri; CoinGecko gratis tidak punya volume per-10-menit asli. Butuh ~1 jam riwayat sebelum aktif |
 | Dashboard/PWA di perangkat Android | **Belum diuji di perangkat**; sintaks dan file statis diperiksa |
@@ -72,6 +72,8 @@ Tidak memerlukan API key. Respons tiap endpoint memiliki status terpisah; kegaga
 ## Exchange Hub (Binance-only, read-only)
 
 Halaman `/trading.html` hanya menampilkan Binance pada Season 1. Akun dimuat otomatis dari kredensial server saat halaman dibuka; tidak ada input token akses atau tombol Connect. Bybit dinonaktifkan pada UI dan ditolak oleh route aktif. API key dan secret tidak pernah dikirim ke browser.
+
+Source Exchange Hub ditulis dalam TypeScript di `src/exchange-hub/` (`exchanges.ts`, `routes.ts`, `trading.ts`). Jalankan `npm run build:exchange` untuk menghasilkan artifact JavaScript yang dijalankan Node/browser (`lib/exchanges.js`, `lib/exchange-hub/routes.js`, `public/trading.js`); artifact sudah disimpan di repository sehingga Hostless tidak perlu build step.
 
 Environment server (Hostless):
 - Binance: `BINANCE_API_KEY`, `BINANCE_API_SECRET`.

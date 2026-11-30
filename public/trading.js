@@ -1,213 +1,307 @@
 'use strict';
-const form=document.getElementById('position-form');
-const fmt=n=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:6}):'—';
-const exchangeCopy={Binance:{description:'Spot dan USDⓈ-M Futures. Baca saldo dan posisi melalui API read-only server-side.',note:'Kredensial Binance dibaca dari environment server. API Secret tidak pernah dikirim ke browser.'}};
-function selectExchange(name){
- accountRequestId++;
- accountConnected=false;
- const selected=exchangeCopy[name]?name:'Binance';
- activeExchange=selected;
- document.querySelectorAll('[data-exchange-tab]').forEach(button=>{
-  const active=button.dataset.exchangeTab===selected;
-  button.classList.toggle('active',active);
-  button.setAttribute('aria-pressed',String(active));
-  const state=button.querySelector('.tab-state');
-  if(state)state.textContent=active?'DIPILIH':(button.dataset.exchangeTab==='Binance'?'SIAP DISIAPKAN':'SEGERA');
- });
- document.getElementById('exchange').value=selected;
- document.getElementById('exchange-title').textContent=selected;
- document.getElementById('exchange-description').textContent=exchangeCopy[selected].description;
- document.getElementById('exchange-note').textContent=exchangeCopy[selected].note;
- updateConnectionUi();
- clearAccount();
- clearMarket();
-}
-document.querySelectorAll('[data-exchange-tab]').forEach(button=>{
- button.addEventListener('click',()=>selectExchange(button.dataset.exchangeTab));
-});
-document.getElementById('exchange').addEventListener('change',event=>selectExchange(event.target.value));
 
-const exchangeConfigs={};
-let activeExchange='Binance';
-const feedback=document.getElementById('connection-feedback');
-let accountRequestId=0;
-let accountConnected=false;
-const identityPanel=document.getElementById('account-identity');
-const summary=document.getElementById('account-summary');
-const assetList=document.getElementById('asset-list');
-const positionList=document.getElementById('position-list');
-const money=value=>value===null||value===undefined||value===''?'—':Number.isFinite(Number(value))?Number(value).toLocaleString('en-US',{maximumFractionDigits:8}):'—';
-function updateConnectionUi(){
- const ready=Boolean(exchangeConfigs.binance&&exchangeConfigs.binance.configured);
- document.getElementById('api-state').textContent=ready?'API Key + Secret terdeteksi di server':'API Key / Secret belum lengkap di server';
- document.getElementById('exchange-status').textContent=ready?'MEMUAT AKUN':'BELUM DIKONFIGURASI';
- document.getElementById('hub-status').textContent=ready?'BINANCE / MEMUAT AKUN':'BINANCE / PERLU KONFIGURASI';
- feedback.textContent=ready?'Kredensial Binance tersedia. Memuat data akun otomatis dari server…':'Kredensial Binance belum lengkap di server.';
-}
-function clearAccount(){
- identityPanel.replaceChildren();
- const identityEmpty=document.createElement('div');identityEmpty.innerHTML='<small>IDENTITAS AKUN</small><b>Belum terhubung</b>';
- const identityHint=document.createElement('span');identityHint.textContent='Menunggu verifikasi API';identityPanel.append(identityEmpty,identityHint);
- summary.replaceChildren();assetList.replaceChildren();positionList.replaceChildren();
- const empty=document.createElement('div');empty.className='account-empty';empty.textContent='Akun Binance dimuat otomatis dari kredensial server.';summary.append(empty);
- const a=document.createElement('p');a.className='muted';a.textContent='Belum ada data akun.';assetList.append(a);
- const p=document.createElement('p');p.className='muted';p.textContent='Belum ada posisi.';positionList.append(p);
- document.getElementById('account-checked-at').textContent='Data akun tidak disimpan ke database RADAR AI dan tidak digunakan untuk mengirim order.';
- document.getElementById('account-checked-at').classList.remove('account-warning');
- accountConnected=false;
+// TypeScript source for the Exchange Hub browser UI.
+// Compiled to public/trading.js by scripts/build-exchange.js (type erasure only).
 
-}
-function stat(label,value){
- const cell=document.createElement('div');cell.className='account-stat';
- const small=document.createElement('small');small.textContent=label;
- const bold=document.createElement('b');bold.textContent=value;
- cell.append(small,bold);return cell;
-}
-function table(headers,rows){
- const el=document.createElement('table');el.className='account-table';
- const thead=document.createElement('thead'),headRow=document.createElement('tr');
- headers.forEach(label=>{const th=document.createElement('th');th.textContent=label;headRow.append(th);});thead.append(headRow);el.append(thead);
- const tbody=document.createElement('tbody');
- rows.forEach(row=>{const tr=document.createElement('tr');row.forEach(value=>{const td=document.createElement('td');td.textContent=String(value);tr.append(td);});tbody.append(tr);});
- el.append(tbody);return el;
-}
-function renderAccount(data){
- summary.replaceChildren();assetList.replaceChildren();positionList.replaceChildren();
- const account=data.account||{};let assets=[],positions=[],stats=[],positionsAvailable=true,positionsError='';
- const identity=account.identity||{};
- identityPanel.replaceChildren();
- const identityMain=document.createElement('div');
- const identityCaption=document.createElement('small');identityCaption.textContent='IDENTITAS AKUN · '+String(data.exchange||'EXCHANGE').toUpperCase();
- const identityName=document.createElement('b');identityName.textContent=identity.display_name||('Akun '+String(data.exchange||'exchange'));
- const identityFingerprint=document.createElement('span');identityFingerprint.textContent='Fingerprint API Key: '+(identity.key_fingerprint||'tidak tersedia');
- identityMain.append(identityCaption,identityName,identityFingerprint);
- if(identity.account_id){const accountId=document.createElement('span');accountId.textContent='ID akun exchange: '+identity.account_id;identityMain.append(accountId);}
- const identityVerified=document.createElement('span');identityVerified.className='identity-verified';identityVerified.textContent='API akun berhasil merespons';
- identityPanel.append(identityMain,identityVerified);
- const spot=account.spot||{},futures=account.futures||{};
- assets=(spot.balances||[]).map(x=>[x.asset,money(x.free),money(x.locked),money(x.total)]);
- positions=futures.positions||[];
- positionsAvailable=Boolean(futures.available&&futures.positions_available!==false);
- positionsError=futures.positions_error||futures.error||'FUTURES_READ_UNAVAILABLE';
- stats=[['Aset Spot',String(assets.length)],['Wallet Futures',futures.available?money(futures.wallet_balance)+' USDT':'Tidak tersedia'],['Available Futures',futures.available?money(futures.available_balance)+' USDT':'—'],['Unrealized PnL',futures.available?money(futures.unrealized_pnl)+' USDT':'—'],['Posisi terbuka',positionsAvailable?String(positions.length):'Tidak tersedia']];
- if(!positionsAvailable)stats.push(['Status posisi',positionsError]);
- stats.forEach(([label,value])=>summary.append(stat(label,value)));
- if(assets.length)assetList.append(table(['Aset','Free','Locked','Total'],assets));
- else{const p=document.createElement('p');p.className='muted';p.textContent='Tidak ada saldo aset non-zero yang dikembalikan.';assetList.append(p);}
- if(positions.length)positionList.append(table(['Pair','Arah','Size','Entry','Mark','Unrealized PnL'],positions.map(x=>[x.symbol,x.side,money(x.size),money(x.entry_price),money(x.mark_price),money(x.unrealized_pnl)])));
- else{const p=document.createElement('p');p.className='muted';p.textContent=positionsAvailable?'Tidak ada posisi terbuka.':'Data posisi gagal dibaca ('+positionsError+'). Saldo berhasil diambil, tetapi hasil posisi belum dapat dipastikan.';positionList.append(p);}
- const apiPermissions=account.api_permissions||{};
- const permissionCheckAvailable=apiPermissions.available===true;
- const spotTradingEnabled=permissionCheckAvailable&&Boolean(apiPermissions.spot_trading);
- const futuresTradingEnabled=permissionCheckAvailable&&Boolean(apiPermissions.futures_trading);
- const binanceWithdrawalsEnabled=permissionCheckAvailable&&Boolean(apiPermissions.withdrawals);
- const binanceTransferEnabled=permissionCheckAvailable&&(Boolean(apiPermissions.internal_transfer)||Boolean(apiPermissions.universal_transfer));
- const binanceWriteEnabled=permissionCheckAvailable&&(
-  apiPermissions.read_only!==true||Boolean(apiPermissions.spot_trading)||Boolean(apiPermissions.contract_trading)||
-  Boolean(apiPermissions.withdrawals)||Boolean(apiPermissions.transfers));
- const tradingPermissionEnabled=spotTradingEnabled||futuresTradingEnabled||binanceWithdrawalsEnabled||binanceTransferEnabled||binanceWriteEnabled;
- const permissionUnknown=!permissionCheckAvailable;
- const permissionWarning=[apiPermissions.read_only!==true?'API Key tidak read-only':'',apiPermissions.spot_trading?'Spot Trading':'',
-   apiPermissions.contract_trading?'Contract Trading':'',apiPermissions.withdrawals?'Withdrawal':'',
-   apiPermissions.transfers?'Transfer':''].filter(Boolean).join(', ');
- const binancePermissionDetails=apiPermissions.categories
-  ?Object.entries(apiPermissions.categories).filter(([,items])=>Array.isArray(items)&&items.length)
-   .map(([category,items])=>category+': '+items.join(', ')).join(' · '):'';
- const permissionStatus=tradingPermissionEnabled
-  ?'PERINGATAN KEAMANAN: permission Binance aktif: '+permissionWarning+'. RADAR tetap hanya membaca data dan tidak mengirim order.'
-  :permissionUnknown
-   ?'Status izin API Key belum dapat diverifikasi oleh endpoint resmi. Jangan anggap key sudah read-only sebelum diperiksa langsung di exchange.'
-   :'Izin API Key terverifikasi: Spot & Margin Trading, Futures Trading, Withdrawal, dan Transfer nonaktif.';
- document.getElementById('account-checked-at').textContent=(permissionStatus?permissionStatus+' ':'')+(binancePermissionDetails?'Rincian permission Binance: '+binancePermissionDetails+'. ':'')+'Terakhir diperiksa: '+new Date(data.checked_at).toLocaleString()+' · RADAR hanya membaca data; tidak ada order, transfer, atau withdrawal.';
- document.getElementById('account-checked-at').classList.toggle('account-warning',tradingPermissionEnabled||permissionUnknown||!positionsAvailable);
- accountConnected=true;
 
- document.getElementById('exchange-status').textContent=tradingPermissionEnabled?'TERHUBUNG · PERIKSA PERMISSION API':permissionUnknown?'TERHUBUNG · IZIN BELUM TERVERIFIKASI':positionsAvailable?'TERHUBUNG · READ-ONLY':'TERHUBUNG · DATA PARSIAL';
- document.getElementById('hub-status').textContent=tradingPermissionEnabled?'PERINGATAN / PERMISSION API AKTIF':permissionUnknown?'TERHUBUNG / IZIN BELUM TERVERIFIKASI':positionsAvailable?'READ-ONLY / TERHUBUNG':'READ-ONLY / DATA PARSIAL';
- document.getElementById('api-state').textContent=tradingPermissionEnabled?'Izin trading aktif':permissionUnknown?'Izin API belum terverifikasi':positionsAvailable?'Permintaan akun berhasil':'Sebagian data akun tidak tersedia';
- feedback.textContent=tradingPermissionEnabled?'Koneksi berhasil, tetapi '+permissionWarning+' perlu ditinjau di pengaturan API Key. RADAR tidak mengirim order.':permissionUnknown?'Koneksi berhasil, tetapi permission API Key belum dapat diverifikasi. Periksa izin langsung di '+activeExchange+'.':positionsAvailable?'Data akun berhasil dibaca dari '+activeExchange+'. Permission API Key sudah diperiksa; tidak ada order yang dikirim.':'Saldo terbaca; data posisi belum lengkap.';
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+const byId = (id        )              => document.getElementById(id)               ;
+const form = byId('position-form')                   ;
+const feedback = byId('connection-feedback');
+const identityPanel = byId('account-identity');
+const summary = byId('account-summary');
+const assetList = byId('asset-list');
+const positionList = byId('position-list');
+const marketButton = byId('load-market')                     ;
+const marketOutput = byId('market-data');
+const marketFeedback = byId('market-feedback');
+
+const fmt = (n        )         => Number.isFinite(n) ? n.toLocaleString('en-US', { maximumFractionDigits: 6 }) : '—';
+const money = (value         )         =>
+  value === null || value === undefined || value === '' ? '—'
+    : Number.isFinite(Number(value)) ? Number(value).toLocaleString('en-US', { maximumFractionDigits: 8 }) : '—';
+
+const exchangeConfigs                                          = {};
+let activeExchange = 'Binance';
+let accountRequestId = 0;
+let accountConnected = false;
+
+function stat(label        , value        )              {
+  const cell = document.createElement('div'); cell.className = 'account-stat';
+  const small = document.createElement('small'); small.textContent = label;
+  const bold = document.createElement('b'); bold.textContent = value;
+  cell.append(small, bold); return cell;
 }
-async function loadExchangeStatus(){
- try{
-  const response=await fetch('/api/exchanges/status',{cache:'no-store'});const body=await response.json();
-  if(!response.ok||body.status!=='success')throw new Error('Status API tidak tersedia.');
-  Object.assign(exchangeConfigs,body.exchanges||{});updateConnectionUi();
- }catch(error){feedback.textContent='Tidak dapat memeriksa backend.';document.getElementById('api-state').textContent='Backend exchange belum tersedia';}
+
+function table(headers          , rows            )              {
+  const el = document.createElement('table'); el.className = 'account-table';
+  const thead = document.createElement('thead'), headRow = document.createElement('tr');
+  headers.forEach((label) => { const th = document.createElement('th'); th.textContent = label; headRow.append(th); });
+  thead.append(headRow); el.append(thead);
+  const tbody = document.createElement('tbody');
+  rows.forEach((row) => {
+    const tr = document.createElement('tr');
+    row.forEach((value) => { const td = document.createElement('td'); td.textContent = String(value); tr.append(td); });
+    tbody.append(tr);
+  });
+  el.append(tbody); return el;
 }
-const marketButton=document.getElementById('load-market');
-const marketOutput=document.getElementById('market-data');
-const marketFeedback=document.getElementById('market-feedback');
-function clearMarket(){
- marketOutput.replaceChildren();const p=document.createElement('p');p.className='muted';p.textContent='Belum ada harga market.';marketOutput.append(p);
- marketFeedback.textContent='Harga publik, tanpa API key.';
+
+function updateConnectionUi()       {
+  const ready = Boolean(exchangeConfigs.binance && exchangeConfigs.binance.configured);
+  byId('api-state').textContent = ready ? 'API Key + Secret terdeteksi di server' : 'API Key / Secret belum lengkap di server';
+  byId('exchange-status').textContent = ready ? 'MEMUAT AKUN' : 'BELUM DIKONFIGURASI';
+  byId('hub-status').textContent = ready ? 'BINANCE / MEMUAT AKUN' : 'BINANCE / PERLU KONFIGURASI';
+  feedback.textContent = ready ? 'Kredensial Binance tersedia. Memuat data akun otomatis dari server…' : 'Kredensial Binance belum lengkap di server.';
 }
-function renderMarket(data){
- marketOutput.replaceChildren();
- const rows=[];
- for(const [label,item] of [['Spot',data.spot],['Futures / Linear',data.futures]]){
-  if(item)rows.push([label,money(item.last_price),Number(item.change_pct).toFixed(2)+'%',money(item.high_24h),money(item.low_24h),money(item.quote_volume_24h)]);
- }
- if(rows.length)marketOutput.append(table(['Pasar','Last price','24h','High 24h','Low 24h','Quote volume'],rows));
- else{const p=document.createElement('p');p.className='muted';p.textContent='Pair tidak tersedia pada pasar ini.';marketOutput.append(p);}
- const quote=data.futures||data.spot;
- const entry=document.getElementById('entry');
- if(quote&&quote.last_price>0&&!entry.value)entry.value=String(quote.last_price);
- marketFeedback.textContent='Harga '+data.symbol+' diperbarui · '+new Date(data.checked_at).toLocaleTimeString()+' · data publik.';
+
+function clearAccount()       {
+  identityPanel.replaceChildren();
+  const identityEmpty = document.createElement('div');
+  identityEmpty.innerHTML = '<small>IDENTITAS AKUN</small><b>Belum terhubung</b>';
+  const identityHint = document.createElement('span'); identityHint.textContent = 'Menunggu verifikasi API';
+  identityPanel.append(identityEmpty, identityHint);
+  summary.replaceChildren(); assetList.replaceChildren(); positionList.replaceChildren();
+  const empty = document.createElement('div'); empty.className = 'account-empty';
+  empty.textContent = 'Akun Binance dimuat otomatis dari kredensial server.'; summary.append(empty);
+  const a = document.createElement('p'); a.className = 'muted'; a.textContent = 'Belum ada data akun.'; assetList.append(a);
+  const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Belum ada posisi.'; positionList.append(p);
+  const checked = byId('account-checked-at');
+  checked.textContent = 'Data akun tidak disimpan ke database RADAR AI dan tidak digunakan untuk mengirim order.';
+  checked.classList.remove('account-warning');
+  accountConnected = false;
 }
-marketButton.addEventListener('click',async()=>{
- const requestedExchange=activeExchange;
- const symbol=document.getElementById('pair').value.trim().toUpperCase();
- if(!/^[A-Z0-9]{3,24}$/.test(symbol)){marketFeedback.textContent='Pair tidak valid. Gunakan huruf/angka, contoh BTCUSDT.';return;}
- marketButton.disabled=true;marketFeedback.textContent='Mengambil ticker '+symbol+'…';
- try{
-  const query=new URLSearchParams({exchange:requestedExchange.toLowerCase(),symbol});
-  const response=await fetch('/api/exchanges/market?'+query.toString(),{cache:'no-store',signal:AbortSignal.timeout(15000)});
-  const body=await response.json();
-  if(!response.ok||body.status!=='success')throw new Error(body.message||'Data market gagal diambil.');
-  if(activeExchange===requestedExchange)renderMarket(body);
- }catch(error){
-  if(activeExchange===requestedExchange)marketFeedback.textContent=error.message;
- }finally{marketButton.disabled=false;}
-});
-async function connectExchange(){
- const requestId=++accountRequestId;
- feedback.textContent='Memuat akun Binance secara otomatis…';
- try{
-  const response=await fetch('/api/exchanges/binance/account',{cache:'no-store',signal:AbortSignal.timeout(20000)});
-  const body=await response.json();
-  if(!response.ok||body.status!=='success')throw new Error(body.message||'Koneksi Binance gagal.');
-  if(requestId===accountRequestId)renderAccount(body);
- }catch(error){
-  if(requestId===accountRequestId){
-   clearAccount();const empty=document.createElement('div');empty.className='account-empty account-error';
-   empty.textContent=error.name==='TimeoutError'?'Server terlalu lama merespons.':error.message;summary.append(empty);
-   feedback.textContent=(empty.textContent||'Koneksi Binance gagal.')+' Periksa API Key/Secret, izin baca, whitelist IP, dan environment Hostless.';
-   document.getElementById('exchange-status').textContent='KONEKSI GAGAL';
-   document.getElementById('hub-status').textContent='BINANCE / PERLU PEMERIKSAAN';document.getElementById('api-state').textContent='Koneksi belum berhasil';
+
+function clearMarket()       {
+  marketOutput.replaceChildren();
+  const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Belum ada harga market.';
+  marketOutput.append(p);
+  marketFeedback.textContent = 'Harga publik, tanpa API key.';
+}
+
+function permissionState(account                           )                                                                                           {
+  const p                 = account.api_permissions || { available: false };
+  const available = p.available === true;
+  const spot = available && Boolean(p.spot_trading);
+  const futures = available && Boolean(p.futures_trading);
+  const withdrawals = available && Boolean(p.withdrawals);
+  const transfers = available && Boolean(p.internal_transfer || p.universal_transfer);
+  const writeAccess = available && (p.read_only !== true || Boolean(p.spot_trading) || Boolean(p.contract_trading) || Boolean(p.withdrawals) || Boolean(p.transfers));
+  const enabled = spot || futures || withdrawals || transfers || writeAccess;
+  const unknown = !available;
+  const warning = [p.read_only !== true ? 'API Key tidak read-only' : '', p.spot_trading ? 'Spot Trading' : '',
+    p.contract_trading ? 'Contract Trading' : '', p.withdrawals ? 'Withdrawal' : '', p.transfers ? 'Transfer' : ''].filter(Boolean).join(', ');
+  const categories = p.categories || {};
+  const details = Object.entries(categories).filter(([, items]) => Array.isArray(items) && items.length)
+    .map(([category, items]) => category + ': ' + items.join(', ')).join(' · ');
+  const status = enabled ? 'PERINGATAN KEAMANAN: permission Binance aktif: ' + warning + '. RADAR tetap hanya membaca data dan tidak mengirim order.'
+    : unknown ? 'Status izin API Key belum dapat diverifikasi oleh endpoint resmi. Jangan anggap key sudah read-only sebelum diperiksa langsung di exchange.'
+    : 'Izin API Key terverifikasi: Spot & Margin Trading, Futures Trading, Withdrawal, dan Transfer nonaktif.';
+  return { warning, enabled, unknown, status, details };
+}
+
+function renderAccount(data                )       {
+  summary.replaceChildren(); assetList.replaceChildren(); positionList.replaceChildren();
+  const account = data.account || {};
+  const identity = account.identity || {};
+
+  identityPanel.replaceChildren();
+  const identityMain = document.createElement('div');
+  const caption = document.createElement('small'); caption.textContent = 'IDENTITAS AKUN · BINANCE';
+  const name = document.createElement('b'); name.textContent = identity.display_name || 'Akun Binance';
+  const fingerprint = document.createElement('span'); fingerprint.textContent = 'Fingerprint API Key: ' + (identity.key_fingerprint || 'tidak tersedia');
+  identityMain.append(caption, name, fingerprint);
+  if (identity.account_id) {
+    const id = document.createElement('span'); id.textContent = 'ID akun exchange: ' + identity.account_id;
+    identityMain.append(id);
   }
- }
+  const verified = document.createElement('span'); verified.className = 'identity-verified'; verified.textContent = 'API akun berhasil merespons';
+  identityPanel.append(identityMain, verified);
+
+  const spot = account.spot || {}, futures = account.futures || {};
+  const assets = (spot.balances || []).map((x) => [x.asset, money(x.free), money(x.locked), money(x.total)]);
+  const positions = futures.positions || [];
+  const positionsAvailable = Boolean(futures.available && futures.positions_available !== false);
+  const positionsError = futures.positions_error || futures.error || 'FUTURES_READ_UNAVAILABLE';
+  const stats             = [
+    ['Aset Spot', String(assets.length)],
+    ['Wallet Futures', futures.available ? money(futures.wallet_balance) + ' USDT' : 'Tidak tersedia'],
+    ['Available Futures', futures.available ? money(futures.available_balance) + ' USDT' : '—'],
+    ['Unrealized PnL', futures.available ? money(futures.unrealized_pnl) + ' USDT' : '—'],
+    ['Posisi terbuka', positionsAvailable ? String(positions.length) : 'Tidak tersedia'],
+  ];
+  if (!positionsAvailable) stats.push(['Status posisi', positionsError]);
+  stats.forEach(([label, value]) => summary.append(stat(label, value)));
+
+  if (assets.length) assetList.append(table(['Aset', 'Free', 'Locked', 'Total'], assets));
+  else { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Tidak ada saldo aset non-zero yang dikembalikan.'; assetList.append(p); }
+  if (positions.length) positionList.append(table(['Pair', 'Arah', 'Size', 'Entry', 'Mark', 'Unrealized PnL'],
+    positions.map((x) => [x.symbol, x.side, money(x.size), money(x.entry_price), money(x.mark_price), money(x.unrealized_pnl)])));
+  else {
+    const p = document.createElement('p'); p.className = 'muted';
+    p.textContent = positionsAvailable ? 'Tidak ada posisi terbuka.' : 'Data posisi gagal dibaca (' + positionsError + '). Saldo berhasil diambil, tetapi hasil posisi belum dapat dipastikan.';
+    positionList.append(p);
+  }
+
+  const permission = permissionState(account);
+  const checked = byId('account-checked-at');
+  checked.textContent = (permission.status ? permission.status + ' ' : '') +
+    (permission.details ? 'Rincian permission Binance: ' + permission.details + '. ' : '') +
+    'Terakhir diperiksa: ' + new Date(data.checked_at).toLocaleString() + ' · RADAR hanya membaca data; tidak ada order, transfer, atau withdrawal.';
+  checked.classList.toggle('account-warning', permission.enabled || permission.unknown || !positionsAvailable);
+  accountConnected = true;
+
+  byId('exchange-status').textContent = permission.enabled ? 'TERHUBUNG · PERIKSA PERMISSION API'
+    : permission.unknown ? 'TERHUBUNG · IZIN BELUM TERVERIFIKASI'
+    : positionsAvailable ? 'TERHUBUNG · READ-ONLY' : 'TERHUBUNG · DATA PARSIAL';
+  byId('hub-status').textContent = permission.enabled ? 'PERINGATAN / PERMISSION API AKTIF'
+    : permission.unknown ? 'TERHUBUNG / IZIN BELUM TERVERIFIKASI'
+    : positionsAvailable ? 'READ-ONLY / TERHUBUNG' : 'READ-ONLY / DATA PARSIAL';
+  byId('api-state').textContent = permission.enabled ? 'Izin trading aktif'
+    : permission.unknown ? 'Izin API belum terverifikasi'
+    : positionsAvailable ? 'Permintaan akun berhasil' : 'Sebagian data akun tidak tersedia';
+  feedback.textContent = permission.enabled ? 'Koneksi berhasil, tetapi ' + permission.warning + ' perlu ditinjau di pengaturan API Key. RADAR tidak mengirim order.'
+    : permission.unknown ? 'Koneksi berhasil, tetapi permission API Key belum dapat diverifikasi. Periksa izin langsung di Binance.'
+    : positionsAvailable ? 'Data akun berhasil dibaca dari Binance. Permission API Key sudah diperiksa; tidak ada order yang dikirim.'
+    : 'Saldo terbaca; data posisi belum lengkap.';
 }
-selectExchange('Binance');
-activeExchange='Binance';
-loadExchangeStatus().then(()=>connectExchange());
-form.addEventListener('submit',e=>{
- e.preventDefault();
- const margin=Number(document.getElementById('margin').value),lev=Number(document.getElementById('leverage').value),entry=Number(document.getElementById('entry').value),slRaw=document.getElementById('sl').value.trim(),tpRaw=document.getElementById('tp').value.trim(),sl=Number(slRaw),tp=Number(tpRaw),side=document.getElementById('side').value,pair=document.getElementById('pair').value.trim().toUpperCase();
- const out=document.getElementById('calc-result');
- const fail=message=>{out.replaceChildren();const b=document.createElement('b');b.textContent='Periksa input simulasi';const p=document.createElement('p');p.textContent=message;out.append(b,p);};
- if(!(margin>0&&lev>0&&entry>0)){fail('Masukkan margin, leverage, dan harga masuk yang valid.');return;}
- if(!/^[A-Z0-9]{3,24}$/.test(pair)){fail('Pair harus berisi 3–24 karakter huruf/angka, contoh BTCUSDT.');return;}
- if((slRaw&&!(sl>0))||(tpRaw&&!(tp>0))){fail('Stop Loss dan Take Profit harus berupa harga positif.');return;}
- if(slRaw&&((side==='LONG'&&sl>=entry)||(side==='SHORT'&&sl<=entry))){fail(side==='LONG'?'Stop Loss posisi Long harus di bawah harga masuk.':'Stop Loss posisi Short harus di atas harga masuk.');return;}
- if(tpRaw&&((side==='LONG'&&tp<=entry)||(side==='SHORT'&&tp>=entry))){fail(side==='LONG'?'Take Profit posisi Long harus di atas harga masuk.':'Take Profit posisi Short harus di bawah harga masuk.');return;}
- const notional=margin*lev,qty=notional/entry,dir=side==='LONG'?1:-1;
- const pnlAt=price=>Number.isFinite(price)&&price>0?(price-entry)*qty*dir:null;
- const risk=pnlAt(sl),reward=pnlAt(tp),rr=risk!==null&&risk<0&&reward!==null&&reward>0?reward/Math.abs(risk):null;
- out.replaceChildren();
- const heading=document.createElement('b');heading.textContent='Hasil simulasi '+side+' · '+pair+' · '+document.getElementById('exchange').value;out.append(heading);
- const grid=document.createElement('div');grid.className='result-grid';
- const rows=[['Nilai posisi',fmt(notional)+' USDT'],['Kuantitas estimasi',fmt(qty)],['Margin',fmt(margin)+' USDT'],['Leverage',lev+'x'],['Estimasi PnL di SL',risk===null?'Belum diisi':fmt(risk)+' USDT'],['Estimasi PnL di TP',reward===null?'Belum diisi':fmt(reward)+' USDT'],['Risk / Reward',rr===null?'Belum bisa dihitung':'1 : '+fmt(rr)]];
- rows.forEach(([k,v])=>{const cell=document.createElement('div'),small=document.createElement('small'),bold=document.createElement('b');small.textContent=k;bold.textContent=v;cell.append(small,bold);grid.append(cell);});
- out.append(grid);
- const note=document.createElement('p');note.textContent='Perkiraan belum memasukkan fee, funding, slippage, aturan ukuran kontrak, dan harga likuidasi exchange. Ini bukan order dan tidak terhubung ke akun.';out.append(note);
+
+async function loadExchangeStatus()                {
+  try {
+    const response = await fetch('/api/exchanges/status', { cache: 'no-store' });
+    const body = await response.json()                                                                            ;
+    if (!response.ok || body.status !== 'success') throw new Error('Status API tidak tersedia.');
+    Object.assign(exchangeConfigs, body.exchanges || {});
+    updateConnectionUi();
+  } catch {
+    feedback.textContent = 'Tidak dapat memeriksa backend.';
+    byId('api-state').textContent = 'Backend exchange belum tersedia';
+  }
+}
+
+function renderMarket(data     )       {
+  marketOutput.replaceChildren();
+  const rows             = [];
+  for (const [label, item] of [['Spot', data.spot], ['Futures', data.futures]]                   ) {
+    if (item) rows.push([label, money(item.last_price), Number(item.change_pct).toFixed(2) + '%',
+      money(item.high_24h), money(item.low_24h), money(item.quote_volume_24h)]);
+  }
+  if (rows.length) marketOutput.append(table(['Pasar', 'Last price', '24h', 'High 24h', 'Low 24h', 'Quote volume'], rows));
+  else { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Pair tidak tersedia pada pasar ini.'; marketOutput.append(p); }
+  const quote = data.futures || data.spot;
+  const entry = byId('entry')                    ;
+  if (quote && quote.last_price > 0 && !entry.value) entry.value = String(quote.last_price);
+  marketFeedback.textContent = 'Harga ' + data.symbol + ' diperbarui · ' + new Date(data.checked_at).toLocaleTimeString() + ' · data publik.';
+}
+
+marketButton.addEventListener('click', async () => {
+  const symbol = (byId('pair')                    ).value.trim().toUpperCase();
+  if (!/^[A-Z0-9]{3,24}$/.test(symbol)) { marketFeedback.textContent = 'Pair tidak valid. Gunakan huruf/angka, contoh BTCUSDT.'; return; }
+  marketButton.disabled = true; marketFeedback.textContent = 'Mengambil ticker ' + symbol + '…';
+  try {
+    const query = new URLSearchParams({ exchange: 'binance', symbol });
+    const response = await fetch('/api/exchanges/market?' + query.toString(), { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+    const body = await response.json();
+    if (!response.ok || body.status !== 'success') throw new Error(body.message || 'Data market gagal diambil.');
+    renderMarket(body);
+  } catch (error     ) {
+    marketFeedback.textContent = error.message;
+  } finally { marketButton.disabled = false; }
 });
+
+async function connectExchange()                {
+  const requestId = ++accountRequestId;
+  feedback.textContent = 'Memuat akun Binance secara otomatis…';
+  try {
+    const response = await fetch('/api/exchanges/binance/account', { cache: 'no-store', signal: AbortSignal.timeout(20000) });
+    const body = await response.json()                  ;
+    if (!response.ok || body.status !== 'success') throw new Error(body.message || 'Koneksi Binance gagal.');
+    if (requestId === accountRequestId) renderAccount(body);
+  } catch (error     ) {
+    if (requestId === accountRequestId) {
+      clearAccount();
+      const empty = document.createElement('div'); empty.className = 'account-empty account-error';
+      empty.textContent = error.name === 'TimeoutError' ? 'Server terlalu lama merespons.' : error.message;
+      summary.append(empty);
+      feedback.textContent = (empty.textContent || 'Koneksi Binance gagal.') + ' Periksa API Key/Secret, izin baca, whitelist IP, dan environment Hostless.';
+      byId('exchange-status').textContent = 'KONEKSI GAGAL';
+      byId('hub-status').textContent = 'BINANCE / PERLU PEMERIKSAAN';
+      byId('api-state').textContent = 'Koneksi belum berhasil';
+    }
+  }
+}
+
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const margin = Number((byId('margin')                    ).value);
+  const lev = Number((byId('leverage')                     ).value);
+  const entry = Number((byId('entry')                    ).value);
+  const slRaw = (byId('sl')                    ).value.trim();
+  const tpRaw = (byId('tp')                    ).value.trim();
+  const sl = Number(slRaw), tp = Number(tpRaw);
+  const side = (byId('side')                     ).value;
+  const pair = (byId('pair')                    ).value.trim().toUpperCase();
+  const out = byId('calc-result');
+  const fail = (message        )       => {
+    out.replaceChildren();
+    const b = document.createElement('b'); b.textContent = 'Periksa input simulasi';
+    const p = document.createElement('p'); p.textContent = message; out.append(b, p);
+  };
+  if (!(margin > 0 && lev > 0 && entry > 0)) { fail('Masukkan margin, leverage, dan harga masuk yang valid.'); return; }
+  if (!/^[A-Z0-9]{3,24}$/.test(pair)) { fail('Pair harus berisi 3–24 karakter huruf/angka, contoh BTCUSDT.'); return; }
+  if ((slRaw && !(sl > 0)) || (tpRaw && !(tp > 0))) { fail('Stop Loss dan Take Profit harus berupa harga positif.'); return; }
+  if (slRaw && ((side === 'LONG' && sl >= entry) || (side === 'SHORT' && sl <= entry))) {
+    fail(side === 'LONG' ? 'Stop Loss posisi Long harus di bawah harga masuk.' : 'Stop Loss posisi Short harus di atas harga masuk.'); return;
+  }
+  if (tpRaw && ((side === 'LONG' && tp <= entry) || (side === 'SHORT' && tp >= entry))) {
+    fail(side === 'LONG' ? 'Take Profit posisi Long harus di atas harga masuk.' : 'Take Profit posisi Short harus di bawah harga masuk.'); return;
+  }
+  const notional = margin * lev, qty = notional / entry, dir = side === 'LONG' ? 1 : -1;
+  const pnlAt = (price        )                => Number.isFinite(price) && price > 0 ? (price - entry) * qty * dir : null;
+  const risk = pnlAt(sl), reward = pnlAt(tp);
+  const rr = risk !== null && risk < 0 && reward !== null && reward > 0 ? reward / Math.abs(risk) : null;
+  out.replaceChildren();
+  const heading = document.createElement('b'); heading.textContent = 'Hasil simulasi ' + side + ' · ' + pair + ' · Binance'; out.append(heading);
+  const grid = document.createElement('div'); grid.className = 'result-grid';
+  const rows                     = [
+    ['Nilai posisi', fmt(notional) + ' USDT'], ['Kuantitas estimasi', fmt(qty)], ['Margin', fmt(margin) + ' USDT'],
+    ['Leverage', lev + 'x'], ['Estimasi PnL di SL', risk === null ? 'Belum diisi' : fmt(risk) + ' USDT'],
+    ['Estimasi PnL di TP', reward === null ? 'Belum diisi' : fmt(reward) + ' USDT'],
+    ['Risk / Reward', rr === null ? 'Belum bisa dihitung' : '1 : ' + fmt(rr)],
+  ];
+  rows.forEach(([k, v]) => {
+    const cell = document.createElement('div'), small = document.createElement('small'), bold = document.createElement('b');
+    small.textContent = k; bold.textContent = v; cell.append(small, bold); grid.append(cell);
+  });
+  out.append(grid);
+  const note = document.createElement('p');
+  note.textContent = 'Perkiraan belum memasukkan fee, funding, slippage, aturan ukuran kontrak, dan harga likuidasi exchange. Ini bukan order dan tidak terhubung ke akun.';
+  out.append(note);
+});
+
+updateConnectionUi();
+clearMarket();
+loadExchangeStatus().then(() => connectExchange());

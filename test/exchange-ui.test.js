@@ -10,13 +10,13 @@ const exchangeService = fs.readFileSync(require.resolve('../lib/exchanges.js'), 
 
 test('Exchange Hub hanya menampilkan Binance dan memuat akun otomatis tanpa token atau tombol Connect', () => {
   assert.match(html, /data-exchange-tab="Binance"/);
-  assert.match(html, /\/trading\.js\?v=v2\.4\.0/);
+  assert.match(html, /\/trading\.js\?v=v2\.4\.1/);
   assert.doesNotMatch(html, /Bybit|bybit|exchange-access-token|connect-exchange|refresh-account|refresh-exchange-status/);
   assert.doesNotMatch(html, /menunggu autentikasi|terkunci/i);
   assert.doesNotMatch(js, /localStorage|sessionStorage|x-exchange-access-token|EXCHANGE_ACCESS_TOKEN/);
   assert.doesNotMatch(js, /Bybit|bybit|BYBIT/);
   assert.match(js, /fetch\('\/api\/exchanges\/binance\/account'/);
-  assert.match(js, /loadExchangeStatus\(\)\.then\(\(\)=>connectExchange\(\)\)/);
+  assert.match(js, /loadExchangeStatus\(\)\.then\(\(\)\s*=>\s*connectExchange\(\)\)/);
 });
 
 test('Exchange Hub menampilkan identitas akun terverifikasi dan fingerprint tanpa menyimpan token browser', () => {
@@ -27,19 +27,19 @@ test('Exchange Hub menampilkan identitas akun terverifikasi dan fingerprint tanp
 });
 
 test('Exchange Hub menghapus saldo dan posisi lama ketika refresh akun gagal', () => {
-  assert.match(js, /clearAccount\(\);\s*const empty=document\.createElement\('div'\);empty\.className='account-empty account-error'/);
+  assert.match(js, /clearAccount\(\);\s*const empty\s*=\s*document\.createElement\('div'\);\s*empty\.className\s*=\s*'account-empty account-error'/);
   assert.match(js, /classList\.remove\('account-warning'\)/);
 });
 
 test('Exchange Hub membatasi waktu request akun dan ticker serta menjaga request antar-exchange', () => {
   assert.match(js, /AbortSignal\.timeout\(20000\)/);
   assert.match(js, /AbortSignal\.timeout\(15000\)/);
-  assert.match(js, /requestId===accountRequestId/);
-  assert.match(js, /accountRequestId\+\+/);
+  assert.match(js, /requestId\s*===\s*accountRequestId/);
+  assert.match(js, /(\+\+accountRequestId|accountRequestId\+\+)/);
 });
 
 test('Exchange Hub memvalidasi pair sebelum mengambil ticker', () => {
-  assert.match(js, /if\(!\/\^\[A-Z0-9\]\{3,24\}\$\/\.test\(symbol\)\)/);
+  assert.match(js, /if\s*\(\s*!\s*\/\^\[A-Z0-9\]\{3,24\}\$\/\.test\(symbol\)\)/);
 });
 
 test('Exchange Hub memiliki layout responsif dan fokus keyboard yang terlihat', () => {
@@ -52,9 +52,9 @@ test('Exchange Hub memakai status izin API Key khusus Binance, bukan canTrade ak
   assert.match(exchangeService, /enableSpotAndMarginTrading/);
   assert.match(exchangeService, /enableFutures/);
   assert.match(js, /account\.api_permissions/);
-  assert.ok(js.includes('binanceWithdrawalsEnabled'));
-  assert.ok(js.includes('binanceTransferEnabled'));
-  assert.match(js, /permissionUnknown/);
+  assert.ok(js.includes('withdrawals'));
+  assert.ok(js.includes('transfers'));
+  assert.match(js, /const unknown\s*=\s*!available/);
   assert.doesNotMatch(js, /Boolean\(account\.spot\?\.can_trade\)/);
   assert.doesNotMatch(js, /Boolean\(account\.futures\?\.can_trade\)/);
   assert.match(exchangeService, /method: 'GET'/);
