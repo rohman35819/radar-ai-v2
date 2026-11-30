@@ -16,7 +16,7 @@ from quant_data import Candle
 @dataclass(frozen=True)
 class VolatilityConfig:
     window: int = 20
-    annualization_periods: int = 288  # 24h / 5m; display scaling only
+    annualization_periods: int = 105120  # 288 five-minute bars/day * 365 days
     min_regime_history: int = 60
 
     def validate(self) -> None:
