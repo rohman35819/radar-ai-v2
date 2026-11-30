@@ -109,9 +109,9 @@ def simulate_gbm(
         raise MonteCarloError("insufficient_returns")
     # For GBM, E[log return] = (mu - 0.5 * sigma^2) * dt.
     # Recover the SDE drift mu before applying the GBM solution.
+    volatility = statistics.stdev(log_returns)
     raw_drift = statistics.fmean(log_returns) + 0.5 * volatility * volatility
     drift = raw_drift * float(drift_shrinkage)
-    volatility = statistics.stdev(log_returns)
     initial = clean_prices[-1]
 
     rng = random.Random(seed)
