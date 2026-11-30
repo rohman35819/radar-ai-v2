@@ -20,6 +20,12 @@ export type FormulaCategory =
   | 'mean_reversion_statarb'
   | 'simulation_greeks_risk';
 
+/**
+ * Peran formula. SIGNAL dan RET menyumbang arah; RISK_FILTER hanya mengatur
+ * kekuatan sinyal (gate) dan TIDAK pernah memicu arah secara buta.
+ */
+export type FormulaRole = 'SIGNAL' | 'RISK_FILTER' | 'RET';
+
 export type TimeframeId = 'M5' | 'M15' | 'M30' | 'H1' | 'H4' | 'D1';
 
 export interface TimeframeMeta {
@@ -206,6 +212,8 @@ export interface FormulaDefinition {
   readonly name: string;
   readonly category: FormulaCategory;
   readonly weight: number;
+  /** Default 'SIGNAL' bila tidak ditentukan (kompatibel dengan plugin lama). */
+  readonly role?: FormulaRole;
   /** Harus murni: tidak boleh fetch / menulis state / melempar error. */
   readonly evaluate: (context: FormulaContext) => number | null;
 }
@@ -220,9 +228,10 @@ export interface FormulaResult {
   readonly id: string;
   readonly name: string;
   readonly category: FormulaCategory;
+  readonly role: FormulaRole;
   readonly weight: number;
   readonly raw: number | null;
-  /** Selalu dalam [-1, +1]. */
+  /** SIGNAL/RET: [-1, +1]. RISK_FILTER: [0, 1] (kekuatan tren/risiko). */
   readonly normalized: number;
   readonly samples: number;
 }
@@ -256,6 +265,10 @@ export interface QuantSnapshot {
   readonly timeframe: TimeframeId;
   readonly compositeAlphaScore: number;
   readonly categoryScores: Readonly<Record<FormulaCategory, number>>;
+  /** Rata-rata skor per peran; RISK_FILTER memakai skala [0, 1]. */
+  readonly roleScores: Readonly<Record<FormulaRole, number>>;
+  /** 0..1 dari ADX/DMI; 1 bila tidak ada RISK_FILTER terdaftar. */
+  readonly riskFilterStrength: number;
   readonly formulas: readonly FormulaResult[];
   readonly diagnostics: QuantDiagnostics;
   readonly direction: 'LONG' | 'SHORT' | 'NEUTRAL';
@@ -838,8 +851,12 @@ export class QuantFormulaEngine {
       mean_reversion_statarb: 0,
       simulation_greeks_risk: 0,
     };
-    let weightedSum = 0;
-    let weightTotal = 0;
+    const roleTotals: Record<FormulaRole, number> = { SIGNAL: 0, RISK_FILTER: 0, RET: 0 };
+    const roleCounts: Record<FormulaRole, number> = { SIGNAL: 0, RISK_FILTER: 0, RET: 0 };
+    let directionSum = 0;
+    let directionWeight = 0;
+    let riskSum = 0;
+    let riskWeight = 0;
 
     for (const definition of this.formulas.values()) {
       let raw: number | null = null;
@@ -849,14 +866,21 @@ export class QuantFormulaEngine {
       } catch {
         raw = null; // plugin rusak tidak boleh menghentikan engine.
       }
+      const role: FormulaRole = definition.role ?? 'SIGNAL';
       const previous = this.history.get(definition.id) ?? [];
       const window = [...previous, ...(raw === null ? [] : [raw])].slice(-Math.max(2, config.zWindow));
       this.history.set(definition.id, window);
-      const normalized = raw === null ? 0 : Math.tanh(zScoreLast(window));
+      // RISK_FILTER sudah berupa kekuatan [0,1]; jangan di-Z-scorekan menjadi negatif.
+      const normalized = raw === null
+        ? 0
+        : role === 'RISK_FILTER'
+          ? clamp(raw, 0, 1)
+          : Math.tanh(zScoreLast(window));
       results.push({
         id: definition.id,
         name: definition.name,
         category: definition.category,
+        role,
         weight: definition.weight,
         raw,
         normalized,
@@ -865,8 +889,16 @@ export class QuantFormulaEngine {
       if (raw !== null) {
         categoryTotals[definition.category] += normalized;
         categoryCounts[definition.category] += 1;
-        weightedSum += normalized * definition.weight;
-        weightTotal += definition.weight;
+        roleTotals[role] += normalized;
+        roleCounts[role] += 1;
+        if (role === 'RISK_FILTER') {
+          // Filter risiko tidak masuk ke penjumlahan arah; ia hanya menguatkan/melemahkan.
+          riskSum += normalized * definition.weight;
+          riskWeight += definition.weight;
+        } else {
+          directionSum += normalized * definition.weight;
+          directionWeight += definition.weight;
+        }
       }
     }
 
@@ -875,7 +907,16 @@ export class QuantFormulaEngine {
       mean_reversion_statarb: safeAverage(categoryTotals.mean_reversion_statarb, categoryCounts.mean_reversion_statarb),
       simulation_greeks_risk: safeAverage(categoryTotals.simulation_greeks_risk, categoryCounts.simulation_greeks_risk),
     };
-    const compositeAlphaScore = weightTotal > 0 ? clamp(weightedSum / weightTotal, -1, 1) : 0;
+    const roleScores: Record<FormulaRole, number> = {
+      SIGNAL: safeAverage(roleTotals.SIGNAL, roleCounts.SIGNAL),
+      RISK_FILTER: safeAverage(roleTotals.RISK_FILTER, roleCounts.RISK_FILTER),
+      RET: safeAverage(roleTotals.RET, roleCounts.RET),
+    };
+    const riskFilterStrength = riskWeight > 0 ? clamp(riskSum / riskWeight, 0, 1) : 1;
+    // Gate 0.5..1: tren lemah meredam sinyal, tidak membalik arah.
+    const riskGate = 0.5 + 0.5 * riskFilterStrength;
+    const rawComposite = directionWeight > 0 ? clamp(directionSum / directionWeight, -1, 1) : 0;
+    const compositeAlphaScore = clamp(rawComposite * riskGate, -1, 1);
     const direction = compositeAlphaScore >= config.signalThreshold
       ? 'LONG'
       : compositeAlphaScore <= -config.signalThreshold
@@ -887,6 +928,8 @@ export class QuantFormulaEngine {
       timeframe: input.timeframe,
       compositeAlphaScore,
       categoryScores,
+      roleScores,
+      riskFilterStrength,
       formulas: results,
       diagnostics: {
         realisedVolatility: features.realisedVolatility,
@@ -1026,6 +1069,954 @@ export function registerDefaultFormulas(engine: QuantFormulaEngine): void {
     (ctx) => ctx.features.lastPrice > 0
       ? ctx.advanced.kellyFraction * Math.sign(ctx.advanced.gbm.probTouchTP - ctx.advanced.gbm.probTouchSL)
       : null);
+
+  registerBatch1Formulas(engine);
+}
+
+// ---------------------------------------------------------------------------
+// Batch 1 — 33 formula teknikal (SIGNAL / RISK_FILTER / RET)
+//
+// Guardrail wajib tiap formula: jumlah data minimum, buang NaN/Infinity,
+// pembagian melalui guardedDivide(), dan skor akhir dibatasi [-1,+1]
+// (RISK_FILTER [0,1]). Tidak ada fetch, state write, atau order path.
+// ---------------------------------------------------------------------------
+
+interface OhlcvSeries {
+  readonly opens: readonly number[];
+  readonly highs: readonly number[];
+  readonly lows: readonly number[];
+  readonly closes: readonly number[];
+  readonly volumes: readonly number[];
+  readonly typical: readonly number[];
+  readonly midpoint: readonly number[];
+}
+
+interface BatchFormula {
+  readonly id: string;
+  readonly name: string;
+  readonly role: FormulaRole;
+  readonly weight: number;
+  readonly evaluate: (context: FormulaContext) => number | null;
+}
+
+function isFiniteSeries(values: readonly number[]): boolean {
+  for (const value of values) if (!Number.isFinite(value)) return false;
+  return true;
+}
+
+/** Membersihkan candle cacat sebelum dipakai rumus apa pun. */
+function ohlcvSeries(ctx: FormulaContext): OhlcvSeries | null {
+  if (ctx.candles.length < ctx.config.minSamples) return null;
+  const opens: number[] = [];
+  const highs: number[] = [];
+  const lows: number[] = [];
+  const closes: number[] = [];
+  const volumes: number[] = [];
+  const typical: number[] = [];
+  const midpoint: number[] = [];
+  for (const candle of ctx.candles) {
+    if (!isFiniteSeries([candle.open, candle.high, candle.low, candle.close, candle.volume])) continue;
+    if (!(candle.close > 0) || !(candle.high >= candle.low) || candle.volume < 0) continue;
+    const typicalValue = (candle.high + candle.low + candle.close) / 3;
+    const midpointValue = (candle.high + candle.low) / 2;
+    if (!Number.isFinite(typicalValue) || !Number.isFinite(midpointValue)) continue;
+    opens.push(candle.open);
+    highs.push(candle.high);
+    lows.push(candle.low);
+    closes.push(candle.close);
+    volumes.push(candle.volume);
+    typical.push(typicalValue);
+    midpoint.push(midpointValue);
+  }
+  if (closes.length < ctx.config.minSamples) return null;
+  return { opens, highs, lows, closes, volumes, typical, midpoint };
+}
+
+/** Menolak NaN/Infinity dan pembagi nol; mengembalikan null bila tidak aman. */
+function guardedDivide(numerator: number, denominator: number): number | null {
+  if (!Number.isFinite(numerator) || !Number.isFinite(denominator)) return null;
+  if (Math.abs(denominator) < 1e-12) return null;
+  const result = numerator / denominator;
+  return Number.isFinite(result) ? result : null;
+}
+
+/** Skor arah/momentum selalu berada di [-1, +1]. */
+function bounded(numerator: number, denominator: number): number | null {
+  const ratio = guardedDivide(numerator, denominator);
+  return ratio === null ? null : clamp(ratio, -1, 1);
+}
+
+function priceScale(ctx: FormulaContext, series: OhlcvSeries): number | null {
+  const atr = Number.isFinite(ctx.features.atr) && ctx.features.atr > 0
+    ? ctx.features.atr
+    : sampleStdDevOf(series.closes);
+  return Number.isFinite(atr) && atr > 0 ? atr : null;
+}
+
+function smaOf(values: readonly number[], period: number): number | null {
+  if (!(period > 0) || values.length < period) return null;
+  const window = values.slice(-period);
+  if (!isFiniteSeries(window)) return null;
+  return meanOf(window);
+}
+
+function wmaOf(values: readonly number[], period: number): number | null {
+  if (!(period > 0) || values.length < period) return null;
+  let weighted = 0;
+  let total = 0;
+  for (let i = 0; i < period; i += 1) {
+    const value = values[values.length - period + i];
+    if (value === undefined || !Number.isFinite(value)) return null;
+    const weight = period - i;
+    weighted += value * weight;
+    total += weight;
+  }
+  return guardedDivide(weighted, total);
+}
+
+function emaOf(values: readonly number[], period: number): number[] | null {
+  if (!(period > 0) || values.length < period) return null;
+  const alpha = 2 / (period + 1);
+  let previous = meanOf(values.slice(0, period));
+  if (!Number.isFinite(previous)) return null;
+  const result: number[] = [previous];
+  for (let i = period; i < values.length; i += 1) {
+    const value = values[i];
+    if (value === undefined) return null;
+    previous = alpha * value + (1 - alpha) * previous;
+    if (!Number.isFinite(previous)) return null;
+    result.push(previous);
+  }
+  return result;
+}
+
+function lastValue(values: readonly number[] | null): number | null {
+  if (!values || values.length === 0) return null;
+  const value = values[values.length - 1];
+  return value !== undefined && Number.isFinite(value) ? value : null;
+}
+
+function rollingMean(values: readonly number[], period: number): number[] | null {
+  if (!(period > 0) || values.length < period) return null;
+  const result: number[] = [];
+  let sum = 0;
+  for (let i = 0; i < values.length; i += 1) {
+    const value = values[i];
+    if (value === undefined || !Number.isFinite(value)) return null;
+    sum += value;
+    if (i >= period) {
+      const old = values[i - period];
+      if (old === undefined) return null;
+      sum -= old;
+    }
+    if (i >= period - 1) {
+      const mean = sum / period;
+      if (!Number.isFinite(mean)) return null;
+      result.push(mean);
+    }
+  }
+  return result;
+}
+
+function trueRanges(series: OhlcvSeries): number[] | null {
+  const ranges: number[] = [];
+  for (let i = 1; i < series.closes.length; i += 1) {
+    const high = series.highs[i];
+    const low = series.lows[i];
+    const previousClose = series.closes[i - 1];
+    if (high === undefined || low === undefined || previousClose === undefined) return null;
+    ranges.push(Math.max(
+      high - low,
+      Math.abs(high - previousClose),
+      Math.abs(low - previousClose),
+    ));
+  }
+  return isFiniteSeries(ranges) ? ranges : null;
+}
+
+function wilderSum(values: readonly number[], period: number): number[] | null {
+  if (!(period > 0) || values.length < period) return null;
+  let sum = 0;
+  for (let i = 0; i < period; i += 1) {
+    const value = values[i];
+    if (value === undefined || !Number.isFinite(value)) return null;
+    sum += value;
+  }
+  const result: number[] = [sum];
+  for (let i = period; i < values.length; i += 1) {
+    const value = values[i];
+    if (value === undefined || !Number.isFinite(value)) return null;
+    sum = sum - sum / period + value;
+    if (!Number.isFinite(sum)) return null;
+    result.push(sum);
+  }
+  return result;
+}
+
+function rsiSeries(values: readonly number[], period: number): number[] | null {
+  if (values.length < period + 2) return null;
+  const gains: number[] = [];
+  const losses: number[] = [];
+  for (let i = 1; i < values.length; i += 1) {
+    const current = values[i];
+    const previous = values[i - 1];
+    if (current === undefined || previous === undefined) return null;
+    const change = current - previous;
+    gains.push(change > 0 ? change : 0);
+    losses.push(change < 0 ? -change : 0);
+  }
+  const gainSums = wilderSum(gains, period);
+  const lossSums = wilderSum(losses, period);
+  if (!gainSums || !lossSums) return null;
+  const result: number[] = [];
+  for (let i = 0; i < gainSums.length; i += 1) {
+    const avgGain = (gainSums[i] ?? 0) / period;
+    const avgLoss = (lossSums[i] ?? 0) / period;
+    const ratio = guardedDivide(avgGain, avgLoss);
+    const rsi = ratio === null
+      ? avgGain > 0 ? 100 : 50
+      : clamp(100 - 100 / (1 + ratio), 0, 100);
+    if (!Number.isFinite(rsi)) return null;
+    result.push(rsi);
+  }
+  return result;
+}
+
+/** ROC dalam persen, sejajar dengan input mulai indeks `period`. */
+function rocSeries(values: readonly number[], period: number): number[] | null {
+  if (!(period > 0) || values.length < period + 1) return null;
+  const result: number[] = [];
+  for (let i = period; i < values.length; i += 1) {
+    const current = values[i];
+    const previous = values[i - period];
+    if (current === undefined || previous === undefined || previous <= 0) return null;
+    const ratio = guardedDivide(current, previous);
+    if (ratio === null) return null;
+    result.push((ratio - 1) * 100);
+  }
+  return result;
+}
+
+function extremeOf(values: readonly number[], period: number, pickHigh: boolean): number | null {
+  if (!(period > 0) || values.length < period) return null;
+  const window = values.slice(-period);
+  if (!isFiniteSeries(window)) return null;
+  let best = pickHigh ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY;
+  for (const value of window) best = pickHigh ? Math.max(best, value) : Math.min(best, value);
+  return Number.isFinite(best) ? best : null;
+}
+
+const BATCH1_FORMULAS: readonly BatchFormula[] = [
+  {
+    id: 'sma_signal', name: 'Simple Moving Average (SMA)', role: 'SIGNAL', weight: 1.0,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const period = 20;
+      if (!s || s.closes.length < period + 1) return null;
+      const price = lastOf(s.closes);
+      const average = smaOf(s.closes, period);
+      const scale = priceScale(ctx, s);
+      if (price === undefined || average === null || scale === null) return null;
+      return bounded(price - average, scale);
+    },
+  },
+  {
+    id: 'ema_signal', name: 'Exponential Moving Average (EMA)', role: 'SIGNAL', weight: 1.0,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const period = 20;
+      if (!s || s.closes.length < period + 2) return null;
+      const price = lastOf(s.closes);
+      const line = emaOf(s.closes, period);
+      const scale = priceScale(ctx, s);
+      const ema = lastValue(line);
+      if (price === undefined || ema === null || scale === null) return null;
+      return bounded(price - ema, scale);
+    },
+  },
+  {
+    id: 'wma_signal', name: 'Weighted Moving Average (WMA)', role: 'SIGNAL', weight: 1.0,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const period = 20;
+      if (!s || s.closes.length < period + 1) return null;
+      const price = lastOf(s.closes);
+      const average = wmaOf(s.closes, period);
+      const scale = priceScale(ctx, s);
+      if (price === undefined || average === null || scale === null) return null;
+      return bounded(price - average, scale);
+    },
+  },
+  {
+    id: 'dema_signal', name: 'Double EMA (DEMA)', role: 'SIGNAL', weight: 1.0,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const period = 20;
+      if (!s || s.closes.length < period + 4) return null;
+      const first = emaOf(s.closes, period);
+      const second = emaOf(first ?? [], period);
+      const price = lastOf(s.closes);
+      const scale = priceScale(ctx, s);
+      const e1 = lastValue(first);
+      const e2 = lastValue(second);
+      if (price === undefined || e1 === null || e2 === null || scale === null) return null;
+      return bounded(price - (2 * e1 - e2), scale);
+    },
+  },
+  {
+    id: 'tema_signal', name: 'Triple EMA (TEMA)', role: 'SIGNAL', weight: 1.0,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const period = 20;
+      if (!s || s.closes.length < period + 10) return null;
+      const first = emaOf(s.closes, period);
+      const second = emaOf(first ?? [], period);
+      const third = emaOf(second ?? [], period);
+      const price = lastOf(s.closes);
+      const scale = priceScale(ctx, s);
+      const e1 = lastValue(first);
+      const e2 = lastValue(second);
+      const e3 = lastValue(third);
+      if (price === undefined || e1 === null || e2 === null || e3 === null || scale === null) return null;
+      return bounded(price - (3 * e1 - 3 * e2 + e3), scale);
+    },
+  },
+  {
+    id: 'hma_signal', name: 'Hull Moving Average (HMA)', role: 'SIGNAL', weight: 1.0,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const period = 20;
+      const root = Math.round(Math.sqrt(period));
+      if (!s || s.closes.length < period + root) return null;
+      const raw: number[] = [];
+      for (let index = s.closes.length - root; index < s.closes.length; index += 1) {
+        const half = wmaOf(s.closes.slice(0, index + 1), period / 2);
+        const full = wmaOf(s.closes.slice(0, index + 1), period);
+        if (half === null || full === null) return null;
+        raw.push(2 * half - full);
+      }
+      const price = lastOf(s.closes);
+      const hma = wmaOf(raw, root);
+      const scale = priceScale(ctx, s);
+      if (price === undefined || hma === null || scale === null) return null;
+      return bounded(price - hma, scale);
+    },
+  },
+  {
+    id: 'kama_signal', name: 'Kaufman Adaptive MA (KAMA)', role: 'SIGNAL', weight: 1.0,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const period = 20;
+      if (!s || s.closes.length < period + 1) return null;
+      let kama = meanOf(s.closes.slice(0, period));
+      if (!Number.isFinite(kama)) return null;
+      for (let index = period; index < s.closes.length; index += 1) {
+        const window = s.closes.slice(index - period + 1, index + 1);
+        const price = s.closes[index];
+        if (price === undefined || !isFiniteSeries(window)) return null;
+        let volatility = 0;
+        for (let i = 1; i < window.length; i += 1) {
+          const current = window[i];
+          const previous = window[i - 1];
+          if (current === undefined || previous === undefined) return null;
+          volatility += Math.abs(current - previous);
+        }
+        const direction = Math.abs((window[window.length - 1] ?? 0) - (window[0] ?? 0));
+        const efficiency = guardedDivide(direction, volatility);
+        if (efficiency === null) return null;
+        const alpha = Math.pow(clamp(efficiency, 0, 1) * (2 / (period + 1)), 2);
+        kama += alpha * (price - kama);
+        if (!Number.isFinite(kama)) return null;
+      }
+      const price = lastOf(s.closes);
+      const scale = priceScale(ctx, s);
+      if (price === undefined || scale === null) return null;
+      return bounded(price - kama, scale);
+    },
+  },
+  {
+    id: 'vwma_signal', name: 'Volume-Weighted MA (VWMA)', role: 'SIGNAL', weight: 1.0,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const period = 20;
+      if (!s || s.closes.length < period) return null;
+      const prices = s.closes.slice(-period);
+      const volumes = s.volumes.slice(-period);
+      if (!isFiniteSeries(prices) || !isFiniteSeries(volumes)) return null;
+      let weighted = 0;
+      let volumeSum = 0;
+      for (let i = 0; i < period; i += 1) {
+        const price = prices[i];
+        const volume = volumes[i];
+        if (price === undefined || volume === undefined) return null;
+        weighted += price * volume;
+        volumeSum += volume;
+      }
+      const average = guardedDivide(weighted, volumeSum);
+      const last = lastOf(s.closes);
+      const scale = priceScale(ctx, s);
+      if (average === null || last === undefined || scale === null) return null;
+      return bounded(last - average, scale);
+    },
+  },
+  {
+    id: 'macd_signal', name: 'MACD', role: 'SIGNAL', weight: 1.1,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      if (!s || s.closes.length < 37) return null;
+      const fast = emaOf(s.closes, 12);
+      const slow = emaOf(s.closes, 26);
+      if (!fast || !slow) return null;
+      const offset = fast.length - slow.length;
+      const macd: number[] = [];
+      for (let i = 0; i < slow.length; i += 1) {
+        const f = fast[offset + i];
+        const l = slow[i];
+        if (f === undefined || l === undefined) return null;
+        macd.push(f - l);
+      }
+      const signalLine = emaOf(macd, 9);
+      const macdLast = lastValue(macd);
+      const signalLast = lastValue(signalLine);
+      const scale = priceScale(ctx, s);
+      if (macdLast === null || signalLast === null || scale === null) return null;
+      return bounded(macdLast - signalLast, scale);
+    },
+  },
+  {
+    id: 'ppo_signal', name: 'Percentage Price Oscillator (PPO)', role: 'SIGNAL', weight: 1.0,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      if (!s || s.closes.length < 28) return null;
+      const fast = lastValue(emaOf(s.closes, 12));
+      const slow = lastValue(emaOf(s.closes, 26));
+      if (fast === null || slow === null) return null;
+      const ratio = guardedDivide(fast - slow, slow);
+      if (ratio === null) return null;
+      return bounded(ratio * 100, 5);
+    },
+  },
+  {
+    id: 'adx_dmi_risk_filter', name: 'ADX / Directional Movement Index (DMI)', role: 'RISK_FILTER', weight: 1.4,
+    evaluate: (ctx) => {
+      const period = 14;
+      const s = ohlcvSeries(ctx);
+      if (!s || s.closes.length < period * 2 + 1) return null;
+      const ranges = trueRanges(s);
+      if (!ranges || ranges.length < period * 2) return null;
+      const plusMoves: number[] = [];
+      const minusMoves: number[] = [];
+      for (let i = 1; i < s.closes.length; i += 1) {
+        const high = s.highs[i];
+        const previousHigh = s.highs[i - 1];
+        const low = s.lows[i];
+        const previousLow = s.lows[i - 1];
+        if (high === undefined || previousHigh === undefined || low === undefined || previousLow === undefined) return null;
+        const up = high - previousHigh;
+        const down = previousLow - low;
+        plusMoves.push(up > down && up > 0 ? up : 0);
+        minusMoves.push(down > up && down > 0 ? down : 0);
+      }
+      const plusSums = wilderSum(plusMoves, period);
+      const minusSums = wilderSum(minusMoves, period);
+      const rangeSums = wilderSum(ranges, period);
+      if (!plusSums || !minusSums || !rangeSums) return null;
+      const dx: number[] = [];
+      for (let i = 0; i < rangeSums.length; i += 1) {
+        const totalRange = rangeSums[i];
+        const plus = plusSums[i];
+        const minus = minusSums[i];
+        if (totalRange === undefined || plus === undefined || minus === undefined || !(totalRange > 0)) continue;
+        const plusDi = guardedDivide(100 * plus, totalRange);
+        const minusDi = guardedDivide(100 * minus, totalRange);
+        if (plusDi === null || minusDi === null) continue;
+        const movement = guardedDivide(
+          100 * Math.abs(plusDi - minusDi),
+          plusDi + minusDi,
+        );
+        if (movement !== null) dx.push(movement);
+      }
+      if (dx.length < period) return null;
+      const adx = meanOf(dx.slice(-period));
+      return Number.isFinite(adx) ? clamp(adx / 50, 0, 1) : null;
+    },
+  },
+  {
+    id: 'aroon_signal', name: 'Aroon Indicator', role: 'SIGNAL', weight: 0.9,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const period = 25;
+      if (!s || s.closes.length < period + 1) return null;
+      const highs = s.highs.slice(-period);
+      const lows = s.lows.slice(-period);
+      if (highs.length !== period || lows.length !== period) return null;
+      let highIndex = 0;
+      let lowIndex = 0;
+      for (let i = 1; i < period; i += 1) {
+        const high = highs[i];
+        const low = lows[i];
+        if (high !== undefined && high >= (highs[highIndex] ?? Number.NEGATIVE_INFINITY)) highIndex = i;
+        if (low !== undefined && low <= (lows[lowIndex] ?? Number.POSITIVE_INFINITY)) lowIndex = i;
+      }
+      // Aroon Up/Down dinormalisasi ke [-1,+1]; indicators terbaru = +1.
+      const up = (highIndex + 1) / period;
+      const down = (lowIndex + 1) / period;
+      return clamp(up - down, -1, 1);
+    },
+  },
+  {
+    id: 'parabolic_sar_signal', name: 'Parabolic SAR', role: 'SIGNAL', weight: 0.9,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      if (!s || s.closes.length < 30) return null;
+      const firstOpen = s.opens[0];
+      const firstHigh = s.highs[0];
+      const firstLow = s.lows[0];
+      const firstClose = s.closes[0];
+      if (firstOpen === undefined || firstHigh === undefined || firstLow === undefined || firstClose === undefined) return null;
+      let trend: 1 | -1 = firstClose >= firstOpen ? 1 : -1;
+      let sar = trend === 1 ? firstLow : firstHigh;
+      let extreme = trend === 1 ? firstHigh : firstLow;
+      let acceleration = 0.02;
+      for (let i = 1; i < s.closes.length; i += 1) {
+        const high = s.highs[i];
+        const low = s.lows[i];
+        if (high === undefined || low === undefined) return null;
+        sar += acceleration * (extreme - sar);
+        if (!Number.isFinite(sar)) return null;
+        if (trend === 1 && low < sar) {
+          trend = -1; sar = high; extreme = low; acceleration = 0.02;
+        } else if (trend === -1 && high > sar) {
+          trend = 1; sar = low; extreme = high; acceleration = 0.02;
+        } else if (trend === 1 && high > extreme) {
+          extreme = high; acceleration = Math.min(0.2, acceleration + 0.02);
+        } else if (trend === -1 && low < extreme) {
+          extreme = low; acceleration = Math.min(0.2, acceleration + 0.02);
+        }
+      }
+      const price = lastOf(s.closes);
+      const scale = priceScale(ctx, s);
+      if (price === undefined || scale === null || !Number.isFinite(sar)) return null;
+      const magnitude = bounded(Math.abs(price - sar), scale);
+      return magnitude === null ? null : clamp(trend * magnitude, -1, 1);
+    },
+  },
+  {
+    id: 'supertrend_signal', name: 'Supertrend', role: 'SIGNAL', weight: 1.0,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      if (!s || s.closes.length < 30) return null;
+      const ranges = trueRanges(s);
+      const averages = ranges === null ? null : rollingMean(ranges, 14);
+      if (!averages) return null;
+      const offset = s.closes.length - averages.length;
+      let finalUpper = Number.POSITIVE_INFINITY;
+      let finalLower = Number.NEGATIVE_INFINITY;
+      let trend: 1 | -1 = 1;
+      for (let i = 0; i < averages.length; i += 1) {
+        const index = offset + i;
+        const high = s.highs[index];
+        const low = s.lows[index];
+        const close = s.closes[index];
+        const previousClose = s.closes[index - 1];
+        const atr = averages[i];
+        if (high === undefined || low === undefined || close === undefined || previousClose === undefined || atr === undefined) return null;
+        const middle = (high + low) / 2;
+        const basicUpper = middle + 2 * atr;
+        const basicLower = middle - 2 * atr;
+        if (!Number.isFinite(basicUpper) || !Number.isFinite(basicLower)) return null;
+        finalUpper = basicUpper < finalUpper || previousClose > finalUpper ? basicUpper : finalUpper;
+        finalLower = basicLower > finalLower || previousClose < finalLower ? basicLower : finalLower;
+        if (trend === 1 && close < finalLower) trend = -1;
+        else if (trend === -1 && close > finalUpper) trend = 1;
+      }
+      const price = lastOf(s.closes);
+      const scale = priceScale(ctx, s);
+      const band = trend === 1 ? finalLower : finalUpper;
+      if (price === undefined || scale === null || !Number.isFinite(band)) return null;
+      return bounded(price - band, 2 * scale);
+    },
+  },
+  {
+    id: 'ichimoku_signal', name: 'Ichimoku Cloud', role: 'SIGNAL', weight: 1.0,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      if (!s || s.closes.length < 52) return null;
+      const high = (period: number): number | null => extremeOf(s.highs, period, true);
+      const low = (period: number): number | null => extremeOf(s.lows, period, false);
+      const conversionHigh = high(9);
+      const conversionLow = low(9);
+      const baseHigh = high(26);
+      const baseLow = low(26);
+      const cloudHigh = high(52);
+      const cloudLow = low(52);
+      const price = lastOf(s.closes);
+      const scale = priceScale(ctx, s);
+      if (conversionHigh === null || conversionLow === null || baseHigh === null || baseLow === null ||
+          cloudHigh === null || cloudLow === null || price === undefined || scale === null) return null;
+      const conversion = (conversionHigh + conversionLow) / 2;
+      const base = (baseHigh + baseLow) / 2;
+      const cloud = (cloudHigh + cloudLow) / 2;
+      const momentum = bounded(conversion - base, scale);
+      const cloudPosition = bounded(price - cloud, scale);
+      if (momentum === null || cloudPosition === null) return null;
+      return clamp(0.6 * momentum + 0.4 * cloudPosition, -1, 1);
+    },
+  },
+  {
+    id: 'donchian_breakout_signal', name: 'Donchian Channel Breakout', role: 'SIGNAL', weight: 1.0,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const period = 20;
+      if (!s || s.closes.length < period + 1) return null;
+      const highest = extremeOf(s.highs, period, true);
+      const lowest = extremeOf(s.lows, period, false);
+      const price = lastOf(s.closes);
+      if (highest === null || lowest === null || price === undefined) return null;
+      const middle = (highest + lowest) / 2;
+      const halfRange = (highest - lowest) / 2;
+      if (!Number.isFinite(middle) || !Number.isFinite(halfRange)) return null;
+      return bounded(price - middle, halfRange);
+    },
+  },
+  {
+    id: 'keltner_breakout_signal', name: 'Keltner Channel Breakout', role: 'SIGNAL', weight: 1.0,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const period = 20;
+      if (!s || s.closes.length < period + 2) return null;
+      const price = lastOf(s.closes);
+      const average = lastValue(emaOf(s.closes, period));
+      const scale = priceScale(ctx, s);
+      if (price === undefined || average === null || scale === null) return null;
+      return bounded(price - average, 2 * scale);
+    },
+  },
+  {
+    id: 'rsi_wilder_signal', name: 'Relative Strength Index (RSI, Wilder)', role: 'SIGNAL', weight: 1.0,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const period = 14;
+      if (!s || s.closes.length < period + 2) return null;
+      const rsi = lastValue(rsiSeries(s.closes, period));
+      return rsi === null ? null : clamp((rsi - 50) / 50, -1, 1);
+    },
+  },
+  {
+    id: 'stochastic_signal', name: 'Stochastic Oscillator', role: 'SIGNAL', weight: 1.0,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const period = 14;
+      if (!s || s.closes.length < period) return null;
+      const highest = extremeOf(s.highs, period, true);
+      const lowest = extremeOf(s.lows, period, false);
+      const price = lastOf(s.closes);
+      if (highest === null || lowest === null || price === undefined) return null;
+      const range = highest - lowest;
+      if (!Number.isFinite(range)) return null;
+      if (Math.abs(range) < 1e-12) return 0; // pasar datar: netral, bukan nol pembagi.
+      return clamp(2 * ((price - lowest) / range) - 1, -1, 1);
+    },
+  },
+  {
+    id: 'stoch_rsi_signal', name: 'Stochastic RSI', role: 'SIGNAL', weight: 1.0,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const period = 14;
+      if (!s || s.closes.length < period * 2 + 2) return null;
+      const rsi = rsiSeries(s.closes, period);
+      if (!rsi || rsi.length < period) return null;
+      const highest = extremeOf(rsi, period, true);
+      const lowest = extremeOf(rsi, period, false);
+      const current = lastOf(rsi);
+      if (highest === null || lowest === null || current === undefined) return null;
+      const range = highest - lowest;
+      if (!Number.isFinite(range)) return null;
+      if (Math.abs(range) < 1e-12) return 0;
+      return clamp(2 * ((current - lowest) / range) - 1, -1, 1);
+    },
+  },
+  {
+    id: 'cci_signal', name: 'Commodity Channel Index (CCI)', role: 'SIGNAL', weight: 0.9,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const period = 20;
+      if (!s || s.typical.length < period) return null;
+      const window = s.typical.slice(-period);
+      const average = meanOf(window);
+      if (!Number.isFinite(average)) return null;
+      let deviation = 0;
+      for (const value of window) deviation += Math.abs(value - average);
+      const meanDeviation = deviation / period;
+      const current = lastOf(s.typical);
+      if (current === undefined || !Number.isFinite(meanDeviation)) return null;
+      const cci = guardedDivide(current - average, 0.015 * meanDeviation);
+      return cci === null ? null : clamp(cci / 100, -1, 1);
+    },
+  },
+  {
+    id: 'williams_r_signal', name: 'Williams %R', role: 'SIGNAL', weight: 0.9,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const period = 14;
+      if (!s || s.closes.length < period) return null;
+      const highest = extremeOf(s.highs, period, true);
+      const lowest = extremeOf(s.lows, period, false);
+      const price = lastOf(s.closes);
+      if (highest === null || lowest === null || price === undefined) return null;
+      const range = highest - lowest;
+      if (!Number.isFinite(range)) return null;
+      if (Math.abs(range) < 1e-12) return 0;
+      return clamp(2 * ((price - lowest) / range) - 1, -1, 1);
+    },
+  },
+  {
+    id: 'roc_signal', name: 'Rate of Change (ROC)', role: 'SIGNAL', weight: 1.0,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const period = 12;
+      if (!s || s.closes.length < period + 1) return null;
+      const roc = lastValue(rocSeries(s.closes, period));
+      return roc === null ? null : clamp(roc / 5, -1, 1);
+    },
+  },
+  {
+    id: 'trix_signal', name: 'TRIX', role: 'SIGNAL', weight: 0.9,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const period = 15;
+      if (!s || s.closes.length < period * 3 + 3) return null;
+      const first = emaOf(s.closes, period);
+      const second = emaOf(first ?? [], period);
+      const third = emaOf(second ?? [], period);
+      if (!third || third.length < 2) return null;
+      const current = lastValue(third);
+      const previous = third[third.length - 2];
+      if (current === null || previous === undefined || !(previous > 0)) return null;
+      return bounded(current - previous, previous * 0.005);
+    },
+  },
+  {
+    id: 'awesome_oscillator_signal', name: 'Awesome Oscillator', role: 'SIGNAL', weight: 0.9,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      if (!s || s.midpoint.length < 34) return null;
+      const fast = smaOf(s.midpoint, 5);
+      const slow = smaOf(s.midpoint, 34);
+      const scale = priceScale(ctx, s);
+      if (fast === null || slow === null || scale === null) return null;
+      return bounded(fast - slow, scale);
+    },
+  },
+  {
+    id: 'vortex_signal', name: 'Vortex Indicator', role: 'SIGNAL', weight: 0.9,
+    evaluate: (ctx) => {
+      const period = 14;
+      const s = ohlcvSeries(ctx);
+      if (!s || s.closes.length < period + 2) return null;
+      const ranges = trueRanges(s);
+      const plusMoves: number[] = [];
+      const minusMoves: number[] = [];
+      for (let i = 1; i < s.closes.length; i += 1) {
+        const high = s.highs[i];
+        const low = s.lows[i];
+        const previousHigh = s.highs[i - 1];
+        const previousLow = s.lows[i - 1];
+        if (high === undefined || low === undefined || previousHigh === undefined || previousLow === undefined) return null;
+        plusMoves.push(Math.abs(high - previousLow));
+        minusMoves.push(Math.abs(low - previousHigh));
+      }
+      if (!ranges) return null;
+      const plusSums = wilderSum(plusMoves, period);
+      const minusSums = wilderSum(minusMoves, period);
+      const rangeSums = wilderSum(ranges, period);
+      if (!plusSums || !minusSums || !rangeSums) return null;
+      const plusVi = guardedDivide(lastValue(plusSums) ?? 0, lastValue(rangeSums) ?? 0);
+      const minusVi = guardedDivide(lastValue(minusSums) ?? 0, lastValue(rangeSums) ?? 0);
+      if (plusVi === null || minusVi === null) return null;
+      return clamp(plusVi - minusVi, -1, 1);
+    },
+  },
+  {
+    id: 'coppock_signal', name: 'Coppock Curve', role: 'SIGNAL', weight: 0.8,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      if (!s || s.closes.length < 25) return null;
+      const fast = rocSeries(s.closes, 11);
+      const slow = rocSeries(s.closes, 14);
+      if (!fast || !slow || slow.length < 10) return null;
+      const offset = fast.length - slow.length;
+      const combined: number[] = [];
+      for (let i = 0; i < slow.length; i += 1) {
+        const f = fast[offset + i];
+        const l = slow[i];
+        if (f === undefined || l === undefined) return null;
+        combined.push(f + l);
+      }
+      const curve = wmaOf(combined, 10);
+      return curve === null ? null : clamp(curve / 5, -1, 1);
+    },
+  },
+  {
+    id: 'kst_signal', name: 'Know Sure Thing (KST)', role: 'SIGNAL', weight: 0.9,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      if (!s || s.closes.length < 41) return null;
+      const periods = [10, 15, 20, 30];
+      const weights = [1, 2, 3, 4];
+      const series = periods.map((period) => rocSeries(s.closes, period));
+      if (series.some((item) => item === null)) return null;
+      const aligned = series as readonly (readonly number[])[];
+      const size = Math.min(...aligned.map((item) => item.length));
+      if (size < 9) return null;
+      const combined: number[] = [];
+      for (let i = 0; i < size; i += 1) {
+        let value = 0;
+        for (let k = 0; k < aligned.length; k += 1) {
+          const row = aligned[k];
+          const weight = weights[k];
+          if (row === undefined || weight === undefined) return null;
+          const point = row[row.length - size + i];
+          if (point === undefined) return null;
+          value += point * weight;
+        }
+        combined.push(value);
+      }
+      const kst = lastValue(emaOf(combined, 9));
+      return kst === null ? null : clamp(kst / 10, -1, 1);
+    },
+  },
+  {
+    id: 'linear_regression_slope_signal', name: 'Linear Regression Slope', role: 'SIGNAL', weight: 1.0,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const period = 30;
+      if (!s || s.closes.length < period) return null;
+      const closes = s.closes.slice(-period);
+      if (!isFiniteSeries(closes)) return null;
+      const regression = linearRegressionOf(closes.map((_, index) => index), closes);
+      const price = lastOf(closes);
+      if (!regression || price === undefined || !(price > 0)) return null;
+      return bounded(regression.slope, price * 0.001);
+    },
+  },
+  {
+    id: 'kalman_filter_trend_signal', name: 'Kalman Filter Trend', role: 'SIGNAL', weight: 0.9,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      if (!s || s.closes.length < ctx.config.minSamples) return null;
+      const processNoise = 1e-4;
+      const measurementNoise = 1e-2;
+      const first = s.closes[0];
+      if (first === undefined) return null;
+      let estimate = first;
+      let error = 1;
+      for (const price of s.closes.slice(1)) {
+        const predictedError = error + processNoise;
+        const gain = guardedDivide(predictedError, predictedError + measurementNoise);
+        if (gain === null) return null;
+        estimate += gain * (price - estimate);
+        error = (1 - gain) * predictedError;
+        if (!Number.isFinite(estimate) || !Number.isFinite(error)) return null;
+      }
+      const price = lastOf(s.closes);
+      const scale = priceScale(ctx, s);
+      if (price === undefined || scale === null) return null;
+      return bounded(price - estimate, scale);
+    },
+  },
+  {
+    id: 'tsmom_signal', name: 'Time-Series Momentum (TSMOM)', role: 'RET', weight: 1.1,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const lookback = 20;
+      if (!s || s.closes.length < lookback + 1) return null;
+      const returns = logReturnsOf(s.closes).slice(-lookback);
+      if (returns.length < lookback || !isFiniteSeries(returns)) return null;
+      const momentum = returns.reduce((total, value) => total + value, 0);
+      const scale = sampleStdDevOf(returns) * Math.sqrt(lookback);
+      return bounded(momentum, scale);
+    },
+  },
+  {
+    id: 'cross_sectional_momentum_signal', name: 'Cross-Sectional Momentum', role: 'RET', weight: 1.1,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const lookback = 20;
+      if (!s || s.closes.length < lookback + 1) return null;
+      const current = lastOf(s.closes);
+      const previous = s.closes[s.closes.length - lookback - 1];
+      if (current === undefined || previous === undefined || !(previous > 0)) return null;
+      const ratio = guardedDivide(current, previous);
+      if (ratio === null) return null;
+      const ownReturn = ratio - 1;
+      const peerReturns: number[] = [];
+      for (const [symbol, candles] of Object.entries(ctx.peerCandles)) {
+        if (symbol === ctx.symbol) continue;
+        const closes = candles
+          .filter((candle) => Number.isFinite(candle.close) && candle.close > 0)
+          .map((candle) => candle.close);
+        if (closes.length < lookback + 1) continue;
+        const peerCurrent = closes[closes.length - 1];
+        const peerPrevious = closes[closes.length - lookback - 1];
+        if (peerCurrent === undefined || peerPrevious === undefined || !(peerPrevious > 0)) continue;
+        const peerRatio = guardedDivide(peerCurrent, peerPrevious);
+        if (peerRatio !== null) peerReturns.push(peerRatio - 1);
+      }
+      if (!isFiniteSeries(peerReturns) || !Number.isFinite(ownReturn)) return null;
+      // Fallback aman: feeder multi-aset belum lengkap -> pakai momentum aset sendiri.
+      if (peerReturns.length === 0) return clamp(ownReturn / 0.05, -1, 1);
+      const peerMean = meanOf(peerReturns);
+      const dispersion = sampleStdDevOf(peerReturns);
+      const scale = dispersion > 1e-6 ? dispersion : 0.05;
+      return clamp((ownReturn - peerMean) / scale, -1, 1);
+    },
+  },
+  {
+    id: 'heikin_ashi_trend_signal', name: 'Heikin-Ashi Trend', role: 'SIGNAL', weight: 0.9,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      if (!s || s.closes.length < ctx.config.minSamples) return null;
+      const firstOpen = s.opens[0];
+      const firstClose = s.closes[0];
+      if (firstOpen === undefined || firstClose === undefined) return null;
+      let haOpen = firstOpen;
+      let haClose = firstClose;
+      for (let i = 1; i < s.closes.length; i += 1) {
+        const open = s.opens[i];
+        const high = s.highs[i];
+        const low = s.lows[i];
+        const close = s.closes[i];
+        if (open === undefined || high === undefined || low === undefined || close === undefined) return null;
+        haOpen = (haOpen + haClose) / 2;
+        haClose = (open + high + low + close) / 4;
+        if (!Number.isFinite(haOpen) || !Number.isFinite(haClose)) return null;
+      }
+      const scale = priceScale(ctx, s);
+      if (scale === null) return null;
+      return bounded(haClose - haOpen, scale);
+    },
+  },
+];
+
+/** ID batch 1 diekspos agar UI/tests dapat menghitung kapasitas secara dinamis. */
+export const BATCH1_FORMULA_IDS: readonly string[] = BATCH1_FORMULAS.map((formula) => formula.id);
+
+/**
+ * Mendaftarkan tepat 33 rumus batch 1. Bisa dipanggil ulang pada engine kosong
+ * (`new QuantFormulaEngine({}, false)`) tanpa menyentuh registry default.
+ */
+export function registerBatch1Formulas(engine: QuantFormulaEngine): void {
+  for (const formula of BATCH1_FORMULAS) {
+    engine.registerFormula({
+      id: formula.id,
+      name: formula.name,
+      category: formula.role === 'RISK_FILTER' ? 'simulation_greeks_risk' : 'return_momentum_volatility',
+      role: formula.role,
+      weight: formula.weight,
+      evaluate: formula.evaluate,
+    });
+  }
 }
 
 export function createDefaultEngine(config: Partial<EngineConfig> = {}): QuantFormulaEngine {

@@ -1,0 +1,239 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+
+async function loadEngine() {
+  return import('../src/quant/quantEngine.ts');
+}
+
+const BATCH_IDS = [
+  'sma_signal', 'ema_signal', 'wma_signal', 'dema_signal', 'tema_signal',
+  'hma_signal', 'kama_signal', 'vwma_signal', 'macd_signal', 'ppo_signal',
+  'adx_dmi_risk_filter', 'aroon_signal', 'parabolic_sar_signal', 'supertrend_signal',
+  'ichimoku_signal', 'donchian_breakout_signal', 'keltner_breakout_signal',
+  'rsi_wilder_signal', 'stochastic_signal', 'stoch_rsi_signal', 'cci_signal',
+  'williams_r_signal', 'roc_signal', 'trix_signal', 'awesome_oscillator_signal',
+  'vortex_signal', 'coppock_signal', 'kst_signal', 'linear_regression_slope_signal',
+  'kalman_filter_trend_signal', 'tsmom_signal', 'cross_sectional_momentum_signal',
+  'heikin_ashi_trend_signal',
+];
+
+const RISK_IDS = ['adx_dmi_risk_filter'];
+const RET_IDS = ['tsmom_signal', 'cross_sectional_momentum_signal'];
+
+function candles(count, startPrice, drift, wobble = 0.004) {
+  let price = startPrice;
+  const rows = [];
+  for (let i = 0; i < count; i += 1) {
+    price *= 1 + drift + Math.sin(i / 3) * wobble;
+    rows.push({
+      openTime: 1_700_000_000_000 + i * 300_000,
+      open: price,
+      high: price * (1 + wobble),
+      low: price * (1 - wobble),
+      close: price,
+      volume: 1000 + i,
+    });
+  }
+  return rows;
+}
+
+function input(overrides = {}) {
+  return {
+    symbol: 'BTCUSDT',
+    timeframe: 'M5',
+    candles: candles(80, 100, 0.0008),
+    benchmarkCandles: candles(80, 100, 0.0005),
+    ticker: null,
+    orderBook: null,
+    peerCandles: { ETHUSDT: candles(80, 60, 0.0004) },
+    now: Date.now(),
+    ...overrides,
+  };
+}
+
+test('batch 1 registers exactly 33 formulas with the correct roles', async () => {
+  const quant = await loadEngine();
+  assert.equal(quant.BATCH1_FORMULA_IDS.length, 33);
+  assert.deepEqual([...quant.BATCH1_FORMULA_IDS], BATCH_IDS);
+
+  const isolated = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch1Formulas(isolated);
+  const definitions = isolated.listFormulas();
+  assert.equal(definitions.length, 33);
+  assert.equal(new Set(definitions.map((item) => item.id)).size, 33);
+  for (const definition of definitions) {
+    assert.ok(BATCH_IDS.includes(definition.id), definition.id);
+    assert.ok(definition.weight > 0, definition.id);
+    assert.equal(typeof definition.evaluate, 'function', definition.id);
+    assert.equal(
+      definition.role,
+      RISK_IDS.includes(definition.id) ? 'RISK_FILTER'
+        : RET_IDS.includes(definition.id) ? 'RET' : 'SIGNAL',
+      definition.id,
+    );
+  }
+
+  const defaults = quant.createDefaultEngine().listFormulas().map((item) => item.id);
+  assert.equal(defaults.length, 53);
+  for (const id of BATCH_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
+  assert.equal(new Set(defaults).size, defaults.length);
+});
+
+test('every batch-1 formula survives missing, malformed and zero-denominator data', async () => {
+  const quant = await loadEngine();
+  const engine = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch1Formulas(engine);
+
+  for (const inputCase of [
+    input({ candles: [], benchmarkCandles: [], peerCandles: {} }),
+    input({ candles: candles(5, 100, 0.001), benchmarkCandles: [], peerCandles: {} }),
+    input({
+      candles: candles(80, 100, 0.001).map((candle, index) => (
+        index % 11 === 0 ? { ...candle, close: Number.NaN, high: Number.POSITIVE_INFINITY } : candle
+      )),
+      peerCandles: { ETHUSDT: [{ ...candles(1, 60, 0)[0], close: Number.NaN }] },
+    }),
+    input({
+      candles: candles(80, 100, 0).map((candle) => ({ ...candle, high: 100, low: 100 })),
+      benchmarkCandles: candles(80, 100, 0),
+      peerCandles: {},
+    }),
+  ]) {
+    const snapshot = engine.evaluateAll(inputCase);
+    assert.equal(snapshot.formulas.length, 33);
+    assert.ok(Number.isFinite(snapshot.compositeAlphaScore));
+    assert.ok(snapshot.compositeAlphaScore >= -1 && snapshot.compositeAlphaScore <= 1);
+    assert.ok(snapshot.riskFilterStrength >= 0 && snapshot.riskFilterStrength <= 1);
+    for (const result of snapshot.formulas) {
+      assert.ok(result.raw === null || Number.isFinite(result.raw), `${result.id} raw`);
+      assert.ok(Number.isFinite(result.normalized), `${result.id} normalized`);
+      if (result.role === 'RISK_FILTER') {
+        assert.ok(result.normalized >= 0 && result.normalized <= 1, `${result.id} risk scale`);
+      } else {
+        assert.ok(result.normalized >= -1 && result.normalized <= 1, `${result.id} bounded`);
+      }
+    }
+  }
+  assert.equal(snapshotPaperOnly(engine, input()), true);
+});
+
+function snapshotPaperOnly(engine, sample) {
+  const snapshot = engine.evaluateAll(sample);
+  return snapshot.paperOnly === true && snapshot.liveTrading === false;
+}
+
+test('ADX/DMI works as a strength filter, not a direction trigger', async () => {
+  const quant = await loadEngine();
+  const { PaperExecutionEngine } = await import('../src/quant/quantFeeder.ts');
+  const engine = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch1Formulas(engine);
+
+  const snapshot = engine.evaluateAll(input());
+  const adx = snapshot.formulas.find((result) => result.id === 'adx_dmi_risk_filter');
+  assert.ok(adx, 'ADX/DMI harus terdaftar');
+  assert.equal(adx.role, 'RISK_FILTER');
+  assert.ok(adx.normalized >= 0 && adx.normalized <= 1);
+  assert.ok(snapshot.roleScores.RISK_FILTER >= 0 && snapshot.roleScores.RISK_FILTER <= 1);
+
+  const market = {
+    symbol: 'BTCUSDT',
+    ticker: { symbol: 'BTCUSDT', bidPrice: 99.99, bidQty: 2000, askPrice: 100.01, askQty: 2000 },
+    orderBook: {
+      bids: [{ price: 99.99, qty: 2000 }],
+      asks: [{ price: 100.01, qty: 2000 }],
+    },
+    lastPrice: 100,
+    updatedAt: Date.now(),
+    candlesByTimeframe: {},
+  };
+  const strong = {
+    ...snapshot,
+    compositeAlphaScore: 0.9,
+    direction: 'LONG',
+    riskFilterStrength: 1,
+    diagnostics: { ...snapshot.diagnostics, atr: 0.2, kellyFraction: 0.2 },
+  };
+  const strongExecutor = new PaperExecutionEngine();
+  const strongEvents = strongExecutor.evaluate(strong, market);
+  assert.ok(strongEvents.some((event) => event.type === 'ENTRY'));
+  assert.ok(!strongEvents.some((event) => event.message.includes('TREND_FILTER_LEMAH')));
+
+  const weak = { ...strong, riskFilterStrength: 0 };
+  const weakExecutor = new PaperExecutionEngine();
+  const weakEvents = weakExecutor.evaluate(weak, market);
+  assert.ok(weakEvents.some((event) => event.type === 'SIGNAL_REJECTED' &&
+    event.message.includes('TREND_FILTER_LEMAH')));
+  assert.equal(weakExecutor.getState().openPositions.length, 0);
+});
+
+test('cross-sectional momentum compares peers and falls back safely', async () => {
+  const quant = await loadEngine();
+  const engine = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch1Formulas(engine);
+  const own = candles(80, 100, 0.001);
+
+  const read = (peers) => {
+    const snapshot = engine.evaluateAll(input({ candles: own, peerCandles: peers }));
+    const result = snapshot.formulas.find((item) => item.id === 'cross_sectional_momentum_signal');
+    assert.ok(result && result.raw !== null);
+    assert.ok(Number.isFinite(result.normalized));
+    return result.raw;
+  };
+
+  const strongPeers = { ETHUSDT: candles(80, 60, 0.02), SOLUSDT: candles(80, 30, 0.015) };
+  const weakPeers = { ETHUSDT: candles(80, 60, -0.02), SOLUSDT: candles(80, 30, -0.015) };
+  assert.ok(read(strongPeers) < read(weakPeers), 'skor relatif harus turun saat peer lebih kuat');
+  assert.ok(Number.isFinite(read({})), 'fallback tanpa peer harus tetap aman');
+  assert.ok(Number.isFinite(read({ ETHUSDT: candles(3, 60, 0.01) })), 'peer belum lengkap -> fallback');
+
+  const tsmom = engine.evaluateAll(input()).formulas.find((item) => item.id === 'tsmom_signal');
+  assert.equal(tsmom.role, 'RET');
+  assert.ok(tsmom.raw === null || Number.isFinite(tsmom.normalized));
+});
+
+test('registry capacity and counter are dynamic, capped only by registered formulas', async () => {
+  const source = readFileSync(
+    join(__dirname, '..', 'src', 'quant', 'QuantTradingView.tsx'),
+    'utf8',
+  );
+  assert.match(source, /registryScoreNodes/);
+  assert.match(source, /Math\.max\(this\.options\.engine\.listFormulas\(\)\.length, snapshot\.formulas\.length\)/);
+  assert.match(source, /Kapasitas dinamis/);
+  assert.doesNotMatch(source, /max-height:212px/);
+  assert.doesNotMatch(source, /slice\(0,\s*20\)/);
+  assert.doesNotMatch(source, /FORMULA_SLOTS/);
+
+  const quant = await loadEngine();
+  const engine = quant.createDefaultEngine();
+  const extra = Array.from({ length: 47 }, (_, index) => ({
+    id: `future_batch_formula_${index}`,
+    name: `Future Batch Formula ${index}`,
+    category: 'return_momentum_volatility',
+    role: 'SIGNAL',
+    weight: 0.2,
+    evaluate: () => 0.1,
+  }));
+  for (const definition of extra) engine.registerFormula(definition);
+  const snapshot = engine.evaluateAll(input());
+  assert.equal(snapshot.formulas.length, 100);
+  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 100);
+  assert.ok(snapshot.formulas.every((item) => Number.isFinite(item.normalized)));
+});
+
+test('batch-1 code stays paper-only and free of auth or network paths', async () => {
+  const root = join(__dirname, '..', 'src', 'quant');
+  for (const name of ['quantEngine.ts', 'QuantTradingView.tsx']) {
+    const source = readFileSync(join(root, name), 'utf8');
+    assert.doesNotMatch(source, /\bfetch\s*\(/, `${name} tidak boleh fetch`);
+    assert.doesNotMatch(source, /live_trading\s*=\s*true/, `${name} tidak boleh live`);
+    assert.doesNotMatch(source, /signInWith|login|password/, `${name} tidak boleh auth`);
+  }
+  const quant = await loadEngine();
+  const snapshot = quant.createDefaultEngine().evaluateAll(input());
+  assert.equal(snapshot.paperOnly, true);
+  assert.equal(snapshot.liveTrading, false);
+});

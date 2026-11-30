@@ -47,11 +47,11 @@ function makeMarket(price) {
   };
 }
 
-test('quant engine registers all 20 formulas and keeps normalised scores bounded', async () => {
+test('quant engine registers 20 legacy + 33 batch-1 formulas with bounded scores', async () => {
   const { engine: quant } = await loadModules();
   const instance = quant.createDefaultEngine();
   const ids = instance.listFormulas().map((formula) => formula.id);
-  assert.equal(ids.length, 20);
+  assert.equal(ids.length, 53);
   assert.equal(new Set(ids).size, ids.length);
   for (const required of [
     'log_return', 'return_zscore', 'sample_stddev', 'realised_volatility',

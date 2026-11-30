@@ -649,6 +649,24 @@ export class PaperExecutionEngine {
       return emitted;
     }
 
+    // RISK_FILTER (ADX/DMI) hanya mengatur ambang kekuatan tren, bukan arah.
+    const riskStrength = Number.isFinite(snapshot.riskFilterStrength)
+      ? clamp(snapshot.riskFilterStrength, 0, 1)
+      : 1;
+    if (riskStrength < 0.2) {
+      emit({
+        type: 'SIGNAL_REJECTED',
+        symbol: snapshot.symbol,
+        timeframe: snapshot.timeframe,
+        side: snapshot.direction,
+        price,
+        score: snapshot.compositeAlphaScore,
+        message: 'SIGNAL DITOLAK - TREND_FILTER_LEMAH',
+        tradeId: null,
+      });
+      return emitted;
+    }
+
     const dataAge = market.updatedAt > 0 ? now - market.updatedAt : Number.POSITIVE_INFINITY;
     if (!Number.isFinite(dataAge) || dataAge > this.config.maxDataAgeMs) {
       emit({
