@@ -42,6 +42,7 @@ class VolatilityFeature:
     atr_pct: float | None
     parkinson_volatility: float | None
     garman_klass_volatility: float | None
+    yang_zhang_volatility: float | None
     volatility_percentile: float | None
     regime: str
 
@@ -105,7 +106,7 @@ def compute_volatility_features(
 
         ranges: list[float] = []
         gk_values: list[float] = []
-        true_ranges: list[float] = []
+        true_ranges: list[float] = []\n        overnight_returns: list[float] = []\n        open_close_returns: list[float] = []\n        rogers_satchell: list[float] = []
         for offset in range(start, index + 1):
             row = candles[offset]
             high, low = float(row.high), float(row.low)
@@ -134,7 +135,7 @@ def compute_volatility_features(
             math.sqrt(math.fsum(gk_values) / len(gk_values))
             if len(gk_values) >= 2 else None
         )
-        percentile = None
+        yang_zhang = None\n        if len(open_close_returns) >= 2:\n            n = len(open_close_returns)\n            k = 0.34 / (1.34 + (n + 1.0) / (n - 1.0))\n            overnight_variance = _std(overnight_returns) ** 2\n            open_close_variance = _std(open_close_returns) ** 2\n            rs_variance = math.fsum(rogers_satchell) / n\n            yang_zhang = math.sqrt(max(0.0, overnight_variance + k * open_close_variance + (1.0 - k) * rs_variance))\n\n        percentile = None
         regime = "insufficient_history"
         if rv is not None:
             if len(past_volatility) >= config.min_regime_history:
