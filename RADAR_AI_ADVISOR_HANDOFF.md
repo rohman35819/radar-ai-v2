@@ -348,3 +348,14 @@ Do not report offline autonomy until scheduler, durable queue/state, worker runt
 - Installation/import verification and full Python tests were not run in this GitHub-only session. Do not describe packages as installed/ready until the checker passes in a real research environment.
 - No worker, paper ledger, trading, transfer, withdrawal, paid service or production deployment was enabled.
 - Next: install/check in disposable Python environment; add a provenance-preserving yfinance adapter and optional scientific examples only after review; retain existing validation/OOS gates.
+
+
+## 13. EXECUTABLE SCIENTIFIC QUANT RESEARCH PIPELINE — 30 NOVEMBER 2026
+- Branch `feat/quant-scientific-stack` now contains a functioning Binance-public-data-to-research path: `research/python/run_quant_pipeline.py` fetches completed candles, validates via `quant_data.py`, computes a causal 20-bar breakout diagnostic, shifts positions one bar, applies fee/slippage costs, and emits `report.json`, `signals_and_returns.csv`, `equity_curve.png`.
+- The pipeline uses NumPy/pandas/Matplotlib/SciPy/statsmodels; yfinance is a separate supplementary downloader in `fetch_yfinance.py`, not a canonical crypto feed and not merged with Binance.
+- Added optional-stack test `test_scientific_pipeline.py`, `quant-scientific-ci.yml` for dependency installation + offline tests on branch updates/PR, and `quant-scientific-research.yml` manual dispatch for live public Binance data and 14-day artifacts.
+- Manual run command: `python research/python/run_quant_pipeline.py --symbol BTCUSDT --interval 5m --limit 1000`.
+- This is a real market-data research pipeline, not a synthetic-only demo, but its strategy output is a single-window diagnostic. It is not OOS/walk-forward validated, does not prove profitability, does not connect to dashboard or paper ledger, and never submits exchange orders/private API calls.
+- Final-head CI and live-data workflow are not yet verified. Do not claim stack installed/ready until CI success; do not claim fresh market-data results until manual workflow completes and artifact is inspected.
+- No cron/scheduled run, worker, production deployment, paid resource, paper ledger, live order, transfer or withdrawal activated.
+- Next: exact-head CI → manual BTCUSDT M5 run → inspect artifact and costs/data quality → add strict walk-forward/OOS gates → only then define read-only signal integration. No live execution without separate BOS approval.
