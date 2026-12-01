@@ -56,6 +56,11 @@ const BATCH16_IDS = [
   'continuous_kelly_thorp_sizing', 'fractional_kelly_equity_sizing',
   'volatility_targeting_sizing', 'atr_position_sizing',
 ];
+const BATCH17_IDS = [
+  'maximum_drawdown_risk_filter', 'average_drawdown_risk_filter',
+  'calmar_ratio_risk_filter', 'ulcer_index_risk_filter',
+  'equity_sharpe_ratio_risk_filter',
+];
 const BATCH15_IDS = [
   'order_book_imbalance_signal', 'microprice_deviation_signal',
   'orderbook_spread_risk_filter', 'orderbook_depth_liquidity_risk_filter',
@@ -148,7 +153,7 @@ test('batch 1 registers exactly 33 formulas with the correct roles', async () =>
   }
 
   const defaults = quant.createDefaultEngine().listFormulas().map((item) => item.id);
-  assert.equal(defaults.length, 129);
+  assert.equal(defaults.length, 134);
   for (const id of BATCH2_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   for (const id of BATCH_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   assert.equal(new Set(defaults).size, defaults.length);
@@ -812,6 +817,52 @@ test('batch 16 sizing outputs are bounded and strategy-EQ Kelly fails closed wit
   }
 });
 
+
+test('batch 17 registers five strategy-equity risk filters', async () => {
+  const quant = await loadEngine();
+  assert.deepEqual([...quant.BATCH17_FORMULA_IDS], BATCH17_IDS);
+  const isolated = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch17Formulas(isolated);
+  const definitions = isolated.listFormulas();
+  assert.equal(definitions.length, 5);
+  assert.deepEqual(definitions.map((item) => item.id), BATCH17_IDS);
+  assert.ok(definitions.every((item) => item.role === 'RISK_FILTER'));
+});
+
+test('batch 17 uses strategy EQ only and matches drawdown reference values', async () => {
+  const quant = await loadEngine();
+  const engine = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch17Formulas(engine);
+  const withoutEquity = engine.evaluateAll(input()).formulas;
+  assert.ok(withoutEquity.every((item) => item.raw === null), 'OHLCV cannot substitute strategy EQ');
+
+  const start = 1_700_000_000_000;
+  const equityCurve = [
+    { timestamp: start, equity: 100 },
+    { timestamp: start + 86_400_000, equity: 120 },
+    ...Array.from({ length: 29 }, (_, index) => ({
+      timestamp: start + (index + 2) * 86_400_000,
+      equity: 90,
+    })),
+  ];
+  const snapshot = engine.evaluateAll(input({ equityCurve }));
+  assert.equal(snapshot.formulas.length, 5);
+  const values = Object.fromEntries(snapshot.formulas.map((item) => [item.id, item.raw]));
+  assert.ok(Math.abs(values.maximum_drawdown_risk_filter - 0.75) < 1e-12);
+  assert.ok(Math.abs(values.average_drawdown_risk_filter - 0.75) < 1e-12);
+  assert.ok(Math.abs(values.ulcer_index_risk_filter - (1 / 3.5)) < 1e-12);
+  assert.ok(values.calmar_ratio_risk_filter < 0.5);
+  assert.ok(values.equity_sharpe_ratio_risk_filter < 0.5);
+  assert.ok(snapshot.riskFilterStrength >= 0 && snapshot.riskFilterStrength <= 1);
+
+  const invalid = engine.evaluateAll(input({
+    equityCurve: equityCurve.map((point, index) => index === 2
+      ? { ...point, timestamp: equityCurve[1].timestamp, equity: 0 }
+      : point),
+  }));
+  assert.ok(invalid.formulas.every((item) => item.raw === null));
+});
+
 test('every batch-1 formula survives missing, malformed and zero-denominator data', async () => {
   const quant = await loadEngine();
   const engine = new quant.QuantFormulaEngine({}, false);
@@ -948,8 +999,8 @@ test('registry has no fixed formula cap and evaluates 230+ registered formulas',
   }));
   for (const definition of extra) engine.registerFormula(definition);
   const snapshot = engine.evaluateAll(input());
-  assert.equal(snapshot.formulas.length, 576);
-  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 576);
+  assert.equal(snapshot.formulas.length, 581);
+  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 581);
   assert.ok(snapshot.formulas.every((item) => Number.isFinite(item.normalized)));
 });
 
