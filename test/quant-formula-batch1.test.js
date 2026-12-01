@@ -52,6 +52,10 @@ const BATCH8_IDS = [
   'roll_spread_estimator_risk_filter', 'corwin_schultz_spread_risk_filter',
 ];
 const BATCH8_RISK_IDS = BATCH8_IDS.filter((id) => id.endsWith('_risk_filter'));
+const BATCH15_IDS = [
+  'order_book_imbalance_signal', 'microprice_deviation_signal',
+  'orderbook_spread_risk_filter', 'orderbook_depth_liquidity_risk_filter',
+];
 const BATCH14_IDS = [
   'kalman_pair_spread_signal',
   'rolling_ols_hedge_stability_risk_filter',
@@ -140,7 +144,7 @@ test('batch 1 registers exactly 33 formulas with the correct roles', async () =>
   }
 
   const defaults = quant.createDefaultEngine().listFormulas().map((item) => item.id);
-  assert.equal(defaults.length, 121);
+  assert.equal(defaults.length, 125);
   for (const id of BATCH2_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   for (const id of BATCH_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   assert.equal(new Set(defaults).size, defaults.length);
@@ -698,6 +702,43 @@ test('batch 14 pair estimators handle timestamped samples and reject unaligned i
   assert.ok(unaligned.formulas.every((item) => item.raw === null));
 });
 
+
+test('batch 15 registers order-book imbalance, microprice, spread and depth factors', async () => {
+  const quant = await loadEngine();
+  assert.deepEqual([...quant.BATCH15_FORMULA_IDS], BATCH15_IDS);
+  const isolated = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch15Formulas(isolated);
+  const definitions = isolated.listFormulas();
+  assert.equal(definitions.length, 4);
+  assert.equal(definitions.find((item) => item.id === BATCH15_IDS[0])?.role, 'SIGNAL');
+  assert.equal(definitions.find((item) => item.id === BATCH15_IDS[1])?.role, 'SIGNAL');
+  assert.ok(definitions.filter((item) => item.role === 'RISK_FILTER').length === 2);
+});
+
+test('batch 15 order-book metrics use real snapshot depth and fail closed when absent', async () => {
+  const quant = await loadEngine();
+  const engine = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch15Formulas(engine);
+  const orderBook = {
+    bids: Array.from({ length: 12 }, (_, i) => ({ price: 100 - i * 0.01, qty: 5 + i })),
+    asks: Array.from({ length: 12 }, (_, i) => ({ price: 100.1 + i * 0.01, qty: 3 + i })),
+  };
+  const sample = input({ orderBook });
+  const results = engine.evaluateAll(sample).formulas;
+  assert.equal(results.length, 4);
+  const values = Object.fromEntries(results.map((item) => [item.id, item.raw]));
+  assert.ok(values.order_book_imbalance_signal > 0);
+  assert.ok(values.microprice_deviation_signal > 0);
+  assert.ok(values.orderbook_spread_risk_filter > 0 && values.orderbook_spread_risk_filter <= 1);
+  assert.ok(values.orderbook_depth_liquidity_risk_filter > 0 && values.orderbook_depth_liquidity_risk_filter <= 1);
+  const missing = engine.evaluateAll(input({ orderBook: null }));
+  assert.ok(missing.formulas.every((item) => item.raw === null));
+  const malformed = engine.evaluateAll(input({
+    orderBook: { bids: [{ price: -1, qty: 1 }], asks: [{ price: 101, qty: 1 }] },
+  }));
+  assert.ok(malformed.formulas.every((item) => item.raw === null));
+});
+
 test('every batch-1 formula survives missing, malformed and zero-denominator data', async () => {
   const quant = await loadEngine();
   const engine = new quant.QuantFormulaEngine({}, false);
@@ -834,8 +875,8 @@ test('registry has no fixed formula cap and evaluates 230+ registered formulas',
   }));
   for (const definition of extra) engine.registerFormula(definition);
   const snapshot = engine.evaluateAll(input());
-  assert.equal(snapshot.formulas.length, 568);
-  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 568);
+  assert.equal(snapshot.formulas.length, 572);
+  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 572);
   assert.ok(snapshot.formulas.every((item) => Number.isFinite(item.normalized)));
 });
 
