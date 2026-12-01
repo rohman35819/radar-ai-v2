@@ -393,6 +393,37 @@ test('batch 8 OHLCV estimators are finite, bounded, deterministic and fail close
   assert.ok(short.formulas.every((item) => item.raw === null));
 });
 
+
+test('batch 8 matches monotone OHLCV reference values', async () => {
+  const quant = await loadEngine();
+  const engine = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch8Formulas(engine);
+  const monotone = Array.from({ length: 60 }, (_, index) => {
+    const close = 100 + index;
+    return {
+      openTime: 1_700_000_000_000 + index * 300_000,
+      open: close - 0.5,
+      high: close,
+      low: close - 1,
+      close,
+      volume: 1_000,
+    };
+  });
+  const results = engine.evaluateAll(input({ candles: monotone })).formulas;
+  const values = Object.fromEntries(results.map((item) => [item.id, item.raw]));
+  assert.equal(values.obv_signal, 1);
+  assert.equal(values.accumulation_distribution_line_signal, 1);
+  assert.equal(values.chaikin_money_flow_signal, 1);
+  assert.equal(values.money_flow_index_signal, 1);
+  assert.equal(values.volume_oscillator_signal, 0);
+  assert.ok(Number.isFinite(values.force_index_signal));
+  assert.ok(values.force_index_signal > 0);
+  assert.ok(Number.isFinite(values.close_to_close_historical_volatility_risk_filter));
+  assert.ok(values.close_to_close_historical_volatility_risk_filter < 1);
+  assert.ok(Number.isFinite(values.natr_volatility_risk_filter));
+  assert.ok(values.natr_volatility_risk_filter > 0 && values.natr_volatility_risk_filter < 1);
+});
+
 test('every batch-1 formula survives missing, malformed and zero-denominator data', async () => {
   const quant = await loadEngine();
   const engine = new quant.QuantFormulaEngine({}, false);
