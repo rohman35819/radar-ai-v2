@@ -800,6 +800,7 @@ export class QuantTradingView {
         peerCandles,
         equityCurve: this.options.executor.getEquityCurve(),
         trades: data.trades,
+        derivatives: data.derivatives,
         now,
       });
       this.snapshots.set(symbol, snapshot);
