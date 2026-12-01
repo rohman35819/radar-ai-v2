@@ -46,7 +46,9 @@ All other entries in the catalogue below are **PENDING** as distinct TypeScript 
 
 All eleven Batch 3–7 formulas are registered as RISK_FILTER outputs. Their scores are bounded to [0,1] and are not calibrated risk limits. GARCH(1,1), EGARCH and GJR-GARCH use deterministic coarse-grid profile QMLEs; they are not full continuous maximum-likelihood optimizers and require walk-forward calibration. Batch 8 contains five RISK_FILTER evaluators and eight SIGNAL evaluators.
 
-**Group 7 — 15 installed:** On-Balance Volume (OBV), Accumulation/Distribution Line, Chaikin Money Flow (CMF), Chaikin Oscillator, Money Flow Index (MFI), Force Index, Ease of Movement, Volume Oscillator, Amihud Illiquidity, Roll Spread Estimator, Corwin–Schultz Spread (Batch 8), Order Book Imbalance, Microprice, Order Book Bid-Ask Spread and Order Book Depth Liquidity (Batch 15). Snapshot metrics do not replace historical OFI, CVD, VPIN or trade-level spread estimators.
+**Group 7 — 15 installed:** On-Balance Volume (OBV), Accumulation/Distribution Line, Chaikin Money Flow (CMF), Chaikin Oscillator, Money Flow Index (MFI), Force Index, Ease of Movement, Volume Oscillator, Amihud Illiquidity, Roll Spread Estimator, Corwin–Schultz Spread (Batch 8), Order Book Imbalance, Microprice, Order Book Bid-Ask Spread and Order Book Depth Liquidity (Batch 15).
+**Group 7 — 5 additional installed (Batch 19):** Cumulative Volume Delta, VPIN, Kyle's Lambda, rolling VWAP and Volume Profile (POC/VAH/VAL) consume recent aggregate trades. AggTrade Count Imbalance is an extra helper and is excluded from the catalogue count. These are rolling-window diagnostics, not durable full-session history.
+Snapshot metrics do not replace durable historical OFI, effective/realized spread or full-session trade history.
 
 ## Batch 8 implementation notes — OHLCV volume and liquidity
 - `close_to_close_historical_volatility_risk_filter` uses 30 log returns and annualises by the selected timeframe.
