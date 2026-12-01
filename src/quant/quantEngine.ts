@@ -1139,6 +1139,7 @@ export function registerDefaultFormulas(engine: QuantFormulaEngine): void {
   registerBatch17Formulas(engine);
   registerBatch18Formulas(engine);
   registerBatch19Formulas(engine);
+  registerBatch20Formulas(engine);
 }
 
 // ---------------------------------------------------------------------------
@@ -4776,6 +4777,94 @@ export function registerBatch19Formulas(engine: QuantFormulaEngine): void {
       name: formula.name,
       category: 'simulation_greeks_risk',
       role: formula.role,
+      weight: formula.weight,
+      evaluate: formula.evaluate,
+    });
+  }
+}
+
+
+
+/* Batch 20 — public USDM funding, open-interest and long/short sentiment. */
+function validDerivatives(ctx: FormulaContext): DerivativesSnapshot | null {
+  const data = ctx.derivatives;
+  if (!data || !Number.isFinite(data.updatedAt) || data.updatedAt <= 0 ||
+      ctx.now - data.updatedAt > 5 * 60_000 || data.updatedAt > ctx.now + 60_000) return null;
+  return data;
+}
+
+const BATCH20_FORMULAS: readonly BatchFormula[] = [
+  {
+    id: 'funding_rate_raw_signal', name: 'Perpetual Funding Rate (Raw) Contrarian Signal',
+    role: 'SIGNAL', weight: 0.8,
+    evaluate: (ctx) => {
+      const data = validDerivatives(ctx);
+      const latest = data?.fundingRates[data.fundingRates.length - 1];
+      return latest && Number.isFinite(latest.rate)
+        ? clamp(-Math.tanh(latest.rate * 10_000), -1, 1) : null;
+    },
+  },
+  {
+    id: 'funding_rate_zscore_signal', name: 'Funding Rate Z-Score Contrarian Signal',
+    role: 'SIGNAL', weight: 0.8,
+    evaluate: (ctx) => {
+      const data = validDerivatives(ctx);
+      if (!data || data.fundingRates.length < 20) return null;
+      const rates = data.fundingRates.slice(-100).map((point) => point.rate);
+      const zScore = zScoreLast(rates);
+      return Number.isFinite(zScore) ? clamp(-Math.tanh(zScore / 2), -1, 1) : null;
+    },
+  },
+  {
+    id: 'open_interest_delta_signal', name: 'Open Interest Delta with Price Confirmation',
+    role: 'SIGNAL', weight: 0.8,
+    evaluate: (ctx) => {
+      const data = validDerivatives(ctx);
+      if (!data || data.openInterest.length < 2) return null;
+      const latest = data.openInterest[data.openInterest.length - 1];
+      const previous = data.openInterest[data.openInterest.length - 2];
+      if (!latest || !previous || !(previous.value > 0)) return null;
+      const delta = latest.value / previous.value - 1;
+      const priceDirection = Math.sign(meanOf(ctx.features.logReturns.slice(-12)));
+      return Number.isFinite(delta) && priceDirection !== 0
+        ? clamp(Math.tanh(delta * 20) * priceDirection, -1, 1) : null;
+    },
+  },
+  {
+    id: 'oi_volume_ratio_signal', name: 'Open Interest to 24h Base Volume Ratio',
+    role: 'SIGNAL', weight: 0.7,
+    evaluate: (ctx) => {
+      const data = validDerivatives(ctx);
+      const latest = data?.openInterest[data.openInterest.length - 1];
+      const periodsPerDay = Math.max(1, Math.floor(ctx.features.periodsPerYear / 365));
+      const volumes = ctx.features.volumes.slice(-periodsPerDay);
+      const volume24h = volumes.reduce((sum, value) => sum + value, 0);
+      if (!latest || !(volume24h > 0) || !(latest.value > 0)) return null;
+      const ratio = latest.value / volume24h;
+      return Number.isFinite(ratio) && ratio > 0 ? clamp(Math.tanh(Math.log(ratio)), -1, 1) : null;
+    },
+  },
+  {
+    id: 'long_short_account_ratio_signal', name: 'Global Long-Short Account Ratio Contrarian Signal',
+    role: 'SIGNAL', weight: 0.7,
+    evaluate: (ctx) => {
+      const data = validDerivatives(ctx);
+      const latest = data?.longShortRatios[data.longShortRatios.length - 1];
+      return latest && latest.ratio > 0
+        ? clamp(-Math.tanh(Math.log(latest.ratio)), -1, 1) : null;
+    },
+  },
+];
+
+export const BATCH20_FORMULA_IDS: readonly string[] = BATCH20_FORMULAS.map((formula) => formula.id);
+
+export function registerBatch20Formulas(engine: QuantFormulaEngine): void {
+  for (const formula of BATCH20_FORMULAS) {
+    engine.registerFormula({
+      id: formula.id,
+      name: formula.name,
+      category: 'simulation_greeks_risk',
+      role: 'SIGNAL',
       weight: formula.weight,
       evaluate: formula.evaluate,
     });
