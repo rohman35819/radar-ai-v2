@@ -22,6 +22,8 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - Batch 13: 3 timestamp-aligned pair diagnostics (Engle–Granger cointegration, cointegrated spread z-score and OU half-life).
 - Batch 14: 2 adaptive pair diagnostics (Kalman pair spread signal and rolling OLS hedge-ratio stability).
 - Batch 15: 4 live order-book snapshot evaluators (Order Book Imbalance, Microprice Deviation, Bid-Ask Spread Risk Filter and Depth Liquidity Score).
+- Batch 16: 4 separate SIZING evaluators (Continuous Kelly/Thorp, Fractional Kelly on strategy EQ, Volatility Targeting, ATR-Based Position Sizing).
+- Batch 17: 5 strategy-equity RISK_FILTER evaluators (Maximum Drawdown, Average Drawdown, Calmar Ratio, Ulcer Index, Sharpe Ratio).
 - Batch 16: 4 explicit SIZING evaluators (Continuous Kelly/Thorp, Fractional Kelly using strategy EQ, Volatility Targeting and ATR-Based Position Sizing).
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
 - These are source-branch counts only. The browser bundle still needs regeneration; PR #235 is open/ready-for-review/unmerged; Hostless Build and LIVE are not verified.
@@ -65,7 +67,9 @@ All eleven Batch 3–7 formulas are registered as RISK_FILTER outputs. Their sco
 - Batch 9 adds 11 RISK_FILTER evaluators. These are research diagnostics, not calibrated risk limits, portfolio VaR or trade-size instructions.
 - Exact catalogue coverage after Batch 9: 83/228; 145 remain pending. Default engine registry: 103 including 20 legacy core evaluators.
 
-**Group 8 — 3 additional installed:** Sortino Ratio and Omega Ratio (both now consume strategy-level equity curves, Batch 11), plus Chandelier Exit (Batch 11). Downside Deviation, Gain-to-Pain and Upside Potential Ratio are additional research helpers, not rows in the supplied 228-entry catalogue.
+**Group 8 — 3 additional installed:** Sortino Ratio and Omega Ratio (both now consume strategy-level equity curves, Batch 11), plus Chandelier Exit (Batch 11).
+**Group 8 — 4 additional installed:** Continuous Kelly (Thorp), Fractional Kelly (strategy EQ), Volatility Targeting, and ATR-Based Position Sizing (Batch 16). All are separate SIZING outputs and never directional alpha.
+**Group 8 — 5 additional installed:** Maximum Drawdown, Average Drawdown, Calmar Ratio, Ulcer Index and Sharpe Ratio (Batch 17). All require a validated strategy-level equity curve; no underlying market price proxy is accepted. Downside Deviation, Gain-to-Pain and Upside Potential Ratio are additional research helpers, not rows in the supplied 228-entry catalogue.
 
 ## Batch 10 implementation notes — dependence and stationarity
 - KPSS uses a level-stationarity LM statistic with Bartlett/Newey–West long-run variance; the exposed score is relative to the 5% critical reference (0.463), not a p-value.
@@ -372,6 +376,20 @@ Chandelier Exit | RISK_FILTER | OHLCV
 Liquidation Distance (Margin) | RISK_FILTER | DERIV
 Beta-Adjusted Exposure | SIZING | RET
 
+
+## Batch 16 implementation notes — explicit position sizing
+- Added the distinct `SIZING` role. It is normalized and aggregated into `sizingScore`, never into `compositeAlphaScore`, directional aggregation or the risk gate.
+- Continuous Kelly/Thorp uses mean log return divided by return variance; Fractional Kelly applies half-Kelly to strategy `equityCurve` only; Volatility Targeting uses target annual volatility; ATR sizing converts the configured risk budget into a stop-distance fraction.
+- All fractions are capped by `kellyCap` (default 0.25) and remain research suggestions, not order instructions. No order engine consumes them.
+- Exact catalogue coverage after Batch 16: 106/228; 122 remain pending. Engine registry: 129 (20 core +109 batch evaluators).
+
+## Batch 17 implementation notes — strategy-equity drawdown and performance
+- Maximum Drawdown and Average Underwater Drawdown use peak-to-trough drawdowns from the strategy equity curve. Average Drawdown is the mean of underwater observations only.
+- Ulcer Index is the root-mean-square percentage drawdown. Calmar uses CAGR / maximum drawdown and is withheld until at least 30 calendar days of equity history exist. Strategy Sharpe uses equity-curve log returns and observed mean sampling interval for annualisation.
+- All five are bounded RISK_FILTER diagnostics. They require at least 31 strictly timestamp-increasing, positive equity points. Without strategy EQ, every formula returns unavailable; no underlying OHLCV proxy is allowed.
+- The public BTC/ETH OHLCV fixture intentionally has no strategy EQ, so Batch 17 is registered but 0/5 are active on that fixture.
+- Exact catalogue coverage after Batch 17: 111/228; 117 remain pending. Engine registry: 134 (20 core +114 batch evaluators). Capacity test: 581 (134 actual +447 synthetic capacity-only entries).
+
 ## Handoff instructions for AI agents
 
 1. Read this catalogue before implementing Quant Trading formulas. Search existing TypeScript, Python research modules, tests and generated assets first.
@@ -386,5 +404,5 @@ Beta-Adjusted Exposure | SIZING | RET
 
 - Branch: feat/quant-formula-batch1
 - PR #235: OPEN, READY FOR REVIEW, not merged.
-- Last recorded CI-passing head before this documentation-only update: 9a0fb1533336da8f0f6dfdfffd4790205b3ab109
+- Latest source/test head is being validated by exact-head CI; see the coverage audit for current evidence.
 - Hostless Build/LIVE: not verified.
