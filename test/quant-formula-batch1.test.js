@@ -61,6 +61,7 @@ const BATCH20_IDS = [
   'open_interest_delta_signal', 'oi_volume_ratio_signal',
   'long_short_account_ratio_signal',
 ];
+const BATCH21_IDS = ['order_flow_imbalance_signal', 'depth_to_slippage_curve_risk_filter'];
 const BATCH19_IDS = [
   'cumulative_volume_delta_signal', 'trade_count_imbalance_signal',
   'vpin_risk_filter', 'kyle_lambda_risk_filter',
