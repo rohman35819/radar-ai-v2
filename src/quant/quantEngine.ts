@@ -97,6 +97,10 @@ export interface EngineConfig {
   readonly minBookLiquidityUsd: number;
   /** Batas atas fractional Kelly (dari modal, bukan notional). */
   readonly kellyCap: number;
+  /** Target annualised volatility used only by SIZING research evaluators. */
+  readonly targetAnnualVolatility: number;
+  /** Fraction of equity risked at the configured ATR stop distance. */
+  readonly riskBudgetFraction: number;
   /** Threshold absolut composite score untuk sinyal LONG/SHORT. */
   readonly signalThreshold: number;
   readonly seed: number;
@@ -116,6 +120,8 @@ export const DEFAULT_ENGINE_CONFIG: EngineConfig = {
   maxSpreadBps: 10,
   minBookLiquidityUsd: 250_000,
   kellyCap: 0.25,
+  targetAnnualVolatility: 0.2,
+  riskBudgetFraction: 0.01,
   signalThreshold: 0.65,
   seed: 0x4e455855,
 };
@@ -1103,6 +1109,7 @@ export function registerDefaultFormulas(engine: QuantFormulaEngine): void {
   registerBatch13Formulas(engine);
   registerBatch14Formulas(engine);
   registerBatch15Formulas(engine);
+  registerBatch16Formulas(engine);
 }
 
 // ---------------------------------------------------------------------------
@@ -4158,6 +4165,77 @@ export function registerBatch15Formulas(engine: QuantFormulaEngine): void {
       name: formula.name,
       category: 'simulation_greeks_risk',
       role: formula.role,
+      weight: formula.weight,
+      evaluate: formula.evaluate,
+    });
+  }
+}
+
+
+
+/* Batch 16 — explicit SIZING outputs; never folded into directional alpha. */
+function continuousKellyFraction(returns: readonly number[], fraction: number, cap: number): number | null {
+  if (returns.length < 30 || !isFiniteSeries(returns) || !(fraction > 0)) return null;
+  const mean = meanOf(returns);
+  const variance = sampleStdDevOf(returns) ** 2;
+  if (!(variance > 1e-12) || !Number.isFinite(variance)) return null;
+  const fullKelly = mean / variance;
+  return Number.isFinite(fullKelly) ? clamp(fullKelly * fraction, 0, cap) : null;
+}
+
+const BATCH16_FORMULAS: readonly BatchFormula[] = [
+  {
+    id: 'continuous_kelly_thorp_sizing', name: 'Continuous Kelly (Thorp) Position Fraction',
+    role: 'SIZING', weight: 0.8,
+    evaluate: (ctx) => continuousKellyFraction(
+      ctx.features.logReturns.slice(-250), 1, ctx.config.kellyCap,
+    ),
+  },
+  {
+    id: 'fractional_kelly_equity_sizing', name: 'Fractional Kelly (Half-Kelly, Strategy EQ)',
+    role: 'SIZING', weight: 0.8,
+    evaluate: (ctx) => {
+      const returns = equityCurveReturns(ctx);
+      return returns ? continuousKellyFraction(returns.slice(-250), 0.5, ctx.config.kellyCap) : null;
+    },
+  },
+  {
+    id: 'volatility_targeting_sizing', name: 'Volatility Targeting Position Fraction',
+    role: 'SIZING', weight: 0.8,
+    evaluate: (ctx) => {
+      if (!(ctx.config.targetAnnualVolatility > 0) ||
+          !(ctx.features.annualisedVolatility > 1e-12)) return null;
+      const fraction = ctx.config.targetAnnualVolatility / ctx.features.annualisedVolatility;
+      return Number.isFinite(fraction) ? clamp(fraction, 0, ctx.config.kellyCap) : null;
+    },
+  },
+  {
+    id: 'atr_position_sizing', name: 'ATR-Based Fixed-Risk Position Fraction',
+    role: 'SIZING', weight: 0.9,
+    evaluate: (ctx) => {
+      const series = ohlcvSeries(ctx);
+      const close = series ? lastOf(series.closes) : undefined;
+      if (!series || close === undefined || !(close > 0) ||
+          !(ctx.features.atr > 0) || !(ctx.config.atrMultiplier > 0) ||
+          !(ctx.config.riskBudgetFraction > 0)) return null;
+      const stopDistanceFraction = (ctx.features.atr * ctx.config.atrMultiplier) / close;
+      if (!(stopDistanceFraction > 0)) return null;
+      const positionFraction = ctx.config.riskBudgetFraction / stopDistanceFraction;
+      return Number.isFinite(positionFraction)
+        ? clamp(positionFraction, 0, ctx.config.kellyCap) : null;
+    },
+  },
+];
+
+export const BATCH16_FORMULA_IDS: readonly string[] = BATCH16_FORMULAS.map((formula) => formula.id);
+
+export function registerBatch16Formulas(engine: QuantFormulaEngine): void {
+  for (const formula of BATCH16_FORMULAS) {
+    engine.registerFormula({
+      id: formula.id,
+      name: formula.name,
+      category: 'simulation_greeks_risk',
+      role: 'SIZING',
       weight: formula.weight,
       evaluate: formula.evaluate,
     });
