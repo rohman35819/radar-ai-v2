@@ -159,6 +159,14 @@ export interface EquityPoint {
   readonly equity: number;
 }
 
+export interface PaperTradeOutcome {
+  readonly pnlUsd: number;
+  readonly pnlPctOnMargin: number;
+  readonly marginUsd: number;
+  readonly openedAt: number;
+  readonly closedAt: number;
+}
+
 export interface FormulaInput {
   readonly symbol: string;
   readonly timeframe: TimeframeId;
@@ -172,6 +180,8 @@ export interface FormulaInput {
   readonly peerCandles: Readonly<Record<string, readonly Candle[]>>;
   /** Strategy-level mark-to-market equity; never inferred from the underlying asset price. */
   readonly equityCurve?: readonly EquityPoint[];
+  /** Closed simulated-paper trades only; absent means trade-statistic formulas are unavailable. */
+  readonly paperTradeHistory?: readonly PaperTradeOutcome[];
   /** Recent timestamped Binance aggregate trades; absent means trade-dependent formulas are unavailable. */
   readonly trades?: readonly TradePrint[];
   /** Public Binance USDM derivatives history; missing series means related formulas are unavailable. */
@@ -1151,6 +1161,7 @@ export function registerDefaultFormulas(engine: QuantFormulaEngine): void {
   registerBatch19Formulas(engine);
   registerBatch20Formulas(engine);
   registerBatch21Formulas(engine);
+  registerBatch22Formulas(engine);
 }
 
 // ---------------------------------------------------------------------------
@@ -5005,6 +5016,109 @@ export function registerBatch21Formulas(engine: QuantFormulaEngine): void {
       name: formula.name,
       category: 'simulation_greeks_risk',
       role: formula.role,
+      weight: formula.weight,
+      evaluate: formula.evaluate,
+    });
+  }
+}
+
+
+
+/* Batch 22 — closed paper-trade expectancy and ruin diagnostics. */
+function validPaperTradeHistory(ctx: FormulaContext): readonly PaperTradeOutcome[] | null {
+  const history = ctx.paperTradeHistory;
+  if (!history || history.length < 20) return null;
+  const selected = history.slice(-200);
+  for (const trade of selected) {
+    if (!Number.isFinite(trade.pnlUsd) || !Number.isFinite(trade.pnlPctOnMargin) ||
+        !Number.isFinite(trade.marginUsd) || !(trade.marginUsd > 0) ||
+        !Number.isFinite(trade.openedAt) || !Number.isFinite(trade.closedAt) ||
+        trade.closedAt <= trade.openedAt || trade.closedAt > ctx.now + 5_000 ||
+        ctx.now - trade.closedAt > 90 * 24 * 60 * 60_000) return null;
+  }
+  return [...selected].sort((left, right) => left.closedAt - right.closedAt);
+}
+
+function paperProfitFactor(history: readonly PaperTradeOutcome[]): number | null {
+  const grossProfit = history.reduce((sum, trade) => sum + Math.max(0, trade.pnlUsd), 0);
+  const grossLoss = history.reduce((sum, trade) => sum + Math.max(0, -trade.pnlUsd), 0);
+  if (!Number.isFinite(grossProfit) || !Number.isFinite(grossLoss) || grossProfit + grossLoss <= 0) return null;
+  if (grossLoss === 0) return grossProfit > 0 ? 1 : null;
+  const ratio = grossProfit / grossLoss;
+  return Number.isFinite(ratio) && ratio >= 0 ? clamp(ratio / (1 + ratio), 0, 1) : null;
+}
+
+function paperExpectancyScore(history: readonly PaperTradeOutcome[]): number | null {
+  const expectancyPct = meanOf(history.map((trade) => trade.pnlPctOnMargin));
+  return Number.isFinite(expectancyPct) ? clamp(0.5 + 0.5 * Math.tanh(expectancyPct / 5), 0, 1) : null;
+}
+
+function paperRiskOfRuinSurvival(
+  history: readonly PaperTradeOutcome[],
+  equityCurve: readonly EquityPoint[] | undefined,
+): number | null {
+  const startingEquity = equityCurve?.[0]?.equity;
+  if (!startingEquity || !(startingEquity > 0) || !Number.isFinite(startingEquity)) return null;
+  const returns = history.map((trade) => trade.pnlUsd / startingEquity);
+  if (!isFiniteSeries(returns) || returns.length < 20) return null;
+  let seed = 0x6d2b79f5;
+  for (const value of returns) {
+    seed = (Math.imul(seed ^ Math.floor(Math.abs(value) * 1e9), 1_664_525) + 1_013_904_223) >>> 0;
+  }
+  const paths = 1_000, horizon = 100;
+  let ruinCount = 0;
+  for (let path = 0; path < paths; path += 1) {
+    let equity = 1;
+    for (let step = 0; step < horizon; step += 1) {
+      seed = (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0;
+      const sample = returns[seed % returns.length];
+      if (sample === undefined) return null;
+      equity += sample;
+      if (equity <= 0.5) {
+        ruinCount += 1;
+        break;
+      }
+    }
+  }
+  return clamp(1 - ruinCount / paths, 0, 1);
+}
+
+const BATCH22_FORMULAS: readonly BatchFormula[] = [
+  {
+    id: 'paper_profit_factor_risk_filter', name: 'Paper Strategy Profit Factor',
+    role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      const history = validPaperTradeHistory(ctx);
+      return history ? paperProfitFactor(history) : null;
+    },
+  },
+  {
+    id: 'paper_expectancy_risk_filter', name: 'Paper Strategy Expectancy',
+    role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      const history = validPaperTradeHistory(ctx);
+      return history ? paperExpectancyScore(history) : null;
+    },
+  },
+  {
+    id: 'paper_risk_of_ruin_risk_filter', name: 'Paper Strategy Risk-of-Ruin Survival Score',
+    role: 'RISK_FILTER', weight: 0.9,
+    evaluate: (ctx) => {
+      const history = validPaperTradeHistory(ctx);
+      return history ? paperRiskOfRuinSurvival(history, ctx.equityCurve) : null;
+    },
+  },
+];
+
+export const BATCH22_FORMULA_IDS: readonly string[] = BATCH22_FORMULAS.map((formula) => formula.id);
+
+export function registerBatch22Formulas(engine: QuantFormulaEngine): void {
+  for (const formula of BATCH22_FORMULAS) {
+    engine.registerFormula({
+      id: formula.id,
+      name: formula.name,
+      category: 'simulation_greeks_risk',
+      role: 'RISK_FILTER',
       weight: formula.weight,
       evaluate: formula.evaluate,
     });
