@@ -5,8 +5,8 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 ## Verified count
 
 - Entries present in the pasted list: **228**, not 230. The message says 230 but two entries are not present in the pasted text. Do not invent the missing two.
-- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **105**.
-- Remaining entries not registered as distinct evaluators: **123**.
+- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **102**.
+- Remaining entries not registered as distinct evaluators: **126**.
 - Batch 1: 33/33 Trend & Momentum entries.
 - Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
 - Batch 3: 3 return-based statistical risk filters (Hurst R/S, Lo-MacKinlay Variance Ratio, Vol-of-Vol).
@@ -25,7 +25,7 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
 - These are source-branch counts only. The browser bundle still needs regeneration; PR #235 is open/ready-for-review/unmerged; Hostless Build and LIVE are not verified.
 
-## Already registered (105 catalogue entries)
+## Already registered (102 exact catalogue entries)
 
 **Group 1 — all 33 installed:** SMA, EMA, WMA, DEMA, TEMA, HMA, KAMA, VWMA, MACD, PPO, ADX/DMI, Aroon, Parabolic SAR, Supertrend, Ichimoku Cloud, Donchian Channel Breakout, Keltner Channel Breakout, RSI Wilder, Stochastic, Stochastic RSI, CCI, Williams %R, ROC, TRIX, Awesome Oscillator, Vortex, Coppock Curve, KST, Linear Regression Slope, Kalman Filter Trend, TSMOM, Cross-Sectional Momentum, Heikin-Ashi Trend.
 
@@ -33,7 +33,7 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 
 **Group 3 — 12 installed:** Close-to-Close Historical Volatility, Parkinson, Garman-Klass, Rogers-Satchell, Yang-Zhang, EWMA Volatility, ATR (combined ATR/NATR evaluator), NATR (independently exposed in Batch 8), Chaikin Volatility, Bollinger Bandwidth, Historical Volatility Percentile Rank, Volatility Regime Ratio.
 
-All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators, except the fifty-seven Batch 3–15 rows named above. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
+All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators, except the fifty-four Batch 3–15 rows named above. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
 
 **Group 3 — 7 additional installed:** Vol-of-Vol (Batch 3), Volatility Cone (Batch 4), GARCH(1,1) (Batch 5), EGARCH(1,1) and GJR-GARCH(1,1) (Batch 6), Close-to-Close Historical Volatility and NATR (Batch 8).
 
@@ -64,7 +64,7 @@ All eleven Batch 3–7 formulas are registered as RISK_FILTER outputs. Their sco
 - Batch 9 adds 11 RISK_FILTER evaluators. These are research diagnostics, not calibrated risk limits, portfolio VaR or trade-size instructions.
 - Exact catalogue coverage after Batch 9: 83/228; 145 remain pending. Default engine registry: 103 including 20 legacy core evaluators.
 
-**Group 8 — 6 additional installed:** Downside Deviation, Sortino Ratio, Omega Ratio, Gain-to-Pain Ratio, Upside Potential Ratio, and Chandelier Exit (Batch 11).
+**Group 8 — 3 additional installed:** Sortino Ratio and Omega Ratio (both now consume strategy-level equity curves, Batch 11), plus Chandelier Exit (Batch 11). Downside Deviation, Gain-to-Pain and Upside Potential Ratio are additional research helpers, not rows in the supplied 228-entry catalogue.
 
 ## Batch 10 implementation notes — dependence and stationarity
 - KPSS uses a level-stationarity LM statistic with Bartlett/Newey–West long-run variance; the exposed score is relative to the 5% critical reference (0.463), not a p-value.
@@ -76,32 +76,37 @@ All eleven Batch 3–7 formulas are registered as RISK_FILTER outputs. Their sco
 - Downside Deviation is a 60-return semideviation against target 0; Sortino and Upside Potential use that denominator. Omega uses gains/losses around target 0; Gain-to-Pain uses total returns / absolute losses, so the two are intentionally not treated as identical.
 - Chandelier Exit uses the 22-bar high/low and the engine ATR with a 3×ATR trail; its output is a bounded distance-to-stop safety score, not an order price.
 - Batch 11 adds five SIGNAL evaluators and one RISK_FILTER. Performance scores are bounded research outputs, not validated strategy edge or account position sizing.
-- Exact catalogue coverage after Batch 11: 94/228; 134 remain pending. Default engine registry: 114 including 20 legacy core evaluators.
+- Exact catalogue coverage after Batch 11: 91/228; 137 remain pending. Default engine registry: 114 including 20 legacy core evaluators.
 
 ## Batch 12 implementation notes — stationarity and volatility clustering
 - Augmented Dickey-Fuller uses a constant plus one lagged difference, estimates the lagged-level coefficient t-statistic via partial regression, and maps it against an approximate large-sample 5% critical reference (-2.86). It does not emit MacKinnon p-values or deterministic-trend variants.
 - Engle ARCH-LM uses five lagged squared returns and the n×R² statistic against chi-square(5) 5% critical reference (11.07); output is a relative score, not a p-value.
 - Both are RISK_FILTER outputs and require sufficient non-flat return history; calibration and lag selection remain explicit limitations.
-- Exact catalogue coverage after Batch 12: 96/228; 132 remain pending. Default engine registry: 116 including 20 legacy core evaluators.
+- Exact catalogue coverage after Batch 12: 93/228; 135 remain pending. Default engine registry: 116 including 20 legacy core evaluators.
 
 ## Batch 13 implementation notes — pair cointegration
 - Pair inputs are joined by exact candle openTime; duplicate timestamps, missing matches and insufficient history fail closed. No array-index alignment or synthetic benchmark values are used.
 - Engle–Granger uses log-price OLS then a one-lag ADF residual statistic against an approximate two-series 5% reference (-3.34); no MacKinnon p-value is emitted.
 - Pair Spread Z-Score emits a mean-reversion SIGNAL only when the residual ADF statistic crosses that approximate reference. OU Half-Life estimates AR(1) decay on the OLS residual and emits a relative half-life score only for 0<phi<1.
 - These are research diagnostics, not proof of cointegration or a calibrated hedge ratio; multiple-testing, structural breaks, transaction costs and walk-forward validation remain required.
-- Exact catalogue coverage after Batch 13: 99/228; 129 remain pending. Default engine registry: 119 including 20 legacy core evaluators.
+- Exact catalogue coverage after Batch 13: 96/228; 132 remain pending. Default engine registry: 119 including 20 legacy core evaluators.
 
 ## Batch 14 implementation notes — adaptive pair models
 - Kalman Adaptive Pair Spread Signal initializes alpha/beta by OLS on the first 40 aligned log-price observations, then updates a two-state linear Kalman filter with small process noise and residual-derived observation variance. Output is a bounded mean-reversion SIGNAL, not a published hedge ratio.
 - Rolling OLS Hedge-Ratio Stability computes four sequential 60-observation OLS slopes and maps their coefficient dispersion to a bounded RISK_FILTER. It is a stability diagnostic, not a portfolio sizing multiplier.
 - Both require exact openTime alignment and sufficient pair history. They do not imply an executable hedge or prove cointegration.
-- Exact catalogue coverage after Batch 14: 101/228; 127 remain pending. Default engine registry: 121 including 20 legacy core evaluators.
+- Exact catalogue coverage after Batch 14: 98/228; 130 remain pending. Default engine registry: 121 including 20 legacy core evaluators.
 
 ## Batch 15 implementation notes — order-book snapshot metrics
 - Order Book Imbalance uses top-10 bid/ask notional depth; Microprice Deviation uses best bid/ask and displayed top-level quantities; Spread Risk uses top-of-book bps relative to configured max spread; Depth Liquidity uses top-10 notional relative to configured minimum liquidity.
 - These formulas consume the current order-book/ticker snapshot only. They do not claim historical Order Flow Imbalance (OFI), CVD, VPIN, effective spread or trade classification; those require timestamped depth/trade streams.
 - Batch 15 adds two SIGNAL and two RISK_FILTER evaluators. Missing, crossed, zero-quantity or malformed books fail closed.
-- Exact catalogue coverage after Batch 15: 105/228; 123 remain pending. Default engine registry: 125 including 20 legacy core evaluators.
+- Exact catalogue coverage after Batch 15: 102/228; 126 remain pending. Default engine registry: 125 including 20 legacy core evaluators. Three additional research helpers in Batch 11 are not catalogue rows and are excluded from the coverage numerator.
+
+## Batch 11 input-contract correction
+- Sortino Ratio and Omega Ratio are catalogue rows requiring strategy-level EQ data. Their evaluators now read only the optional `equityCurve` contract (strictly increasing timestamps and positive equity); they return unavailable when only market OHLCV returns are supplied. No underlying-asset-return substitution is permitted.
+- Downside Deviation, Gain-to-Pain and Upside Potential Ratio remain useful additional RET research helpers but are not entries in the supplied 228-row catalogue, so they are excluded from exact catalogue coverage.
+- This correction changes exact coverage to 102/228 (126 pending) while the engine registry remains 125 (20 core + 105 batch evaluators).
 
 ## Required status semantics and guardrails
 
