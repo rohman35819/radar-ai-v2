@@ -22,6 +22,7 @@ import {
   type OrderBookLevel,
   type QuantSnapshot,
   type TimeframeId,
+  type TradePrint,
 } from './quantEngine.ts';
 
 // ---------------------------------------------------------------------------
