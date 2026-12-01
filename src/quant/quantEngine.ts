@@ -130,6 +130,16 @@ export const DEFAULT_ENGINE_CONFIG: EngineConfig = {
 };
 
 /** Input data pasar yang dikirim caller (feeder) ke engine. */
+export interface FundingRatePoint { readonly timestamp: number; readonly rate: number; }
+export interface OpenInterestPoint { readonly timestamp: number; readonly value: number; }
+export interface LongShortRatioPoint { readonly timestamp: number; readonly ratio: number; }
+export interface DerivativesSnapshot {
+  readonly fundingRates: readonly FundingRatePoint[];
+  readonly openInterest: readonly OpenInterestPoint[];
+  readonly longShortRatios: readonly LongShortRatioPoint[];
+  readonly updatedAt: number;
+}
+
 export interface TradePrint {
   readonly id: number;
   readonly timestamp: number;
@@ -157,6 +167,8 @@ export interface FormulaInput {
   readonly equityCurve?: readonly EquityPoint[];
   /** Recent timestamped Binance aggregate trades; absent means trade-dependent formulas are unavailable. */
   readonly trades?: readonly TradePrint[];
+  /** Public Binance USDM derivatives history; missing series means related formulas are unavailable. */
+  readonly derivatives?: DerivativesSnapshot;
   readonly now: number;
 }
 
