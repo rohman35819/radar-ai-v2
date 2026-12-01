@@ -419,3 +419,15 @@ A source-to-catalogue reconciliation found that three Batch 11 evaluators are re
 - All five are exact catalogue matches. Registry: 149 (20 core +129 batch evaluators). Exact catalogue coverage: 125/228; 103 remain pending. Four helpers remain outside the catalogue. Capacity test: 596 (149 actual +447 synthetic capacity-only entries).
 - The public OHLCV-only fixture intentionally has no derivatives history, so Batch 20 is registered but 0/5 active there. The actual derivatives feeder is read-only; no private positions or order path is involved.
 - Exact-head CI and browser bundle verification are tracked separately; do not infer deployment from a source/test pass.
+
+
+## Batch 20 — derivatives funding, OI and long/short sentiment — 2 December 2026
+
+- Added `funding_rate_raw_signal`, `funding_rate_zscore_signal`, `open_interest_delta_signal`, `oi_volume_ratio_signal`, and `long_short_account_ratio_signal`.
+- Public read-only proxy allowlist adds `/fapi/v1/fundingRate`, `/fapi/v1/openInterest`, and `/futures/data/globalLongShortAccountRatio`; symbols, periods and limits are bounded, and no credentials are forwarded.
+- Feeder polls funding history (up to 100 points), current open interest (sampled every 60s) and global long-short ratio (5m period, up to 100 points), deduplicating by timestamp and retaining series in memory. Derivatives snapshots older than five minutes fail closed.
+- Funding raw/z-score and long-short ratio are contrarian signals. OI delta requires two samples and price-direction confirmation. OI/Volume uses the last 120 available candle-volume observations (a rolling ratio, not an asserted full 24h value).
+- Derivative series are memory-only; longer history requires durable persistence/checkpointing. Cash-and-carry/perp-spot basis remain blocked until a timestamp-aligned spot feed is added; liquidation-cluster and margin-distance metrics need force-order/account data.
+- Default registry is 149 (20 core +129 batch evaluators). Exact catalogue coverage is 125/228; 103 remain pending. Four research helpers are outside the catalogue (three Batch 11 + AggTrade Count Imbalance Batch 19).
+- Tests cover endpoint allowlist and bounded params, no credential forwarding, parser validation, freshness gates, formulas with synthetic derivative history, public OHLCV-only null behavior and realtime registry capacity 596 (149 actual +447 synthetic capacity-only entries).
+- Batch 20 source commit: `3fb52cb23921088bc2e066c258d0837730eb5284`; feeder integration `5313b45363503ac6407ebceccace711aee9bc549`; QuantTradingView wiring `af157d82760d1a9997fdb60e267ca383e1d385c8`; proxy allowlist `f639737cb38ca3fe86e1023931156a1bc1959803`; tests and public report follow. Exact-head CI pending.
