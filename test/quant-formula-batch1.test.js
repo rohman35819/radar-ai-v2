@@ -56,6 +56,10 @@ const BATCH16_IDS = [
   'continuous_kelly_thorp_sizing', 'fractional_kelly_equity_sizing',
   'volatility_targeting_sizing', 'atr_position_sizing',
 ];
+const BATCH18_IDS = [
+  'inverse_volatility_portfolio_sizing', 'risk_parity_portfolio_sizing',
+  'minimum_variance_portfolio_sizing', 'markowitz_mean_variance_sizing',
+];
 const BATCH17_IDS = [
   'maximum_drawdown_risk_filter', 'average_drawdown_risk_filter',
   'calmar_ratio_risk_filter', 'ulcer_index_risk_filter',
@@ -153,7 +157,7 @@ test('batch 1 registers exactly 33 formulas with the correct roles', async () =>
   }
 
   const defaults = quant.createDefaultEngine().listFormulas().map((item) => item.id);
-  assert.equal(defaults.length, 134);
+  assert.equal(defaults.length, 138);
   for (const id of BATCH2_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   for (const id of BATCH_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   assert.equal(new Set(defaults).size, defaults.length);
@@ -863,6 +867,48 @@ test('batch 17 uses strategy EQ only and matches drawdown reference values', asy
   assert.ok(invalid.formulas.every((item) => item.raw === null));
 });
 
+
+test('batch 18 registers inverse-volatility, risk parity, minimum variance and Markowitz sizing', async () => {
+  const quant = await loadEngine();
+  assert.deepEqual([...quant.BATCH18_FORMULA_IDS], BATCH18_IDS);
+  const isolated = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch18Formulas(isolated);
+  const definitions = isolated.listFormulas();
+  assert.equal(definitions.length, 4);
+  assert.ok(definitions.every((item) => item.role === 'SIZING'));
+});
+
+test('batch 18 uses timestamp-aligned multi-asset returns and returns bounded weights', async () => {
+  const quant = await loadEngine();
+  const engine = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch18Formulas(engine);
+  const asset = candles(300, 100, 0.0002, 0.002);
+  const lowVol = candles(300, 80, 0.0001, 0.0008);
+  const highVol = candles(300, 40, 0.0003, 0.004);
+  const peers = { ETHUSDT: lowVol, SOLUSDT: highVol };
+  const sample = input({ candles: asset, peerCandles: peers });
+  const first = engine.evaluateAll(sample);
+  engine.resetHistory();
+  const second = engine.evaluateAll(sample);
+  assert.equal(first.formulas.length, 4);
+  assert.deepEqual(first.formulas.map((item) => item.raw), second.formulas.map((item) => item.raw));
+  assert.ok(first.sizingScore >= 0 && first.sizingScore <= 1);
+  for (const result of first.formulas) {
+    assert.equal(result.role, 'SIZING');
+    assert.ok(result.raw === null || (Number.isFinite(result.raw) && result.raw >= 0 && result.raw <= 1));
+  }
+  const noPeers = engine.evaluateAll(input({ candles: asset, peerCandles: {} }));
+  assert.ok(noPeers.formulas.every((item) => item.raw === null));
+  const unaligned = engine.evaluateAll(input({
+    candles: asset,
+    peerCandles: {
+      ETHUSDT: lowVol.map((candle) => ({ ...candle, openTime: candle.openTime + 60_000 })),
+      SOLUSDT: highVol.map((candle) => ({ ...candle, openTime: candle.openTime + 60_000 })),
+    },
+  }));
+  assert.ok(unaligned.formulas.every((item) => item.raw === null));
+});
+
 test('every batch-1 formula survives missing, malformed and zero-denominator data', async () => {
   const quant = await loadEngine();
   const engine = new quant.QuantFormulaEngine({}, false);
@@ -999,8 +1045,8 @@ test('registry has no fixed formula cap and evaluates 230+ registered formulas',
   }));
   for (const definition of extra) engine.registerFormula(definition);
   const snapshot = engine.evaluateAll(input());
-  assert.equal(snapshot.formulas.length, 581);
-  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 581);
+  assert.equal(snapshot.formulas.length, 585);
+  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 585);
   assert.ok(snapshot.formulas.every((item) => Number.isFinite(item.normalized)));
 });
 
