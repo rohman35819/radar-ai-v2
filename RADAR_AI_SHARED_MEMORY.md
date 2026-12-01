@@ -100,3 +100,16 @@ Immediate next actions
 - Core rendering refined: sphere shows one smoothly crossfading formula snippet (2.6 s cycle) + active/total counter instead of all labels; every formula is still aggregated into `compositeAlphaScore`. Registry panel lists formulas with live scores and a safe metric+weight plugin form; no user-code evaluation.
 - Verification: strict `tsc` clean, `npm test` 321/321, Python suite pass, exact-head PR #229 checks SUCCESS. PR is DRAFT, not merged/deployed. Hostless LIVE and real browser Binance fetch unverified; live trading/withdrawals OFF.
 - Review prep (no scope change): `docs/quant-realtime-canvas-review.md` = PR summary + browser checklist + code review focus; `docs/quant-realtime-canvas-hostless-checklist.md` = post-merge Hostless checks with empty evidence fields. Next: owner review, browser verification, scoped merge, then Hostless checklist.
+
+
+## 2 Dec 2026 — QuantFormulaEngine specification handoff
+- Canonical detailed spec: `docs/quant/QUANT_FORMULA_ENGINE_43_ALGORITHMS.md` (43 algorithms A1–G7; 228 formula scope; seven audit corrections; execution order; defaults; 10 mandatory tests; ChatGPT/Grok handoff).
+- Source artifact: https://claude.ai/artifact/K3aWPmeisaiYUznhqS7zXW ; version 1.1. All default values are initial values and require walk-forward out-of-sample calibration.
+- Spec documentation is not implementation evidence. Track each formula separately as SPECIFIED / IMPLEMENTED / TESTED / CALIBRATED_OOS / ENABLED. Next: PR to develop, then inventory current Quant Trading code against the full formula catalog and implement gaps in tested slices. No live trading enablement.
+
+
+## QuantFormulaEngine audit handoff — 2 Dec 2026
+- Canonical specification: `docs/quant/QUANT_FORMULA_ENGINE_43_ALGORITHMS.md` (43 algorithms, 228 formula scope, v1.1 corrections).
+- Coverage control: `docs/quant/QUANT_FORMULA_COVERAGE_MATRIX.md`. Algorithm-level status is SPECIFIED; implementation, test, OOS calibration and runtime states remain NOT_AUDITED until evidence is inspected. Expand into 228 explicit formula rows during code audit; do not invent formula IDs or infer implementation from documentation.
+- PR #236 → `develop`, head `553e5006549cfa97ad78a1e92d8859e78c7a730d`; test workflow in progress, security queued at last check. No merge/deployment claimed.
+- Source DOCX content is preserved as a repository Markdown transcription; original binary DOCX is not yet attached.
