@@ -385,3 +385,14 @@ A source-to-catalogue reconciliation found that three Batch 11 evaluators are re
 
 ## SIZING aggregate display clarification
 - `QuantSnapshot.sizingScore` is a weighted model-average diagnostic across heterogeneous sizing formulas (Kelly fractions, portfolio weights, volatility targets), not a single valid capital allocation. The HUD label is `SIZING AVG`; inspect individual SIZING formula outputs. No sizing result is wired to order execution.
+
+
+## Batch 19 — aggregate-trade order flow and volume profile — 2 December 2026
+
+- Added `cumulative_volume_delta_signal`, `trade_count_imbalance_signal`, `vpin_risk_filter`, `kyle_lambda_risk_filter`, `aggtrade_vwap_deviation_signal`, and `rolling_volume_profile_poc_signal`.
+- `BinanceFuturesFeeder` polls public USDM Futures `/fapi/v1/aggTrades` at 60-second cadence (1,000 trades per fetch), validates aggregate-trade ID/timestamp/price/quantity/buyer-maker flag, merges by ID and retains at most 2,000 records per symbol in memory.
+- Binance `m=true` means buyer is maker, so seller is taker/aggressor. CVD, count imbalance and VPIN use that direction. VPIN uses 50 volume buckets. Kyle's Lambda is a normalized regression diagnostic from aggregate-trade price changes and signed quantities; it is an approximation, not full event-by-event microstructure. VWAP/POC are rolling recent-aggTrade statistics, not full-session historical values.
+- Trade data is not persisted; absent/stale/malformed streams fail closed. These formulas are not active on OHLCV-only fixtures.
+- Default registry is 144 (20 core +124 batch evaluators). Exact catalogue coverage is 121/228; 107 remain pending. Three Batch 11 research helpers remain outside the catalogue.
+- Tests cover aggTrade parser/taker-side semantics, deduplication, public URL construction, CVD/VPIN/Kyle/VWAP/POC numerical outputs, missing/unsorted streams, public fixture null behavior, realtime canvas and capacity 591 (144 actual +447 synthetic capacity-only entries).
+- Batch 19 source commit: `148175d48582955bee9dfa76c964f8fae08e5652`; feeder adapter commit `30f51a413b735008a9605f55b846fa1736a3cfc4`; import fix `3ad98484f69ff5d9d3e3e5283999f4694b523de0`; tests and report commits follow. Exact-head CI pending.
