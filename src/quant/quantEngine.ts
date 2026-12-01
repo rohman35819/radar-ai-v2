@@ -3412,8 +3412,10 @@ function smallRegressionSse(
       if (factor === undefined) return null;
       for (let col = pivot; col < width; col += 1) {
         const row = matrix[rowIndex], pivotRow = matrix[pivot];
-        if (!row || !pivotRow || row[col] === undefined || pivotRow[col] === undefined) return null;
-        row[col] -= factor * pivotRow[col];
+        if (!row || !pivotRow) return null;
+        const currentValue = row[col], pivotColumnValue = pivotRow[col];
+        if (currentValue === undefined || pivotColumnValue === undefined) return null;
+        row[col] = currentValue - factor * pivotColumnValue;
       }
       vector[rowIndex] = (vector[rowIndex] ?? 0) - factor * (vector[pivot] ?? 0);
     }
