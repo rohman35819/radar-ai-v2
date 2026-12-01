@@ -687,24 +687,6 @@ test('batch 13 finds stationary synthetic pair residuals and rejects unaligned c
     benchmarkCandles: benchmark,
   }));
   assert.ok(unaligned.formulas.every((item) => item.raw === null));
-  const gapPeer = lowVol.filter((_, index) => index !== 120);
-  const gap = engine.evaluateAll(input({ candles: asset, peerCandles: { ETHUSDT: gapPeer, SOLUSDT: highVol } }));
-  assert.ok(gap.formulas.every((item) => item.raw === null), 'missing bar must not be compressed into a false one-bar return');
-
-  const lowerVolAsset = candles(300, 100, 0.0002, 0.0002);
-  const currentNotFirstAlphabetically = engine.evaluateAll(input({
-    symbol: 'XRPUSDT',
-    candles: lowerVolAsset,
-    peerCandles: {
-      ETHUSDT: candles(300, 80, 0.0001, 0.006),
-      SOLUSDT: candles(300, 40, 0.0003, 0.012),
-    },
-  }));
-  const inverseVol = currentNotFirstAlphabetically.formulas.find(
-    (item) => item.id === 'inverse_volatility_portfolio_sizing',
-  );
-  assert.ok(inverseVol?.raw !== null && inverseVol?.raw > 0.5,
-    'weight output must correspond to ctx.symbol, not alphabetical peer order');
 });
 
 
@@ -738,24 +720,6 @@ test('batch 14 pair estimators handle timestamped samples and reject unaligned i
     benchmarkCandles: benchmark,
   }));
   assert.ok(unaligned.formulas.every((item) => item.raw === null));
-  const gapPeer = lowVol.filter((_, index) => index !== 120);
-  const gap = engine.evaluateAll(input({ candles: asset, peerCandles: { ETHUSDT: gapPeer, SOLUSDT: highVol } }));
-  assert.ok(gap.formulas.every((item) => item.raw === null), 'a missing candle must not be compressed into a one-bar return');
-
-  const lowVolCurrent = candles(300, 100, 0.0002, 0.0002);
-  const currentAfterAlphabeticalPeers = engine.evaluateAll(input({
-    symbol: 'XRPUSDT',
-    candles: lowVolCurrent,
-    peerCandles: {
-      ETHUSDT: candles(300, 80, 0.0001, 0.006),
-      SOLUSDT: candles(300, 40, 0.0003, 0.012),
-    },
-  }));
-  const currentWeight = currentAfterAlphabeticalPeers.formulas.find(
-    (item) => item.id === 'inverse_volatility_portfolio_sizing',
-  );
-  assert.ok(currentWeight?.raw !== null && currentWeight?.raw > 0.5,
-    'the returned portfolio weight must correspond to the current symbol, not sorted peer order');
 });
 
 
@@ -943,6 +907,24 @@ test('batch 18 uses timestamp-aligned multi-asset returns and returns bounded we
     },
   }));
   assert.ok(unaligned.formulas.every((item) => item.raw === null));
+  const gapPeer = lowVol.filter((_, index) => index !== 120);
+  const gap = engine.evaluateAll(input({ candles: asset, peerCandles: { ETHUSDT: gapPeer, SOLUSDT: highVol } }));
+  assert.ok(gap.formulas.every((item) => item.raw === null), 'missing bar must not be compressed into a false one-bar return');
+
+  const lowVolCurrent = candles(300, 100, 0.0002, 0.0002);
+  const currentAfterAlphabeticalPeers = engine.evaluateAll(input({
+    symbol: 'XRPUSDT',
+    candles: lowVolCurrent,
+    peerCandles: {
+      ETHUSDT: candles(300, 80, 0.0001, 0.006),
+      SOLUSDT: candles(300, 40, 0.0003, 0.012),
+    },
+  }));
+  const currentWeight = currentAfterAlphabeticalPeers.formulas.find(
+    (item) => item.id === 'inverse_volatility_portfolio_sizing',
+  );
+  assert.ok(currentWeight?.raw !== null && currentWeight?.raw > 0.5,
+    'the returned portfolio weight must correspond to the current symbol, not sorted peer order');
 });
 
 test('every batch-1 formula survives missing, malformed and zero-denominator data', async () => {
