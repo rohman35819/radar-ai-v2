@@ -2349,7 +2349,7 @@ const BATCH3_FORMULAS: readonly BatchFormula[] = [
     },
   },
   {
-    id: 'lo_mac kinlay_variance_ratio_risk_filter'.replace(" ", ""), name: 'Lo-MacKinlay Variance Ratio',
+    id: 'lo_mackinlay_variance_ratio_risk_filter', name: 'Lo-MacKinlay Variance Ratio',
     role: 'RISK_FILTER', weight: 0.7,
     evaluate: (ctx) => {
       const returns = logReturnsOf(ctx.candles.map((candle) => candle.close));
