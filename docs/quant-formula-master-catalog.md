@@ -5,8 +5,8 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 ## Verified count
 
 - Entries present in the pasted list: **228**, not 230. The message says 230 but two entries are not present in the pasted text. Do not invent the missing two.
-- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **120**.
-- Remaining entries not registered as distinct evaluators: **108**.
+- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **125**.
+- Remaining entries not registered as distinct evaluators: **103**.
 - Batch 1: 33/33 Trend & Momentum entries.
 - Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
 - Batch 3: 3 return-based statistical risk filters (Hurst R/S, Lo-MacKinlay Variance Ratio, Vol-of-Vol).
@@ -30,7 +30,7 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
 - These are source-branch counts only. The browser bundle still needs regeneration; PR #235 is open/ready-for-review/unmerged; Hostless Build and LIVE are not verified.
 
-## Already registered (120 exact catalogue entries)
+## Already registered (125 exact catalogue entries)
 
 **Group 1 — all 33 installed:** SMA, EMA, WMA, DEMA, TEMA, HMA, KAMA, VWMA, MACD, PPO, ADX/DMI, Aroon, Parabolic SAR, Supertrend, Ichimoku Cloud, Donchian Channel Breakout, Keltner Channel Breakout, RSI Wilder, Stochastic, Stochastic RSI, CCI, Williams %R, ROC, TRIX, Awesome Oscillator, Vortex, Coppock Curve, KST, Linear Regression Slope, Kalman Filter Trend, TSMOM, Cross-Sectional Momentum, Heikin-Ashi Trend.
 
@@ -128,7 +128,6 @@ Snapshot metrics do not replace durable historical OFI, effective/realized sprea
 
 **Group 8 — 4 additional installed:** Inverse-Volatility Portfolio Weight, Equal Risk Contribution / Risk Parity, Long-Only Minimum Variance Portfolio Weight, and Long-Only Markowitz Mean-Variance Weight (Batch 18). These require timestamp-aligned multi-asset return history and emit the current asset's separate SIZING weight.
 
-**Group 7 — 6 additional installed:** Cumulative Volume Delta, AggTrade Count Imbalance, VPIN, Kyle's Lambda, Rolling Aggregate-Trade VWAP Deviation and Rolling Trade Volume Profile POC (Batch 19). These require timestamped Binance aggregate-trade prints; no trade stream means null.
 
 **Group 7 — 4 additional installed:** Open Interest Delta, OI-to-Rolling-Volume Ratio, Global Long-Short Account Ratio and Raw Funding Rate (Batch 20). They require fresh derivatives snapshots; missing/stale data returns null.
 
@@ -431,7 +430,7 @@ Beta-Adjusted Exposure | SIZING | RET
 - `TradePrint.isBuyerMaker=true` means the buyer was maker and the aggressor was a seller. CVD/imbalance/VPIN use this taker-side classification.
 - VPIN uses 50 volume buckets over the retained sample. Kyle's Lambda is a normalized regression diagnostic from aggregate-trade price changes and signed quantity; it is an approximation, not a full event-by-event order-flow model. VWAP and POC are rolling recent-aggTrade values, not full-session historical statistics.
 - Trade history is in-memory and not persisted. It is not a substitute for a durable historical trade store; stale/missing/invalid streams fail closed.
-- Exact catalogue coverage after Batch 19: 121/228; 107 remain pending. Default engine registry: 144 (20 core +124 batch evaluators), including 3 Batch 11 research helpers outside the catalogue.
+- Exact catalogue coverage after Batch 19: 120/228; 108 remain pending. Default engine registry: 144 (20 core +124 batch evaluators), including 4 research helpers outside the catalogue (3 Batch 11 + AggTrade Count Imbalance).
 
 
 ## Batch 20 implementation notes — derivatives sentiment
@@ -439,4 +438,8 @@ Beta-Adjusted Exposure | SIZING | RET
 - Feeder polls funding history (up to 100), current open interest (sampled once per 60s) and global long-short account ratio (5m period, up to 100) for each configured symbol. These series are deduplicated by timestamp and retained in memory.
 - Funding Raw and Funding Z-Score are contrarian signals; OI Delta requires at least two samples and price-direction confirmation; OI/Volume uses the rolling available base-volume window (not falsely labelled a complete 24h sample); Long/Short Account Ratio is a contrarian crowding signal.
 - Derivatives snapshots older than five minutes fail closed. No derivative series is persisted yet; longer-horizon research requires durable storage/checkpointing.
-- Exact catalogue coverage after Batch 20: 126/228; 102 remain pending. Default registry: 149 (20 core +129 batch evaluators), with 3 Batch 11 research helpers outside the catalogue.
+- Exact catalogue coverage after Batch 20: 125/228; 103 remain pending. Default registry: 149 (20 core +129 batch evaluators), with 4 research helpers outside the catalogue.
+
+
+## Batch 20 coverage confirmation
+Exact catalogue coverage after Batch 20: 125/228; 103 remain pending. Default registry: 149 evaluators (20 core +129 batch). Four additional research helpers are outside the supplied catalogue: Downside Deviation, Gain-to-Pain, Upside Potential and AggTrade Count Imbalance.
