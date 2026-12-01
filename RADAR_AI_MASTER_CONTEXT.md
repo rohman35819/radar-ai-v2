@@ -4092,7 +4092,7 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Verified exact source registry coverage: 48 catalogue entries are registered as distinct evaluators (33 Batch 1 + 15 Batch 2); 180 catalogue entries remain pending as distinct evaluators. Batch 2 includes a combined ATR/NATR evaluator; only ATR is counted as a separate catalogue row, NATR remains pending as an independently exposed output.
 - The 20 legacy core engine evaluators are not automatically counted as catalogue coverage; match them only when exact formula, role, input contract and tests align.
 - Other AI/developer agents must read the master catalogue before work, implement PENDING rows only, and update the same checklist with formula IDs, source files, data adapters, tests and release status.
-- These counts are TypeScript source-branch registration only. Browser bundle regeneration is still outstanding; PR #235 remains open/draft/unmerged; Hostless Build/LIVE are not verified.
+- These counts are TypeScript source-branch registration only. Browser bundle regeneration is still outstanding; PR #235 remains open/ready-for-review/unmerged; Hostless Build/LIVE are not verified.
 - NEXT TASK: regenerate and verify `public/quant-live.js`, then continue pending formula implementation by dependency/data-contract batches. Preserve paper-only operation; live trading and withdrawals stay OFF.
 
 
@@ -4102,6 +4102,6 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Ketiganya terdaftar sebagai `RISK_FILTER`, hasil dibatasi [0,1], dan tidak menjadi pemicu arah. Lo-MacKinlay belum mengeluarkan heteroskedasticity-robust Z-statistic/p-value; implementasi tidak mengklaim uji signifikansi penuh.
 - Default registry menjadi 71 evaluator (20 core + 33 Batch 1 + 15 Batch 2 + 3 Batch 3). Cakupan exact catalogue menjadi 51/228; tersisa 177. Dua puluh core tetap tidak dihitung sebagai baris katalog sampai pemetaan formula/role/data/test diverifikasi.
 - Test `test/quant-formula-batch1.test.js` diperluas untuk registrasi, role, finite/bounded output, data kurang, flat/malformed data, serta kapasitas registry 518 (71 nyata + 447 sintetis untuk uji kapasitas saja).
-- Dokumen katalog dan audit cakupan diperbarui. Browser bundle `public/quant-live.js` belum diregenerasi; PR #235 masih draft/unmerged; Hostless Build dan LIVE belum diverifikasi.
+- Dokumen katalog dan audit cakupan diperbarui. Browser bundle `public/quant-live.js` belum diregenerasi; PR #235 open/ready-for-review/unmerged; Hostless Build dan LIVE belum diverifikasi.
 - Exact-head CI pada commit `4278ebc8dca3baa58e5ac52112b61de54f8b6969` PASS: RADAR AI tests #2307 (npm test, strict TypeScript, Python offline tests, PostgreSQL smoke tests), security scans #1000 (Gitleaks + Trivy), Quant Scientific CI #79. Ini memvalidasi commit tersebut; tidak memvalidasi Hostless Build/LIVE.
 - NEXT TASK: lanjutkan batch OHLCV/RET berikutnya, lalu bangun pemetaan yang ketat untuk 20 core legacy. Regenerasi browser bundle tetap wajib sebelum rilis. Jangan mengaktifkan live trading atau withdrawal.
