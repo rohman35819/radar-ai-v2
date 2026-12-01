@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The current branch registers 119 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, 13 Batch 8 OHLCV volume/liquidity evaluators, 11 Batch 9 return-distribution/tail-risk filters, 5 Batch 10 dependence/stationarity diagnostics, 6 Batch 11 downside/performance evaluators, 2 Batch 12 stationarity/heteroskedasticity diagnostics, and 3 Batch 13 pair cointegration evaluators. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
+The current branch registers 121 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, 13 Batch 8 OHLCV volume/liquidity evaluators, 11 Batch 9 return-distribution/tail-risk filters, 5 Batch 10 dependence/stationarity diagnostics, 6 Batch 11 downside/performance evaluators, 2 Batch 12 stationarity/heteroskedasticity diagnostics, 3 Batch 13 pair cointegration evaluators, and 2 Batch 14 adaptive pair evaluators. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
 
 ### 20 pre-existing core evaluators
 
@@ -316,3 +316,13 @@ This validates source/tests on the cited commit. Browser bundle regeneration, Ho
 - Default registry is 119 (20 core + 99 catalogue evaluators). Exact catalogue coverage is 99/228; 129 remain pending.
 - Tests cover timestamp alignment, synthetic stationary pair residuals, fail-closed unaligned candles, roles/IDs, public BTC/ETH fixture, realtime canvas and capacity 566 (119 actual + 447 synthetic capacity-only entries). Pair formula activation on public BTC/ETH is not assumed; each can return null when the statistical condition is not met.
 - Source commit: `93c4fdbe7c3b2a4c5475eaffac424895615d320d`; tests/report commits follow. Exact-head CI pending.
+
+
+## Batch 14 — adaptive pair models — 2 December 2026
+
+- Added `kalman_pair_spread_signal`: initializes alpha/beta by OLS over 40 timestamp-aligned log-price observations, then applies a two-state linear Kalman update with small process noise and residual-derived observation variance. Emits a bounded mean-reversion SIGNAL, not an exposed hedge ratio.
+- Added `rolling_ols_hedge_stability_risk_filter`: computes four sequential 60-observation OLS slopes and maps coefficient dispersion to a bounded stability score. It is not a position-sizing multiplier.
+- Both require exact openTime alignment and sufficient pair history; no executable hedge or cointegration guarantee is claimed.
+- Default registry is 121 (20 core + 101 catalogue evaluators). Exact catalogue coverage is 101/228; 127 remain pending.
+- Tests cover timestamped synthetic pair residuals, unaligned fail-closed behavior, role/ID, public BTC/ETH fixture, realtime canvas and capacity 568 (121 actual + 447 synthetic capacity-only entries).
+- Batch 14 source commit: `d8880ccbdfeca0eba69ded8eda7ba970fab5533e`; test/report commits follow. Exact-head CI pending.
