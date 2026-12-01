@@ -16,7 +16,7 @@
     "peer_checksum_sha256": "8fe9f87d2ac61492ed78069c24a37c6bedff4d0225b3f7ead348837886ecaccc"
   },
   "engine": {
-    "registered": 151,
+    "registered": 154,
     "batch1": 33,
     "active": 125,
     "active_batch1": 33,
@@ -57,7 +57,9 @@
     "batch20": 5,
     "active_batch20": 0,
     "batch21": 2,
-    "active_batch21": 0
+    "active_batch21": 0,
+    "batch22": 3,
+    "active_batch22": 0
   },
   "risk_filter": {
     "full_window_strength": 0.48652202404107286,
