@@ -41,6 +41,7 @@ const BATCH4_IDS = [
   'volatility_cone_risk_filter',
   'rolling_correlation_risk_filter',
 ];
+const BATCH5_IDS = ['garch_11_qmle_risk_filter'];
 
 const RISK_IDS = ['adx_dmi_risk_filter'];
 const RET_IDS = ['tsmom_signal', 'cross_sectional_momentum_signal'];
@@ -99,7 +100,7 @@ test('batch 1 registers exactly 33 formulas with the correct roles', async () =>
   }
 
   const defaults = quant.createDefaultEngine().listFormulas().map((item) => item.id);
-  assert.equal(defaults.length, 74);
+  assert.equal(defaults.length, 75);
   for (const id of BATCH2_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   for (const id of BATCH_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   assert.equal(new Set(defaults).size, defaults.length);
@@ -219,6 +220,40 @@ test('batch 4 risk filters are finite and bounded with strict sample requirement
   }
   const short = engine.evaluateAll(input({ candles: candles(30, 100, 0.001), benchmarkCandles: candles(30, 100, 0.001) }));
   assert.equal(short.formulas.every((item) => item.raw === null), true);
+});
+
+
+test('batch 5 registers a deterministic GARCH(1,1) QMLE risk filter', async () => {
+  const quant = await loadEngine();
+  assert.deepEqual([...quant.BATCH5_FORMULA_IDS], BATCH5_IDS);
+  const isolated = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch5Formulas(isolated);
+  const definitions = isolated.listFormulas();
+  assert.equal(definitions.length, 1);
+  assert.equal(definitions[0].id, BATCH5_IDS[0]);
+  assert.equal(definitions[0].role, 'RISK_FILTER');
+  assert.ok(definitions[0].weight > 0);
+});
+
+test('GARCH(1,1) QMLE is finite, bounded and fails closed without return variance', async () => {
+  const quant = await loadEngine();
+  const engine = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch5Formulas(engine);
+  for (const sample of [
+    input({ candles: candles(300, 100, 0.0002) }),
+    input({ candles: candles(50, 100, 0.0002) }),
+    input({ candles: candles(300, 100, 0).map((candle) => ({ ...candle, close: 100 })) }),
+    input({ candles: [] }),
+  ]) {
+    const snapshot = engine.evaluateAll(sample);
+    assert.equal(snapshot.formulas.length, 1);
+    const result = snapshot.formulas[0];
+    assert.ok(result.raw === null || Number.isFinite(result.raw));
+    assert.ok(Number.isFinite(result.normalized));
+    assert.ok(result.normalized >= 0 && result.normalized <= 1);
+  }
+  const short = engine.evaluateAll(input({ candles: candles(50, 100, 0.001) }));
+  assert.equal(short.formulas[0].raw, null);
 });
 
 test('every batch-1 formula survives missing, malformed and zero-denominator data', async () => {
@@ -357,8 +392,8 @@ test('registry has no fixed formula cap and evaluates 230+ registered formulas',
   }));
   for (const definition of extra) engine.registerFormula(definition);
   const snapshot = engine.evaluateAll(input());
-  assert.equal(snapshot.formulas.length, 521);
-  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 521);
+  assert.equal(snapshot.formulas.length, 522);
+  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 522);
   assert.ok(snapshot.formulas.every((item) => Number.isFinite(item.normalized)));
 });
 
