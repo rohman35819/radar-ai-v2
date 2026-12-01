@@ -2022,21 +2022,6 @@ function rollingStd(values: readonly number[], period: number): number[] | null 
   return result;
 }
 
-function medianOf(values: readonly number[]): number | null {
-  if (!values.length || !isFiniteSeries(values)) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = Math.floor(sorted.length / 2);
-  const lower = sorted[middle - 1];
-  const upper = sorted[middle];
-  if (upper === undefined) return null;
-  return sorted.length % 2 === 0 && lower !== undefined ? (lower + upper) / 2 : upper;
-}
-
-function rollingVolatilityRisk(values: readonly number[], period: number): number | null {
-  const volatility = lastValue(rollingStd(values, period));
-  if (volatility === null || volatility < 0) return null;
-  return clamp(1 / (1 + volatility * 100), 0, 1);
-}
 
 const BATCH2_FORMULAS: readonly Batch2Formula[] = [
   {
