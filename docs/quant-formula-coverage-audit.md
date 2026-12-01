@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The current branch registers 138 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, 13 Batch 8 OHLCV volume/liquidity evaluators, 11 Batch 9 return-distribution/tail-risk filters, 5 Batch 10 dependence/stationarity diagnostics, 6 Batch 11 downside/performance evaluators, 2 Batch 12 stationarity/heteroskedasticity diagnostics, 3 Batch 13 pair cointegration evaluators, 2 Batch 14 adaptive pair evaluators, 4 Batch 15 order-book snapshot evaluators, 4 Batch 16 SIZING evaluators, 5 Batch 17 strategy-equity risk metrics, and 4 Batch 18 multi-asset SIZING evaluators. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
+The current branch registers 144 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, 13 Batch 8 OHLCV volume/liquidity evaluators, 11 Batch 9 return-distribution/tail-risk filters, 5 Batch 10 dependence/stationarity diagnostics, 6 Batch 11 downside/performance evaluators, 2 Batch 12 stationarity/heteroskedasticity diagnostics, 3 Batch 13 pair cointegration evaluators, 2 Batch 14 adaptive pair evaluators, 4 Batch 15 order-book snapshot evaluators, 4 Batch 16 SIZING evaluators, 5 Batch 17 strategy-equity risk metrics, and 4 Batch 18 multi-asset SIZING evaluators, and 6 Batch 19 aggregate-trade evaluators. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
 
 ### 20 pre-existing core evaluators
 
@@ -348,7 +348,7 @@ A source-to-catalogue reconciliation found that three Batch 11 evaluators are re
 - Added a distinct `SIZING` FormulaRole. It is normalized [0,1], aggregated into `QuantSnapshot.sizingScore`, and excluded from `compositeAlphaScore`, directional aggregation and risk gates.
 - Added `continuous_kelly_thorp_sizing` (mean log return / variance, capped by `kellyCap` default 0.25), `fractional_kelly_equity_sizing` (half-Kelly, requires strategy-level `equityCurve`), `volatility_targeting_sizing` (target annual volatility default 20%), and `atr_position_sizing` (risk budget default 1% divided by ATR stop-distance fraction).
 - All outputs are research position fractions only. They are not consumed by PaperExecutionEngine or any live order path; no order placement, account allocation or real capital risk is implied.
-- Default registry is 138 (20 core +118 batch evaluators). Exact catalogue coverage is 115/228; 113 remain pending. Three Batch 11 research helpers are outside the catalogue and excluded from the exact numerator.
+- Default registry is 144 (20 core +124 batch evaluators). Exact catalogue coverage is 120/228; 108 remain pending. Three Batch 11 research helpers are outside the catalogue and excluded from the exact numerator.
 - Tests cover SIZING role separation from alpha/risk, EQ-only Fractional Kelly, bounded fractions, public OHLCV activation (EQ-required Kelly null), realtime registry and capacity 576 (129 actual +447 synthetic capacity-only entries).
 - Batch 16 source commit: `b602c65d33e65c5b1bbcb53682c2d8e73ffa91cd`; test/report commits follow. Exact-head CI pending.
 
@@ -396,3 +396,15 @@ A source-to-catalogue reconciliation found that three Batch 11 evaluators are re
 - Default registry is 144 (20 core +124 batch evaluators). Exact catalogue coverage is 121/228; 107 remain pending. Three Batch 11 research helpers remain outside the catalogue.
 - Tests cover aggTrade parser/taker-side semantics, deduplication, public URL construction, CVD/VPIN/Kyle/VWAP/POC numerical outputs, missing/unsorted streams, public fixture null behavior, realtime canvas and capacity 591 (144 actual +447 synthetic capacity-only entries).
 - Batch 19 source commit: `148175d48582955bee9dfa76c964f8fae08e5652`; feeder adapter commit `30f51a413b735008a9605f55b846fa1736a3cfc4`; import fix `3ad98484f69ff5d9d3e3e5283999f4694b523de0`; tests and report commits follow. Exact-head CI pending.
+
+
+## Batch 19 — recent aggregate-trade microstructure — 2 December 2026
+
+- Added `cumulative_volume_delta_signal`, `trade_count_imbalance_signal` (extra helper), `vpin_risk_filter`, `kyle_lambda_risk_filter`, `aggtrade_vwap_deviation_signal`, and `rolling_volume_profile_poc_signal`.
+- The public Binance USD-M Futures feeder fetches `/fapi/v1/aggTrades` every 60 seconds, up to 1,000 records per fetch, validates and deduplicates IDs, and retains at most 2,000 trades per symbol in memory. Formula validation requires at least 50 ordered finite trades; latest trade must be no more than 180 seconds old and no more than 5 seconds in the future.
+- Binance `isBuyerMaker=true` means the buyer is maker, so the aggressor is seller. CVD and trade-count imbalance use that side. VPIN uses 50 equal-volume buckets. Kyle's Lambda is a normalized regression of price changes on signed trade quantity; it is a relative impact diagnostic, not a calibrated execution-cost forecast.
+- VWAP and volume profile are rolling recent-trade windows, not full-session historical series. Volume profile uses 50 price bins, POC, and expands a 70% value area to calculate VAH/VAL.
+- Trade history is memory-only, not durable. Missing/stale feed returns null. The public OHLCV-only BTC/ETH fixture intentionally has no aggTrades; Batch 19 therefore reports 0/6 active there.
+- Registry: 144 (20 core +124 batch evaluators). Exact catalogue coverage: 120/228; 108 pending. Four helpers are outside the supplied catalogue (three Batch 11 research helpers and Batch 19 AggTrade Count Imbalance). Capacity test: 591 (144 actual +447 synthetic capacity-only entries).
+- Initial source commit: `148175d48582955bee9dfa76c964f8fae08e5652`; feeder integration: `30f51a413b735008a9605f55b846fa1736a3cfc4`; stale-feed/value-area guard: `6700f40c24c7f07596fbab61be7279471cb80b39`; tests: `1b2c6857e9d1b703cc0f48c5cbc70de1cf775e44`.
+- Exact-head CI for the latest freshness/value-area changes must be checked independently. Browser bundle artifact is generated in CI; the generated bundle still needs to be committed and the LIVE release gates remain separate.
