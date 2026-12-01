@@ -5,8 +5,8 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 ## Verified count
 
 - Entries present in the pasted list: **228**, not 230. The message says 230 but two entries are not present in the pasted text. Do not invent the missing two.
-- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **101**.
-- Remaining entries not registered as distinct evaluators: **127**.
+- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **105**.
+- Remaining entries not registered as distinct evaluators: **123**.
 - Batch 1: 33/33 Trend & Momentum entries.
 - Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
 - Batch 3: 3 return-based statistical risk filters (Hurst R/S, Lo-MacKinlay Variance Ratio, Vol-of-Vol).
@@ -21,10 +21,11 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - Batch 12: 2 statistical risk diagnostics (Augmented Dickey-Fuller with one lag and Engle ARCH-LM with five lags).
 - Batch 13: 3 timestamp-aligned pair diagnostics (Engle–Granger cointegration, cointegrated spread z-score and OU half-life).
 - Batch 14: 2 adaptive pair diagnostics (Kalman pair spread signal and rolling OLS hedge-ratio stability).
+- Batch 15: 4 live order-book snapshot evaluators (Order Book Imbalance, Microprice Deviation, Bid-Ask Spread Risk Filter and Depth Liquidity Score).
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
 - These are source-branch counts only. The browser bundle still needs regeneration; PR #235 is open/ready-for-review/unmerged; Hostless Build and LIVE are not verified.
 
-## Already registered (101 catalogue entries)
+## Already registered (105 catalogue entries)
 
 **Group 1 — all 33 installed:** SMA, EMA, WMA, DEMA, TEMA, HMA, KAMA, VWMA, MACD, PPO, ADX/DMI, Aroon, Parabolic SAR, Supertrend, Ichimoku Cloud, Donchian Channel Breakout, Keltner Channel Breakout, RSI Wilder, Stochastic, Stochastic RSI, CCI, Williams %R, ROC, TRIX, Awesome Oscillator, Vortex, Coppock Curve, KST, Linear Regression Slope, Kalman Filter Trend, TSMOM, Cross-Sectional Momentum, Heikin-Ashi Trend.
 
@@ -32,7 +33,7 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 
 **Group 3 — 12 installed:** Close-to-Close Historical Volatility, Parkinson, Garman-Klass, Rogers-Satchell, Yang-Zhang, EWMA Volatility, ATR (combined ATR/NATR evaluator), NATR (independently exposed in Batch 8), Chaikin Volatility, Bollinger Bandwidth, Historical Volatility Percentile Rank, Volatility Regime Ratio.
 
-All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators, except the fifty-three Batch 3–14 rows named above. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
+All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators, except the fifty-seven Batch 3–15 rows named above. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
 
 **Group 3 — 7 additional installed:** Vol-of-Vol (Batch 3), Volatility Cone (Batch 4), GARCH(1,1) (Batch 5), EGARCH(1,1) and GJR-GARCH(1,1) (Batch 6), Close-to-Close Historical Volatility and NATR (Batch 8).
 
@@ -40,7 +41,7 @@ All other entries in the catalogue below are **PENDING** as distinct TypeScript 
 
 All eleven Batch 3–7 formulas are registered as RISK_FILTER outputs. Their scores are bounded to [0,1] and are not calibrated risk limits. GARCH(1,1), EGARCH and GJR-GARCH use deterministic coarse-grid profile QMLEs; they are not full continuous maximum-likelihood optimizers and require walk-forward calibration. Batch 8 contains five RISK_FILTER evaluators and eight SIGNAL evaluators.
 
-**Group 7 — 11 installed:** On-Balance Volume (OBV), Accumulation/Distribution Line, Chaikin Money Flow (CMF), Chaikin Oscillator, Money Flow Index (MFI), Force Index, Ease of Movement, Volume Oscillator, Amihud Illiquidity, Roll Spread Estimator, and Corwin–Schultz Spread (all Batch 8). These are OHLCV-based estimators; they do not replace trade-level VWAP/CVD/VPIN or historical order-book OFI.
+**Group 7 — 15 installed:** On-Balance Volume (OBV), Accumulation/Distribution Line, Chaikin Money Flow (CMF), Chaikin Oscillator, Money Flow Index (MFI), Force Index, Ease of Movement, Volume Oscillator, Amihud Illiquidity, Roll Spread Estimator, Corwin–Schultz Spread (Batch 8), Order Book Imbalance, Microprice, Order Book Bid-Ask Spread and Order Book Depth Liquidity (Batch 15). Snapshot metrics do not replace historical OFI, CVD, VPIN or trade-level spread estimators.
 
 ## Batch 8 implementation notes — OHLCV volume and liquidity
 - `close_to_close_historical_volatility_risk_filter` uses 30 log returns and annualises by the selected timeframe.
@@ -95,6 +96,12 @@ All eleven Batch 3–7 formulas are registered as RISK_FILTER outputs. Their sco
 - Rolling OLS Hedge-Ratio Stability computes four sequential 60-observation OLS slopes and maps their coefficient dispersion to a bounded RISK_FILTER. It is a stability diagnostic, not a portfolio sizing multiplier.
 - Both require exact openTime alignment and sufficient pair history. They do not imply an executable hedge or prove cointegration.
 - Exact catalogue coverage after Batch 14: 101/228; 127 remain pending. Default engine registry: 121 including 20 legacy core evaluators.
+
+## Batch 15 implementation notes — order-book snapshot metrics
+- Order Book Imbalance uses top-10 bid/ask notional depth; Microprice Deviation uses best bid/ask and displayed top-level quantities; Spread Risk uses top-of-book bps relative to configured max spread; Depth Liquidity uses top-10 notional relative to configured minimum liquidity.
+- These formulas consume the current order-book/ticker snapshot only. They do not claim historical Order Flow Imbalance (OFI), CVD, VPIN, effective spread or trade classification; those require timestamped depth/trade streams.
+- Batch 15 adds two SIGNAL and two RISK_FILTER evaluators. Missing, crossed, zero-quantity or malformed books fail closed.
+- Exact catalogue coverage after Batch 15: 105/228; 123 remain pending. Default engine registry: 125 including 20 legacy core evaluators.
 
 ## Required status semantics and guardrails
 
