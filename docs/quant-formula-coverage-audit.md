@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The current branch registers 77 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, and 2 Batch 6 asymmetric GARCH estimators. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
+The current branch registers 79 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, and 2 Batch 7 rank-correlation filters. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
 
 ### 20 pre-existing core evaluators
 
@@ -77,7 +77,7 @@ Batch 2 uses only the current OHLCV/return series and does not introduce new dat
 | `lo_mackinlay_variance_ratio_risk_filter` | Lo-MacKinlay Variance Ratio | RISK_FILTER | Descriptive q=5 variance ratio score; no robust Z statistic or p-value |
 | `vol_of_vol_risk_filter` | Vol-of-Vol | RISK_FILTER | Dispersion of rolling 20-return volatility; requires calibration |
 
-Batch 3 increased exact coverage from 48 to 51; Batch 4 increased it to 54; Batch 5 increased it to 55/228; Batch 6 now increases it to 57/228 and leaves 171 entries pending. The 20 core evaluators remain excluded from this exact catalogue count unless an item-by-item mapping is verified. Batch 3 tests cover registration, role separation, finite bounded values, insufficient samples, flat/malformed returns. These outputs remain research diagnostics and are not calibrated trading risk limits.
+Batch 3 increased exact coverage from 48 to 51; Batch 4 increased it to 54; Batch 5 increased it to 55/228; Batch 6 increased it to 57/228; Batch 7 now increases it to 59/228 and leaves 169 entries pending. The 20 core evaluators remain excluded from this exact catalogue count unless an item-by-item mapping is verified. Batch 3 tests cover registration, role separation, finite bounded values, insufficient samples, flat/malformed returns. These outputs remain research diagnostics and are not calibrated trading risk limits.
 
 ## Other verified repository implementations
 
@@ -158,7 +158,7 @@ An earlier run failed because two existing tests still expected the pre-Batch-2 
 - Added three distinct RET-only statistical diagnostics to the TS engine: Hurst R/S, a descriptive Lo-MacKinlay variance-ratio score, and Vol-of-Vol.
 - All three are RISK_FILTER outputs. The Lo-MacKinlay implementation deliberately does not claim a robust test statistic or p-value; no placeholder p-values are fabricated.
 - Default engine count is now 71 (20 core + 33 Batch 1 + 15 Batch 2 + 3 Batch 3). Exact catalogue coverage is 51/228, with 177 distinct catalogue rows pending; legacy core items remain excluded pending exact mapping.
-- Test capacity expectation is 524 (77 real + 447 synthetic capacity-only plugins).
+- Test capacity expectation is 526 (79 real + 447 synthetic capacity-only plugins).
 - Browser bundle regeneration, PR merge, Hostless Build and LIVE verification remain outstanding.
 
 
@@ -200,7 +200,7 @@ This validates source/tests on the cited commit. It does not verify the browser 
 
 - Added `garch_11_qmle_risk_filter` (GARCH(1,1)) using a deterministic constrained profile Gaussian QMLE grid over alpha/beta; omega is derived from sample unconditional variance and the final conditional variance is annualised by timeframe.
 - Output is a bounded [0,1] RISK_FILTER. This is a coarse-grid estimator, not a full continuous optimizer; no claim of fitted production-grade GARCH parameters or calibrated risk limits is made. Walk-forward/OOS calibration remains required.
-- Default registry is 77 (20 core + 33 Batch 1 + 15 Batch 2 + 3 Batch 3 + 3 Batch 4 + 1 Batch 5 + 2 Batch 6). Exact catalogue coverage is 57/228; 171 remain pending.
+- Default registry is 79 (20 core + 33 Batch 1 + 15 Batch 2 + 3 Batch 3 + 3 Batch 4 + 1 Batch 5 + 2 Batch 6 + 2 Batch 7). Exact catalogue coverage is 59/228; 169 remain pending.
 - Tests cover deterministic registration, finite/bounded output, insufficient/flat data, public BTC/ETH M5 fixture activation, realtime canvas registry and capacity 522 (75 real + 447 synthetic capacity-only entries).
 
 ## Batch 5 exact-head validation — 2 December 2026
@@ -233,5 +233,26 @@ Validated source/test commit: `ef5ebfef772680f0342f8791e187d97a77761211`.
 | RADAR AI tests | #2354 | PASS — `npm test`, strict TypeScript, Python offline tests, disposable PostgreSQL smoke tests |
 | RADAR AI security scans | #1019 | PASS — Gitleaks + Trivy |
 | Quant Scientific CI | #98 | PASS — complete offline Python research suite |
+
+This validates source/tests on the cited commit. Browser bundle regeneration, Hostless Build and LIVE deployment remain separate and unverified.
+
+
+## Batch 7 source change — 2 December 2026
+
+- Added `spearman_rank_correlation_risk_filter` using average ranks (including ties) followed by Pearson correlation of ranks.
+- Added `kendall_tau_correlation_risk_filter` using Kendall Tau-b with separate x/y tie-pair counts and a guarded denominator.
+- Both consume 60 aligned asset/benchmark return observations and map absolute dependence to a bounded diversification score [0,1]. They are not hedge ratios or causal estimates.
+- Default registry is 79 (20 core + 33 Batch 1 + 15 Batch 2 + 3 Batch 3 + 3 Batch 4 + 1 Batch 5 + 2 Batch 6 + 2 Batch 7). Exact catalogue coverage is 59/228; 169 remain pending.
+- Tests cover rank/tie handling, malformed/short samples, public BTC/ETH M5 fixture activation, realtime canvas and registry capacity 526 (79 actual + 447 synthetic capacity-only entries).
+
+## Batch 7 exact-head validation — 2 December 2026
+
+Validated source/test commit: `6806a7d996e252e516524b47c93880b12b78d07b`.
+
+| Workflow | Run | Result |
+|---|---:|---|
+| RADAR AI tests | #2366 | PASS — `npm test`, strict TypeScript, Python offline tests, disposable PostgreSQL smoke tests |
+| RADAR AI security scans | #1022 | PASS — Gitleaks + Trivy |
+| Quant Scientific CI | #101 | PASS — complete offline Python research suite |
 
 This validates source/tests on the cited commit. Browser bundle regeneration, Hostless Build and LIVE deployment remain separate and unverified.
