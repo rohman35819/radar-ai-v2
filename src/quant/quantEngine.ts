@@ -1071,6 +1071,7 @@ export function registerDefaultFormulas(engine: QuantFormulaEngine): void {
       : null);
 
   registerBatch1Formulas(engine);
+  registerBatch2Formulas(engine);
 }
 
 // ---------------------------------------------------------------------------
@@ -1998,6 +1999,307 @@ const BATCH1_FORMULAS: readonly BatchFormula[] = [
     },
   },
 ];
+
+
+
+/* Batch 2 — estimators/reversion factors derivable from the existing OHLCV/RET contract. */
+interface Batch2Formula {
+  readonly id: string;
+  readonly name: string;
+  readonly role: FormulaRole;
+  readonly weight: number;
+  readonly evaluate: (context: FormulaContext) => number | null;
+}
+
+function rollingStd(values: readonly number[], period: number): number[] | null {
+  if (period < 2 || values.length < period) return null;
+  const result: number[] = [];
+  for (let end = period; end <= values.length; end += 1) {
+    const window = values.slice(end - period, end);
+    if (!isFiniteSeries(window)) return null;
+    result.push(sampleStdDevOf(window));
+  }
+  return result;
+}
+
+function medianOf(values: readonly number[]): number | null {
+  if (!values.length || !isFiniteSeries(values)) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  const lower = sorted[middle - 1];
+  const upper = sorted[middle];
+  if (upper === undefined) return null;
+  return sorted.length % 2 === 0 && lower !== undefined ? (lower + upper) / 2 : upper;
+}
+
+function rollingVolatilityRisk(values: readonly number[], period: number): number | null {
+  const volatility = lastValue(rollingStd(values, period));
+  if (volatility === null || volatility < 0) return null;
+  return clamp(1 / (1 + volatility * 100), 0, 1);
+}
+
+const BATCH2_FORMULAS: readonly Batch2Formula[] = [
+  {
+    id: 'rolling_zscore_reversion_signal', name: 'Rolling Z-Score Reversion', role: 'SIGNAL', weight: 1.0,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const period = 20;
+      if (!s || s.closes.length < period) return null;
+      const window = s.closes.slice(-period);
+      const deviation = sampleStdDevOf(window);
+      const price = lastOf(s.closes);
+      if (price === undefined || !(deviation > 0)) return null;
+      return clamp(-(price - meanOf(window)) / (3 * deviation), -1, 1);
+    },
+  },
+  {
+    id: 'bollinger_bands_signal', name: 'Bollinger Bands', role: 'SIGNAL', weight: 0.9,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const period = 20;
+      if (!s || s.closes.length < period) return null;
+      const window = s.closes.slice(-period);
+      const deviation = sampleStdDevOf(window);
+      const price = lastOf(s.closes);
+      if (price === undefined || !(deviation > 0)) return null;
+      return clamp((price - meanOf(window)) / (2 * deviation), -1, 1);
+    },
+  },
+  {
+    id: 'bollinger_percent_b_signal', name: 'Bollinger %B', role: 'SIGNAL', weight: 0.8,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const period = 20;
+      if (!s || s.closes.length < period) return null;
+      const window = s.closes.slice(-period);
+      const deviation = sampleStdDevOf(window);
+      const price = lastOf(s.closes);
+      if (price === undefined || !(deviation > 0)) return null;
+      const percentB = (price - (meanOf(window) - 2 * deviation)) / (4 * deviation);
+      return Number.isFinite(percentB) ? clamp(2 * percentB - 1, -1, 1) : null;
+    },
+  },
+  {
+    id: 'connors_rsi_signal', name: 'Connors RSI', role: 'SIGNAL', weight: 0.9,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      if (!s || s.closes.length < 105) return null;
+      const priceRsi = lastValue(rsiSeries(s.closes, 3));
+      const streaks: number[] = [];
+      let streak = 0;
+      for (let i = 1; i < s.closes.length; i += 1) {
+        const current = s.closes[i];
+        const previous = s.closes[i - 1];
+        if (current === undefined || previous === undefined) return null;
+        streak = current > previous ? Math.max(0, streak) + 1
+          : current < previous ? Math.min(0, streak) - 1 : 0;
+        streaks.push(streak);
+      }
+      const streakRsi = lastValue(rsiSeries(streaks, 2));
+      const returns = s.closes.slice(1).map((value, index) => {
+        const previous = s.closes[index];
+        return previous !== undefined && previous > 0 ? (value / previous - 1) * 100 : Number.NaN;
+      });
+      const currentReturn = lastOf(returns);
+      const history = returns.slice(-100, -1);
+      if (priceRsi === null || streakRsi === null || currentReturn === undefined ||
+          history.length < 50 || !isFiniteSeries(history)) return null;
+      const rank = history.filter((value) => value <= currentReturn).length / history.length;
+      const combined = (priceRsi + streakRsi + rank * 100) / 3;
+      return clamp((50 - combined) / 50, -1, 1);
+    },
+  },
+  {
+    id: 'percentile_rank_reversion_signal', name: 'Percentile Rank Reversion', role: 'SIGNAL', weight: 0.9,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const period = 100;
+      if (!s || s.closes.length < period) return null;
+      const window = s.closes.slice(-period);
+      const current = lastOf(window);
+      if (current === undefined) return null;
+      const rank = window.filter((value) => value <= current).length / window.length;
+      return clamp(1 - 2 * rank, -1, 1);
+    },
+  },
+  {
+    id: 'parkinson_volatility_risk_filter', name: 'Parkinson Volatility', role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const period = 20;
+      if (!s || s.closes.length < period) return null;
+      const values: number[] = [];
+      for (let i = s.closes.length - period; i < s.closes.length; i += 1) {
+        const high = s.highs[i], low = s.lows[i];
+        if (high === undefined || low === undefined || high <= 0 || low <= 0 || high < low) return null;
+        values.push(Math.log(high / low) ** 2);
+      }
+      const variance = meanOf(values) / (4 * Math.log(2));
+      return Number.isFinite(variance) && variance >= 0
+        ? clamp(1 / (1 + Math.sqrt(variance) * 100), 0, 1) : null;
+    },
+  },
+  {
+    id: 'garman_klass_volatility_risk_filter', name: 'Garman-Klass Volatility', role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const period = 20;
+      if (!s || s.closes.length < period) return null;
+      const values: number[] = [];
+      for (let i = s.closes.length - period; i < s.closes.length; i += 1) {
+        const open = s.opens[i], high = s.highs[i], low = s.lows[i], close = s.closes[i];
+        if (open === undefined || high === undefined || low === undefined || close === undefined ||
+            Math.min(open, high, low, close) <= 0 || high < low) return null;
+        const hl = Math.log(high / low), co = Math.log(close / open);
+        values.push(0.5 * hl * hl - (2 * Math.log(2) - 1) * co * co);
+      }
+      const variance = Math.max(0, meanOf(values));
+      return clamp(1 / (1 + Math.sqrt(variance) * 100), 0, 1);
+    },
+  },
+  {
+    id: 'rogers_satchell_volatility_risk_filter', name: 'Rogers-Satchell Volatility', role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const period = 20;
+      if (!s || s.closes.length < period) return null;
+      const values: number[] = [];
+      for (let i = s.closes.length - period; i < s.closes.length; i += 1) {
+        const open = s.opens[i], high = s.highs[i], low = s.lows[i], close = s.closes[i];
+        if (open === undefined || high === undefined || low === undefined || close === undefined ||
+            Math.min(open, high, low, close) <= 0 || high < low) return null;
+        values.push(Math.log(high / close) * Math.log(high / open) +
+          Math.log(low / close) * Math.log(low / open));
+      }
+      const variance = Math.max(0, meanOf(values));
+      return clamp(1 / (1 + Math.sqrt(variance) * 100), 0, 1);
+    },
+  },
+  {
+    id: 'yang_zhang_volatility_risk_filter', name: 'Yang-Zhang Volatility', role: 'RISK_FILTER', weight: 0.9,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const period = 20;
+      if (!s || s.closes.length < period + 1) return null;
+      const overnight: number[] = [], openClose: number[] = [], rs: number[] = [];
+      for (let i = s.closes.length - period; i < s.closes.length; i += 1) {
+        const open = s.opens[i], high = s.highs[i], low = s.lows[i], close = s.closes[i], previous = s.closes[i - 1];
+        if (open === undefined || high === undefined || low === undefined || close === undefined ||
+            previous === undefined || Math.min(open, high, low, close, previous) <= 0 || high < low) return null;
+        overnight.push(Math.log(open / previous));
+        openClose.push(Math.log(close / open));
+        rs.push(Math.log(high / close) * Math.log(high / open) +
+          Math.log(low / close) * Math.log(low / open));
+      }
+      const k = 0.34 / (1.34 + (period + 1) / (period - 1));
+      const variance = sampleStdDevOf(overnight) ** 2 +
+        k * sampleStdDevOf(openClose) ** 2 + (1 - k) * Math.max(0, meanOf(rs));
+      return Number.isFinite(variance) && variance >= 0
+        ? clamp(1 / (1 + Math.sqrt(variance) * 100), 0, 1) : null;
+    },
+  },
+  {
+    id: 'ewma_volatility_risk_filter', name: 'EWMA Volatility (RiskMetrics)', role: 'RISK_FILTER', weight: 0.9,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      if (!s || s.closes.length < 21) return null;
+      const returns = logReturnsOf(s.closes);
+      if (returns.length < 20 || !isFiniteSeries(returns)) return null;
+      const lambda = 0.94;
+      let variance = returns[0] ** 2;
+      for (const value of returns.slice(1)) variance = lambda * variance + (1 - lambda) * value ** 2;
+      return Number.isFinite(variance) && variance >= 0
+        ? clamp(1 / (1 + Math.sqrt(variance) * 100), 0, 1) : null;
+    },
+  },
+  {
+    id: 'historical_vol_percentile_risk_filter', name: 'Historical Volatility Percentile Rank', role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const returns = s ? logReturnsOf(s.closes) : [];
+      const volatility = rollingStd(returns, 20);
+      if (!volatility || volatility.length < 20) return null;
+      const current = lastOf(volatility);
+      const history = volatility.slice(-20, -1);
+      if (current === undefined || history.length < 10) return null;
+      const rank = history.filter((value) => value <= current).length / history.length;
+      return clamp(1 - rank, 0, 1);
+    },
+  },
+  {
+    id: 'vol_regime_ratio_risk_filter', name: 'Volatility Regime Ratio (Short/Long)', role: 'RISK_FILTER', weight: 0.9,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const returns = s ? logReturnsOf(s.closes) : [];
+      const short = lastValue(rollingStd(returns, 10));
+      const long = lastValue(rollingStd(returns, 40));
+      if (short === null || long === null || !(long > 0)) return null;
+      const ratio = short / long;
+      return Number.isFinite(ratio) ? clamp(1 / Math.max(1, ratio), 0, 1) : null;
+    },
+  },
+  {
+    id: 'bollinger_bandwidth_risk_filter', name: 'Bollinger Bandwidth', role: 'RISK_FILTER', weight: 0.7,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const period = 20;
+      if (!s || s.closes.length < period) return null;
+      const window = s.closes.slice(-period);
+      const middle = meanOf(window);
+      const deviation = sampleStdDevOf(window);
+      if (!(middle > 0) || !Number.isFinite(deviation)) return null;
+      const bandwidth = 4 * deviation / middle;
+      return clamp(1 / (1 + bandwidth * 100), 0, 1);
+    },
+  },
+  {
+    id: 'atr_natr_risk_filter', name: 'ATR / Normalized ATR (NATR)', role: 'RISK_FILTER', weight: 0.9,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      if (!s || s.closes.length < 15) return null;
+      const ranges = trueRanges(s);
+      const atr = ranges ? meanOf(ranges.slice(-14)) : Number.NaN;
+      const close = lastOf(s.closes);
+      if (close === undefined || !(close > 0) || !Number.isFinite(atr)) return null;
+      const natr = atr / close;
+      return clamp(1 / (1 + natr * 100), 0, 1);
+    },
+  },
+  {
+    id: 'chaikin_volatility_risk_filter', name: 'Chaikin Volatility', role: 'RISK_FILTER', weight: 0.7,
+    evaluate: (ctx) => {
+      const s = ohlcvSeries(ctx);
+      const period = 10;
+      if (!s || s.closes.length < period * 2 + 1) return null;
+      const ranges = s.highs.map((high, index) => {
+        const low = s.lows[index];
+        return low === undefined ? Number.NaN : high - low;
+      });
+      const current = lastValue(emaOf(ranges, period));
+      const previousWindow = ranges.slice(0, -period);
+      const previous = lastValue(emaOf(previousWindow, period));
+      if (current === null || previous === null || !(previous > 0)) return null;
+      const changePct = (current / previous - 1) * 100;
+      return Number.isFinite(changePct) ? clamp(1 / (1 + Math.abs(changePct) / 100), 0, 1) : null;
+    },
+  },
+];
+
+export const BATCH2_FORMULA_IDS: readonly string[] = BATCH2_FORMULAS.map((formula) => formula.id);
+
+export function registerBatch2Formulas(engine: QuantFormulaEngine): void {
+  for (const formula of BATCH2_FORMULAS) {
+    engine.registerFormula({
+      id: formula.id,
+      name: formula.name,
+      category: formula.role === 'RISK_FILTER' ? 'simulation_greeks_risk' : 'mean_reversion_statarb',
+      role: formula.role,
+      weight: formula.weight,
+      evaluate: formula.evaluate,
+    });
+  }
+}
+
 
 /** ID batch 1 diekspos agar UI/tests dapat menghitung kapasitas secara dinamis. */
 export const BATCH1_FORMULA_IDS: readonly string[] = BATCH1_FORMULAS.map((formula) => formula.id);
