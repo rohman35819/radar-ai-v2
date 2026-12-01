@@ -4214,3 +4214,12 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Default registry 121 evaluator (20 core + 101 catalogue); exact coverage 101/228; tersisa 127.
 - Source commit `d8880ccbdfeca0eba69ded8eda7ba970fab5533e`; exact-head CI pending.
 - NEXT TASK: lanjutkan mean-reversion/stat-arb yang memakai data pair valid; lalu audit adapter TRADES/OPT/DERIV/OB/EQ. Jangan menyamakan stability score dengan position size.
+
+
+## 193. QUANT FORMULA IMPLEMENTATION — BATCH 15 — 2 DESEMBER 2026
+- Menambahkan Order Book Imbalance (top-10 notional), Microprice Deviation (best bid/ask + top qty), Bid-Ask Spread Risk Filter, dan Order Book Depth Liquidity Score.
+- Semua hanya menggunakan current order-book/ticker snapshot; tidak mengklaim historical OFI, CVD, VPIN, effective spread, Lee-Ready, atau market impact dari trade stream.
+- Missing/crossed/zero-qty/malformed books fail-closed. Role: 2 SIGNAL + 2 RISK_FILTER.
+- Default registry 125 evaluator (20 core + 105 catalogue); exact coverage 105/228; tersisa 123.
+- Source commit `8d906a4b93a4601de164f0e4399eb385fa86bd11`; exact-head CI pending.
+- NEXT TASK: lanjutkan formula yang memakai current OB snapshot; setelah itu buat historical TRADES/OB/DERIV/OPT/EQ adapters dengan provenance sebelum mengimplementasikan formula yang membutuhkan histori tersebut.
