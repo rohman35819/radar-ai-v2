@@ -912,7 +912,7 @@ test('batch 18 uses timestamp-aligned multi-asset returns and returns bounded we
     },
   }));
   assert.ok(unaligned.formulas.every((item) => item.raw === null));
-  const gapPeer = lowVol.filter((_, index) => index !== 120);
+  const gapPeer = lowVol.filter((_, index) => index !== 250);
   const gap = engine.evaluateAll(input({ candles: asset, peerCandles: { ETHUSDT: gapPeer, SOLUSDT: highVol } }));
   assert.ok(gap.formulas.every((item) => item.raw === null), 'missing bar must not be compressed into a false one-bar return');
 
