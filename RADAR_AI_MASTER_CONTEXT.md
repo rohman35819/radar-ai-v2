@@ -4105,3 +4105,14 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Dokumen katalog dan audit cakupan diperbarui. Browser bundle `public/quant-live.js` belum diregenerasi; PR #235 open/ready-for-review/unmerged; Hostless Build dan LIVE belum diverifikasi.
 - Exact-head CI pada commit `4278ebc8dca3baa58e5ac52112b61de54f8b6969` PASS: RADAR AI tests #2307 (npm test, strict TypeScript, Python offline tests, PostgreSQL smoke tests), security scans #1000 (Gitleaks + Trivy), Quant Scientific CI #79. Ini memvalidasi commit tersebut; tidak memvalidasi Hostless Build/LIVE.
 - NEXT TASK: lanjutkan batch OHLCV/RET berikutnya, lalu bangun pemetaan yang ketat untuk 20 core legacy. Regenerasi browser bundle tetap wajib sebelum rilis. Jangan mengaktifkan live trading atau withdrawal.
+
+
+## 182. QUANT FORMULA IMPLEMENTATION — BATCH 4 — 2 DESEMBER 2026
+- Melanjutkan implementasi rumus yang masih PENDING dengan input contract RET/benchmark yang tersedia.
+- Menambahkan `dfa_exponent_risk_filter` (Detrended Fluctuation Analysis), `volatility_cone_risk_filter` (empirical multi-horizon volatility percentile), dan `rolling_correlation_risk_filter` (rolling correlation 60 observasi yang dipetakan menjadi skor diversifikasi).
+- Ketiganya terdaftar sebagai `RISK_FILTER`, output finite dan dibatasi [0,1]. Rolling Correlation bukan hedge ratio; Volatility Cone bukan VaR terkalibrasi.
+- Default registry menjadi 74 evaluator (20 core + 33 Batch 1 + 15 Batch 2 + 3 Batch 3 + 3 Batch 4). Exact catalogue coverage 54/228; tersisa 174. Dua puluh evaluator core tetap tidak dihitung sebagai baris katalog sampai pemetaan exact formula/role/input/test selesai.
+- Tes diperluas untuk Batch 4, public BTC/ETH M5 fixture, realtime canvas, dan kapasitas 521 (74 evaluator aktual + 447 evaluator sintetis hanya untuk uji kapasitas).
+- Exact-head CI pada source/test commit `c47a5a7fd61d3f533e36d780d9d16bdaedfcd1bf` PASS: RADAR AI tests #2324 (npm test, strict TypeScript, Python offline, PostgreSQL smoke tests), security scans #1007 (Gitleaks + Trivy), Quant Scientific CI #86.
+- PR #235 open/ready-for-review/unmerged. Browser bundle `public/quant-live.js` belum diregenerasi; Hostless Build dan LIVE belum diverifikasi. Tetap paper-only, live trading dan withdrawal OFF.
+- NEXT TASK: lanjutkan formula RET/OHLCV yang dapat dihitung dengan data tersedia (prioritas GARCH(1,1), DFA refinements, Volatility Cone calibration), lalu siapkan adapter TRADES/OPT/DERIV/OB/EQ tanpa substitusi data palsu. Regenerasi browser bundle dan QA UI sebelum rilis.
