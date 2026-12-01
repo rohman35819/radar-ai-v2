@@ -121,6 +121,11 @@ export const DEFAULT_ENGINE_CONFIG: EngineConfig = {
 };
 
 /** Input data pasar yang dikirim caller (feeder) ke engine. */
+export interface EquityPoint {
+  readonly timestamp: number;
+  readonly equity: number;
+}
+
 export interface FormulaInput {
   readonly symbol: string;
   readonly timeframe: TimeframeId;
@@ -130,6 +135,8 @@ export interface FormulaInput {
   readonly orderBook: OrderBook | null;
   /** Pasangan lain pada timeframe yang sama, untuk kovariansi/PCA. */
   readonly peerCandles: Readonly<Record<string, readonly Candle[]>>;
+  /** Strategy-level mark-to-market equity; never inferred from the underlying asset price. */
+  readonly equityCurve?: readonly EquityPoint[];
   readonly now: number;
 }
 
@@ -3650,6 +3657,23 @@ function downsideDeviation(values: readonly number[], target = 0): number | null
   return Number.isFinite(deviation) ? deviation : null;
 }
 
+
+function equityCurveReturns(ctx: FormulaContext): number[] | null {
+  const curve = ctx.equityCurve;
+  if (!curve || curve.length < 31) return null;
+  let previousTimestamp = Number.NEGATIVE_INFINITY;
+  const equity: number[] = [];
+  for (const point of curve) {
+    if (!Number.isFinite(point.timestamp) || point.timestamp <= previousTimestamp ||
+        !Number.isFinite(point.equity) || !(point.equity > 0)) return null;
+    previousTimestamp = point.timestamp;
+    equity.push(point.equity);
+  }
+  const returns = logReturnsOf(equity);
+  return returns.length >= 30 && isFiniteSeries(returns) ? returns : null;
+}
+
+
 const BATCH11_FORMULAS: readonly BatchFormula[] = [
   {
     id: 'downside_deviation_risk_filter', name: 'Downside Deviation Risk Score',
@@ -3666,7 +3690,8 @@ const BATCH11_FORMULAS: readonly BatchFormula[] = [
     id: 'sortino_ratio_signal', name: 'Sortino Ratio',
     role: 'SIGNAL', weight: 0.8,
     evaluate: (ctx) => {
-      const returns = ctx.features.logReturns.slice(-60);
+      const returns = equityCurveReturns(ctx)?.slice(-60);
+      if (!returns) return null;
       const downside = downsideDeviation(returns);
       if (downside === null || !(downside > 0)) return null;
       const ratio = (meanOf(returns) / downside) * Math.sqrt(ctx.features.periodsPerYear);
@@ -3677,8 +3702,8 @@ const BATCH11_FORMULAS: readonly BatchFormula[] = [
     id: 'omega_ratio_signal', name: 'Omega Ratio (Threshold 0)',
     role: 'SIGNAL', weight: 0.7,
     evaluate: (ctx) => {
-      const returns = ctx.features.logReturns.slice(-120);
-      if (returns.length < 30 || !isFiniteSeries(returns)) return null;
+      const returns = equityCurveReturns(ctx)?.slice(-120);
+      if (!returns || returns.length < 30 || !isFiniteSeries(returns)) return null;
       let gains = 0, losses = 0;
       for (const value of returns) {
         if (value > 0) gains += value;
