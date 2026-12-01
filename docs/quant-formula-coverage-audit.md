@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The current branch registers 103 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, 13 Batch 8 OHLCV volume/liquidity evaluators, and 11 Batch 9 return-distribution/tail-risk filters. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
+The current branch registers 114 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, 13 Batch 8 OHLCV volume/liquidity evaluators, 11 Batch 9 return-distribution/tail-risk filters, 5 Batch 10 dependence/stationarity diagnostics, and 6 Batch 11 downside/performance evaluators. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
 
 ### 20 pre-existing core evaluators
 
@@ -279,3 +279,19 @@ This validates source/tests on the cited commit. Browser bundle regeneration, Ho
 - Tests cover role/ID uniqueness, deterministic repeated outputs, finite/bounded scores, insufficient/flat inputs, public BTC/ETH M5 fixture activation, realtime canvas and registry capacity 550 (103 actual + 447 synthetic capacity-only entries).
 - Source commit: `861ab21e978f7a2945a5c9a80a67d2a2bd4d51bf`; test/report/canvas commits follow. Exact-head CI pending.
 - No live trading or withdrawals. Browser bundle and Hostless deployment remain separate release gates.
+
+
+## Batch 10 — dependence and stationarity diagnostics — 2 December 2026
+
+- Added 5 evaluators: KPSS level-stationarity diagnostic, Distance Correlation, Histogram Mutual Information, one-lag Granger Causality diagnostic and Lead-Lag Cross-Correlation diagnostic.
+- Exact IDs: `kpss_level_stationarity_risk_filter`, `distance_correlation_risk_filter`, `mutual_information_risk_filter`, `granger_causality_risk_filter`, `lead_lag_correlation_risk_filter`.
+- KPSS uses Bartlett/Newey–West long-run variance and a 5% critical reference (0.463); output is a relative score, not a p-value. Granger uses a one-lag nested OLS F statistic and fixed 3.84 reference; it is not a p-value or causal proof. MI uses a 10-bin histogram and is sensitive to binning/sample size. Distance correlation uses at most 100 aligned returns; lead-lag scans -5…+5 lags.
+
+## Batch 11 — downside and performance evaluators — 2 December 2026
+
+- Added 6 evaluators: Downside Deviation, Sortino Ratio, Omega Ratio, Gain-to-Pain Ratio, Upside Potential Ratio and Chandelier Exit distance risk filter.
+- Exact IDs: `downside_deviation_risk_filter`, `sortino_ratio_signal`, `omega_ratio_signal`, `gain_to_pain_ratio_signal`, `upside_potential_ratio_signal`, `chandelier_exit_risk_filter`.
+- Downside metrics use target return 0. Chandelier Exit uses a 22-bar high/low and 3×ATR trailing level, output as a bounded distance-to-stop score, not an order price. These scores do not establish strategy edge or position size.
+- Default registry is 114 (20 core + 94 catalogue evaluators). Exact catalogue coverage is 94/228; 134 remain pending.
+- Tests cover registration/roles, deterministic repeats, bounded values, symmetric-return reference identities, public BTC/ETH M5 fixture activation, realtime canvas and capacity 561 (114 actual + 447 synthetic capacity-only entries).
+- Batch 10 source commit: `a830a44bf9992c907b51b1e4d4aa2cf2f958b79e`; Batch 11 source commit: `51fcf2f28366742aa9592d727b087968e2687372`. Exact-head CI pending.
