@@ -1081,6 +1081,7 @@ export function registerDefaultFormulas(engine: QuantFormulaEngine): void {
   registerBatch9Formulas(engine);
   registerBatch10Formulas(engine);
   registerBatch11Formulas(engine);
+  registerBatch12Formulas(engine);
 }
 
 // ---------------------------------------------------------------------------
@@ -3737,6 +3738,103 @@ export const BATCH11_FORMULA_IDS: readonly string[] = BATCH11_FORMULAS.map((form
 
 export function registerBatch11Formulas(engine: QuantFormulaEngine): void {
   for (const formula of BATCH11_FORMULAS) {
+    engine.registerFormula({
+      id: formula.id,
+      name: formula.name,
+      category: 'simulation_greeks_risk',
+      role: formula.role,
+      weight: formula.weight,
+      evaluate: formula.evaluate,
+    });
+  }
+}
+
+
+
+/* Batch 12 — augmented unit-root and ARCH diagnostics. */
+function augmentedAdfTStatistic(logPrices: readonly number[]): number | null {
+  if (logPrices.length < 100 || !isFiniteSeries(logPrices)) return null;
+  const differences: number[] = [];
+  for (let i = 1; i < logPrices.length; i += 1) {
+    const current = logPrices[i], previous = logPrices[i - 1];
+    if (current === undefined || previous === undefined) return null;
+    differences.push(current - previous);
+  }
+  const dependent = differences.slice(1);
+  const laggedLevel = logPrices.slice(1, -1);
+  const laggedDifference = differences.slice(0, -1);
+  const controlFitLevel = linearRegressionOf(laggedDifference, laggedLevel);
+  const controlFitDependent = linearRegressionOf(laggedDifference, dependent);
+  if (!controlFitLevel || !controlFitDependent) return null;
+  const residualizedLevel: number[] = [];
+  const residualizedDependent: number[] = [];
+  for (let i = 0; i < dependent.length; i += 1) {
+    const level = laggedLevel[i], change = laggedDifference[i], target = dependent[i];
+    if (level === undefined || change === undefined || target === undefined) return null;
+    residualizedLevel.push(level - (controlFitLevel.intercept + controlFitLevel.slope * change));
+    residualizedDependent.push(target - (controlFitDependent.intercept + controlFitDependent.slope * change));
+  }
+  let cross = 0, sumSquares = 0;
+  for (let i = 0; i < residualizedLevel.length; i += 1) {
+    const x = residualizedLevel[i], y = residualizedDependent[i];
+    if (x === undefined || y === undefined) return null;
+    cross += x * y;
+    sumSquares += x * x;
+  }
+  if (!(sumSquares > 1e-14)) return null;
+  const gamma = cross / sumSquares;
+  let sse = 0;
+  for (let i = 0; i < residualizedLevel.length; i += 1) {
+    const x = residualizedLevel[i], y = residualizedDependent[i];
+    if (x === undefined || y === undefined) return null;
+    sse += (y - gamma * x) ** 2;
+  }
+  const degrees = dependent.length - 3;
+  if (!(degrees > 0)) return null;
+  const standardError = Math.sqrt((sse / degrees) / sumSquares);
+  const statistic = gamma / standardError;
+  return Number.isFinite(statistic) ? statistic : null;
+}
+
+const BATCH12_FORMULAS: readonly BatchFormula[] = [
+  {
+    id: 'augmented_adf_stationarity_risk_filter', name: 'Augmented Dickey-Fuller (1 lag) Diagnostic',
+    role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      const logPrices = ctx.features.closes.slice(-250).map((value) => Math.log(value));
+      const statistic = augmentedAdfTStatistic(logPrices);
+      // Approximate 5% constant-only reference; this is a score, not a MacKinnon p-value.
+      return statistic === null ? null : clamp(1 / (1 + Math.exp(statistic + 2.86)), 0, 1);
+    },
+  },
+  {
+    id: 'arch_lm_heteroskedasticity_risk_filter', name: 'Engle ARCH-LM (5 lags) Diagnostic',
+    role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      const returns = ctx.features.logReturns.slice(-250);
+      if (returns.length < 100 || !isFiniteSeries(returns)) return null;
+      const squared = returns.map((value) => value * value);
+      const dependent = squared.slice(5);
+      const predictors = Array.from({ length: 5 }, (_, lag) => (
+        squared.slice(5 - lag - 1, squared.length - lag - 1)
+      ));
+      const residualSumSquares = smallRegressionSse(dependent, predictors);
+      if (residualSumSquares === null) return null;
+      const mean = meanOf(dependent);
+      const totalSumSquares = dependent.reduce((sum, value) => sum + (value - mean) ** 2, 0);
+      if (!(totalSumSquares > 1e-16)) return null;
+      const rSquared = clamp(1 - residualSumSquares / totalSumSquares, 0, 1);
+      const lm = dependent.length * rSquared;
+      // Relative score against chi-square(5) 5% reference; not a p-value.
+      return Number.isFinite(lm) ? clamp(1 / (1 + lm / 11.07), 0, 1) : null;
+    },
+  },
+];
+
+export const BATCH12_FORMULA_IDS: readonly string[] = BATCH12_FORMULAS.map((formula) => formula.id);
+
+export function registerBatch12Formulas(engine: QuantFormulaEngine): void {
+  for (const formula of BATCH12_FORMULAS) {
     engine.registerFormula({
       id: formula.id,
       name: formula.name,
