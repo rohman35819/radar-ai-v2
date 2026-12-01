@@ -543,7 +543,7 @@ export class QuantTradingView {
     this.hudVolatility = element('b', undefined, '0.0%');
     volatilityCard.appendChild(this.hudVolatility);
     const sizingCard = element('div', 'nq-hud-card');
-    sizingCard.appendChild(element('small', undefined, 'PAPER SIZING'));
+    sizingCard.appendChild(element('small', undefined, 'SIZING AVG'));
     this.hudSizing = element('b', undefined, '—');
     sizingCard.appendChild(this.hudSizing);
     const feedCard = element('div', 'nq-hud-card');
