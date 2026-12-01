@@ -4301,3 +4301,14 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Default registry149 evaluator (20 core +129 batch); exact catalogue coverage125/228; tersisa103. Empat helper non-katalog: 3 Batch11 + AggTrade Count Imbalance.
 - Source commit `3fb52cb23921088bc2e066c258d0837730eb5284`; feeder `5313b45363503ac6407ebceccace711aee9bc549`; proxy `f639737cb38ca3fe86e1023931156a1bc1959803`; exact-head CI pending.
 - NEXT TASK: durable derivatives/trade/depth storage, lalu opsi/spot feed dengan provenance sebelum formula OPT/DERIV/OB lengkap.
+
+
+## 201. QUANT FORMULA IMPLEMENTATION — BATCH 21 — 2 DESEMBER 2026
+- Menambahkan `order_flow_imbalance_signal` memakai best-bid/best-ask OFI dari snapshot depth berurutan.
+- Menambahkan `depth_to_slippage_curve_risk_filter` yang mensimulasikan marketable buy/sell untuk notional USD 1k/5k/10k dengan berjalan di 10 level order book; jika salah satu sisi/ukuran tidak dapat dipenuhi, hasil null.
+- Binance public feeder menyimpan maksimal 120 snapshot timestamped per simbol di memory, refresh 20 detik. Formula mensyaratkan minimal20 snapshot, timestamp strictly increasing, gap maksimal60 detik, latest age maksimal60 detik dan future tolerance5 detik.
+- OFI ini sampled low-frequency, bukan HFT event stream. Depth-to-slippage merupakan fixed-notional diagnostic, bukan jaminan eksekusi. History reset saat process restart.
+- Fixture OHLCV-only tidak memiliki depth history sehingga Batch21 0/2 active di fixture itu. Effective/realized spread dan Lee-Ready masih menunggu quote snapshot tersinkronisasi dengan setiap trade.
+- Registry 151 (20 core +131 batch evaluators); exact catalogue coverage 127/228; tersisa101. Empat helper di luar katalog.
+- Source commits `9294c4bc39994c9cf48e10c6efde61cbd3b6c5996`, `301f0eaec36653cc44e284763b6330a313269ab6`, `bc9cd2c6446adca703bed092c7b4b05eb24e7171`. Tests `ed61587c20d3abc99762fce745d866adb8a4a3b7`, `6e59654c4ff06507b08f3396fe775d90d5687f4c`, `cd19ca314f354f08a591c111ab27002387ae6062`, `dba2f7ab1d106f5d0ba05d9aa039e273efdf170f`.
+- NEXT TASK: sinkronisasi quote history dengan timestamp aggTrades untuk Effective/Realized Spread dan Lee-Ready; setelah itu options-chain adapter dan spot/perpetual basis. Semua harus tetap fail-closed jika feed tidak tersedia.
