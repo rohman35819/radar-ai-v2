@@ -351,3 +351,11 @@ A source-to-catalogue reconciliation found that three Batch 11 evaluators are re
 - Default registry is 129 (20 core +109 batch evaluators). Exact catalogue coverage is 106/228; 122 remain pending. Three Batch 11 research helpers are outside the catalogue and excluded from the exact numerator.
 - Tests cover SIZING role separation from alpha/risk, EQ-only Fractional Kelly, bounded fractions, public OHLCV activation (EQ-required Kelly null), realtime registry and capacity 576 (129 actual +447 synthetic capacity-only entries).
 - Batch 16 source commit: `b602c65d33e65c5b1bbcb53682c2d8e73ffa91cd`; test/report commits follow. Exact-head CI pending.
+
+
+## Strategy equity-curve integration — 2 December 2026
+
+- `PaperExecutionEngine` now records a bounded in-memory mark-to-market equity curve, including realised PnL, open-position unrealised PnL and entry-fee accrual. Equal timestamps are replaced (multi-symbol tick) and older timestamps are ignored; history is capped at 1,000 points.
+- `QuantTradingView` passes this paper strategy curve to `FormulaInput.equityCurve` before each formula evaluation. Sortino, Omega and Fractional Kelly can therefore use actual simulated strategy equity rather than substituting the underlying asset OHLCV return series. They remain unavailable until sufficient history exists.
+- The HUD displays `PAPER SIZING` separately. SIZING values remain informational and are not consumed by PaperExecutionEngine or any live order path. No live execution is enabled.
+- Tests cover timestamp ordering, mark-to-market changes, no-equity fail-closed behavior, Sortino/Omega using the paper curve, and HUD wiring.
