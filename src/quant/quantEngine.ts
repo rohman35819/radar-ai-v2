@@ -1079,6 +1079,7 @@ export function registerDefaultFormulas(engine: QuantFormulaEngine): void {
   registerBatch7Formulas(engine);
   registerBatch8Formulas(engine);
   registerBatch9Formulas(engine);
+  registerBatch10Formulas(engine);
 }
 
 // ---------------------------------------------------------------------------
@@ -3346,6 +3347,278 @@ export const BATCH9_FORMULA_IDS: readonly string[] = BATCH9_FORMULAS.map((formul
 
 export function registerBatch9Formulas(engine: QuantFormulaEngine): void {
   for (const formula of BATCH9_FORMULAS) {
+    engine.registerFormula({
+      id: formula.id,
+      name: formula.name,
+      category: 'simulation_greeks_risk',
+      role: formula.role,
+      weight: formula.weight,
+      evaluate: formula.evaluate,
+    });
+  }
+}
+
+
+
+/* Batch 10 — dependence, lead/lag and stationarity diagnostics. */
+function smallRegressionSse(
+  dependent: readonly number[],
+  predictors: readonly (readonly number[])[],
+): number | null {
+  const n = dependent.length, width = predictors.length + 1;
+  if (n <= width + 1 || !isFiniteSeries(dependent) ||
+      predictors.some((values) => values.length !== n || !isFiniteSeries(values))) return null;
+  const matrix = Array.from({ length: width }, () => new Array<number>(width).fill(0));
+  const vector = new Array<number>(width).fill(0);
+  for (let row = 0; row < n; row += 1) {
+    const y = dependent[row];
+    if (y === undefined) return null;
+    const design = [1, ...predictors.map((values) => values[row] ?? Number.NaN)];
+    if (!isFiniteSeries(design)) return null;
+    for (let i = 0; i < width; i += 1) {
+      const xi = design[i];
+      if (xi === undefined) return null;
+      vector[i] = (vector[i] ?? 0) + xi * y;
+      for (let j = 0; j < width; j += 1) {
+        const xj = design[j];
+        if (xj === undefined) return null;
+        const targetRow = matrix[i];
+        if (!targetRow) return null;
+        targetRow[j] = (targetRow[j] ?? 0) + xi * xj;
+      }
+    }
+  }
+  for (let pivot = 0; pivot < width; pivot += 1) {
+    let best = pivot;
+    for (let row = pivot + 1; row < width; row += 1) {
+      if (Math.abs(matrix[row]?.[pivot] ?? 0) > Math.abs(matrix[best]?.[pivot] ?? 0)) best = row;
+    }
+    const pivotValue = matrix[best]?.[pivot];
+    if (pivotValue === undefined || Math.abs(pivotValue) < 1e-12) return null;
+    [matrix[pivot], matrix[best]] = [matrix[best] ?? [], matrix[pivot] ?? []];
+    [vector[pivot], vector[best]] = [vector[best] ?? 0, vector[pivot] ?? 0];
+    const divisor = matrix[pivot]?.[pivot];
+    if (divisor === undefined || Math.abs(divisor) < 1e-12) return null;
+    for (let col = pivot; col < width; col += 1) {
+      const row = matrix[pivot];
+      if (!row || row[col] === undefined) return null;
+      row[col] /= divisor;
+    }
+    vector[pivot] = (vector[pivot] ?? 0) / divisor;
+    for (let rowIndex = 0; rowIndex < width; rowIndex += 1) {
+      if (rowIndex === pivot) continue;
+      const factor = matrix[rowIndex]?.[pivot];
+      if (factor === undefined) return null;
+      for (let col = pivot; col < width; col += 1) {
+        const row = matrix[rowIndex], pivotRow = matrix[pivot];
+        if (!row || !pivotRow || row[col] === undefined || pivotRow[col] === undefined) return null;
+        row[col] -= factor * pivotRow[col];
+      }
+      vector[rowIndex] = (vector[rowIndex] ?? 0) - factor * (vector[pivot] ?? 0);
+    }
+  }
+  let sse = 0;
+  for (let row = 0; row < n; row += 1) {
+    const y = dependent[row];
+    if (y === undefined) return null;
+    let fitted = vector[0] ?? 0;
+    for (let col = 0; col < predictors.length; col += 1) {
+      const coefficient = vector[col + 1], value = predictors[col]?.[row];
+      if (coefficient === undefined || value === undefined) return null;
+      fitted += coefficient * value;
+    }
+    sse += (y - fitted) ** 2;
+  }
+  return Number.isFinite(sse) ? sse : null;
+}
+
+function distanceCorrelation(x: readonly number[], y: readonly number[]): number | null {
+  const n = Math.min(x.length, y.length);
+  if (n < 30 || !isFiniteSeries(x.slice(-n)) || !isFiniteSeries(y.slice(-n))) return null;
+  const xs = x.slice(-Math.min(n, 100)), ys = y.slice(-Math.min(n, 100));
+  const size = xs.length;
+  const dx = Array.from({ length: size }, () => new Array<number>(size).fill(0));
+  const dy = Array.from({ length: size }, () => new Array<number>(size).fill(0));
+  const rowX = new Array<number>(size).fill(0), rowY = new Array<number>(size).fill(0);
+  let grandX = 0, grandY = 0;
+  for (let i = 0; i < size; i += 1) {
+    for (let j = 0; j < size; j += 1) {
+      const xv = xs[i], xw = xs[j], yv = ys[i], yw = ys[j];
+      if (xv === undefined || xw === undefined || yv === undefined || yw === undefined) return null;
+      const xDistance = Math.abs(xv - xw), yDistance = Math.abs(yv - yw);
+      dx[i]![j] = xDistance; dy[i]![j] = yDistance;
+      rowX[i] = (rowX[i] ?? 0) + xDistance;
+      rowY[i] = (rowY[i] ?? 0) + yDistance;
+      grandX += xDistance; grandY += yDistance;
+    }
+  }
+  grandX /= size * size; grandY /= size * size;
+  for (let i = 0; i < size; i += 1) {
+    rowX[i] = (rowX[i] ?? 0) / size;
+    rowY[i] = (rowY[i] ?? 0) / size;
+  }
+  let covariance = 0, varianceX = 0, varianceY = 0;
+  for (let i = 0; i < size; i += 1) {
+    for (let j = 0; j < size; j += 1) {
+      const a = (dx[i]?.[j] ?? 0) - (rowX[i] ?? 0) - (rowX[j] ?? 0) + grandX;
+      const b = (dy[i]?.[j] ?? 0) - (rowY[i] ?? 0) - (rowY[j] ?? 0) + grandY;
+      covariance += a * b;
+      varianceX += a * a;
+      varianceY += b * b;
+    }
+  }
+  const scale = size * size;
+  covariance /= scale; varianceX /= scale; varianceY /= scale;
+  if (!(varianceX > 0) || !(varianceY > 0)) return null;
+  return clamp(Math.sqrt(Math.max(0, covariance) / Math.sqrt(varianceX * varianceY)), 0, 1);
+}
+
+function normalizedMutualInformation(x: readonly number[], y: readonly number[], bins = 10): number | null {
+  const n = Math.min(x.length, y.length);
+  if (n < 30) return null;
+  const xs = x.slice(-n), ys = y.slice(-n);
+  if (!isFiniteSeries(xs) || !isFiniteSeries(ys)) return null;
+  const minX = Math.min(...xs), maxX = Math.max(...xs);
+  const minY = Math.min(...ys), maxY = Math.max(...ys);
+  if (!(maxX > minX) || !(maxY > minY)) return null;
+  const joint = Array.from({ length: bins }, () => new Array<number>(bins).fill(0));
+  const marginalX = new Array<number>(bins).fill(0), marginalY = new Array<number>(bins).fill(0);
+  for (let i = 0; i < n; i += 1) {
+    const xv = xs[i], yv = ys[i];
+    if (xv === undefined || yv === undefined) return null;
+    const bx = Math.min(bins - 1, Math.floor(((xv - minX) / (maxX - minX)) * bins));
+    const by = Math.min(bins - 1, Math.floor(((yv - minY) / (maxY - minY)) * bins));
+    joint[bx]![by] = (joint[bx]![by] ?? 0) + 1;
+    marginalX[bx] = (marginalX[bx] ?? 0) + 1;
+    marginalY[by] = (marginalY[by] ?? 0) + 1;
+  }
+  let mutualInformation = 0, entropyX = 0, entropyY = 0;
+  for (const count of marginalX) {
+    if (count > 0) { const p = count / n; entropyX -= p * Math.log(p); }
+  }
+  for (const count of marginalY) {
+    if (count > 0) { const p = count / n; entropyY -= p * Math.log(p); }
+  }
+  for (let bx = 0; bx < bins; bx += 1) {
+    for (let by = 0; by < bins; by += 1) {
+      const count = joint[bx]?.[by] ?? 0;
+      if (count === 0) continue;
+      const pxy = count / n;
+      const px = (marginalX[bx] ?? 0) / n, py = (marginalY[by] ?? 0) / n;
+      if (px > 0 && py > 0) mutualInformation += pxy * Math.log(pxy / (px * py));
+    }
+  }
+  const denominator = Math.sqrt(entropyX * entropyY);
+  return denominator > 0 && Number.isFinite(mutualInformation)
+    ? clamp(mutualInformation / denominator, 0, 1) : null;
+}
+
+function kpssLevelStatistic(values: readonly number[]): number | null {
+  if (values.length < 60 || !isFiniteSeries(values)) return null;
+  const residuals = values.map((value) => value - meanOf(values));
+  const cumulative: number[] = [];
+  let running = 0;
+  for (const value of residuals) { running += value; cumulative.push(running); }
+  const n = values.length;
+  const bandwidth = Math.min(10, Math.floor(4 * Math.pow(n / 100, 2 / 9)));
+  let longRunVariance = residuals.reduce((sum, value) => sum + value * value, 0) / n;
+  for (let lag = 1; lag <= bandwidth; lag += 1) {
+    let covariance = 0;
+    for (let i = lag; i < n; i += 1) {
+      const current = residuals[i], previous = residuals[i - lag];
+      if (current === undefined || previous === undefined) return null;
+      covariance += current * previous;
+    }
+    covariance /= n;
+    const weight = 1 - lag / (bandwidth + 1);
+    longRunVariance += 2 * weight * covariance;
+  }
+  const partialSumSquares = cumulative.reduce((sum, value) => sum + value * value, 0);
+  const statistic = partialSumSquares / (n * n * longRunVariance);
+  return longRunVariance > 0 && Number.isFinite(statistic) ? statistic : null;
+}
+
+const BATCH10_FORMULAS: readonly BatchFormula[] = [
+  {
+    id: 'kpss_level_stationarity_risk_filter', name: 'KPSS Level-Stationarity Diagnostic',
+    role: 'RISK_FILTER', weight: 0.7,
+    evaluate: (ctx) => {
+      const logPrices = ctx.features.closes.slice(-250).map((value) => Math.log(value));
+      if (logPrices.some((value) => !Number.isFinite(value))) return null;
+      const statistic = kpssLevelStatistic(logPrices);
+      // Relative score against the KPSS 5% level-stationarity critical value; not a p-value.
+      return statistic === null ? null : clamp(1 / (1 + statistic / 0.463), 0, 1);
+    },
+  },
+  {
+    id: 'distance_correlation_risk_filter', name: 'Distance Correlation Dependence',
+    role: 'RISK_FILTER', weight: 0.7,
+    evaluate: (ctx) => {
+      const correlation = distanceCorrelation(
+        ctx.features.assetAlignedReturns, ctx.features.benchmarkReturns,
+      );
+      return correlation === null ? null : clamp(1 - correlation, 0, 1);
+    },
+  },
+  {
+    id: 'mutual_information_risk_filter', name: 'Histogram Mutual Information Dependence',
+    role: 'RISK_FILTER', weight: 0.7,
+    evaluate: (ctx) => {
+      const information = normalizedMutualInformation(
+        ctx.features.assetAlignedReturns, ctx.features.benchmarkReturns, 10,
+      );
+      return information === null ? null : clamp(1 - information, 0, 1);
+    },
+  },
+  {
+    id: 'granger_causality_risk_filter', name: 'One-Lag Granger Causality Diagnostic',
+    role: 'RISK_FILTER', weight: 0.7,
+    evaluate: (ctx) => {
+      const size = Math.min(ctx.features.assetAlignedReturns.length, ctx.features.benchmarkReturns.length);
+      if (size < 80) return null;
+      const asset = ctx.features.assetAlignedReturns.slice(-Math.min(size, 250));
+      const benchmark = ctx.features.benchmarkReturns.slice(-Math.min(size, 250));
+      const dependent = asset.slice(1);
+      const assetLag = asset.slice(0, -1);
+      const benchmarkLag = benchmark.slice(0, -1);
+      const restricted = smallRegressionSse(dependent, [assetLag]);
+      const unrestricted = smallRegressionSse(dependent, [assetLag, benchmarkLag]);
+      if (restricted === null || unrestricted === null || !(unrestricted > 1e-14)) return null;
+      const degrees = dependent.length - 3;
+      if (!(degrees > 0)) return null;
+      const fStatistic = Math.max(0, (restricted - unrestricted) / (unrestricted / degrees));
+      return Number.isFinite(fStatistic) ? clamp(1 / (1 + fStatistic / 3.84), 0, 1) : null;
+    },
+  },
+  {
+    id: 'lead_lag_correlation_risk_filter', name: 'Lead-Lag Cross-Correlation Diagnostic',
+    role: 'RISK_FILTER', weight: 0.7,
+    evaluate: (ctx) => {
+      const asset = ctx.features.assetAlignedReturns;
+      const benchmark = ctx.features.benchmarkReturns;
+      const size = Math.min(asset.length, benchmark.length);
+      if (size < 60) return null;
+      let strongest = 0;
+      for (let lag = -5; lag <= 5; lag += 1) {
+        const startAsset = Math.max(0, lag);
+        const startBenchmark = Math.max(0, -lag);
+        const length = size - Math.abs(lag);
+        if (length < 50) continue;
+        const x = asset.slice(startAsset, startAsset + length);
+        const y = benchmark.slice(startBenchmark, startBenchmark + length);
+        const regression = linearRegressionOf(y, x);
+        if (!regression || !Number.isFinite(regression.correlation)) continue;
+        strongest = Math.max(strongest, Math.abs(regression.correlation));
+      }
+      return clamp(1 - strongest, 0, 1);
+    },
+  },
+];
+
+export const BATCH10_FORMULA_IDS: readonly string[] = BATCH10_FORMULAS.map((formula) => formula.id);
+
+export function registerBatch10Formulas(engine: QuantFormulaEngine): void {
+  for (const formula of BATCH10_FORMULAS) {
     engine.registerFormula({
       id: formula.id,
       name: formula.name,
