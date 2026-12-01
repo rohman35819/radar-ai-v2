@@ -73,9 +73,10 @@
 
 
 ## Quant Trading handoff — 2 Dec 2026
-- PR #235 / branch `feat/quant-formula-batch1`: engine registry 149 evaluators (20 core +129 batch); exact catalogue coverage 125/228, 103 pending. Four helpers are outside BOS's supplied catalogue (3 Batch 11 + AggTrade Count Imbalance Batch 19).
-- Batches 1–20 include technical, volatility, statistical, tail-risk, pair, orderbook, strategy-EQ, SIZING, multi-asset portfolio, recent aggregate-trade and derivatives-sentiment evaluators. Exact formulas, roles, input requirements and limitations are in `docs/quant-formula-master-catalog.md` and `docs/quant-formula-coverage-audit.md`.
-- SIZING is a separate role. `sizingScore`/HUD SIZING AVG is a weighted diagnostic across heterogeneous methods, not a single capital allocation; it is not wired to orders. Live trading/withdrawals remain OFF.
-- PaperExecutionEngine records a capped 1,000-point mark-to-market strategy equity curve. Sortino/Omega/Fractional Kelly and Batch 17 equity metrics require that actual strategy EQ; OHLCV is never substituted.
-- Multi-asset portfolio weights require timestamp-aligned current + peer candles; no peers or insufficient overlap means null. OPT, spot/derivatives basis, historical OB and durable historical trade formulas remain blocked until provenance-checked feeds/contracts exist. Read-only funding/OI/global long-short feeds are in memory only and expire after a five-minute freshness window. Recent aggTrades are memory-only (max 2,000, 180-second freshness guard); CVD/VPIN/Kyle/VWAP/Volume Profile are rolling-window diagnostics only.
-- PR #235 remains unmerged; browser bundle regeneration after Batch20 and Hostless Build/LIVE verification are outstanding. Do not claim deployment or background automation without evidence.
+- PR #235 / branch `feat/quant-formula-batch1`: engine registry 149 (20 core +129 batch); exact catalogue 125/228, 103 pending. Four research helpers are outside the catalogue (3 Batch11 + AggTrade Count Imbalance).
+- Batches 1–20 cover technical, volatility, statistical, tail-risk, pair, orderbook, paper EQ, SIZING, multi-asset, aggTrades and derivatives sentiment. See `docs/quant-formula-master-catalog.md` and `docs/quant-formula-coverage-audit.md`.
+- SIZING is separate from alpha/risk; HUD SIZING AVG is not a single allocation and is not wired to orders. Live trading/withdrawals OFF.
+- PaperExecutionEngine keeps 1,000-point mark-to-market strategy EQ. Sortino/Omega/Fractional Kelly/Batch17 require real paper EQ, never OHLCV proxies.
+- AggTrades and derivatives funding/OI/long-short are in-memory only (2,000 trades; derivative freshness 5m). Historical OFI/effective spread/liquidation/basis/options remain blocked until durable provenance-checked feeds exist.
+- Multi-asset weights require exact timestamp-aligned peer candles. No peers/insufficient overlap means null.
+- PR #235 unmerged. Quant browser bundle workflow builds and commits bundle to PR branch; Hostless Build/LIVE remain separate and unverified.
