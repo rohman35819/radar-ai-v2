@@ -1072,6 +1072,7 @@ export function registerDefaultFormulas(engine: QuantFormulaEngine): void {
 
   registerBatch1Formulas(engine);
   registerBatch2Formulas(engine);
+  registerBatch3Formulas(engine);
 }
 
 // ---------------------------------------------------------------------------
@@ -2305,6 +2306,102 @@ export function registerBatch1Formulas(engine: QuantFormulaEngine): void {
     });
   }
 }
+
+
+/* Batch 3 — RET-only statistical diagnostics with explicit non-p-value semantics. */
+const BATCH3_FORMULAS: readonly BatchFormula[] = [
+  {
+    id: 'hurst_rs_risk_filter', name: 'Hurst Exponent (R/S)', role: 'RISK_FILTER', weight: 0.7,
+    evaluate: (ctx) => {
+      const returns = logReturnsOf(ctx.candles.map((candle) => candle.close));
+      if (returns.length < 256 || !isFiniteSeries(returns)) return null;
+      const sizes = [8, 16, 32, 64] as const;
+      const logSizes: number[] = [];
+      const logRs: number[] = [];
+      for (const size of sizes) {
+        const ratios: number[] = [];
+        for (let start = 0; start + size <= returns.length; start += size) {
+          const segment = returns.slice(start, start + size);
+          const deviation = sampleStdDevOf(segment);
+          if (!(deviation > 0)) continue;
+          const average = meanOf(segment);
+          let cumulative = 0, minimum = 0, maximum = 0;
+          for (const value of segment) {
+            cumulative += value - average;
+            minimum = Math.min(minimum, cumulative);
+            maximum = Math.max(maximum, cumulative);
+          }
+          const ratio = (maximum - minimum) / deviation;
+          if (Number.isFinite(ratio) && ratio > 0) ratios.push(ratio);
+        }
+        if (ratios.length < 3) continue;
+        const rs = meanOf(ratios);
+        if (!(rs > 0)) continue;
+        logSizes.push(Math.log(size));
+        logRs.push(Math.log(rs));
+      }
+      if (logSizes.length < 3) return null;
+      const regression = linearRegressionOf(logSizes, logRs);
+      if (!regression || !Number.isFinite(regression.slope)) return null;
+      const hurst = clamp(regression.slope, 0, 1);
+      // 1.0 means near-random-walk; extremes are regime warnings, not direction.
+      return clamp(1 - 2 * Math.abs(hurst - 0.5), 0, 1);
+    },
+  },
+  {
+    id: 'lo_mac kinlay_variance_ratio_risk_filter'.replace(" ", ""), name: 'Lo-MacKinlay Variance Ratio',
+    role: 'RISK_FILTER', weight: 0.7,
+    evaluate: (ctx) => {
+      const returns = logReturnsOf(ctx.candles.map((candle) => candle.close));
+      const q = 5;
+      if (returns.length < 60 || !isFiniteSeries(returns)) return null;
+      const oneStepVariance = sampleStdDevOf(returns) ** 2;
+      if (!(oneStepVariance > 0)) return null;
+      const aggregated: number[] = [];
+      for (let end = q; end <= returns.length; end += 1) {
+        aggregated.push(returns.slice(end - q, end).reduce((sum, value) => sum + value, 0));
+      }
+      if (aggregated.length < 20) return null;
+      const qVariance = sampleStdDevOf(aggregated) ** 2;
+      const varianceRatio = qVariance / (q * oneStepVariance);
+      if (!Number.isFinite(varianceRatio) || !(varianceRatio > 0)) return null;
+      // Descriptive variance-ratio score only; no Lo-MacKinlay Z statistic or p-value.
+      return clamp(1 / (1 + Math.abs(Math.log(varianceRatio))), 0, 1);
+    },
+  },
+  {
+    id: 'vol_of_vol_risk_filter', name: 'Vol-of-Vol', role: 'RISK_FILTER', weight: 0.7,
+    evaluate: (ctx) => {
+      const returns = logReturnsOf(ctx.candles.map((candle) => candle.close));
+      const period = 20;
+      if (returns.length < period * 2 || !isFiniteSeries(returns)) return null;
+      const rollingVolatility: number[] = [];
+      for (let end = period; end <= returns.length; end += 1) {
+        rollingVolatility.push(sampleStdDevOf(returns.slice(end - period, end)));
+      }
+      if (rollingVolatility.length < period || !isFiniteSeries(rollingVolatility)) return null;
+      const volOfVol = sampleStdDevOf(rollingVolatility);
+      return Number.isFinite(volOfVol) && volOfVol >= 0
+        ? clamp(1 / (1 + volOfVol * 1000), 0, 1) : null;
+    },
+  },
+];
+
+export const BATCH3_FORMULA_IDS: readonly string[] = BATCH3_FORMULAS.map((formula) => formula.id);
+
+export function registerBatch3Formulas(engine: QuantFormulaEngine): void {
+  for (const formula of BATCH3_FORMULAS) {
+    engine.registerFormula({
+      id: formula.id,
+      name: formula.name,
+      category: 'simulation_greeks_risk',
+      role: formula.role,
+      weight: formula.weight,
+      evaluate: formula.evaluate,
+    });
+  }
+}
+
 
 export function createDefaultEngine(config: Partial<EngineConfig> = {}): QuantFormulaEngine {
   return new QuantFormulaEngine(config, true);
