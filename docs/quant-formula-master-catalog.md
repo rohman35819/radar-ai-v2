@@ -5,8 +5,8 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 ## Verified count
 
 - Entries present in the pasted list: **228**, not 230. The message says 230 but two entries are not present in the pasted text. Do not invent the missing two.
-- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **127**.
-- Remaining entries not registered as distinct evaluators: **101**.
+- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **130**.
+- Remaining entries not registered as distinct evaluators: **98**.
 - Batch 1: 33/33 Trend & Momentum entries.
 - Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
 - Batch 3: 3 return-based statistical risk filters (Hurst R/S, Lo-MacKinlay Variance Ratio, Vol-of-Vol).
@@ -38,7 +38,7 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 
 **Group 3 — 12 installed:** Close-to-Close Historical Volatility, Parkinson, Garman-Klass, Rogers-Satchell, Yang-Zhang, EWMA Volatility, ATR (combined ATR/NATR evaluator), NATR (independently exposed in Batch 8), Chaikin Volatility, Bollinger Bandwidth, Historical Volatility Percentile Rank, Volatility Regime Ratio.
 
-All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators, except the seventy-four exact Batch 3–21 rows named above. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
+All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators, except the seventy-seven exact Batch 3–22 rows named above. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
 
 **Group 3 — 7 additional installed:** Vol-of-Vol (Batch 3), Volatility Cone (Batch 4), GARCH(1,1) (Batch 5), EGARCH(1,1) and GJR-GARCH(1,1) (Batch 6), Close-to-Close Historical Volatility and NATR (Batch 8).
 
@@ -408,6 +408,15 @@ Beta-Adjusted Exposure | SIZING | RET
 - This is a low-frequency sampled OFI series, not a high-frequency event stream. Depth-to-slippage is a fixed-notional diagnostic, not an execution guarantee. Order-book history is not durable and resets on process restart.
 - The public OHLCV-only fixture has no historical depth series, so Batch 21 is registered but 0/2 active on that fixture. Effective/realized spread and Lee-Ready still require quote snapshots synchronized to each trade.
 - Exact catalogue coverage after Batch 21: 127/228; 101 remain pending. Registry: 151 (20 core +131 batch evaluators), with four helpers outside the catalogue. Capacity test: 598 (151 actual +447 synthetic capacity-only entries).
+
+
+## Batch 22 implementation notes — closed paper-trade statistics
+- Added `paper_profit_factor_risk_filter`, `paper_expectancy_risk_filter`, and `paper_risk_of_ruin_risk_filter`.
+- The paper execution engine exposes a cloned, in-memory closed-trade history capped at 200 records. The Quant Formula Engine receives only simulated-paper outcomes plus the strategy equity curve; no exchange fills or live account history are substituted.
+- Minimum 20 valid closed trades are required. Profit Factor is gross profit / gross loss mapped to a bounded quality score. Expectancy is mean PnL percent on margin mapped to a bounded quality score. Risk-of-Ruin uses a deterministic empirical bootstrap (1,000 paths × 100-trade horizon) with a 50% starting-equity ruin threshold; it returns survival probability, not raw ruin probability.
+- Risk-of-Ruin additionally requires a positive starting point from the actual strategy equity curve. Missing trade history/equity or stale/malformed records returns null.
+- Trade history is memory-only and resets on process restart. The public OHLCV-only fixture has no paper trades, so Batch 22 is registered but 0/3 active there.
+- Exact catalogue coverage after Batch 22: 130/228; 98 remain pending. Registry: 154 (20 core +134 batch evaluators), with four helpers outside the catalogue. Capacity test: 601 (154 actual +447 synthetic capacity-only entries).
 
 ## Handoff instructions for AI agents
 
