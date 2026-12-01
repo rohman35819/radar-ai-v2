@@ -195,7 +195,7 @@ test('cross-sectional momentum compares peers and falls back safely', async () =
   assert.ok(tsmom.raw === null || Number.isFinite(tsmom.normalized));
 });
 
-test('registry capacity and counter are dynamic, capped only by registered formulas', async () => {
+test('registry has no fixed formula cap and evaluates 230+ registered formulas', async () => {
   const source = readFileSync(
     join(__dirname, '..', 'src', 'quant', 'QuantTradingView.tsx'),
     'utf8',
@@ -209,7 +209,7 @@ test('registry capacity and counter are dynamic, capped only by registered formu
 
   const quant = await loadEngine();
   const engine = quant.createDefaultEngine();
-  const extra = Array.from({ length: 47 }, (_, index) => ({
+  const extra = Array.from({ length: 447 }, (_, index) => ({
     id: `future_batch_formula_${index}`,
     name: `Future Batch Formula ${index}`,
     category: 'return_momentum_volatility',
@@ -219,8 +219,8 @@ test('registry capacity and counter are dynamic, capped only by registered formu
   }));
   for (const definition of extra) engine.registerFormula(definition);
   const snapshot = engine.evaluateAll(input());
-  assert.equal(snapshot.formulas.length, 100);
-  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 100);
+  assert.equal(snapshot.formulas.length, 500);
+  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 500);
   assert.ok(snapshot.formulas.every((item) => Number.isFinite(item.normalized)));
 });
 
