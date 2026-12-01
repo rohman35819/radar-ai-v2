@@ -4403,7 +4403,14 @@ function alignedPortfolioReturns(ctx: FormulaContext): number[][] | null {
     .filter((time) => validMaps.every((map) => map.has(time)))
     .sort((a, b) => a - b)
     .slice(-121);
-  if (commonTimes.length < 61) return null;
+  const intervalMs: Readonly<Record<TimeframeId, number>> = {
+    M5: 300_000, M15: 900_000, M30: 1_800_000,
+    H1: 3_600_000, H4: 14_400_000, D1: 86_400_000,
+  };
+  if (commonTimes.length < 61 ||
+      commonTimes.some((time, index) => index > 0 && time - (commonTimes[index - 1] ?? time) !== intervalMs[ctx.timeframe])) {
+    return null;
+  }
   const returns = validMaps.map((map) => {
     const prices = commonTimes.map((time) => map.get(time) ?? Number.NaN);
     return logReturnsOf(prices);
