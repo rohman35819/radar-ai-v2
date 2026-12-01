@@ -2878,7 +2878,7 @@ const BATCH8_FORMULAS: readonly BatchFormula[] = [
       const totalVolume = volume.reduce((sum, value) => sum + value, 0);
       const current = lastOf(adl);
       const previous = adl[Math.max(0, adl.length - 21)];
-      if (current === null || previous === undefined) return null;
+      if (current === undefined || previous === undefined) return null;
       return bounded(current - previous, totalVolume);
     },
   },
