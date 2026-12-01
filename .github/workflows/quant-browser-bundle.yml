@@ -28,6 +28,11 @@ jobs:
             --outfile=/tmp/quant-live.js
           node --check /tmp/quant-live.js
           wc -c /tmp/quant-live.js
+      - name: Export generated bundle for API synchronization
+        run: |
+          echo "QUANT_BUNDLE_BEGIN"
+          fold -w 4000 /tmp/quant-live.js
+          echo "QUANT_BUNDLE_END"
       - name: Upload generated bundle artifact
         uses: actions/upload-artifact@v4
         with:
