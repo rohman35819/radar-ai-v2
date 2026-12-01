@@ -40,6 +40,8 @@ export interface FeederConfig {
   readonly klineLimit: number;
   readonly klineRefreshMs: number;
   readonly tickerRefreshMs: number;
+  readonly tradeRefreshMs: number;
+  readonly tradeLimit: number;
   readonly requestTimeoutMs: number;
   readonly maxRetries: number;
   readonly maxConcurrency: number;
@@ -53,6 +55,8 @@ export const DEFAULT_FEEDER_CONFIG: FeederConfig = {
   klineLimit: 120,
   klineRefreshMs: 120_000,
   tickerRefreshMs: 20_000,
+  tradeRefreshMs: 60_000,
+  tradeLimit: 1000,
   requestTimeoutMs: 8_000,
   maxRetries: 0,
   maxConcurrency: 5,
@@ -62,6 +66,7 @@ export interface SymbolMarketData {
   readonly symbol: string;
   readonly ticker: BookTicker | null;
   readonly orderBook: OrderBook | null;
+  readonly trades: readonly TradePrint[];
   readonly candlesByTimeframe: Readonly<Record<TimeframeId, readonly Candle[]>>;
   readonly lastPrice: number;
   readonly updatedAt: number;
@@ -116,6 +121,28 @@ function parseCandles(payload: unknown): Candle[] {
   return candles;
 }
 
+
+export function parseAggTrades(payload: unknown): TradePrint[] {
+  if (!Array.isArray(payload)) return [];
+  const trades: TradePrint[] = [];
+  const seen = new Set<number>();
+  for (const row of payload) {
+    if (!isRecord(row)) continue;
+    const id = numeric(row.a ?? row.id);
+    const timestamp = numeric(row.T ?? row.timestamp);
+    const price = numeric(row.p ?? row.price);
+    const quantity = numeric(row.q ?? row.qty);
+    const isBuyerMaker = typeof row.m === 'boolean' ? row.m
+      : typeof row.isBuyerMaker === 'boolean' ? row.isBuyerMaker : null;
+    if (id === null || timestamp === null || price === null || quantity === null ||
+        isBuyerMaker === null || !(price > 0) || !(quantity > 0) || seen.has(id)) continue;
+    seen.add(id);
+    trades.push({ id, timestamp, price, quantity, isBuyerMaker });
+  }
+  return trades.sort((a, b) => a.timestamp - b.timestamp || a.id - b.id);
+}
+
+
 function parseBookTicker(payload: unknown, fallbackSymbol: string): BookTicker | null {
   if (!isRecord(payload)) return null;
   const bidPrice = numeric(payload.bidPrice);
@@ -151,6 +178,7 @@ function emptySymbol(symbol: string): SymbolMarketData {
     symbol,
     ticker: null,
     orderBook: null,
+    trades: [],
     candlesByTimeframe: emptyCandles(),
     lastPrice: 0,
     updatedAt: 0,
@@ -203,6 +231,7 @@ export class BinanceFuturesFeeder {
   private started = false;
   private klineRefreshing = false;
   private tickerRefreshing = false;
+  private tradeRefreshing = false;
   private lastUpdated = 0;
 
   public constructor(config: Partial<FeederConfig> = {}) {
@@ -242,6 +271,7 @@ export class BinanceFuturesFeeder {
     void this.refreshAll();
     this.timers.push(setInterval(() => { void this.refreshKlines(); }, this.config.klineRefreshMs));
     this.timers.push(setInterval(() => { void this.refreshTickers(); }, this.config.tickerRefreshMs));
+    this.timers.push(setInterval(() => { void this.refreshTrades(); }, this.config.tradeRefreshMs));
   }
 
   public stop(): void {
@@ -256,7 +286,7 @@ export class BinanceFuturesFeeder {
 
   public async refreshAll(): Promise<void> {
     if (!this.started) return;
-    await Promise.all([this.refreshKlines(), this.refreshTickers()]);
+    await Promise.all([this.refreshKlines(), this.refreshTickers(), this.refreshTrades()]);
   }
 
   private async fetchJson(path: string): Promise<unknown> {
@@ -387,6 +417,36 @@ export class BinanceFuturesFeeder {
       });
     });
     this.tickerRefreshing = false;
+    this.finishCycle(successes, failures);
+  }
+
+
+  private async refreshTrades(): Promise<void> {
+    if (this.tradeRefreshing || !this.started) return;
+    this.tradeRefreshing = true;
+    let successes = 0;
+    let failures = 0;
+    await this.mapWithConcurrency(this.config.symbols, this.config.maxConcurrency, async (symbol) => {
+      try {
+        const fetched = parseAggTrades(await this.fetchJson(
+          \`/fapi/v1/aggTrades?symbol=\${encodeURIComponent(symbol)}&limit=\${Math.floor(this.config.tradeLimit)}\`,
+        ));
+        if (fetched.length === 0) throw new Error('EMPTY_AGG_TRADES');
+        const previous = this.symbols.get(symbol) ?? emptySymbol(symbol);
+        const byId = new Map<number, TradePrint>();
+        for (const trade of previous.trades) byId.set(trade.id, trade);
+        for (const trade of fetched) byId.set(trade.id, trade);
+        const trades = [...byId.values()]
+          .sort((a, b) => a.timestamp - b.timestamp || a.id - b.id)
+          .slice(-Math.max(100, Math.min(5000, this.config.tradeLimit * 2)));
+        this.symbols.set(symbol, { ...previous, trades, updatedAt: Date.now() });
+        successes += 1;
+      } catch (error) {
+        failures += 1;
+        this.pushError(\`aggTrades:\${symbol}\`, error);
+      }
+    });
+    this.tradeRefreshing = false;
     this.finishCycle(successes, failures);
   }
 
