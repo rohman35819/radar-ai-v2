@@ -99,6 +99,8 @@ export interface EngineConfig {
   readonly kellyCap: number;
   /** Target annualised volatility used only by SIZING research evaluators. */
   readonly targetAnnualVolatility: number;
+  /** Risk-aversion coefficient for long-only Markowitz research sizing. */
+  readonly portfolioRiskAversion: number;
   /** Fraction of equity risked at the configured ATR stop distance. */
   readonly riskBudgetFraction: number;
   /** Threshold absolut composite score untuk sinyal LONG/SHORT. */
@@ -121,6 +123,7 @@ export const DEFAULT_ENGINE_CONFIG: EngineConfig = {
   minBookLiquidityUsd: 250_000,
   kellyCap: 0.25,
   targetAnnualVolatility: 0.2,
+  portfolioRiskAversion: 3,
   riskBudgetFraction: 0.01,
   signalThreshold: 0.65,
   seed: 0x4e455855,
@@ -1111,6 +1114,7 @@ export function registerDefaultFormulas(engine: QuantFormulaEngine): void {
   registerBatch15Formulas(engine);
   registerBatch16Formulas(engine);
   registerBatch17Formulas(engine);
+  registerBatch18Formulas(engine);
 }
 
 // ---------------------------------------------------------------------------
@@ -4360,6 +4364,193 @@ export function registerBatch17Formulas(engine: QuantFormulaEngine): void {
       name: formula.name,
       category: 'simulation_greeks_risk',
       role: formula.role,
+      weight: formula.weight,
+      evaluate: formula.evaluate,
+    });
+  }
+}
+
+
+
+/* Batch 18 — provenance-aligned long-only portfolio allocation weights. */
+function alignedPortfolioReturns(ctx: FormulaContext): number[][] | null {
+  const entries: [string, readonly Candle[]][] = [
+    [ctx.symbol, ctx.candles],
+    ...Object.entries(ctx.peerCandles).filter(([symbol]) => symbol !== ctx.symbol),
+  ];
+  const unique = new Set<string>();
+  const series = entries
+    .filter(([symbol, candles]) => {
+      if (!symbol || unique.has(symbol) || candles.length === 0) return false;
+      unique.add(symbol);
+      return true;
+    })
+    .sort(([a], [b]) => a.localeCompare(b));
+  if (series.length < 2 || series.length > 10) return null;
+  const maps = series.map(([, candles]) => {
+    const map = new Map<number, number>();
+    for (const candle of candles) {
+      if (!Number.isFinite(candle.openTime) || !(candle.close > 0) || !Number.isFinite(candle.close) ||
+          map.has(candle.openTime)) return null;
+      map.set(candle.openTime, candle.close);
+    }
+    return map;
+  });
+  if (maps.some((map) => map === null)) return null;
+  const validMaps = maps as Map<number, number>[];
+  const commonTimes = [...validMaps[0]!.keys()]
+    .filter((time) => validMaps.every((map) => map.has(time)))
+    .sort((a, b) => a - b)
+    .slice(-121);
+  if (commonTimes.length < 61) return null;
+  const returns = validMaps.map((map) => {
+    const prices = commonTimes.map((time) => map.get(time) ?? Number.NaN);
+    return logReturnsOf(prices);
+  });
+  return returns.every((values) => values.length === commonTimes.length - 1 && isFiniteSeries(values))
+    ? returns : null;
+}
+
+function portfolioCovariance(returns: readonly (readonly number[])[]): number[][] | null {
+  const n = returns.length;
+  if (n < 2 || returns.some((values) => values.length < 60 || !isFiniteSeries(values))) return null;
+  const means = returns.map((values) => meanOf(values));
+  const covariance = Array.from({ length: n }, () => new Array<number>(n).fill(0));
+  for (let i = 0; i < n; i += 1) {
+    for (let j = 0; j < n; j += 1) {
+      const left = returns[i], right = returns[j];
+      if (!left || !right) return null;
+      let sum = 0;
+      for (let k = 0; k < left.length; k += 1) {
+        const x = left[k], y = right[k];
+        if (x === undefined || y === undefined) return null;
+        sum += (x - (means[i] ?? 0)) * (y - (means[j] ?? 0));
+      }
+      covariance[i]![j] = sum / (left.length - 1);
+    }
+  }
+  return covariance.every((row) => isFiniteSeries(row) && (row[0] ?? 0) >= 0) ? covariance : null;
+}
+
+function projectPortfolioSimplex(values: readonly number[]): number[] | null {
+  if (values.length < 2 || !isFiniteSeries(values)) return null;
+  const sorted = [...values].sort((a, b) => b - a);
+  let cumulative = 0, rho = -1;
+  for (let i = 0; i < sorted.length; i += 1) {
+    const value = sorted[i];
+    if (value === undefined) return null;
+    cumulative += value;
+    if (value - (cumulative - 1) / (i + 1) > 0) rho = i;
+  }
+  if (rho < 0) return null;
+  const theta = (sorted.slice(0, rho + 1).reduce((sum, value) => sum + value, 0) - 1) / (rho + 1);
+  return values.map((value) => Math.max(0, value - theta));
+}
+
+function portfolioWeights(
+  covariance: readonly (readonly number[])[],
+  means: readonly number[],
+  method: 'minimum-variance' | 'markowitz' | 'risk-parity',
+  riskAversion: number,
+): number[] | null {
+  const n = covariance.length;
+  if (n < 2 || covariance.some((row) => row.length !== n || !isFiniteSeries(row))) return null;
+  const maxVariance = Math.max(...covariance.map((row, i) => row[i] ?? 0));
+  if (!(maxVariance > 1e-14)) return null;
+  let weights = new Array<number>(n).fill(1 / n);
+  const iterations = method === 'risk-parity' ? 300 : 500;
+  const step = method === 'markowitz'
+    ? 0.15 / (maxVariance * Math.max(riskAversion, 1) * n)
+    : 0.15 / (maxVariance * n);
+  for (let iteration = 0; iteration < iterations; iteration += 1) {
+    const marginal = covariance.map((row) => row.reduce(
+      (sum, value, index) => sum + value * (weights[index] ?? 0), 0,
+    ));
+    if (method === 'risk-parity') {
+      const portfolioVariance = weights.reduce(
+        (sum, weight, index) => sum + weight * (marginal[index] ?? 0), 0,
+      );
+      if (!(portfolioVariance > 1e-14)) return null;
+      const targetContribution = portfolioVariance / n;
+      const next = weights.map((weight, index) => {
+        const contribution = weight * (marginal[index] ?? 0);
+        return contribution > 1e-14 ? weight * targetContribution / contribution : Number.NaN;
+      });
+      if (!isFiniteSeries(next)) return null;
+      const total = next.reduce((sum, value) => sum + value, 0);
+      if (!(total > 0)) return null;
+      weights = next.map((value) => value / total);
+    } else {
+      const next = weights.map((weight, index) => (
+        weight + step * ((method === 'markowitz' ? (means[index] ?? 0) : 0) -
+          (method === 'markowitz' ? riskAversion : 1) * 2 * (marginal[index] ?? 0))
+      ));
+      const projected = projectPortfolioSimplex(next);
+      if (!projected) return null;
+      weights = projected;
+    }
+  }
+  return isFiniteSeries(weights) && weights.every((weight) => weight >= 0 && weight <= 1)
+    ? weights : null;
+}
+
+const BATCH18_FORMULAS: readonly BatchFormula[] = [
+  {
+    id: 'inverse_volatility_portfolio_sizing', name: 'Inverse-Volatility Portfolio Weight',
+    role: 'SIZING', weight: 0.8,
+    evaluate: (ctx) => {
+      const returns = alignedPortfolioReturns(ctx);
+      if (!returns) return null;
+      const volatilities = returns.map((values) => sampleStdDevOf(values));
+      if (volatilities.some((value) => !(value > 1e-12))) return null;
+      const inverse = volatilities.map((value) => 1 / value);
+      const total = inverse.reduce((sum, value) => sum + value, 0);
+      return total > 0 ? clamp((inverse[0] ?? 0) / total, 0, 1) : null;
+    },
+  },
+  {
+    id: 'risk_parity_portfolio_sizing', name: 'Equal Risk Contribution Portfolio Weight',
+    role: 'SIZING', weight: 0.9,
+    evaluate: (ctx) => {
+      const returns = alignedPortfolioReturns(ctx);
+      const covariance = returns ? portfolioCovariance(returns) : null;
+      const weights = covariance ? portfolioWeights(covariance, returns!.map(meanOf), 'risk-parity', 1) : null;
+      return weights ? clamp(weights[0] ?? 0, 0, 1) : null;
+    },
+  },
+  {
+    id: 'minimum_variance_portfolio_sizing', name: 'Long-Only Minimum Variance Portfolio Weight',
+    role: 'SIZING', weight: 0.9,
+    evaluate: (ctx) => {
+      const returns = alignedPortfolioReturns(ctx);
+      const covariance = returns ? portfolioCovariance(returns) : null;
+      const weights = covariance ? portfolioWeights(covariance, returns!.map(meanOf), 'minimum-variance', 1) : null;
+      return weights ? clamp(weights[0] ?? 0, 0, 1) : null;
+    },
+  },
+  {
+    id: 'markowitz_mean_variance_sizing', name: 'Long-Only Markowitz Mean-Variance Weight',
+    role: 'SIZING', weight: 0.9,
+    evaluate: (ctx) => {
+      const returns = alignedPortfolioReturns(ctx);
+      const covariance = returns ? portfolioCovariance(returns) : null;
+      const weights = covariance
+        ? portfolioWeights(covariance, returns!.map(meanOf), 'markowitz', ctx.config.portfolioRiskAversion)
+        : null;
+      return weights ? clamp(weights[0] ?? 0, 0, 1) : null;
+    },
+  },
+];
+
+export const BATCH18_FORMULA_IDS: readonly string[] = BATCH18_FORMULAS.map((formula) => formula.id);
+
+export function registerBatch18Formulas(engine: QuantFormulaEngine): void {
+  for (const formula of BATCH18_FORMULAS) {
+    engine.registerFormula({
+      id: formula.id,
+      name: formula.name,
+      category: 'simulation_greeks_risk',
+      role: 'SIZING',
       weight: formula.weight,
       evaluate: formula.evaluate,
     });
