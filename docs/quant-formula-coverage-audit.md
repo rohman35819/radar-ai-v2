@@ -463,4 +463,13 @@ A source-to-catalogue reconciliation found that three Batch 11 evaluators are re
 - Risk-of-Ruin uses a deterministic empirical bootstrap (1,000 paths × 100-trade horizon) against a 50% starting-equity threshold; output is survival probability. It requires the initial strategy equity point and does not claim calibrated ruin probability.
 - The public OHLCV-only fixture has no paper trade log, so Batch 22 is registered but 0/3 active there. Missing/malformed/stale trade history returns null. History is in-memory only.
 - Registry: 154 (20 core +134 batch evaluators). Exact catalogue coverage: 130/228; 98 pending. Four helpers remain outside the catalogue. Capacity test: 601 (154 actual +447 synthetic capacity-only entries).
-- Bundle and exact-head CI must be reverified after Batch 22 source changes; no Hostless/LIVE deployment claim.
+- Batch 22 browser bundle regenerated with pinned esbuild 0.25.12 and committed as `880104f486ffeb1c919600e24734f0091ebef947` (131,042 bytes; build workflow #64 and `node --check` PASS). Cache-bust updated to `?v=20261202-b22` in `bf07a0c86f6c1e308b0b030809f9cd41114ac74e`; UI test updated in `50d7ac66ef8d20d6ade6337fc382e086d3e4e535`. Bundle consistency test now compares all 154 registered formula IDs with the generated asset. Exact-head CI is being rerun; no Hostless/LIVE deployment claim.
+
+
+## Batch 22 browser bundle refresh — 2 December 2026
+
+- Quant browser bundle workflow #64 built the Batch 22 browser entry with pinned esbuild 0.25.12; `node --check` passed.
+- Generated asset `public/quant-live.js`: 131,042 bytes; committed as `880104f486ffeb1c919600e24734f0091ebef947`.
+- Static page cache-bust set to `?v=20261202-b22` in `public/quant.html`, commit `bf07a0c86f6c1e308b0b030809f9cd41114ac74e`.
+- Workspace UI test updated for the cache version in `50d7ac66ef8d20d6ade6337fc382e086d3e4e535`.
+- Realtime canvas regression asserts every formula ID in the 154-entry registry appears in the bundle. Exact-head CI run is pending after these updates.
