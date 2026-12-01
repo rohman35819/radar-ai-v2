@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The current branch registers 68 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, and 15 Batch 2 OHLCV/return-based factors. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
+The current branch registers 71 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, and 3 Batch 3 return-based statistical risk filters. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
 
 ### 20 pre-existing core evaluators
 
@@ -67,6 +67,17 @@ SMA, EMA, WMA, DEMA, TEMA, HMA, KAMA, VWMA, MACD, PPO, ADX/DMI, Aroon, Parabolic
 | `chaikin_volatility_risk_filter` | Chaikin Volatility | RISK_FILTER |
 
 Batch 2 uses only the current OHLCV/return series and does not introduce new data-source dependencies. Volatility risk scores are dimensionless gates based on explicit transforms; they are not calibrated risk limits and require walk-forward/OOS calibration before strategy promotion.
+
+
+### 3 Batch 3 RET statistical risk filters
+
+| Formula ID | Formula | Role | Limitation |
+|---|---|---|---|
+| `hurst_rs_risk_filter` | Hurst Exponent (R/S) | RISK_FILTER | R/S slope proxy over fixed block sizes; regime diagnostic, not a forecast |
+| `lo_mackinlay_variance_ratio_risk_filter` | Lo-MacKinlay Variance Ratio | RISK_FILTER | Descriptive q=5 variance ratio score; no robust Z statistic or p-value |
+| `vol_of_vol_risk_filter` | Vol-of-Vol | RISK_FILTER | Dispersion of rolling 20-return volatility; requires calibration |
+
+Batch 3 increases the exact catalogue evaluator count from 48 to 51 and leaves 177 catalogue entries pending. The 20 core evaluators remain excluded from this exact catalogue count unless an item-by-item mapping is verified. Batch 3 tests cover registration, role separation, finite bounded values, insufficient samples, flat/malformed returns. These outputs remain research diagnostics and are not calibrated trading risk limits.
 
 ## Other verified repository implementations
 
@@ -123,8 +134,8 @@ These are GitHub Actions results for the cited commit. They validate the reposit
 
 ## Batch 2 source change — 2 December 2026
 
-- Added 15 real OHLCV/RET evaluators to `src/quant/quantEngine.ts`; default registry count is now 68 (20 core + 33 Batch 1 + 15 Batch 2).
-- Added isolated registration, role, finite-output, bounded-output and malformed/flat-input tests in `test/quant-formula-batch1.test.js`; expanded capacity regression to 515 (68 real registered formulas + 447 synthetic capacity-only plugins).
+- Added 15 real OHLCV/RET evaluators to `src/quant/quantEngine.ts`; default registry count is now 71 (20 core + 33 Batch 1 + 15 Batch 2 + 3 Batch 3).
+- Added isolated registration, role, finite-output, bounded-output and malformed/flat-input tests in `test/quant-formula-batch1.test.js`; expanded capacity regression to 518 (71 real registered formulas + 447 synthetic capacity-only plugins).
 - Source commit: `a27e8361446c223c7adf6143c58a76ee5e948fc1`. Exact-head CI status must be read from GitHub Actions; earlier passing checks do not validate this source commit.
 
 ## Batch 2 validation — exact PR head — 2 December 2026
@@ -140,3 +151,12 @@ Latest validated commit: `6406786011bb3bfa07aafd03863e29139c6b2975`.
 An earlier run failed because two existing tests still expected the pre-Batch-2 total of 53. Those stale expectations were updated to 68 and the public-data report/script were reconciled. The later exact-head run above passed. This validates the source/tests on that commit, not a Hostless deployment.
 
 **Release note:** `public/quant-live.js` has not yet been regenerated from `src/quant/browser-entry.ts`. Therefore Batch 2 is implemented and tested in the source branch but is not yet included in the browser bundle or deployed Quant page. Regenerate the bundle with the documented esbuild command before merge/release.
+
+
+## Batch 3 source change — 2 December 2026
+
+- Added three distinct RET-only statistical diagnostics to the TS engine: Hurst R/S, a descriptive Lo-MacKinlay variance-ratio score, and Vol-of-Vol.
+- All three are RISK_FILTER outputs. The Lo-MacKinlay implementation deliberately does not claim a robust test statistic or p-value; no placeholder p-values are fabricated.
+- Default engine count is now 71 (20 core + 33 Batch 1 + 15 Batch 2 + 3 Batch 3). Exact catalogue coverage is 51/228, with 177 distinct catalogue rows pending; legacy core items remain excluded pending exact mapping.
+- Test capacity expectation is 518 (71 real + 447 synthetic capacity-only plugins).
+- Browser bundle regeneration, PR merge, Hostless Build and LIVE verification remain outstanding.
