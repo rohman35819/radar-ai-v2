@@ -101,7 +101,8 @@ test('125 formulas including batches 1–15 evaluate on checksum-verified public
   assert.ok(batch8.every((item) => item.raw !== null), 'seluruh faktor OHLCV Batch 8 aktif pada data publik');
   assert.ok(batch9.every((item) => item.raw !== null), 'seluruh faktor tail-risk Batch 9 aktif pada data publik');
   assert.ok(batch10.every((item) => item.raw !== null), 'seluruh faktor dependensi/stasioneritas Batch 10 aktif pada data publik');
-  assert.ok(batch11.every((item) => item.raw !== null), 'seluruh faktor downside/performance Batch 11 aktif pada data publik');
+  assert.ok(batch11.filter((item) => !['sortino_ratio_signal', 'omega_ratio_signal'].includes(item.id)).every((item) => item.raw !== null), 'market-return research helpers and Chandelier active');
+  assert.ok(batch11.filter((item) => ['sortino_ratio_signal', 'omega_ratio_signal'].includes(item.id)).every((item) => item.raw === null), 'EQ-required metrics do not substitute underlying OHLCV returns');
   
   for (const result of snapshot.formulas) {
     assert.ok(Number.isFinite(result.normalized), result.id);
@@ -152,7 +153,7 @@ test('public-data report matches the reproducible offline check', async () => {
   assert.equal(report.engine.active_batch8, 13);
   assert.equal(report.engine.active_batch9, 11);
   assert.equal(report.engine.active_batch10, 5);
-  assert.equal(report.engine.active_batch11, 6);
+  assert.equal(report.engine.active_batch11, 4);
   assert.equal(report.engine.active_batch12, 2);
   assert.deepEqual(report.formulas.map((item) => item.id), [...quant.BATCH1_FORMULA_IDS]);
   assert.ok(report.formulas.every((item) => Number.isFinite(item.normalized)));
