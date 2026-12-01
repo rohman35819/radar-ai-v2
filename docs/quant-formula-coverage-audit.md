@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The current branch registers 121 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, 13 Batch 8 OHLCV volume/liquidity evaluators, 11 Batch 9 return-distribution/tail-risk filters, 5 Batch 10 dependence/stationarity diagnostics, 6 Batch 11 downside/performance evaluators, 2 Batch 12 stationarity/heteroskedasticity diagnostics, 3 Batch 13 pair cointegration evaluators, and 2 Batch 14 adaptive pair evaluators. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
+The current branch registers 125 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, 13 Batch 8 OHLCV volume/liquidity evaluators, 11 Batch 9 return-distribution/tail-risk filters, 5 Batch 10 dependence/stationarity diagnostics, 6 Batch 11 downside/performance evaluators, 2 Batch 12 stationarity/heteroskedasticity diagnostics, 3 Batch 13 pair cointegration evaluators, 2 Batch 14 adaptive pair evaluators, and 4 Batch 15 order-book snapshot evaluators. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
 
 ### 20 pre-existing core evaluators
 
@@ -326,3 +326,13 @@ This validates source/tests on the cited commit. Browser bundle regeneration, Ho
 - Default registry is 121 (20 core + 101 catalogue evaluators). Exact catalogue coverage is 101/228; 127 remain pending.
 - Tests cover timestamped synthetic pair residuals, unaligned fail-closed behavior, role/ID, public BTC/ETH fixture, realtime canvas and capacity 568 (121 actual + 447 synthetic capacity-only entries).
 - Batch 14 source commit: `d8880ccbdfeca0eba69ded8eda7ba970fab5533e`; test/report commits follow. Exact-head CI pending.
+
+
+## Batch 15 — order-book snapshot factors — 2 December 2026
+
+- Added `order_book_imbalance_signal` (top-10 bid/ask notional), `microprice_deviation_signal` (best bid/ask and top-level quantities), `orderbook_spread_risk_filter` (spread bps relative to configured max spread), and `orderbook_depth_liquidity_risk_filter` (top-10 notional relative to configured minimum liquidity).
+- These consume the current order-book/ticker snapshot only. They do not claim historical OFI, CVD, VPIN, effective spread, Lee-Ready classification or trade-level market impact. Those require timestamped trade/depth streams.
+- Missing, crossed, zero-quantity or malformed books fail closed. Batch 15 roles: 2 SIGNAL + 2 RISK_FILTER.
+- Default registry is 125 (20 core + 105 catalogue evaluators). Exact catalogue coverage is 105/228; 123 remain pending.
+- Tests cover roles/IDs, real snapshot depth, missing/malformed books, public BTC/ETH data (book-dependent results may be null because the fixture is OHLCV-only), realtime canvas and capacity 572 (125 actual + 447 synthetic capacity-only entries).
+- Batch 15 source commit: `8d906a4b93a4601de164f0e4399eb385fa86bd11`; test/report commits follow. Exact-head CI pending.
