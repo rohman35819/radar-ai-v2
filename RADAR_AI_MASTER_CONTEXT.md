@@ -4204,3 +4204,13 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Tes mencakup timestamp alignment, synthetic stationary pair, unaligned rejection, roles/IDs, public BTC/ETH, realtime canvas, kapasitas 566 (119 aktual +447 sintetis). Pair activation pada BTC/ETH tidak diasumsikan; formula boleh null jika syarat statistik tidak terpenuhi.
 - Source commit `93c4fdbe7c3b2a4c5475eaffac424895615d320d`; exact-head CI pending.
 - NEXT TASK: lanjutkan risk-adjusted performance dan mean-reversion formula yang punya data valid; siapkan adapter historis untuk TRADES/OPT/DERIV/OB/EQ sebelum formula yang membutuhkan data tersebut.
+
+
+## 192. QUANT FORMULA IMPLEMENTATION — BATCH 14 — 2 DESEMBER 2026
+- Menambahkan Kalman Adaptive Pair Spread Signal dan Rolling OLS Hedge-Ratio Stability.
+- Kalman menginisialisasi alpha/beta via OLS 40 observasi log-price yang timestamp-aligned, lalu update two-state linear Kalman filter dengan process noise kecil dan observation variance dari residual. Output bounded SIGNAL, bukan hedge ratio yang dipublikasikan.
+- Rolling OLS menghitung empat slope window 60 observasi dan mengubah dispersi beta menjadi bounded RISK_FILTER, bukan multiplier sizing.
+- Keduanya memerlukan openTime exact alignment dan histori pair cukup; tidak menjamin cointegration atau hedge executable.
+- Default registry 121 evaluator (20 core + 101 catalogue); exact coverage 101/228; tersisa 127.
+- Source commit `d8880ccbdfeca0eba69ded8eda7ba970fab5533e`; exact-head CI pending.
+- NEXT TASK: lanjutkan mean-reversion/stat-arb yang memakai data pair valid; lalu audit adapter TRADES/OPT/DERIV/OB/EQ. Jangan menyamakan stability score dengan position size.
