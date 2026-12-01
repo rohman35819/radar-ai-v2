@@ -4046,3 +4046,13 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - This commit updates the existing PR #235 branch only. It does not merge to develop/main, deploy Hostless, enable workers, submit orders, or change trading/withdrawal permissions. Live trading and withdrawal remain OFF.
 - Validation: not run in this ChatGPT session (no repository working tree/runtime available). Existing PR description reports earlier local checks, but those results do not cover this new commit. Exact-head CI/security must run against the updated head before merge.
 - NEXT TASK: reconcile BOS/Grok's exact 230 formula manifest; classify each item by formula ID, inputs, role, warm-up/minimum samples, output scale, category, tests and UI visibility; implement missing formulas in safe batches and verify no duplicate IDs or silent placeholders. Then run exact-head CI/security and separately verify Hostless Build and LIVE.
+
+
+## 175. BOS/GROK FORMULA CATALOGUE RECONCILIATION — 2 DESEMBER 2026
+- BOS supplied the full formula-family list in the conversation. A code-backed audit was added at `docs/quant-formula-coverage-audit.md`.
+- Verified on this branch: 53 TypeScript engine registrations (20 core + 33 Batch 1). These are the only formulas counted as registered TS-engine evaluators in the audit.
+- Reused rather than duplicated: research/calculator code exists in `research/python/quant_factors.py`, `quant_advanced.py`, `pair_trading.py`, `pca_factors.py`, `volatility_regime.py`, plus `lib/quant-models.js` and `lib/options-greeks.js`. These modules are classified as research/calculator availability, not active TS-engine signal registrations.
+- Confirmed architectural gaps: TS FormulaRole has no SIZING role; current TS inputs do not include historical TRADES, option-chain quotes, DERIV time series, equity curves or multi-strategy panels. Current OB is a snapshot only, not historical order flow. These items must not be registered as active until contracts/adapters and tests exist.
+- No fake/stub evaluators were added to inflate formula counts. Existing modules are documented for reuse. Full item-by-item reconciliation and implementation remain open; this audit does not claim all BOS-supplied formulas are implemented.
+- No merge/deploy, no production data changes, no private exchange access, no worker/scheduler activation. Live trading and withdrawals remain OFF.
+- NEXT TASK: create a canonical machine-readable formula manifest from BOS's list, map each exact item to existing code/ID, then implement missing OHLCV/RET formulas in tested batches. Extend data contracts only for verified TRADES/OPT/DERIV/historical-OB/EQ sources, and add SIZING as a separate non-directional path before enabling any sizing formula.
