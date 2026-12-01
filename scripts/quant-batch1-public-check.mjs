@@ -94,6 +94,7 @@ const batch4Results = snapshot.formulas.filter((item) => quant.BATCH4_FORMULA_ID
 const batch5Results = snapshot.formulas.filter((item) => quant.BATCH5_FORMULA_IDS.includes(item.id));
 const batch6Results = snapshot.formulas.filter((item) => quant.BATCH6_FORMULA_IDS.includes(item.id));
 const batch7Results = snapshot.formulas.filter((item) => quant.BATCH7_FORMULA_IDS.includes(item.id));
+const batch8Results = snapshot.formulas.filter((item) => quant.BATCH8_FORMULA_IDS.includes(item.id));
 const report = {
   schema_version: 'quant-batch1-public-check.v1',
   checksums_verified: true,
@@ -120,6 +121,7 @@ const report = {
     batch5: quant.BATCH5_FORMULA_IDS.length,
     batch6: quant.BATCH6_FORMULA_IDS.length,
     batch7: quant.BATCH7_FORMULA_IDS.length,
+    batch8: quant.BATCH8_FORMULA_IDS.length,
     active: snapshot.formulas.filter((item) => item.raw !== null).length,
     active_batch1: batchResults.filter((item) => item.raw !== null).length,
     active_batch2: batch2Results.filter((item) => item.raw !== null).length,
@@ -128,9 +130,13 @@ const report = {
     active_batch5: batch5Results.filter((item) => item.raw !== null).length,
     active_batch6: batch6Results.filter((item) => item.raw !== null).length,
     active_batch7: batch7Results.filter((item) => item.raw !== null).length,
+    active_batch8: batch8Results.filter((item) => item.raw !== null).length,
     composite_alpha_score: snapshot.compositeAlphaScore,
     role_scores: snapshot.roleScores,
   },
+  batch8_formulas: batch8Results.map((item) => ({
+    id: item.id, role: item.role, raw: item.raw, normalized: item.normalized,
+  })),
   batch2_formulas: batch2Results.map((item) => ({
     id: item.id, role: item.role, raw: item.raw, normalized: item.normalized,
   })),
