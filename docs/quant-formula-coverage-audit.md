@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The current branch registers 149 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, 13 Batch 8 OHLCV volume/liquidity evaluators, 11 Batch 9 return-distribution/tail-risk filters, 5 Batch 10 dependence/stationarity diagnostics, 6 Batch 11 downside/performance evaluators, 2 Batch 12 stationarity/heteroskedasticity diagnostics, 3 Batch 13 pair cointegration evaluators, 2 Batch 14 adaptive pair evaluators, 4 Batch 15 order-book snapshot evaluators, 4 Batch 16 SIZING evaluators, 5 Batch 17 strategy-equity risk metrics, and 4 Batch 18 multi-asset SIZING evaluators, and 6 Batch 19 aggregate-trade evaluators, and 5 Batch 20 derivatives sentiment evaluators. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
+The current branch registers 151 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, 13 Batch 8 OHLCV volume/liquidity evaluators, 11 Batch 9 return-distribution/tail-risk filters, 5 Batch 10 dependence/stationarity diagnostics, 6 Batch 11 downside/performance evaluators, 2 Batch 12 stationarity/heteroskedasticity diagnostics, 3 Batch 13 pair cointegration evaluators, 2 Batch 14 adaptive pair evaluators, 4 Batch 15 order-book snapshot evaluators, 4 Batch 16 SIZING evaluators, 5 Batch 17 strategy-equity risk metrics, and 4 Batch 18 multi-asset SIZING evaluators, and 6 Batch 19 aggregate-trade evaluators, and 5 Batch 20 derivatives sentiment evaluators, and 2 Batch 21 order-book history evaluators. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
 
 ### 20 pre-existing core evaluators
 
@@ -405,7 +405,7 @@ A source-to-catalogue reconciliation found that three Batch 11 evaluators are re
 - Binance `isBuyerMaker=true` means the buyer is maker, so the aggressor is seller. CVD and trade-count imbalance use that side. VPIN uses 50 equal-volume buckets. Kyle's Lambda is a normalized regression of price changes on signed trade quantity; it is a relative impact diagnostic, not a calibrated execution-cost forecast.
 - VWAP and volume profile are rolling recent-trade windows, not full-session historical series. Volume profile uses 50 price bins, POC, and expands a 70% value area to calculate VAH/VAL.
 - Trade history is memory-only, not durable. Missing/stale feed returns null. The public OHLCV-only BTC/ETH fixture intentionally has no aggTrades; Batch 19 therefore reports 0/6 active there.
-- Registry: 149 (20 core +129 batch evaluators). Exact catalogue coverage: 125/228; 103 pending. Four helpers are outside the supplied catalogue (three Batch 11 research helpers and Batch 19 AggTrade Count Imbalance). Capacity test: 596 (149 actual +447 synthetic capacity-only entries).
+- Registry: 151 (20 core +131 batch evaluators). Exact catalogue coverage: 127/228; 101 pending. Four helpers are outside the supplied catalogue (three Batch 11 research helpers and Batch 19 AggTrade Count Imbalance). Capacity test: 598 (151 actual +447 synthetic capacity-only entries).
 - Initial source commit: `148175d48582955bee9dfa76c964f8fae08e5652`; feeder integration: `30f51a413b735008a9605f55b846fa1736a3cfc4`; stale-feed/value-area guard: `6700f40c24c7f07596fbab61be7279471cb80b39`; tests: `1b2c6857e9d1b703cc0f48c5cbc70de1cf775e44`.
 - Exact-head CI for the latest freshness/value-area changes must be checked independently. Browser bundle artifact is generated in CI; the generated bundle still needs to be committed and the LIVE release gates remain separate.
 
@@ -431,3 +431,15 @@ A source-to-catalogue reconciliation found that three Batch 11 evaluators are re
 - Default registry is 149 (20 core +129 batch evaluators). Exact catalogue coverage is 125/228; 103 remain pending. Four research helpers are outside the catalogue (three Batch 11 + AggTrade Count Imbalance Batch 19).
 - Tests cover endpoint allowlist and bounded params, no credential forwarding, parser validation, freshness gates, formulas with synthetic derivative history, public OHLCV-only null behavior and realtime registry capacity 596 (149 actual +447 synthetic capacity-only entries).
 - Batch 20 source commit: `3fb52cb23921088bc2e066c258d0837730eb5284`; feeder integration `5313b45363503ac6407ebceccace711aee9bc549`; QuantTradingView wiring `af157d82760d1a9997fdb60e267ca383e1d385c8`; proxy allowlist `f639737cb38ca3fe86e1023931156a1bc1959803`; tests and public report follow. Exact-head CI pending.
+
+
+## Batch 21 — sampled order-book history — 2 December 2026
+
+- Added `order_flow_imbalance_signal` using best-bid/best-ask OFI updates across consecutive depth snapshots.
+- Added `depth_to_slippage_curve_risk_filter`, walking current 10-level book for buy/sell notionals USD 1k / 5k / 10k; any unfillable side/size fails closed.
+- Feeder stores at most 120 timestamped depth snapshots per symbol in memory, sampled every 20 seconds. Formula contract requires at least 20 snapshots, strictly increasing timestamps, no gap >60 seconds, latest age <=60 seconds and future tolerance 5 seconds.
+- This is sampled low-frequency OFI, not HFT event-stream OFI. Depth slippage is a fixed-notional diagnostic, not an execution guarantee. History resets on process restart.
+- Public OHLCV-only fixture has no depth history, so Batch 21 is correctly 0/2 active there. Effective/realized spread and Lee-Ready remain blocked until quote snapshots can be synchronized with each trade.
+- Registry: 151 (20 core +131 batch evaluators). Exact catalogue coverage: 127/228; 101 pending. Four helpers are outside the catalogue. Capacity test: 598 (151 actual +447 synthetic capacity-only entries).
+- Source commits: `9294c4bc39994c9cf48e10c6efde61cbd3b6c5996` (formula engine), `301f0eaec36653cc44e284763b6330a313269ab6` (feeder history), `bc9cd2c6446adca703bed092c7b4b05eb24e7171` (view input). Tests: `ed61587c20d3abc99762fce745d866adb8a4a3b7`, `6e59654c4ff06507b08f3396fe775d90d5687f4c`, `cd19ca314f354f08a591c111ab27002387ae6062`, `dba2f7ab1d106f5d0ba05d9aa039e273efdf170f`.
+- Exact-head CI, browser bundle, Hostless Build and LIVE are separate release gates.
