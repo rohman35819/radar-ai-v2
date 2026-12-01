@@ -52,12 +52,12 @@ async function evaluate() {
   return { quant, engine, snapshot, btc, eth };
 }
 
-test('92 formulas including batches 1–8 evaluate on checksum-verified public M5 candles', async () => {
+test('103 formulas including batches 1–9 evaluate on checksum-verified public M5 candles', async () => {
   const { quant, engine, snapshot, btc, eth } = await evaluate();
-  assert.equal(engine.listFormulas().length, 92);
+  assert.equal(engine.listFormulas().length, 103);
   assert.ok(btc.candles.length >= 100 && eth.candles.length >= 100);
-  assert.equal(snapshot.formulas.length, 92);
-  assert.equal(snapshot.formulas.filter((item) => item.raw !== null).length, 92);
+  assert.equal(snapshot.formulas.length, 103);
+  assert.equal(snapshot.formulas.filter((item) => item.raw !== null).length, 103);
   const batch = snapshot.formulas.filter((item) => quant.BATCH1_FORMULA_IDS.includes(item.id));
   const batch2 = snapshot.formulas.filter((item) => quant.BATCH2_FORMULA_IDS.includes(item.id));
   const batch3 = snapshot.formulas.filter((item) => quant.BATCH3_FORMULA_IDS.includes(item.id));
@@ -66,6 +66,7 @@ test('92 formulas including batches 1–8 evaluate on checksum-verified public M
   const batch6 = snapshot.formulas.filter((item) => quant.BATCH6_FORMULA_IDS.includes(item.id));
   const batch7 = snapshot.formulas.filter((item) => quant.BATCH7_FORMULA_IDS.includes(item.id));
   const batch8 = snapshot.formulas.filter((item) => quant.BATCH8_FORMULA_IDS.includes(item.id));
+  const batch9 = snapshot.formulas.filter((item) => quant.BATCH9_FORMULA_IDS.includes(item.id));
   assert.equal(batch.length, 33);
   assert.equal(batch2.length, 15);
   assert.equal(batch3.length, 3);
@@ -74,6 +75,7 @@ test('92 formulas including batches 1–8 evaluate on checksum-verified public M
   assert.equal(batch6.length, 2);
   assert.equal(batch7.length, 2);
   assert.equal(batch8.length, 13);
+  assert.equal(batch9.length, 11);
   assert.ok(batch.every((item) => item.raw !== null), 'semua rumus batch 1 aktif pada data publik');
   assert.ok(batch2.every((item) => item.raw !== null), 'semua rumus batch 2 aktif pada data publik');
   assert.ok(batch3.every((item) => item.raw !== null), 'semua rumus batch 3 aktif pada data publik');
@@ -82,6 +84,7 @@ test('92 formulas including batches 1–8 evaluate on checksum-verified public M
   assert.ok(batch6.every((item) => item.raw !== null), 'EGARCH/GJR-GARCH aktif pada data publik');
   assert.ok(batch7.every((item) => item.raw !== null), 'Spearman/Kendall aktif pada data publik');
   assert.ok(batch8.every((item) => item.raw !== null), 'seluruh faktor OHLCV Batch 8 aktif pada data publik');
+  assert.ok(batch9.every((item) => item.raw !== null), 'seluruh faktor tail-risk Batch 9 aktif pada data publik');
   for (const result of snapshot.formulas) {
     assert.ok(Number.isFinite(result.normalized), result.id);
     if (result.role === 'RISK_FILTER') {
