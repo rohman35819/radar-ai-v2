@@ -52,11 +52,11 @@ async function evaluate() {
   return { quant, engine, snapshot, btc, eth };
 }
 
-test('138 formulas including batches 1–18 evaluate on checksum-verified public M5 candles', async () => {
+test('144 formulas including batches 1–19 evaluate on checksum-verified public M5 candles', async () => {
   const { quant, engine, snapshot, btc, eth } = await evaluate();
-  assert.equal(engine.listFormulas().length, 138);
+  assert.equal(engine.listFormulas().length, 144);
   assert.ok(btc.candles.length >= 100 && eth.candles.length >= 100);
-  assert.equal(snapshot.formulas.length, 138);
+  assert.equal(snapshot.formulas.length, 144);
   assert.ok(snapshot.formulas.filter((item) => item.raw !== null).length >= 116);
   const batch = snapshot.formulas.filter((item) => quant.BATCH1_FORMULA_IDS.includes(item.id));
   const batch2 = snapshot.formulas.filter((item) => quant.BATCH2_FORMULA_IDS.includes(item.id));
@@ -76,6 +76,7 @@ test('138 formulas including batches 1–18 evaluate on checksum-verified public
   const batch16 = snapshot.formulas.filter((item) => quant.BATCH16_FORMULA_IDS.includes(item.id));
   const batch17 = snapshot.formulas.filter((item) => quant.BATCH17_FORMULA_IDS.includes(item.id));
   const batch18 = snapshot.formulas.filter((item) => quant.BATCH18_FORMULA_IDS.includes(item.id));
+  const batch19 = snapshot.formulas.filter((item) => quant.BATCH19_FORMULA_IDS.includes(item.id));
   assert.equal(batch.length, 33);
   assert.equal(batch2.length, 15);
   assert.equal(batch3.length, 3);
@@ -94,6 +95,8 @@ test('138 formulas including batches 1–18 evaluate on checksum-verified public
   assert.equal(batch16.length, 4);
   assert.equal(batch17.length, 5);
   assert.equal(batch18.length, 4);
+  assert.equal(batch19.length, 6);
+  assert.ok(batch19.every((item) => item.raw === null), 'public OHLCV fixture has no aggTrade stream');
   assert.ok(batch18.every((item) => item.raw !== null && Number.isFinite(item.raw)), 'all multi-asset sizing formulas should activate on aligned BTC/ETH public history');
   assert.ok(batch17.every((item) => item.role === 'RISK_FILTER' && item.raw === null), 'EQ risk metrics stay unavailable without strategy equity');
   assert.ok(batch16.every((item) => item.role === 'SIZING' && (item.raw === null || Number.isFinite(item.raw))));
@@ -136,7 +139,7 @@ test('public-data report matches the reproducible offline check', async () => {
   assert.equal(report.live_trading, false);
   assert.equal(report.source.checksum_sha256, btc.provenance.checksum_sha256);
   assert.equal(report.source.peer_checksum_sha256, eth.provenance.checksum_sha256);
-  assert.equal(report.engine.registered, 138);
+  assert.equal(report.engine.registered, 144);
   assert.equal(report.engine.batch1, 33);
   assert.equal(report.engine.batch2, 15);
   assert.equal(report.engine.batch3, 3);
@@ -155,6 +158,7 @@ test('public-data report matches the reproducible offline check', async () => {
   assert.equal(report.engine.batch16, 4);
   assert.equal(report.engine.batch17, 5);
   assert.equal(report.engine.batch18, 4);
+  assert.equal(report.engine.batch19, 6);
   assert.equal(report.engine.active_batch18, 4);
   assert.equal(report.engine.active_batch17, 0);
   assert.equal(report.engine.active, snapshot.formulas.filter((item) => item.raw !== null).length);
