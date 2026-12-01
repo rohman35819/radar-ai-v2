@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The current branch registers 114 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, 13 Batch 8 OHLCV volume/liquidity evaluators, 11 Batch 9 return-distribution/tail-risk filters, 5 Batch 10 dependence/stationarity diagnostics, and 6 Batch 11 downside/performance evaluators. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
+The current branch registers 116 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, 13 Batch 8 OHLCV volume/liquidity evaluators, 11 Batch 9 return-distribution/tail-risk filters, 5 Batch 10 dependence/stationarity diagnostics, 6 Batch 11 downside/performance evaluators, and 2 Batch 12 stationarity/heteroskedasticity diagnostics. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
 
 ### 20 pre-existing core evaluators
 
@@ -295,3 +295,13 @@ This validates source/tests on the cited commit. Browser bundle regeneration, Ho
 - Default registry is 114 (20 core + 94 catalogue evaluators). Exact catalogue coverage is 94/228; 134 remain pending.
 - Tests cover registration/roles, deterministic repeats, bounded values, symmetric-return reference identities, public BTC/ETH M5 fixture activation, realtime canvas and capacity 561 (114 actual + 447 synthetic capacity-only entries).
 - Batch 10 source commit: `a830a44bf9992c907b51b1e4d4aa2cf2f958b79e`; Batch 11 source commit: `51fcf2f28366742aa9592d727b087968e2687372`. Exact-head CI pending.
+
+
+## Batch 12 — Augmented ADF and ARCH-LM — 2 December 2026
+
+- Added `augmented_adf_stationarity_risk_filter`: constant + one lagged difference regression; obtains the lagged-level coefficient t-statistic via partial regression and maps it against an approximate large-sample 5% reference (-2.86). It does not emit MacKinnon p-values or deterministic-trend variants.
+- Added `arch_lm_heteroskedasticity_risk_filter`: Engle ARCH-LM with five lagged squared-return regressors; maps n×R² against chi-square(5) 5% reference (11.07), not a p-value.
+- Both are bounded RISK_FILTER outputs and fail closed on insufficient/flat samples. Lag choice and critical-reference approximation require sensitivity/OOS calibration.
+- Default registry is 116 (20 core + 96 catalogue evaluators). Exact catalogue coverage is 96/228; 132 remain pending.
+- Tests cover IDs/roles, deterministic repeated outputs, insufficient/flat samples, public BTC/ETH M5 fixture activation, realtime canvas and capacity 563 (116 actual + 447 synthetic capacity-only entries).
+- Batch 12 source commit: `450d1933cc353feb7e5c8d90a363de6b1af40b21`; tests and public report commits follow. Exact-head CI pending.
