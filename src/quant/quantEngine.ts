@@ -1077,6 +1077,7 @@ export function registerDefaultFormulas(engine: QuantFormulaEngine): void {
   registerBatch5Formulas(engine);
   registerBatch6Formulas(engine);
   registerBatch7Formulas(engine);
+  registerBatch8Formulas(engine);
 }
 
 // ---------------------------------------------------------------------------
@@ -2788,6 +2789,285 @@ export const BATCH7_FORMULA_IDS: readonly string[] = BATCH7_FORMULAS.map((formul
 
 export function registerBatch7Formulas(engine: QuantFormulaEngine): void {
   for (const formula of BATCH7_FORMULAS) {
+    engine.registerFormula({
+      id: formula.id,
+      name: formula.name,
+      category: 'simulation_greeks_risk',
+      role: formula.role,
+      weight: formula.weight,
+      evaluate: formula.evaluate,
+    });
+  }
+}
+
+
+
+/* Batch 8 — volume/liquidity factors supported by validated OHLCV candles. */
+function moneyFlowMultiplier(high: number, low: number, close: number): number | null {
+  if (!isFiniteSeries([high, low, close]) || high < low || close < low || close > high) return null;
+  const range = high - low;
+  return range > 0 ? clamp(((close - low) - (high - close)) / range, -1, 1) : 0;
+}
+
+function accumulationDistribution(values: OhlcvSeries): number[] | null {
+  const result: number[] = [];
+  let running = 0;
+  for (let i = 0; i < values.closes.length; i += 1) {
+    const high = values.highs[i], low = values.lows[i], close = values.closes[i], volume = values.volumes[i];
+    if (high === undefined || low === undefined || close === undefined || volume === undefined) return null;
+    const multiplier = moneyFlowMultiplier(high, low, close);
+    if (multiplier === null) return null;
+    running += multiplier * volume;
+    if (!Number.isFinite(running)) return null;
+    result.push(running);
+  }
+  return result;
+}
+
+const BATCH8_FORMULAS: readonly BatchFormula[] = [
+  {
+    id: 'close_to_close_historical_volatility_risk_filter',
+    name: 'Close-to-Close Historical Volatility',
+    role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      const series = ohlcvSeries(ctx);
+      if (!series || series.closes.length < 31) return null;
+      const returns = logReturnsOf(series.closes).slice(-30);
+      if (returns.length < 30 || !isFiniteSeries(returns)) return null;
+      const annualised = sampleStdDevOf(returns) * Math.sqrt(ctx.features.periodsPerYear);
+      return Number.isFinite(annualised) ? clamp(1 / (1 + annualised), 0, 1) : null;
+    },
+  },
+  {
+    id: 'natr_volatility_risk_filter', name: 'Normalized Average True Range (NATR)',
+    role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      const series = ohlcvSeries(ctx);
+      const close = series ? lastOf(series.closes) : undefined;
+      if (!series || close === undefined || !(close > 0) || !(ctx.features.atr > 0)) return null;
+      const natrPercent = (ctx.features.atr / close) * 100;
+      return Number.isFinite(natrPercent) ? clamp(1 / (1 + natrPercent), 0, 1) : null;
+    },
+  },
+  {
+    id: 'obv_signal', name: 'On-Balance Volume (OBV)',
+    role: 'SIGNAL', weight: 0.8,
+    evaluate: (ctx) => {
+      const series = ohlcvSeries(ctx);
+      if (!series || series.closes.length < 21) return null;
+      let obv = 0, totalVolume = 0;
+      for (let i = series.closes.length - 20; i < series.closes.length; i += 1) {
+        const close = series.closes[i], previous = series.closes[i - 1], volume = series.volumes[i];
+        if (close === undefined || previous === undefined || volume === undefined) return null;
+        obv += Math.sign(close - previous) * volume;
+        totalVolume += volume;
+      }
+      return bounded(obv, totalVolume);
+    },
+  },
+  {
+    id: 'accumulation_distribution_line_signal', name: 'Accumulation/Distribution Line',
+    role: 'SIGNAL', weight: 0.8,
+    evaluate: (ctx) => {
+      const series = ohlcvSeries(ctx);
+      if (!series || series.closes.length < 20) return null;
+      const adl = accumulationDistribution(series);
+      if (!adl) return null;
+      const start = Math.max(0, series.volumes.length - 20);
+      const volume = series.volumes.slice(start);
+      const totalVolume = volume.reduce((sum, value) => sum + value, 0);
+      const current = lastOf(adl);
+      const previous = adl[Math.max(0, adl.length - 21)];
+      if (current === null || previous === undefined) return null;
+      return bounded(current - previous, totalVolume);
+    },
+  },
+  {
+    id: 'chaikin_money_flow_signal', name: 'Chaikin Money Flow (CMF)',
+    role: 'SIGNAL', weight: 0.8,
+    evaluate: (ctx) => {
+      const series = ohlcvSeries(ctx);
+      if (!series || series.closes.length < 20) return null;
+      let moneyFlowVolume = 0, volume = 0;
+      for (let i = series.closes.length - 20; i < series.closes.length; i += 1) {
+        const high = series.highs[i], low = series.lows[i], close = series.closes[i], vol = series.volumes[i];
+        if (high === undefined || low === undefined || close === undefined || vol === undefined) return null;
+        const multiplier = moneyFlowMultiplier(high, low, close);
+        if (multiplier === null) return null;
+        moneyFlowVolume += multiplier * vol;
+        volume += vol;
+      }
+      return bounded(moneyFlowVolume, volume);
+    },
+  },
+  {
+    id: 'chaikin_oscillator_signal', name: 'Chaikin Oscillator',
+    role: 'SIGNAL', weight: 0.8,
+    evaluate: (ctx) => {
+      const series = ohlcvSeries(ctx);
+      if (!series || series.closes.length < 20) return null;
+      const adl = accumulationDistribution(series);
+      if (!adl) return null;
+      const fast = lastValue(emaOf(adl, 3));
+      const slow = lastValue(emaOf(adl, 10));
+      const volume = series.volumes.slice(-20).reduce((sum, value) => sum + value, 0);
+      if (fast === null || slow === null) return null;
+      return bounded(fast - slow, volume);
+    },
+  },
+  {
+    id: 'money_flow_index_signal', name: 'Money Flow Index (MFI)',
+    role: 'SIGNAL', weight: 0.8,
+    evaluate: (ctx) => {
+      const series = ohlcvSeries(ctx);
+      const period = 14;
+      if (!series || series.closes.length < period + 1) return null;
+      let positive = 0, negative = 0;
+      for (let i = series.closes.length - period; i < series.closes.length; i += 1) {
+        const typical = series.typical[i], previous = series.typical[i - 1], volume = series.volumes[i];
+        if (typical === undefined || previous === undefined || volume === undefined) return null;
+        const flow = typical * volume;
+        if (typical > previous) positive += flow;
+        else if (typical < previous) negative += flow;
+      }
+      if (positive === 0 && negative === 0) return null;
+      const mfi = negative === 0 ? 100 : positive === 0 ? 0 : 100 - 100 / (1 + positive / negative);
+      return Number.isFinite(mfi) ? clamp((mfi - 50) / 50, -1, 1) : null;
+    },
+  },
+  {
+    id: 'force_index_signal', name: 'Force Index',
+    role: 'SIGNAL', weight: 0.7,
+    evaluate: (ctx) => {
+      const series = ohlcvSeries(ctx);
+      if (!series || series.closes.length < 15) return null;
+      const force: number[] = [];
+      for (let i = 1; i < series.closes.length; i += 1) {
+        const close = series.closes[i], previous = series.closes[i - 1], volume = series.volumes[i];
+        if (close === undefined || previous === undefined || volume === undefined) return null;
+        force.push((close - previous) * volume);
+      }
+      const smoothed = lastValue(emaOf(force, 13));
+      const close = lastOf(series.closes);
+      const meanVolume = meanOf(series.volumes.slice(-14));
+      if (smoothed === null || close === undefined || !(close > 0) || !(meanVolume > 0)) return null;
+      return bounded(smoothed, close * meanVolume * 0.01);
+    },
+  },
+  {
+    id: 'ease_of_movement_signal', name: 'Ease of Movement',
+    role: 'SIGNAL', weight: 0.7,
+    evaluate: (ctx) => {
+      const series = ohlcvSeries(ctx);
+      if (!series || series.closes.length < 16) return null;
+      const eom: number[] = [];
+      for (let i = 1; i < series.closes.length; i += 1) {
+        const midpoint = series.midpoint[i], previousMidpoint = series.midpoint[i - 1];
+        const high = series.highs[i], low = series.lows[i], volume = series.volumes[i];
+        if (midpoint === undefined || previousMidpoint === undefined || high === undefined || low === undefined || volume === undefined) return null;
+        if (!(volume > 0)) continue;
+        const boxRatio = guardedDivide((high - low), volume);
+        if (boxRatio === null) continue;
+        const value = (midpoint - previousMidpoint) * boxRatio;
+        if (!Number.isFinite(value)) return null;
+        eom.push(value);
+      }
+      if (eom.length < 14) return null;
+      return clamp(Math.tanh(zScoreLast(eom.slice(-30))), -1, 1);
+    },
+  },
+  {
+    id: 'volume_oscillator_signal', name: 'Volume Oscillator',
+    role: 'SIGNAL', weight: 0.7,
+    evaluate: (ctx) => {
+      const series = ohlcvSeries(ctx);
+      if (!series || series.volumes.length < 20) return null;
+      const fast = lastValue(emaOf(series.volumes, 5));
+      const slow = lastValue(emaOf(series.volumes, 20));
+      if (fast === null || slow === null || !(slow > 0)) return null;
+      return bounded(fast - slow, slow);
+    },
+  },
+  {
+    id: 'amihud_illiquidity_risk_filter', name: 'Amihud Illiquidity',
+    role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      const series = ohlcvSeries(ctx);
+      if (!series || series.closes.length < 21) return null;
+      const observations: number[] = [];
+      for (let i = series.closes.length - 20; i < series.closes.length; i += 1) {
+        const close = series.closes[i], previous = series.closes[i - 1], volume = series.volumes[i];
+        if (close === undefined || previous === undefined || volume === undefined) return null;
+        const dollarVolume = close * volume;
+        if (!(dollarVolume > 0)) continue;
+        observations.push(Math.abs(Math.log(close / previous)) / dollarVolume);
+      }
+      if (observations.length < 15) return null;
+      const illiquidity = meanOf(observations) * 1e9;
+      return Number.isFinite(illiquidity) ? clamp(1 / (1 + illiquidity), 0, 1) : null;
+    },
+  },
+  {
+    id: 'roll_spread_estimator_risk_filter', name: 'Roll Spread Estimator',
+    role: 'RISK_FILTER', weight: 0.7,
+    evaluate: (ctx) => {
+      const series = ohlcvSeries(ctx);
+      if (!series || series.closes.length < 32) return null;
+      const changes: number[] = [];
+      for (let i = series.closes.length - 31; i < series.closes.length; i += 1) {
+        const current = series.closes[i], previous = series.closes[i - 1];
+        if (current === undefined || previous === undefined) return null;
+        changes.push(current - previous);
+      }
+      const x = changes.slice(1), y = changes.slice(0, -1);
+      const xMean = meanOf(x), yMean = meanOf(y);
+      let covariance = 0;
+      for (let i = 0; i < x.length; i += 1) {
+        const xv = x[i], yv = y[i];
+        if (xv === undefined || yv === undefined) return null;
+        covariance += (xv - xMean) * (yv - yMean);
+      }
+      covariance /= Math.max(1, x.length - 1);
+      if (!(covariance < 0)) return null;
+      const close = lastOf(series.closes);
+      if (close === undefined || !(close > 0)) return null;
+      const spreadBps = (2 * Math.sqrt(-covariance) / close) * 10_000;
+      return Number.isFinite(spreadBps) ? clamp(1 / (1 + spreadBps / 10), 0, 1) : null;
+    },
+  },
+  {
+    id: 'corwin_schultz_spread_risk_filter', name: 'Corwin-Schultz Spread',
+    role: 'RISK_FILTER', weight: 0.7,
+    evaluate: (ctx) => {
+      const series = ohlcvSeries(ctx);
+      if (!series || series.closes.length < 22) return null;
+      const denominator = 3 - 2 * Math.sqrt(2);
+      const spreads: number[] = [];
+      for (let i = series.closes.length - 20; i < series.closes.length; i += 1) {
+        const h1 = series.highs[i - 1], l1 = series.lows[i - 1];
+        const h2 = series.highs[i], l2 = series.lows[i];
+        if (h1 === undefined || l1 === undefined || h2 === undefined || l2 === undefined) return null;
+        if (!(h1 > 0 && l1 > 0 && h2 > 0 && l2 > 0)) return null;
+        const beta = Math.pow(Math.log(h1 / l1), 2) + Math.pow(Math.log(h2 / l2), 2);
+        const gamma = Math.pow(Math.log(Math.max(h1, h2) / Math.min(l1, l2)), 2);
+        const alpha = (Math.sqrt(2 * beta) - Math.sqrt(beta)) / denominator
+          - Math.sqrt(gamma / denominator);
+        const exponential = Math.exp(Math.max(0, alpha));
+        const spread = 2 * (exponential - 1) / (1 + exponential);
+        if (!Number.isFinite(spread)) return null;
+        spreads.push(clamp(spread, 0, 1));
+      }
+      const estimatedSpread = meanOf(spreads);
+      return Number.isFinite(estimatedSpread)
+        ? clamp(1 / (1 + estimatedSpread * 100), 0, 1) : null;
+    },
+  },
+];
+
+export const BATCH8_FORMULA_IDS: readonly string[] = BATCH8_FORMULAS.map((formula) => formula.id);
+
+export function registerBatch8Formulas(engine: QuantFormulaEngine): void {
+  for (const formula of BATCH8_FORMULAS) {
     engine.registerFormula({
       id: formula.id,
       name: formula.name,
