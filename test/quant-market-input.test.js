@@ -195,3 +195,29 @@ test('Binance aggregate trades parser validates taker-side provenance and dedupl
   assert.ok(urls.some((url) => url.startsWith('/api/quant/binance?')));
 });
 
+
+
+test('Binance derivative parsers validate funding, open-interest and long-short ratio points', async () => {
+  const { parseFundingRates, parseOpenInterest, parseLongShortRatios, buildFetchUrls } = await import('../src/quant/quantFeeder.ts');
+  const funding = parseFundingRates([
+    { fundingTime: 2000, fundingRate: '0.0002' },
+    { fundingTime: 1000, fundingRate: '-0.0001' },
+    { fundingTime: 3000, fundingRate: 'bad' },
+  ]);
+  assert.deepEqual(funding.map((point) => point.timestamp), [1000, 2000]);
+  assert.equal(funding[0].rate, -0.0001);
+  assert.deepEqual(parseOpenInterest({ time: 4000, openInterest: '12345.6' }), { timestamp: 4000, value: 12345.6 });
+  assert.equal(parseOpenInterest({ time: 4000, openInterest: '0' }), null);
+  const ratios = parseLongShortRatios([
+    { timestamp: 2000, longShortRatio: '1.4' },
+    { timestamp: 1000, longShortRatio: '0.8' },
+    { timestamp: 3000, longShortRatio: '0' },
+  ]);
+  assert.deepEqual(ratios.map((point) => point.timestamp), [1000, 2000]);
+  const urls = buildFetchUrls('/futures/data/globalLongShortAccountRatio?symbol=BTCUSDT&period=5m&limit=100', {
+    baseUrls: ['https://fapi.binance.com'], proxyBase: '/api/quant/binance',
+  });
+  assert.ok(urls.some((url) => url.startsWith('https://fapi.binance.com/futures/data/globalLongShortAccountRatio')));
+  assert.ok(urls.some((url) => url.startsWith('/api/quant/binance?')));
+});
+
