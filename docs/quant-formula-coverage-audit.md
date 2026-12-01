@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The current branch registers 125 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, 13 Batch 8 OHLCV volume/liquidity evaluators, 11 Batch 9 return-distribution/tail-risk filters, 5 Batch 10 dependence/stationarity diagnostics, 6 Batch 11 downside/performance evaluators, 2 Batch 12 stationarity/heteroskedasticity diagnostics, 3 Batch 13 pair cointegration evaluators, 2 Batch 14 adaptive pair evaluators, and 4 Batch 15 order-book snapshot evaluators. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
+The current branch registers 129 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, 13 Batch 8 OHLCV volume/liquidity evaluators, 11 Batch 9 return-distribution/tail-risk filters, 5 Batch 10 dependence/stationarity diagnostics, 6 Batch 11 downside/performance evaluators, 2 Batch 12 stationarity/heteroskedasticity diagnostics, 3 Batch 13 pair cointegration evaluators, 2 Batch 14 adaptive pair evaluators, 4 Batch 15 order-book snapshot evaluators, and 4 Batch 16 SIZING evaluators. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
 
 ### 20 pre-existing core evaluators
 
@@ -333,7 +333,7 @@ This validates source/tests on the cited commit. Browser bundle regeneration, Ho
 - Added `order_book_imbalance_signal` (top-10 bid/ask notional), `microprice_deviation_signal` (best bid/ask and top-level quantities), `orderbook_spread_risk_filter` (spread bps relative to configured max spread), and `orderbook_depth_liquidity_risk_filter` (top-10 notional relative to configured minimum liquidity).
 - These consume the current order-book/ticker snapshot only. They do not claim historical OFI, CVD, VPIN, effective spread, Lee-Ready classification or trade-level market impact. Those require timestamped trade/depth streams.
 - Missing, crossed, zero-quantity or malformed books fail closed. Batch 15 roles: 2 SIGNAL + 2 RISK_FILTER.
-- Default registry is 125 (20 core + 105 batch evaluators). Exact catalogue coverage is 102/228; 126 remain pending. Three Batch 11 helpers are additional research formulas and are excluded from the catalogue numerator.
+- Default registry after Batch 15 is 125 (20 core +105 batch evaluators). Exact catalogue coverage is 102/228; 126 remain pending. Three Batch 11 helpers are additional research formulas and are excluded from the catalogue numerator.
 - Tests cover roles/IDs, real snapshot depth, missing/malformed books, public BTC/ETH data (book-dependent results may be null because the fixture is OHLCV-only), realtime canvas and capacity 572 (125 actual + 447 synthetic capacity-only entries).
 - Batch 15 source commit: `8d906a4b93a4601de164f0e4399eb385fa86bd11`; test/report commits follow. Exact-head CI pending.
 
@@ -341,3 +341,13 @@ This validates source/tests on the cited commit. Browser bundle regeneration, Ho
 ## Coverage correction — Batch 11 data provenance — 2 December 2026
 
 A source-to-catalogue reconciliation found that three Batch 11 evaluators are research helpers not present in the user's 228-row catalogue (Downside Deviation, Gain-to-Pain and Upside Potential Ratio). Sortino and Omega were previously using underlying market returns even though the catalogue requires strategy equity (EQ); this was corrected by adding optional `equityCurve` input with strict positive-equity and increasing-timestamp validation. With no EQ curve, Sortino/Omega return null. Chandelier Exit is the third exact Batch 11 catalogue row. Therefore the correct exact coverage is 102/228, not 105/228; 126 rows remain pending. Registry count remains 125 (20 core +105 batch evaluators).
+
+
+## Batch 16 — explicit SIZING role and four position-size evaluators — 2 December 2026
+
+- Added a distinct `SIZING` FormulaRole. It is normalized [0,1], aggregated into `QuantSnapshot.sizingScore`, and excluded from `compositeAlphaScore`, directional aggregation and risk gates.
+- Added `continuous_kelly_thorp_sizing` (mean log return / variance, capped by `kellyCap` default 0.25), `fractional_kelly_equity_sizing` (half-Kelly, requires strategy-level `equityCurve`), `volatility_targeting_sizing` (target annual volatility default 20%), and `atr_position_sizing` (risk budget default 1% divided by ATR stop-distance fraction).
+- All outputs are research position fractions only. They are not consumed by PaperExecutionEngine or any live order path; no order placement, account allocation or real capital risk is implied.
+- Default registry is 129 (20 core +109 batch evaluators). Exact catalogue coverage is 106/228; 122 remain pending. Three Batch 11 research helpers are outside the catalogue and excluded from the exact numerator.
+- Tests cover SIZING role separation from alpha/risk, EQ-only Fractional Kelly, bounded fractions, public OHLCV activation (EQ-required Kelly null), realtime registry and capacity 576 (129 actual +447 synthetic capacity-only entries).
+- Batch 16 source commit: `b602c65d33e65c5b1bbcb53682c2d8e73ffa91cd`; test/report commits follow. Exact-head CI pending.
