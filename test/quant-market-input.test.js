@@ -173,3 +173,25 @@ test('Bybit ticker source is rejected by the Binance-only research contract', as
   const { createQuantMarketInput } = await adapter();
   await rejectsWith(Promise.resolve().then(() => createQuantMarketInput(observation({ source: 'bybit:ticker' }), { now: NOW })), 'SOURCE_NOT_ALLOWED');
 });
+
+
+test('Binance aggregate trades parser validates taker-side provenance and deduplicates IDs', async () => {
+  const { parseAggTrades, buildFetchUrls } = await import('../src/quant/quantFeeder.ts');
+  const parsed = parseAggTrades([
+    { a: 2, p: '101.5', q: '0.7', T: 2000, m: true },
+    { a: 1, p: '100.5', q: '1.2', T: 1000, m: false },
+    { a: 1, p: '999', q: '99', T: 900, m: true },
+    { a: 'bad', p: '100', q: '1', T: 3000, m: false },
+    { a: 3, p: '-1', q: '1', T: 4000, m: false },
+  ]);
+  assert.equal(parsed.length, 2);
+  assert.deepEqual(parsed.map((trade) => trade.id), [1, 2]);
+  assert.equal(parsed[0].isBuyerMaker, false);
+  assert.equal(parsed[1].isBuyerMaker, true);
+  const urls = buildFetchUrls('/fapi/v1/aggTrades?symbol=BTCUSDT&limit=1000', {
+    baseUrls: ['https://fapi.binance.com'], proxyBase: '/api/quant/binance',
+  });
+  assert.ok(urls.some((url) => url.startsWith('https://fapi.binance.com/fapi/v1/aggTrades')));
+  assert.ok(urls.some((url) => url.startsWith('/api/quant/binance?')));
+});
+
