@@ -1002,7 +1002,7 @@ test('batch 20 uses fresh derivative snapshots and fails closed when unavailable
   const quant = await loadEngine();
   const engine = new quant.QuantFormulaEngine({}, false);
   quant.registerBatch20Formulas(engine);
-  const market = candles(300, 100, 0.0003, 0.003);
+  const market = candles(300, 100, 0.001, 0);
   const base = input({ candles: market });
   const derivatives = {
     fundingRates: Array.from({ length: 30 }, (_, i) => ({
