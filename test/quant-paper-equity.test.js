@@ -122,6 +122,6 @@ test('Quant Trading HUD shows paper sizing separately and passes real paper equi
   const fs = require('node:fs');
   const source = fs.readFileSync(require.resolve('../src/quant/QuantTradingView.tsx'), 'utf8');
   assert.match(source, /equityCurve:\s*this\.options\.executor\.getEquityCurve\(\)/);
-  assert.match(source, /PAPER SIZING/);
+  assert.match(source, /SIZING AVG/);
   assert.match(source, /active\.sizingScore/);
 });
