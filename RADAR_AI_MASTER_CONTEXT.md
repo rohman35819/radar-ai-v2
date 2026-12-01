@@ -4223,3 +4223,11 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Default registry 125 evaluator (20 core + 105 catalogue); exact coverage 105/228; tersisa 123.
 - Source commit `8d906a4b93a4601de164f0e4399eb385fa86bd11`; exact-head CI pending.
 - NEXT TASK: lanjutkan formula yang memakai current OB snapshot; setelah itu buat historical TRADES/OB/DERIV/OPT/EQ adapters dengan provenance sebelum mengimplementasikan formula yang membutuhkan histori tersebut.
+
+
+## 194. QUANT COVERAGE RECONCILIATION — 2 DESEMBER 2026
+- Source registry saat ini 125 evaluator (20 core + 105 evaluator Batch 1–15). Angka katalog exact adalah 102/228; tersisa 126. Tiga helper Batch 11 (Downside Deviation, Gain-to-Pain, Upside Potential) bukan baris di katalog BOS dan tidak dihitung.
+- Sortino Ratio dan Omega Ratio adalah baris katalog dengan kebutuhan input EQ. Sebelumnya keduanya memakai market OHLCV returns; ini dikoreksi: sekarang hanya membaca optional `equityCurve` strategy-level, dengan timestamp strictly increasing dan equity positif. Tanpa EQ, keduanya return null. Tidak boleh memakai underlying asset returns sebagai proxy equity strategy.
+- Chandelier Exit adalah satu lagi Batch 11 row yang exact. Coverage audit/catalogue telah dikoreksi menjadi 102/228; registry total tidak berubah.
+- Browser bundle masih perlu diregenerasi setelah semua perubahan; Hostless Build/LIVE belum diverifikasi. Live trading/withdrawals OFF.
+- NEXT TASK: implementasikan SIZING role terpisah dan data contract untuk strategy equity/trade history, kemudian formula yang butuh TRADES/DERIV/OPT/OB history tanpa substitusi data.
