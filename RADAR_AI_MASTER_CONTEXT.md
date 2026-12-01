@@ -4240,3 +4240,11 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Default registry 129 evaluator (20 core +109 batch). Exact catalogue coverage 106/228; tersisa 122. Tiga helper Batch11 bukan baris katalog dan tidak dihitung.
 - Source commit `b602c65d33e65c5b1bbcb53682c2d8e73ffa91cd`; tests/report/canvas follow. Exact-head CI pending.
 - NEXT TASK: hubungkan paper execution equity curve yang nyata dan terukur ke FormulaInput, lalu tambahkan SIZING lain hanya setelah input EQ/RET valid; jangan menghubungkan sizing ke live orders.
+
+
+## 196. PAPER STRATEGY EQUITY CURVE — 2 DESEMBER 2026
+- `PaperExecutionEngine` mencatat mark-to-market strategy equity curve dari starting equity + realized PnL + unrealized PnL posisi terbuka - entry fee. Timestamp harus meningkat; multi-symbol tick dengan timestamp sama mengganti titik sebelumnya; history maksimum 1.000 titik.
+- `QuantTradingView` mengirim `executor.getEquityCurve()` ke `FormulaInput.equityCurve` sebelum engine evaluate. Sortino, Omega dan Fractional Kelly memakai strategi paper EQ nyata, bukan underlying asset OHLCV. Formula akan null sampai histori cukup.
+- HUD menampilkan `PAPER SIZING` terpisah. SIZING score belum dipakai untuk mengubah PaperExecutionEngine margin atau order path; live trading/withdrawal tetap OFF.
+- Tes ditambahkan untuk timestamp, mark-to-market, equity provenance, EQ-only formulas dan HUD binding. CI exact-head pending.
+- NEXT TASK: audit apakah equity curve mencakup seluruh posisi multi-symbol dan fee/mark-to-market dengan benar; kemudian tambah trade-history contract untuk Profit Factor/Expectancy/Risk of Ruin. Jangan menganggap paper EQ sebagai akun live.
