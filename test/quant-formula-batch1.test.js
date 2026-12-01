@@ -56,6 +56,11 @@ const BATCH16_IDS = [
   'continuous_kelly_thorp_sizing', 'fractional_kelly_equity_sizing',
   'volatility_targeting_sizing', 'atr_position_sizing',
 ];
+const BATCH19_IDS = [
+  'cumulative_volume_delta_signal', 'trade_count_imbalance_signal',
+  'vpin_risk_filter', 'kyle_lambda_risk_filter',
+  'aggtrade_vwap_deviation_signal', 'rolling_volume_profile_poc_signal',
+];
 const BATCH18_IDS = [
   'inverse_volatility_portfolio_sizing', 'risk_parity_portfolio_sizing',
   'minimum_variance_portfolio_sizing', 'markowitz_mean_variance_sizing',
@@ -157,7 +162,7 @@ test('batch 1 registers exactly 33 formulas with the correct roles', async () =>
   }
 
   const defaults = quant.createDefaultEngine().listFormulas().map((item) => item.id);
-  assert.equal(defaults.length, 138);
+  assert.equal(defaults.length, 144);
   for (const id of BATCH2_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   for (const id of BATCH_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   assert.equal(new Set(defaults).size, defaults.length);
@@ -927,6 +932,51 @@ test('batch 18 uses timestamp-aligned multi-asset returns and returns bounded we
     'the returned portfolio weight must correspond to the current symbol, not sorted peer order');
 });
 
+
+test('batch 19 registers CVD, trade imbalance, VPIN, Kyle lambda, VWAP and volume-profile POC', async () => {
+  const quant = await loadEngine();
+  assert.deepEqual([...quant.BATCH19_FORMULA_IDS], BATCH19_IDS);
+  const isolated = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch19Formulas(isolated);
+  const definitions = isolated.listFormulas();
+  assert.equal(definitions.length, 6);
+  assert.equal(definitions.filter((item) => item.role === 'SIGNAL').length, 4);
+  assert.equal(definitions.filter((item) => item.role === 'RISK_FILTER').length, 2);
+});
+
+test('batch 19 aggregate-trade factors use taker side, sorted time and finite volume', async () => {
+  const quant = await loadEngine();
+  const engine = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch19Formulas(engine);
+  const trades = Array.from({ length: 240 }, (_, index) => ({
+    id: index + 1,
+    timestamp: 1_700_000_000_000 + index * 1000,
+    price: 100 + Math.sin(index / 8) * 0.2 + index * 0.0002,
+    quantity: 0.5 + (index % 7) * 0.1,
+    isBuyerMaker: index % 3 === 0,
+  }));
+  const sample = input({ trades });
+  const results = engine.evaluateAll(sample).formulas;
+  assert.equal(results.length, 6);
+  const values = Object.fromEntries(results.map((item) => [item.id, item.raw]));
+  assert.ok(Number.isFinite(values.cumulative_volume_delta_signal));
+  assert.ok(Number.isFinite(values.trade_count_imbalance_signal));
+  assert.ok(Number.isFinite(values.vpin_risk_filter));
+  assert.ok(Number.isFinite(values.kyle_lambda_risk_filter));
+  assert.ok(Number.isFinite(values.aggtrade_vwap_deviation_signal));
+  assert.ok(Number.isFinite(values.rolling_volume_profile_poc_signal));
+  for (const result of results) {
+    assert.ok(result.raw === null || Number.isFinite(result.raw), result.id);
+    assert.ok(Number.isFinite(result.normalized), result.id);
+    if (result.role === 'RISK_FILTER') assert.ok(result.normalized >= 0 && result.normalized <= 1);
+    else assert.ok(result.normalized >= -1 && result.normalized <= 1);
+  }
+  const missing = engine.evaluateAll(input({ trades: [] }));
+  assert.ok(missing.formulas.every((item) => item.raw === null));
+  const unsorted = engine.evaluateAll(input({ trades: [...trades].reverse() }));
+  assert.ok(unsorted.formulas.every((item) => item.raw === null));
+});
+
 test('every batch-1 formula survives missing, malformed and zero-denominator data', async () => {
   const quant = await loadEngine();
   const engine = new quant.QuantFormulaEngine({}, false);
@@ -1063,8 +1113,8 @@ test('registry has no fixed formula cap and evaluates 230+ registered formulas',
   }));
   for (const definition of extra) engine.registerFormula(definition);
   const snapshot = engine.evaluateAll(input());
-  assert.equal(snapshot.formulas.length, 585);
-  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 585);
+  assert.equal(snapshot.formulas.length, 591);
+  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 591);
   assert.ok(snapshot.formulas.every((item) => Number.isFinite(item.normalized)));
 });
 
