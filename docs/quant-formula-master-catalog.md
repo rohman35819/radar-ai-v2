@@ -5,11 +5,12 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 ## Verified count
 
 - Entries present in the pasted list: **228**, not 230. The message says 230 but two entries are not present in the pasted text. Do not invent the missing two.
-- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **51**.
-- Remaining entries not registered as distinct evaluators: **177**.
+- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **54**.
+- Remaining entries not registered as distinct evaluators: **174**.
 - Batch 1: 33/33 Trend & Momentum entries.
 - Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
 - Batch 3: 3 return-based statistical risk filters (Hurst R/S, Lo-MacKinlay Variance Ratio, Vol-of-Vol).
+- Batch 4: 3 return-based statistical risk filters (DFA, Volatility Cone, Rolling Correlation).
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
 - These are source-branch counts only. The browser bundle still needs regeneration; PR #235 is open/ready-for-review/unmerged; Hostless Build and LIVE are not verified.
 
@@ -21,13 +22,13 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 
 **Group 3 — 10 installed:** Parkinson, Garman-Klass, Rogers-Satchell, Yang-Zhang, EWMA Volatility, ATR (combined ATR/NATR evaluator), Chaikin Volatility, Bollinger Bandwidth, Historical Volatility Percentile Rank, Volatility Regime Ratio.
 
-All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators, except the three Batch 3 rows named above. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
+All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators, except the six Batch 3–4 rows named above. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
 
-**Group 3 — 1 additional installed in Batch 3:** Vol-of-Vol.
+**Group 3 — 2 additional installed:** Vol-of-Vol (Batch 3), Volatility Cone (Batch 4).
 
-**Group 5 — 2 additional installed in Batch 3:** Hurst Exponent (R/S), Lo-MacKinlay Variance Ratio. The Lo-MacKinlay evaluator currently exposes a descriptive variance-ratio score only; it does not claim the heteroskedasticity-robust Z statistic or p-value.
+**Group 5 — 4 additional installed:** Hurst Exponent (R/S), Lo-MacKinlay Variance Ratio (Batch 3), Detrended Fluctuation Analysis (DFA), Rolling Correlation (Batch 4). The Lo-MacKinlay evaluator currently exposes a descriptive variance-ratio score only; it does not claim the heteroskedasticity-robust Z statistic or p-value.
 
-All three Batch 3 formulas are registered as RISK_FILTER outputs. Their scores are bounded to [0,1] and are not calibrated risk limits.
+All six Batch 3–4 formulas are registered as RISK_FILTER outputs. Their scores are bounded to [0,1] and are not calibrated risk limits.
 
 ## Required status semantics and guardrails
 
