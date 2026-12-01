@@ -442,4 +442,14 @@ A source-to-catalogue reconciliation found that three Batch 11 evaluators are re
 - Public OHLCV-only fixture has no depth history, so Batch 21 is correctly 0/2 active there. Effective/realized spread and Lee-Ready remain blocked until quote snapshots can be synchronized with each trade.
 - Registry: 151 (20 core +131 batch evaluators). Exact catalogue coverage: 127/228; 101 pending. Four helpers are outside the catalogue. Capacity test: 598 (151 actual +447 synthetic capacity-only entries).
 - Source commits: `9294c4bc39994c9cf48e10c6efde61cbd3b6c5996` (formula engine), `301f0eaec36653cc44e284763b6330a313269ab6` (feeder history), `bc9cd2c6446adca703bed092c7b4b05eb24e7171` (view input). Tests: `ed61587c20d3abc99762fce745d866adb8a4a3b7`, `6e59654c4ff06507b08f3396fe775d90d5687f4c`, `cd19ca314f354f08a591c111ab27002387ae6062`, `dba2f7ab1d106f5d0ba05d9aa039e273efdf170f`.
-- Exact-head CI, browser bundle, Hostless Build and LIVE are separate release gates.
+- Browser bundle was regenerated with pinned esbuild 0.25.12 and committed as `70c1ee812442f159e232e32b2d3dcd7a32a3305d` (129,030 bytes); `node --check` passed. `public/quant.html` cache-bust updated in `baf5f71ac26051701fd4fa38003e28d7929c0e7b`. A test now asserts every registered formula ID appears in the generated bundle. Hostless Build and LIVE remain separate, unverified release gates.
+
+
+## Browser bundle integration — 2 December 2026
+
+- Built `src/quant/browser-entry.ts` using pinned `esbuild@0.25.12`, `--bundle --format=esm --target=es2022 --minify`.
+- Generated `public/quant-live.js`: 129,030 bytes; workflow `Quant browser bundle #47` succeeded and `node --check` passed.
+- Committed generated asset: `70c1ee812442f159e232e32b2d3dcd7a32a3305d`.
+- Updated static page cache-bust query to `?v=20261202-b21`: `baf5f71ac26051701fd4fa38003e28d7929c0e7b`.
+- Added realtime canvas test that compares every formula ID in `createDefaultEngine()` with the generated browser bundle: `b5ef244e11c665362624c32b70b9c68670a861ad`.
+- This proves source-to-browser bundle consistency on the branch. It does not prove Hostless build or LIVE deployment.
