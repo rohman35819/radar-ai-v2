@@ -111,8 +111,8 @@ test('public-data report matches the reproducible offline check', async () => {
   assert.equal(report.engine.batch4, 3);
   assert.equal(report.engine.batch5, 1);
   assert.equal(report.engine.batch6, 2);
-  assert.equal(report.engine.batch7, 2
-  assert.equal(report.engine.batch8, 13));
+  assert.equal(report.engine.batch7, 2);
+  assert.equal(report.engine.batch8, 13);
   assert.equal(report.engine.active, snapshot.formulas.filter((item) => item.raw !== null).length);
   assert.equal(report.engine.active_batch1, 33);
   assert.equal(report.engine.active_batch2, 15);
@@ -120,8 +120,8 @@ test('public-data report matches the reproducible offline check', async () => {
   assert.equal(report.engine.active_batch4, 3);
   assert.equal(report.engine.active_batch5, 1);
   assert.equal(report.engine.active_batch6, 2);
-  assert.equal(report.engine.active_batch7, 2
-  assert.equal(report.engine.active_batch8, 13));
+  assert.equal(report.engine.active_batch7, 2);
+  assert.equal(report.engine.active_batch8, 13);
   assert.deepEqual(report.formulas.map((item) => item.id), [...quant.BATCH1_FORMULA_IDS]);
   assert.ok(report.formulas.every((item) => Number.isFinite(item.normalized)));
   assert.ok(report.risk_filter.windows > 0);
