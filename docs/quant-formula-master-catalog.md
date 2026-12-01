@@ -114,7 +114,6 @@ All eleven Batch 3–7 formulas are registered as RISK_FILTER outputs. Their sco
 - Downside Deviation, Gain-to-Pain and Upside Potential Ratio remain useful additional RET research helpers but are not entries in the supplied 228-row catalogue, so they are excluded from exact catalogue coverage.
 - This correction changes exact coverage to 102/228 (126 pending) while the engine registry remains 125 (20 core + 105 batch evaluators).
 
-**Group 8 — 4 additional installed:** Continuous Kelly (Thorp), Fractional Kelly (strategy EQ), Volatility Targeting, and ATR-Based Position Sizing (Batch 16). These emit a separate SIZING fraction and are not combined with alpha or risk filters.
 
 ## Batch 16 implementation notes — explicit position sizing
 - Added a distinct `SIZING` role. It is normalized to [0,1], accumulated into `QuantSnapshot.sizingScore`, and kept outside `compositeAlphaScore`, directional signals and risk gates. No sizing output is sent to the paper executor or live order path.
