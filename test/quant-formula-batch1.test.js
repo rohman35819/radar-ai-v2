@@ -746,6 +746,34 @@ test('batch 15 order-book metrics use real snapshot depth and fail closed when a
   assert.ok(malformed.formulas.every((item) => item.raw === null));
 });
 
+
+test('SIZING role remains isolated from alpha direction and risk gating', async () => {
+  const quant = await loadEngine();
+  const withSizing = new quant.QuantFormulaEngine({}, false);
+  const withoutSizing = new quant.QuantFormulaEngine({}, false);
+  const alphaPlugins = [
+    { id: 'alpha-a', name: 'Alpha A', category: 'return_momentum_volatility', role: 'SIGNAL', weight: 1, evaluate: () => 0.25 },
+    { id: 'alpha-b', name: 'Alpha B', category: 'mean_reversion_statarb', role: 'SIGNAL', weight: 1, evaluate: () => -0.1 },
+    { id: 'risk-a', name: 'Risk A', category: 'simulation_greeks_risk', role: 'RISK_FILTER', weight: 1, evaluate: () => 0.8 },
+  ];
+  for (const plugin of alphaPlugins) {
+    withSizing.registerFormula(plugin);
+    withoutSizing.registerFormula(plugin);
+  }
+  withSizing.registerFormula({
+    id: 'fractional-sizing', name: 'Fractional Sizing', category: 'simulation_greeks_risk',
+    role: 'SIZING', weight: 100, evaluate: () => 0.35,
+  });
+  const sample = input({ candles: candles(80, 100, 0.0002) });
+  const sizingSnapshot = withSizing.evaluateAll(sample);
+  const alphaSnapshot = withoutSizing.evaluateAll(sample);
+  assert.equal(sizingSnapshot.sizingScore, 0.35);
+  assert.equal(sizingSnapshot.roleScores.SIZING, 0.35);
+  assert.equal(alphaSnapshot.sizingScore, 0);
+  assert.equal(sizingSnapshot.compositeAlphaScore, alphaSnapshot.compositeAlphaScore);
+  assert.equal(sizingSnapshot.direction, alphaSnapshot.direction);
+});
+
 test('every batch-1 formula survives missing, malformed and zero-denominator data', async () => {
   const quant = await loadEngine();
   const engine = new quant.QuantFormulaEngine({}, false);
