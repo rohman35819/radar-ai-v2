@@ -793,6 +793,7 @@ export class QuantTradingView {
         ticker: data.ticker,
         orderBook: data.orderBook,
         peerCandles,
+        equityCurve: this.options.executor.getEquityCurve(),
         now,
       });
       this.snapshots.set(symbol, snapshot);
