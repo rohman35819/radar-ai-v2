@@ -52,6 +52,10 @@ const BATCH8_IDS = [
   'roll_spread_estimator_risk_filter', 'corwin_schultz_spread_risk_filter',
 ];
 const BATCH8_RISK_IDS = BATCH8_IDS.filter((id) => id.endsWith('_risk_filter'));
+const BATCH16_IDS = [
+  'continuous_kelly_thorp_sizing', 'fractional_kelly_equity_sizing',
+  'volatility_targeting_sizing', 'atr_position_sizing',
+];
 const BATCH15_IDS = [
   'order_book_imbalance_signal', 'microprice_deviation_signal',
   'orderbook_spread_risk_filter', 'orderbook_depth_liquidity_risk_filter',
@@ -144,7 +148,7 @@ test('batch 1 registers exactly 33 formulas with the correct roles', async () =>
   }
 
   const defaults = quant.createDefaultEngine().listFormulas().map((item) => item.id);
-  assert.equal(defaults.length, 125);
+  assert.equal(defaults.length, 129);
   for (const id of BATCH2_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   for (const id of BATCH_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   assert.equal(new Set(defaults).size, defaults.length);
@@ -774,6 +778,40 @@ test('SIZING role remains isolated from alpha direction and risk gating', async 
   assert.equal(sizingSnapshot.direction, alphaSnapshot.direction);
 });
 
+
+test('batch 16 registers four explicit SIZING outputs', async () => {
+  const quant = await loadEngine();
+  assert.deepEqual([...quant.BATCH16_FORMULA_IDS], BATCH16_IDS);
+  const isolated = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch16Formulas(isolated);
+  const definitions = isolated.listFormulas();
+  assert.equal(definitions.length, 4);
+  assert.ok(definitions.every((item) => item.role === 'SIZING'));
+});
+
+test('batch 16 sizing outputs are bounded and strategy-EQ Kelly fails closed without equity', async () => {
+  const quant = await loadEngine();
+  const engine = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch16Formulas(engine);
+  const market = candles(300, 100, 0.0003);
+  const withoutEquity = engine.evaluateAll(input({ candles: market })).formulas;
+  assert.equal(withoutEquity.find((item) => item.id === 'fractional_kelly_equity_sizing')?.raw, null);
+  const withEquity = engine.evaluateAll(input({
+    candles: market,
+    equityCurve: market.map((candle) => ({
+      timestamp: candle.openTime,
+      equity: 10_000 * (candle.close / market[0].close),
+    })),
+  }));
+  assert.equal(withEquity.formulas.length, 4);
+  assert.ok(withEquity.sizingScore > 0 && withEquity.sizingScore <= 1);
+  for (const result of withEquity.formulas) {
+    assert.equal(result.role, 'SIZING');
+    assert.ok(result.raw === null || (Number.isFinite(result.raw) && result.raw >= 0 && result.raw <= 1));
+    assert.ok(result.normalized >= 0 && result.normalized <= 1);
+  }
+});
+
 test('every batch-1 formula survives missing, malformed and zero-denominator data', async () => {
   const quant = await loadEngine();
   const engine = new quant.QuantFormulaEngine({}, false);
@@ -910,8 +948,8 @@ test('registry has no fixed formula cap and evaluates 230+ registered formulas',
   }));
   for (const definition of extra) engine.registerFormula(definition);
   const snapshot = engine.evaluateAll(input());
-  assert.equal(snapshot.formulas.length, 572);
-  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 572);
+  assert.equal(snapshot.formulas.length, 576);
+  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 576);
   assert.ok(snapshot.formulas.every((item) => Number.isFinite(item.normalized)));
 });
 
