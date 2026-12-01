@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The current branch registers 79 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, and 2 Batch 7 rank-correlation filters. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
+The current branch registers 92 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, and 13 Batch 8 OHLCV volume/liquidity evaluators. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
 
 ### 20 pre-existing core evaluators
 
@@ -256,3 +256,14 @@ Validated source/test commit: `6806a7d996e252e516524b47c93880b12b78d07b`.
 | Quant Scientific CI | #101 | PASS — complete offline Python research suite |
 
 This validates source/tests on the cited commit. Browser bundle regeneration, Hostless Build and LIVE deployment remain separate and unverified.
+
+
+## Batch 8 — OHLCV volume and liquidity evaluators — 2 December 2026
+
+- Added 13 distinct catalogue evaluators: Close-to-Close Historical Volatility, NATR, OBV, Accumulation/Distribution Line, Chaikin Money Flow, Chaikin Oscillator, Money Flow Index, Force Index, Ease of Movement, Volume Oscillator, Amihud Illiquidity, Roll Spread Estimator, and Corwin–Schultz Spread.
+- Exact IDs: `close_to_close_historical_volatility_risk_filter`, `natr_volatility_risk_filter`, `obv_signal`, `accumulation_distribution_line_signal`, `chaikin_money_flow_signal`, `chaikin_oscillator_signal`, `money_flow_index_signal`, `force_index_signal`, `ease_of_movement_signal`, `volume_oscillator_signal`, `amihud_illiquidity_risk_filter`, `roll_spread_estimator_risk_filter`, `corwin_schultz_spread_risk_filter`.
+- Batch 8 uses validated OHLCV only. It does not claim trade-level VWAP, CVD, VPIN, order-flow imbalance or historical depth. Roll is null when first-order covariance is non-negative, because the estimator is then unavailable rather than zero by assumption.
+- Default engine registry is 92 (20 core + 33 Batch 1 + 15 Batch 2 + 3 Batch 3 + 3 Batch 4 + 1 Batch 5 + 2 Batch 6 + 2 Batch 7 + 13 Batch 8). Exact catalogue coverage is 72/228; 156 remain pending.
+- Tests cover role/ID uniqueness, finite/bounded output, deterministic evaluation, insufficient/malformed/flat data, monotone reference values (OBV, A/D, CMF, MFI, Force Index, Volume Oscillator), checksum-verified public BTC/ETH M5 fixture activation, realtime canvas and capacity 539 (92 real + 447 synthetic capacity-only entries).
+- Batch 8 source commit: `082a63fa6fe77db13dd0ca31ea690a854495391e`. Source/test/report commits and latest exact-head CI evidence will be recorded after completion.
+- Batch 8 outputs are relative research diagnostics, not calibrated transaction-cost forecasts or live execution limits. Paper-only; live trading and withdrawals remain OFF.
