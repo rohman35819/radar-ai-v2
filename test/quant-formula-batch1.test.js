@@ -56,6 +56,11 @@ const BATCH16_IDS = [
   'continuous_kelly_thorp_sizing', 'fractional_kelly_equity_sizing',
   'volatility_targeting_sizing', 'atr_position_sizing',
 ];
+const BATCH20_IDS = [
+  'funding_rate_raw_signal', 'funding_rate_zscore_signal',
+  'open_interest_delta_signal', 'oi_volume_ratio_signal',
+  'long_short_account_ratio_signal',
+];
 const BATCH19_IDS = [
   'cumulative_volume_delta_signal', 'trade_count_imbalance_signal',
   'vpin_risk_filter', 'kyle_lambda_risk_filter',
@@ -162,7 +167,7 @@ test('batch 1 registers exactly 33 formulas with the correct roles', async () =>
   }
 
   const defaults = quant.createDefaultEngine().listFormulas().map((item) => item.id);
-  assert.equal(defaults.length, 144);
+  assert.equal(defaults.length, 149);
   for (const id of BATCH2_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   for (const id of BATCH_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   assert.equal(new Set(defaults).size, defaults.length);
@@ -982,6 +987,51 @@ test('batch 19 aggregate-trade factors use taker side, sorted time and finite vo
   assert.ok(engine.evaluateAll(input({ trades: future, now: tradeNow })).formulas.every((item) => item.raw === null));
 });
 
+
+test('batch 20 registers funding, OI and long-short derivatives signals', async () => {
+  const quant = await loadEngine();
+  assert.deepEqual([...quant.BATCH20_FORMULA_IDS], BATCH20_IDS);
+  const isolated = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch20Formulas(isolated);
+  const definitions = isolated.listFormulas();
+  assert.equal(definitions.length, 5);
+  assert.ok(definitions.every((item) => item.role === 'SIGNAL'));
+});
+
+test('batch 20 uses fresh derivative snapshots and fails closed when unavailable', async () => {
+  const quant = await loadEngine();
+  const engine = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch20Formulas(engine);
+  const market = candles(300, 100, 0.0003, 0.003);
+  const base = input({ candles: market });
+  const derivatives = {
+    fundingRates: Array.from({ length: 30 }, (_, i) => ({
+      timestamp: base.now - (29 - i) * 8 * 60 * 60_000,
+      rate: i === 29 ? 0.0008 : 0.0001 + Math.sin(i) * 0.00001,
+    })),
+    openInterest: [
+      { timestamp: base.now - 60_000, value: 1000 },
+      { timestamp: base.now, value: 1100 },
+    ],
+    longShortRatios: [{ timestamp: base.now, ratio: 1.4 }],
+    updatedAt: base.now,
+  };
+  const results = engine.evaluateAll({ ...base, derivatives }).formulas;
+  assert.equal(results.length, 5);
+  const values = Object.fromEntries(results.map((item) => [item.id, item.raw]));
+  assert.ok(values.funding_rate_raw_signal < 0);
+  assert.ok(values.funding_rate_zscore_signal < 0);
+  assert.ok(values.open_interest_delta_signal > 0);
+  assert.ok(Number.isFinite(values.oi_volume_ratio_signal));
+  assert.ok(values.long_short_account_ratio_signal < 0);
+  const missing = engine.evaluateAll({ ...base, derivatives: undefined });
+  assert.ok(missing.formulas.every((item) => item.raw === null));
+  const stale = engine.evaluateAll({
+    ...base, derivatives: { ...derivatives, updatedAt: base.now - 10 * 60_000 },
+  });
+  assert.ok(stale.formulas.every((item) => item.raw === null));
+});
+
 test('every batch-1 formula survives missing, malformed and zero-denominator data', async () => {
   const quant = await loadEngine();
   const engine = new quant.QuantFormulaEngine({}, false);
@@ -1118,8 +1168,8 @@ test('registry has no fixed formula cap and evaluates 230+ registered formulas',
   }));
   for (const definition of extra) engine.registerFormula(definition);
   const snapshot = engine.evaluateAll(input());
-  assert.equal(snapshot.formulas.length, 591);
-  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 591);
+  assert.equal(snapshot.formulas.length, 596);
+  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 596);
   assert.ok(snapshot.formulas.every((item) => Number.isFinite(item.normalized)));
 });
 
