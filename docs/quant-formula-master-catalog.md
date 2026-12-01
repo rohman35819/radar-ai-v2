@@ -5,8 +5,8 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 ## Verified count
 
 - Entries present in the pasted list: **228**, not 230. The message says 230 but two entries are not present in the pasted text. Do not invent the missing two.
-- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **111**.
-- Remaining entries not registered as distinct evaluators: **117**.
+- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **115**.
+- Remaining entries not registered as distinct evaluators: **113**.
 - Batch 1: 33/33 Trend & Momentum entries.
 - Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
 - Batch 3: 3 return-based statistical risk filters (Hurst R/S, Lo-MacKinlay Variance Ratio, Vol-of-Vol).
@@ -24,11 +24,12 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - Batch 15: 4 live order-book snapshot evaluators (Order Book Imbalance, Microprice Deviation, Bid-Ask Spread Risk Filter and Depth Liquidity Score).
 - Batch 16: 4 separate SIZING evaluators (Continuous Kelly/Thorp, Fractional Kelly on strategy EQ, Volatility Targeting, ATR-Based Position Sizing).
 - Batch 17: 5 strategy-equity RISK_FILTER evaluators (Maximum Drawdown, Average Drawdown, Calmar Ratio, Ulcer Index, Sharpe Ratio).
+- Batch 18: 4 multi-asset SIZING evaluators (Inverse Volatility, Equal Risk Contribution/Risk Parity, Minimum Variance and Markowitz Mean-Variance).
 - Batch 16: 4 explicit SIZING evaluators (Continuous Kelly/Thorp, Fractional Kelly using strategy EQ, Volatility Targeting and ATR-Based Position Sizing).
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
 - These are source-branch counts only. The browser bundle still needs regeneration; PR #235 is open/ready-for-review/unmerged; Hostless Build and LIVE are not verified.
 
-## Already registered (111 exact catalogue entries)
+## Already registered (115 exact catalogue entries)
 
 **Group 1 — all 33 installed:** SMA, EMA, WMA, DEMA, TEMA, HMA, KAMA, VWMA, MACD, PPO, ADX/DMI, Aroon, Parabolic SAR, Supertrend, Ichimoku Cloud, Donchian Channel Breakout, Keltner Channel Breakout, RSI Wilder, Stochastic, Stochastic RSI, CCI, Williams %R, ROC, TRIX, Awesome Oscillator, Vortex, Coppock Curve, KST, Linear Regression Slope, Kalman Filter Trend, TSMOM, Cross-Sectional Momentum, Heikin-Ashi Trend.
 
@@ -36,7 +37,7 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 
 **Group 3 — 12 installed:** Close-to-Close Historical Volatility, Parkinson, Garman-Klass, Rogers-Satchell, Yang-Zhang, EWMA Volatility, ATR (combined ATR/NATR evaluator), NATR (independently exposed in Batch 8), Chaikin Volatility, Bollinger Bandwidth, Historical Volatility Percentile Rank, Volatility Regime Ratio.
 
-All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators, except the sixty-three Batch 3–17 rows named above. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
+All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators, except the sixty-seven Batch 3–18 rows named above. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
 
 **Group 3 — 7 additional installed:** Vol-of-Vol (Batch 3), Volatility Cone (Batch 4), GARCH(1,1) (Batch 5), EGARCH(1,1) and GJR-GARCH(1,1) (Batch 6), Close-to-Close Historical Volatility and NATR (Batch 8).
 
@@ -121,6 +122,8 @@ All eleven Batch 3–7 formulas are registered as RISK_FILTER outputs. Their sco
 - Volatility Targeting uses configurable `targetAnnualVolatility` (default 20%) divided by observed annualised volatility, capped by `kellyCap`. ATR-Based Position Sizing uses configurable `riskBudgetFraction` (default 1%) divided by ATR stop distance / price, capped by `kellyCap`.
 - These are research fractions, not executable orders, account-specific allocations or validated optimal sizes. Live trading remains OFF.
 - Exact catalogue coverage after Batch 16: 106/228; 122 remain pending. Default engine registry: 129 (20 core +109 batch evaluators), with 3 additional Batch 11 research helpers outside the catalogue.
+
+**Group 8 — 4 additional installed:** Inverse-Volatility Portfolio Weight, Equal Risk Contribution / Risk Parity, Long-Only Minimum Variance Portfolio Weight, and Long-Only Markowitz Mean-Variance Weight (Batch 18). These require timestamp-aligned multi-asset return history and emit the current asset's separate SIZING weight.
 
 ## Required status semantics and guardrails
 
@@ -406,3 +409,11 @@ Beta-Adjusted Exposure | SIZING | RET
 - PR #235: OPEN, READY FOR REVIEW, not merged.
 - Latest source/test head is being validated by exact-head CI; see the coverage audit for current evidence.
 - Hostless Build/LIVE: not verified.
+
+
+## Batch 18 implementation notes — multi-asset portfolio weights
+- Multi-asset inputs are intersected by exact candle openTime across the current symbol and peerCandles; duplicates, missing aligned history, fewer than 61 common prices or more than 10 assets fail closed. Current asset is kept at index zero in the portfolio result.
+- Inverse Volatility uses normalized reciprocal sample volatility. Risk Parity uses an iterative equal-risk-contribution approximation on the sample covariance matrix. Minimum Variance and Markowitz use long-only simplex-projected gradient optimization; Markowitz uses configurable risk aversion (default 3).
+- These are research weights, not order instructions, not short-enabled portfolios and not proof of globally optimal weights. Covariance conditioning, regime drift, fees and walk-forward validation remain required.
+- SIZING outputs remain separate from directional alpha and risk filters. The aggregate `sizingScore`/HUD value is only a weighted model-average diagnostic across different sizing methods, not a valid single capital allocation; inspect each SIZING formula output separately.
+- Exact catalogue coverage after Batch 18: 115/228; 113 remain pending. Default engine registry: 138 (20 core +118 batch evaluators), including 3 Batch 11 research helpers outside the catalogue.
