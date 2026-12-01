@@ -73,9 +73,9 @@
 
 
 ## Quant Trading handoff — 2 Dec 2026
-- PR #235 / branch `feat/quant-formula-batch1`: engine registry 138 evaluators (20 core +118 batch); exact catalogue coverage 115/228, 113 pending. Three Batch 11 helpers are outside BOS's supplied catalogue.
-- Batches 1–18 include technical, volatility, statistical, tail-risk, pair, orderbook, strategy-EQ, SIZING and multi-asset portfolio evaluators. Exact formulas, roles, input requirements and limitations are in `docs/quant-formula-master-catalog.md` and `docs/quant-formula-coverage-audit.md`.
+- PR #235 / branch `feat/quant-formula-batch1`: engine registry 144 evaluators (20 core +124 batch); exact catalogue coverage 120/228, 108 pending. Four helpers are outside BOS's supplied catalogue (3 Batch 11 + AggTrade Count Imbalance Batch 19).
+- Batches 1–19 include technical, volatility, statistical, tail-risk, pair, orderbook, strategy-EQ, SIZING, multi-asset portfolio and recent aggregate-trade evaluators. Exact formulas, roles, input requirements and limitations are in `docs/quant-formula-master-catalog.md` and `docs/quant-formula-coverage-audit.md`.
 - SIZING is a separate role. `sizingScore`/HUD SIZING AVG is a weighted diagnostic across heterogeneous methods, not a single capital allocation; it is not wired to orders. Live trading/withdrawals remain OFF.
 - PaperExecutionEngine records a capped 1,000-point mark-to-market strategy equity curve. Sortino/Omega/Fractional Kelly and Batch 17 equity metrics require that actual strategy EQ; OHLCV is never substituted.
-- Multi-asset portfolio weights require timestamp-aligned current + peer candles; no peers or insufficient overlap means null. TRADES/OPT/DERIV/historical OB and trade-history formulas remain blocked until provenance-checked feeds/contracts exist.
+- Multi-asset portfolio weights require timestamp-aligned current + peer candles; no peers or insufficient overlap means null. OPT/DERIV/historical OB and durable historical trade formulas remain blocked until provenance-checked feeds/contracts exist. Recent aggTrades are memory-only (max 2,000, 180-second freshness guard); CVD/VPIN/Kyle/VWAP/Volume Profile are rolling-window diagnostics only.
 - PR #235 remains unmerged; browser bundle regeneration and Hostless Build/LIVE verification are outstanding. Do not claim deployment or background automation without evidence.
