@@ -52,6 +52,11 @@ const BATCH8_IDS = [
   'roll_spread_estimator_risk_filter', 'corwin_schultz_spread_risk_filter',
 ];
 const BATCH8_RISK_IDS = BATCH8_IDS.filter((id) => id.endsWith('_risk_filter'));
+const BATCH11_IDS = [
+  'downside_deviation_risk_filter', 'sortino_ratio_signal',
+  'omega_ratio_signal', 'gain_to_pain_ratio_signal',
+  'upside_potential_ratio_signal', 'chandelier_exit_risk_filter',
+];
 const BATCH10_IDS = [
   'kpss_level_stationarity_risk_filter', 'distance_correlation_risk_filter',
   'mutual_information_risk_filter', 'granger_causality_risk_filter',
@@ -122,7 +127,7 @@ test('batch 1 registers exactly 33 formulas with the correct roles', async () =>
   }
 
   const defaults = quant.createDefaultEngine().listFormulas().map((item) => item.id);
-  assert.equal(defaults.length, 108);
+  assert.equal(defaults.length, 114);
   for (const id of BATCH2_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   for (const id of BATCH_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   assert.equal(new Set(defaults).size, defaults.length);
@@ -524,6 +529,54 @@ test('distance correlation, mutual information and lead-lag detect identical ret
   assert.ok(values.lead_lag_correlation_risk_filter < 1e-8);
 });
 
+
+test('batch 11 registers downside performance and Chandelier exit evaluators', async () => {
+  const quant = await loadEngine();
+  assert.deepEqual([...quant.BATCH11_FORMULA_IDS], BATCH11_IDS);
+  const isolated = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch11Formulas(isolated);
+  const definitions = isolated.listFormulas();
+  assert.equal(definitions.length, 6);
+  assert.equal(new Set(definitions.map((item) => item.id)).size, 6);
+  assert.ok(definitions.every((item) => item.weight > 0));
+  assert.equal(definitions.find((item) => item.id === 'downside_deviation_risk_filter')?.role, 'RISK_FILTER');
+  assert.equal(definitions.find((item) => item.id === 'chandelier_exit_risk_filter')?.role, 'RISK_FILTER');
+  assert.ok(definitions.filter((item) => item.role === 'SIGNAL').length === 4);
+});
+
+test('batch 11 risk and performance metrics match symmetric return references', async () => {
+  const quant = await loadEngine();
+  const engine = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch11Formulas(engine);
+  let price = 100;
+  const symmetric = Array.from({ length: 61 }, (_, index) => {
+    if (index > 0) price *= Math.exp(index % 2 === 1 ? 0.01 : -0.01);
+    return {
+      openTime: 1_700_000_000_000 + index * 300_000,
+      open: price, high: price * 1.001, low: price * 0.999,
+      close: price, volume: 1000,
+    };
+  });
+  const results = engine.evaluateAll(input({ candles: symmetric })).formulas;
+  const values = Object.fromEntries(results.map((item) => [item.id, item.raw]));
+  assert.ok(Number.isFinite(values.downside_deviation_risk_filter));
+  assert.ok(values.downside_deviation_risk_filter < 1);
+  assert.ok(Math.abs(values.sortino_ratio_signal ?? 99) < 1e-8);
+  assert.ok(Math.abs(values.omega_ratio_signal ?? 99) < 1e-8);
+  assert.ok(Math.abs(values.gain_to_pain_ratio_signal ?? 99) < 1e-8);
+  assert.ok(Number.isFinite(values.upside_potential_ratio_signal));
+  assert.ok(Number.isFinite(values.chandelier_exit_risk_filter));
+  for (const result of results) {
+    assert.ok(result.raw === null || Number.isFinite(result.raw), result.id);
+    assert.ok(Number.isFinite(result.normalized), result.id);
+    if (result.role === 'RISK_FILTER') {
+      assert.ok(result.normalized >= 0 && result.normalized <= 1, result.id);
+    } else {
+      assert.ok(result.normalized >= -1 && result.normalized <= 1, result.id);
+    }
+  }
+});
+
 test('every batch-1 formula survives missing, malformed and zero-denominator data', async () => {
   const quant = await loadEngine();
   const engine = new quant.QuantFormulaEngine({}, false);
@@ -660,8 +713,8 @@ test('registry has no fixed formula cap and evaluates 230+ registered formulas',
   }));
   for (const definition of extra) engine.registerFormula(definition);
   const snapshot = engine.evaluateAll(input());
-  assert.equal(snapshot.formulas.length, 555);
-  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 555);
+  assert.equal(snapshot.formulas.length, 561);
+  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 561);
   assert.ok(snapshot.formulas.every((item) => Number.isFinite(item.normalized)));
 });
 
