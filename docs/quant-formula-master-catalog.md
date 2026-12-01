@@ -1,0 +1,294 @@
+# RADAR AI Quant Trading — BOS Master Formula Catalogue
+
+This is the official handoff checklist for all AI/developer agents. Catalogue names, roles and data requirements below are preserved from BOS's message. Read this file before implementation to avoid duplicates.
+
+## Verified count
+
+- Entries present in the pasted list: **228**, not 230. The message says 230 but two entries are not present in the pasted text. Do not invent the missing two.
+- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **48**.
+- Remaining entries not registered as distinct evaluators: **180**.
+- Batch 1: 33/33 Trend & Momentum entries.
+- Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
+- The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
+- These are source-branch counts only. The browser bundle still needs regeneration; PR #235 is open/draft/unmerged; Hostless Build and LIVE are not verified.
+
+## Already registered (48 catalogue entries)
+
+**Group 1 — all 33 installed:** SMA, EMA, WMA, DEMA, TEMA, HMA, KAMA, VWMA, MACD, PPO, ADX/DMI, Aroon, Parabolic SAR, Supertrend, Ichimoku Cloud, Donchian Channel Breakout, Keltner Channel Breakout, RSI Wilder, Stochastic, Stochastic RSI, CCI, Williams %R, ROC, TRIX, Awesome Oscillator, Vortex, Coppock Curve, KST, Linear Regression Slope, Kalman Filter Trend, TSMOM, Cross-Sectional Momentum, Heikin-Ashi Trend.
+
+**Group 2 — 5 installed:** Rolling Z-Score, Bollinger Bands, Bollinger %B, Connors RSI, Percentile Rank Reversion.
+
+**Group 3 — 10 installed:** Parkinson, Garman-Klass, Rogers-Satchell, Yang-Zhang, EWMA Volatility, ATR (combined ATR/NATR evaluator), Chaikin Volatility, Bollinger Bandwidth, Historical Volatility Percentile Rank, Volatility Regime Ratio.
+
+All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
+
+## Required status semantics and guardrails
+
+- Installed means an exact named evaluator is registered in `src/quant/quantEngine.ts` and covered by source tests. It does not imply browser release or deployment.
+- Do not substitute OHLCV for TRADES, OPT, DERIV, OB, EQ or multi-asset inputs and claim the requested formula is complete.
+- Keep SIGNAL, RISK_FILTER and SIZING separate. SIZING must not leak into directional alpha. RISK_FILTER gates risk and must not invent direction.
+- Statistical estimators need numerical reference tests and calibration notes. Stochastic models need deterministic seeds. Invalid/missing data must return safe null/invalid states, not fabricated values.
+- Live trading and withdrawals remain disabled.
+
+## Complete catalogue (name | role | required data)
+
+### 1. Trend & Momentum
+Simple Moving Average (SMA) | SIGNAL | OHLCV
+Exponential Moving Average (EMA) | SIGNAL | OHLCV
+Weighted Moving Average (WMA) | SIGNAL | OHLCV
+Double EMA (DEMA) | SIGNAL | OHLCV
+Triple EMA (TEMA) | SIGNAL | OHLCV
+Hull Moving Average (HMA) | SIGNAL | OHLCV
+Kaufman Adaptive MA (KAMA) | SIGNAL | OHLCV
+Volume-Weighted MA (VWMA) | SIGNAL | OHLCV
+MACD | SIGNAL | OHLCV
+Percentage Price Oscillator (PPO) | SIGNAL | OHLCV
+ADX / Directional Movement Index (DMI) | RISK_FILTER | OHLCV
+Aroon Indicator | SIGNAL | OHLCV
+Parabolic SAR | SIGNAL | OHLCV
+Supertrend | SIGNAL | OHLCV
+Ichimoku Cloud | SIGNAL | OHLCV
+Donchian Channel Breakout | SIGNAL | OHLCV
+Keltner Channel Breakout | SIGNAL | OHLCV
+Relative Strength Index (RSI, Wilder) | SIGNAL | OHLCV
+Stochastic Oscillator | SIGNAL | OHLCV
+Stochastic RSI | SIGNAL | OHLCV
+Commodity Channel Index (CCI) | SIGNAL | OHLCV
+Williams %R | SIGNAL | OHLCV
+Rate of Change (ROC) | SIGNAL | OHLCV
+TRIX | SIGNAL | OHLCV
+Awesome Oscillator | SIGNAL | OHLCV
+Vortex Indicator | SIGNAL | OHLCV
+Coppock Curve | SIGNAL | OHLCV
+Know Sure Thing (KST) | SIGNAL | OHLCV
+Linear Regression Slope | SIGNAL | OHLCV
+Kalman Filter Trend | SIGNAL | OHLCV
+Time-Series Momentum (TSMOM) | SIGNAL | RET
+Cross-Sectional Momentum | SIGNAL | RET (multi-aset)
+Heikin-Ashi Trend | SIGNAL | OHLCV
+
+### 2. Mean Reversion & Stat Arb / Pairs
+Rolling Z-Score | SIGNAL | OHLCV
+Bollinger Bands | SIGNAL | OHLCV
+Bollinger %B | SIGNAL | OHLCV
+Connors RSI | SIGNAL | OHLCV
+Percentile Rank Reversion | SIGNAL | OHLCV
+Ornstein-Uhlenbeck Half-Life | RISK_FILTER | PAIR
+Spread Z-Score | SIGNAL | PAIR
+OLS Hedge Ratio (Engle-Granger step 1) | SIZING | PAIR
+Total Least Squares Hedge Ratio | SIZING | PAIR
+Kalman Filter Dynamic Hedge Ratio | SIZING | PAIR
+Johansen Basket Weights | SIZING | PAIR (multi-aset)
+Distance Method (SSD) Pair Selection | SIGNAL | PAIR
+Rolling Beta Hedge Ratio | SIZING | PAIR
+Calendar Spread Z-Score | SIGNAL | PAIR (futures)
+Cross-Exchange Spread Arbitrage | SIGNAL | PAIR
+Triangular Arbitrage Loop | SIGNAL | PAIR
+Perp-Spot Basis Z-Score | SIGNAL | DERIV
+Funding Rate Z-Score | SIGNAL | DERIV
+Cash-and-Carry Annualized Basis | SIGNAL | DERIV
+
+### 3. Volatility & Realised Variance
+Close-to-Close Historical Volatility | RISK_FILTER | RET
+Parkinson Estimator | RISK_FILTER | OHLCV
+Garman-Klass Estimator | RISK_FILTER | OHLCV
+Rogers-Satchell Estimator | RISK_FILTER | OHLCV
+Yang-Zhang Estimator | RISK_FILTER | OHLCV
+Realized Variance (RV) | RISK_FILTER | TRADES
+Realized Semivariance | RISK_FILTER | TRADES
+Bipower Variation | RISK_FILTER | TRADES
+Two-Scale Realized Variance (TSRV) | RISK_FILTER | TRADES
+Realized Kernel | RISK_FILTER | TRADES
+Barndorff-Nielsen-Shephard Jump Test | RISK_FILTER | TRADES
+Average True Range (ATR) | RISK_FILTER | OHLCV
+Normalized ATR (NATR) | RISK_FILTER | OHLCV
+EWMA Volatility (RiskMetrics) | RISK_FILTER | RET
+GARCH(1,1) | RISK_FILTER | RET
+EGARCH | RISK_FILTER | RET
+GJR-GARCH | RISK_FILTER | RET
+HAR-RV | SIGNAL | RET
+Volatility Cone | RISK_FILTER | RET
+Vol-of-Vol | RISK_FILTER | RET
+Variance Risk Premium (IV² − RV) | SIGNAL | OPT
+Chaikin Volatility | RISK_FILTER | OHLCV
+Bollinger Bandwidth | RISK_FILTER | OHLCV
+Historical Vol Percentile Rank | RISK_FILTER | RET
+Vol Regime Ratio (short/long) | RISK_FILTER | RET
+
+### 4. Stochastic Processes, Jump/Diffusion & Monte Carlo
+Geometric Brownian Motion (GBM) | SIGNAL | RET
+Ornstein-Uhlenbeck Process (SDE) | SIGNAL | PAIR
+Cox-Ingersoll-Ross (CIR) | SIGNAL | RET
+Vasicek Model | SIGNAL | RET
+Merton Jump-Diffusion | RISK_FILTER | RET
+Kou Double-Exponential Jump-Diffusion | RISK_FILTER | RET
+Heston Stochastic Volatility | SIGNAL | OPT
+Bates (Heston + Jumps) | SIGNAL | OPT
+SABR Model | SIGNAL | OPT
+Variance Gamma Process | RISK_FILTER | RET
+Hawkes Self-Exciting Process | SIGNAL | TRADES
+Markov Regime Switching | RISK_FILTER | RET
+Hidden Markov Model (HMM) Regime | RISK_FILTER | RET
+Euler-Maruyama Discretization | SIGNAL | RET
+Milstein Scheme | SIGNAL | RET
+Monte Carlo Path Simulation | RISK_FILTER | RET
+Antithetic Variates | RISK_FILTER | RET
+Quasi-Monte Carlo (Sobol) | RISK_FILTER | RET
+Block Bootstrap | RISK_FILTER | RET
+Filtered Historical Simulation | RISK_FILTER | RET
+Longstaff-Schwartz LSM | SIGNAL | OPT
+Dupire Local Volatility | SIGNAL | OPT
+
+### 5. Stationarity, Cointegration, Correlation & Dimensionality Reduction
+Augmented Dickey-Fuller (ADF) | RISK_FILTER | RET / PAIR
+KPSS Test | RISK_FILTER | RET / PAIR
+Phillips-Perron Test | RISK_FILTER | RET / PAIR
+Zivot-Andrews Test | RISK_FILTER | RET
+Lo-MacKinlay Variance Ratio | RISK_FILTER | RET
+Hurst Exponent (R/S) | RISK_FILTER | RET
+Detrended Fluctuation Analysis (DFA) | RISK_FILTER | RET
+Engle-Granger Cointegration Test | RISK_FILTER | PAIR
+Johansen Trace Test | RISK_FILTER | PAIR (multi-aset)
+Johansen Max-Eigenvalue Test | RISK_FILTER | PAIR (multi-aset)
+Pearson Correlation | RISK_FILTER | RET
+Spearman Rank Correlation | RISK_FILTER | RET
+Kendall Tau | RISK_FILTER | RET
+Rolling Correlation | RISK_FILTER | RET
+DCC-GARCH | RISK_FILTER | RET (multi-aset)
+Distance Correlation | RISK_FILTER | RET
+Mutual Information | SIGNAL | RET
+Granger Causality | SIGNAL | RET
+Transfer Entropy | SIGNAL | RET
+Lead-Lag Cross-Correlation | SIGNAL | RET
+Ljung-Box Test | RISK_FILTER | RET
+Jarque-Bera Test | RISK_FILTER | RET
+Principal Component Analysis (PCA) | SIGNAL | RET (multi-aset)
+Independent Component Analysis (ICA) | SIGNAL | RET (multi-aset)
+Factor Analysis | SIGNAL | RET (multi-aset)
+Ledoit-Wolf Shrinkage Covariance | RISK_FILTER | RET (multi-aset)
+Marchenko-Pastur Denoising (RMT) | RISK_FILTER | RET (multi-aset)
+Copula Tail Dependence | RISK_FILTER | RET
+Dynamic Time Warping | SIGNAL | PAIR
+
+### 6. Options Pricing & Greeks
+Black-Scholes-Merton Price | SIGNAL | OPT
+Black-76 (Futures Options) | SIGNAL | OPT
+Bachelier (Normal) Model | SIGNAL | OPT
+Cox-Ross-Rubinstein Binomial | SIGNAL | OPT
+Barone-Adesi-Whaley | SIGNAL | OPT
+Bjerksund-Stensland | SIGNAL | OPT
+Implied Volatility Solver (Newton/Brent) | SIGNAL | OPT
+Delta | RISK_FILTER | OPT
+Gamma | RISK_FILTER | OPT
+Vega | RISK_FILTER | OPT
+Theta | RISK_FILTER | OPT
+Rho | RISK_FILTER | OPT
+Vanna | RISK_FILTER | OPT
+Vomma (Volga) | RISK_FILTER | OPT
+Charm | RISK_FILTER | OPT
+Speed | RISK_FILTER | OPT
+Zomma | RISK_FILTER | OPT
+Color | RISK_FILTER | OPT
+Lambda (Option Elasticity) | RISK_FILTER | OPT
+SVI Vol Surface Fit | SIGNAL | OPT
+25-Delta Risk Reversal | SIGNAL | OPT
+25-Delta Butterfly | SIGNAL | OPT
+IV Rank | SIGNAL | OPT
+Put-Call Parity Deviation | SIGNAL | OPT
+Gamma Exposure (GEX) | RISK_FILTER | OPT
+Put/Call Ratio | SIGNAL | OPT
+Max Pain | SIGNAL | OPT
+Expected Move (Straddle) | RISK_FILTER | OPT
+VIX-style Model-Free Variance | SIGNAL | OPT
+Delta-Hedge Ratio | SIZING | OPT
+
+### 7. Orderbook, Volume, Liquidity & Microstructure
+VWAP | SIGNAL | TRADES / OHLCV
+Anchored VWAP | SIGNAL | TRADES / OHLCV
+TWAP | SIZING | OHLCV
+On-Balance Volume (OBV) | SIGNAL | OHLCV
+Accumulation/Distribution Line | SIGNAL | OHLCV
+Chaikin Money Flow (CMF) | SIGNAL | OHLCV
+Chaikin Oscillator | SIGNAL | OHLCV
+Money Flow Index (MFI) | SIGNAL | OHLCV
+Force Index | SIGNAL | OHLCV
+Ease of Movement | SIGNAL | OHLCV
+Volume Profile (POC/VAH/VAL) | SIGNAL | TRADES
+Volume Oscillator | SIGNAL | OHLCV
+Order Book Imbalance | SIGNAL | OB
+Microprice | SIGNAL | OB
+Order Flow Imbalance (OFI) | SIGNAL | OB
+Cumulative Volume Delta (CVD) | SIGNAL | TRADES
+VPIN | RISK_FILTER | TRADES
+Kyle's Lambda | RISK_FILTER | TRADES
+Amihud Illiquidity | RISK_FILTER | OHLCV
+Roll Spread Estimator | RISK_FILTER | OHLCV
+Corwin-Schultz Spread | RISK_FILTER | OHLCV
+Effective / Realized Spread | RISK_FILTER | TRADES + OB
+Lee-Ready Trade Classification | SIGNAL | TRADES + OB
+Almgren-Chriss Market Impact | SIZING | TRADES
+Square-Root Impact Law | SIZING | TRADES
+Depth-to-Slippage Curve | SIZING | OB
+Open Interest Delta | SIGNAL | DERIV
+OI/Volume Ratio | SIGNAL | DERIV
+Long/Short Account Ratio | SIGNAL | DERIV
+Funding Rate (Raw) | SIGNAL | DERIV
+Liquidation Cluster Estimate | RISK_FILTER | DERIV + OB
+
+### 8. Risk, Drawdown & Position Sizing / Kelly
+Maximum Drawdown (MDD) | RISK_FILTER | EQ
+Average Drawdown | RISK_FILTER | EQ
+Calmar Ratio | RISK_FILTER | EQ
+Ulcer Index | RISK_FILTER | EQ
+Sharpe Ratio | RISK_FILTER | EQ
+Sortino Ratio | RISK_FILTER | EQ
+Omega Ratio | RISK_FILTER | EQ
+Information Ratio | RISK_FILTER | EQ
+Parametric (Variance-Covariance) VaR | RISK_FILTER | RET
+Historical Simulation VaR | RISK_FILTER | RET
+Cornish-Fisher VaR | RISK_FILTER | RET
+Monte Carlo VaR | RISK_FILTER | RET
+CVaR / Expected Shortfall | RISK_FILTER | RET
+EVT Peaks-over-Threshold (GPD) | RISK_FILTER | RET
+Tail Ratio | RISK_FILTER | RET
+Profit Factor | RISK_FILTER | EQ
+Expectancy | RISK_FILTER | EQ
+Risk of Ruin | RISK_FILTER | EQ
+Deflated Sharpe Ratio | RISK_FILTER | EQ
+Probabilistic Sharpe Ratio | RISK_FILTER | EQ
+Probability of Backtest Overfitting (CSCV) | RISK_FILTER | EQ (multi-strategi)
+Kelly Criterion (Discrete) | SIZING | EQ
+Kelly Criterion (Continuous, Thorp) | SIZING | RET
+Fractional Kelly | SIZING | EQ
+Optimal f (Vince) | SIZING | EQ
+Fixed Fractional Sizing | SIZING | EQ
+Fixed Ratio Sizing (Ryan Jones) | SIZING | EQ
+Volatility Targeting | SIZING | RET
+ATR-Based Position Sizing | SIZING | OHLCV
+Inverse-Volatility Weights | SIZING | RET (multi-aset)
+Risk Parity (Equal Risk Contribution) | SIZING | RET (multi-aset)
+Markowitz Mean-Variance | SIZING | RET (multi-aset)
+Minimum Variance Portfolio | SIZING | RET (multi-aset)
+Black-Litterman | SIZING | RET (multi-aset)
+Hierarchical Risk Parity (HRP) | SIZING | RET (multi-aset)
+CPPI | SIZING | EQ
+Chandelier Exit | RISK_FILTER | OHLCV
+Liquidation Distance (Margin) | RISK_FILTER | DERIV
+Beta-Adjusted Exposure | SIZING | RET
+
+## Handoff instructions for AI agents
+
+1. Read this catalogue before implementing Quant Trading formulas. Search existing TypeScript, Python research modules, tests and generated assets first.
+2. Implement only PENDING entries. Record formula ID, source path, mathematical method, data adapter, tests and release status.
+3. TRADES/OPT/DERIV/OB/EQ/multi-asset inputs must have real data contracts. Do not silently substitute OHLCV proxies.
+4. Add numerical reference, boundary, malformed-input, finite-output and role-semantics tests. Seed stochastic methods. Statistical estimators need calibration notes.
+5. Keep SIZING separate from directional alpha. Risk filters gate risk; they do not create direction.
+6. After source validation, rebuild the browser bundle, test browser integration and update CI/PR/Hostless/LIVE statuses independently.
+7. Live trading and withdrawals remain OFF. No V2 LIVE replacement without BOS approval.
+
+## Handoff state
+
+- Branch: feat/quant-formula-batch1
+- PR #235: OPEN, DRAFT, not merged.
+- Last recorded CI-passing head before this documentation-only update: 9a0fb1533336da8f0f6dfdfffd4790205b3ab109
+- Hostless Build/LIVE: not verified.
