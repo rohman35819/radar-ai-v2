@@ -1082,6 +1082,7 @@ export function registerDefaultFormulas(engine: QuantFormulaEngine): void {
   registerBatch10Formulas(engine);
   registerBatch11Formulas(engine);
   registerBatch12Formulas(engine);
+  registerBatch13Formulas(engine);
 }
 
 // ---------------------------------------------------------------------------
@@ -3841,6 +3842,104 @@ export function registerBatch12Formulas(engine: QuantFormulaEngine): void {
       id: formula.id,
       name: formula.name,
       category: 'simulation_greeks_risk',
+      role: formula.role,
+      weight: formula.weight,
+      evaluate: formula.evaluate,
+    });
+  }
+}
+
+
+
+/* Batch 13 — timestamp-aligned pair cointegration and residual diagnostics. */
+function alignedLogPricePairs(ctx: FormulaContext): {
+  asset: number[]; benchmark: number[];
+} | null {
+  const benchmarkByTime = new Map<number, number>();
+  for (const candle of ctx.benchmarkCandles) {
+    if (!Number.isFinite(candle.openTime) || !(candle.close > 0) || !Number.isFinite(candle.close)) continue;
+    if (benchmarkByTime.has(candle.openTime)) return null;
+    benchmarkByTime.set(candle.openTime, candle.close);
+  }
+  const rows: { time: number; asset: number; benchmark: number }[] = [];
+  const seen = new Set<number>();
+  for (const candle of ctx.candles) {
+    if (!Number.isFinite(candle.openTime) || !(candle.close > 0) || !Number.isFinite(candle.close)) continue;
+    if (seen.has(candle.openTime)) return null;
+    seen.add(candle.openTime);
+    const benchmark = benchmarkByTime.get(candle.openTime);
+    if (benchmark === undefined) continue;
+    rows.push({
+      time: candle.openTime,
+      asset: Math.log(candle.close),
+      benchmark: Math.log(benchmark),
+    });
+  }
+  rows.sort((left, right) => left.time - right.time);
+  if (rows.length < 100) return null;
+  return {
+    asset: rows.map((row) => row.asset),
+    benchmark: rows.map((row) => row.benchmark),
+  };
+}
+
+function pairResiduals(ctx: FormulaContext): number[] | null {
+  const pairs = alignedLogPricePairs(ctx);
+  if (!pairs) return null;
+  const regression = linearRegressionOf(pairs.benchmark, pairs.asset);
+  if (!regression || !Number.isFinite(regression.slope) || !Number.isFinite(regression.intercept)) return null;
+  const residuals = pairs.asset.map((value, index) => (
+    value - (regression.intercept + regression.slope * (pairs.benchmark[index] ?? Number.NaN))
+  ));
+  return isFiniteSeries(residuals) ? residuals : null;
+}
+
+const BATCH13_FORMULAS: readonly BatchFormula[] = [
+  {
+    id: 'engle_granger_cointegration_risk_filter', name: 'Engle-Granger Cointegration Diagnostic',
+    role: 'RISK_FILTER', weight: 0.9,
+    evaluate: (ctx) => {
+      const residuals = pairResiduals(ctx);
+      if (!residuals) return null;
+      const statistic = augmentedAdfTStatistic(residuals);
+      // Approximate two-series Engle-Granger 5% reference; no MacKinnon p-value is emitted.
+      return statistic === null ? null : clamp(1 / (1 + Math.exp(statistic + 3.34)), 0, 1);
+    },
+  },
+  {
+    id: 'cointegrated_pair_spread_zscore_signal', name: 'Cointegrated Pair Spread Z-Score',
+    role: 'SIGNAL', weight: 1.0,
+    evaluate: (ctx) => {
+      const residuals = pairResiduals(ctx);
+      if (!residuals) return null;
+      const statistic = augmentedAdfTStatistic(residuals);
+      if (statistic === null || statistic > -3.34) return null;
+      const zScore = zScoreLast(residuals);
+      return Number.isFinite(zScore) ? clamp(-Math.tanh(zScore / 2), -1, 1) : null;
+    },
+  },
+  {
+    id: 'ou_pair_half_life_risk_filter', name: 'Ornstein-Uhlenbeck Pair Spread Half-Life',
+    role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      const residuals = pairResiduals(ctx);
+      if (!residuals || residuals.length < 100) return null;
+      const regression = linearRegressionOf(residuals.slice(0, -1), residuals.slice(1));
+      if (!regression || !(regression.slope > 0 && regression.slope < 1)) return null;
+      const halfLife = Math.LN2 / -Math.log(regression.slope);
+      return Number.isFinite(halfLife) ? clamp(1 / (1 + halfLife / 60), 0, 1) : null;
+    },
+  },
+];
+
+export const BATCH13_FORMULA_IDS: readonly string[] = BATCH13_FORMULAS.map((formula) => formula.id);
+
+export function registerBatch13Formulas(engine: QuantFormulaEngine): void {
+  for (const formula of BATCH13_FORMULAS) {
+    engine.registerFormula({
+      id: formula.id,
+      name: formula.name,
+      category: 'mean_reversion_statarb',
       role: formula.role,
       weight: formula.weight,
       evaluate: formula.evaluate,
