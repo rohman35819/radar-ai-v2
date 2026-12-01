@@ -4159,3 +4159,14 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Source commit `082a63fa6fe77db13dd0ca31ea690a854495391e`; test/report fixes menyusul. CI awal menemukan kesalahan sintaks pada public-data test dan TS strict null guard pada A/D terminal value; keduanya telah diperbaiki, validasi exact-head terbaru sedang berjalan. Jangan menyatakan PASS sampai workflow selesai.
 - PR #235 tetap pada develop lane; belum merge. Browser bundle belum diregenerasi dan Hostless Build/LIVE belum diverifikasi. Paper-only, live trading dan withdrawal OFF.
 - NEXT TASK: lanjutkan statistik RET/risk yang bisa dihitung dari returns (VaR/Expected Shortfall, Ljung-Box, Jarque-Bera, bootstrap) sebelum menambah adapter data TRADES/OPT/DERIV/OB/EQ. SIZING tetap dipisahkan dari arah alpha.
+
+
+## 187. QUANT FORMULA IMPLEMENTATION — BATCH 9 — 2 DESEMBER 2026
+- Menambahkan 11 evaluator RET/risk: Parametric VaR, Historical VaR, Cornish–Fisher VaR, Monte Carlo VaR, CVaR/Expected Shortfall, EVT-POT GPD, Tail Ratio, Ljung–Box, Jarque–Bera, Block Bootstrap, dan Filtered Historical Simulation.
+- Seluruh evaluator berperan `RISK_FILTER`. VaR/ES/EVT mengeluarkan bounded relative safety score terhadap heuristic 3-sigma budget, bukan nilai nominal VaR atau risk limit portofolio terkalibrasi. Ljung–Box/Jarque–Bera mengeluarkan diagnostic score terhadap critical reference, bukan p-value. EVT-POT menggunakan method-of-moments approximation, bukan MLE.
+- Monte Carlo VaR dan Block Bootstrap deterministic berdasarkan seed; bootstrap memakai block 5 return untuk horizon 24 bar.
+- Default registry 103 evaluator (20 core + 83 catalogue). Exact catalogue coverage 83/228; tersisa 145.
+- Tes mencakup role/ID, determinisme, finite bounded score, data kurang/flat, public BTC/ETH M5 fixture, realtime canvas, dan kapasitas 550 (103 aktual + 447 sintetis khusus kapasitas).
+- Source commit `861ab21e978f7a2945a5c9a80a67d2a2bd4d51bf`; exact-head CI belum dinyatakan PASS sampai semua workflow selesai.
+- PR #235 belum merge. Browser bundle belum diregenerasi; Hostless Build/LIVE belum diverifikasi. Live trading/withdrawal tetap OFF.
+- NEXT TASK: audit metode statistik dan implementasikan ADF/KPSS/Phillips-Perron secara valid; setelah itu lanjutkan PAIR/cointegration dan SIZING dengan role/data contract terpisah. Jangan mengubah score heuristik menjadi p-value atau nilai nominal risiko tanpa output contract yang tepat.
