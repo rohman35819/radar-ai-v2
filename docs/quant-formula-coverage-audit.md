@@ -473,3 +473,17 @@ A source-to-catalogue reconciliation found that three Batch 11 evaluators are re
 - Static page cache-bust set to `?v=20261202-b22` in `public/quant.html`, commit `bf07a0c86f6c1e308b0b030809f9cd41114ac74e`.
 - Workspace UI test updated for the cache version in `50d7ac66ef8d20d6ade6337fc382e086d3e4e535`.
 - Realtime canvas regression asserts every formula ID in the 154-entry registry appears in the bundle. Exact-head CI run is pending after these updates.
+
+
+## Batch 22 exact-head CI — 2 December 2026
+
+Validated PR head: `99c3285c63eeee090d7bacd4ca349daeb3a1c351`.
+
+| Workflow | Run | Result |
+|---|---:|---|
+| RADAR AI tests | #2831 | PASS — 382/382 Node tests, strict TypeScript, Python offline tests, disposable PostgreSQL smoke tests |
+| RADAR AI security scans | #1230 | PASS — Gitleaks + Trivy |
+| Quant Scientific CI | #306 | PASS — offline scientific stack |
+| Quant browser bundle | #71 | PASS — pinned esbuild build and browser syntax check |
+
+The generated Batch 22 bundle is committed separately as `880104f486ffeb1c919600e24734f0091ebef947`; cache-bust is `?v=20261202-b22`. These are GitHub branch/CI results only. Hostless Build and verified LIVE deployment remain unverified.
