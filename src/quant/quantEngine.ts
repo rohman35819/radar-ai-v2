@@ -724,6 +724,7 @@ export function deriveFeatures(input: FormulaInput, config: EngineConfig): Quant
   const timeframeMeta = TIMEFRAME_META[input.timeframe];
   const periodsPerYear = timeframeMeta.periodsPerYear;
   const closes = input.candles.map((candle) => candle.close).filter((value) => Number.isFinite(value) && value > 0);
+  const volumes = input.candles.map((candle) => candle.volume).filter((value) => Number.isFinite(value) && value > 0);
   const lastPrice = lastOf(closes) ?? 0;
   const logReturns = logReturnsOf(closes);
   const realisedVolatility = sampleStdDevOf(logReturns);
@@ -796,6 +797,7 @@ export function deriveFeatures(input: FormulaInput, config: EngineConfig): Quant
   }
   return {
     closes,
+    volumes,
     logReturns,
     lastPrice,
     sampleStdDev: realisedVolatility,
