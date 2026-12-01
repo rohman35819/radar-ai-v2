@@ -4831,13 +4831,13 @@ const BATCH20_FORMULAS: readonly BatchFormula[] = [
     },
   },
   {
-    id: 'oi_volume_ratio_signal', name: 'Open Interest to 24h Base Volume Ratio',
+    id: 'oi_volume_ratio_signal', name: 'Open Interest to Rolling Base Volume Ratio',
     role: 'SIGNAL', weight: 0.7,
     evaluate: (ctx) => {
       const data = validDerivatives(ctx);
       const latest = data?.openInterest[data.openInterest.length - 1];
-      const periodsPerDay = Math.max(1, Math.floor(ctx.features.periodsPerYear / 365));
-      const volumes = ctx.features.volumes.slice(-periodsPerDay);
+      const volumes = ctx.features.volumes.slice(-120);
+      if (volumes.length < 60) return null;
       const volume24h = volumes.reduce((sum, value) => sum + value, 0);
       if (!latest || !(volume24h > 0) || !(latest.value > 0)) return null;
       const ratio = latest.value / volume24h;
