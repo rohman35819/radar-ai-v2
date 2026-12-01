@@ -687,6 +687,24 @@ test('batch 13 finds stationary synthetic pair residuals and rejects unaligned c
     benchmarkCandles: benchmark,
   }));
   assert.ok(unaligned.formulas.every((item) => item.raw === null));
+  const gapPeer = lowVol.filter((_, index) => index !== 120);
+  const gap = engine.evaluateAll(input({ candles: asset, peerCandles: { ETHUSDT: gapPeer, SOLUSDT: highVol } }));
+  assert.ok(gap.formulas.every((item) => item.raw === null), 'missing bar must not be compressed into a false one-bar return');
+
+  const lowerVolAsset = candles(300, 100, 0.0002, 0.0002);
+  const currentNotFirstAlphabetically = engine.evaluateAll(input({
+    symbol: 'XRPUSDT',
+    candles: lowerVolAsset,
+    peerCandles: {
+      ETHUSDT: candles(300, 80, 0.0001, 0.006),
+      SOLUSDT: candles(300, 40, 0.0003, 0.012),
+    },
+  }));
+  const inverseVol = currentNotFirstAlphabetically.formulas.find(
+    (item) => item.id === 'inverse_volatility_portfolio_sizing',
+  );
+  assert.ok(inverseVol?.raw !== null && inverseVol?.raw > 0.5,
+    'weight output must correspond to ctx.symbol, not alphabetical peer order');
 });
 
 
