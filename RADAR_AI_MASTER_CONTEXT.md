@@ -4194,3 +4194,13 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Default registry 116 evaluator (20 core + 96 catalogue); exact catalogue coverage 96/228; tersisa 132.
 - Source commit `450d1933cc353feb7e5c8d90a363de6b1af40b21`; exact-head CI belum dinyatakan PASS sampai selesai.
 - NEXT TASK: lanjutkan risk/performance metrics RET yang tersedia; kemudian siapkan adapter provenance-checked untuk TRADES/OPT/DERIV/OB/EQ. SIZING tetap role terpisah dan tidak boleh dipalsukan dengan SIGNAL.
+
+
+## 191. QUANT FORMULA IMPLEMENTATION — BATCH 13 — 2 DESEMBER 2026
+- Menambahkan Engle–Granger Cointegration, Cointegrated Pair Spread Z-Score, dan OU Pair Spread Half-Life.
+- Pair candles wajib di-align berdasarkan openTime persis; duplikat, missing matches dan history kurang akan fail-closed.
+- Engle–Granger memakai log-price OLS lalu one-lag ADF residual t-stat dengan approximate two-series critical reference -3.34; bukan MacKinnon p-value. Spread signal hanya aktif jika melewati threshold itu. OU half-life memakai AR(1) decay residual dan hanya valid saat 0<phi<1.
+- Default registry 119 evaluator (20 core + 99 catalogue); exact coverage 99/228; tersisa 129.
+- Tes mencakup timestamp alignment, synthetic stationary pair, unaligned rejection, roles/IDs, public BTC/ETH, realtime canvas, kapasitas 566 (119 aktual +447 sintetis). Pair activation pada BTC/ETH tidak diasumsikan; formula boleh null jika syarat statistik tidak terpenuhi.
+- Source commit `93c4fdbe7c3b2a4c5475eaffac424895615d320d`; exact-head CI pending.
+- NEXT TASK: lanjutkan risk-adjusted performance dan mean-reversion formula yang punya data valid; siapkan adapter historis untuk TRADES/OPT/DERIV/OB/EQ sebelum formula yang membutuhkan data tersebut.
