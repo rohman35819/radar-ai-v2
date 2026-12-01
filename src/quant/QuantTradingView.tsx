@@ -797,6 +797,7 @@ export class QuantTradingView {
         benchmarkCandles,
         ticker: data.ticker,
         orderBook: data.orderBook,
+        orderBookHistory: data.orderBookHistory,
         peerCandles,
         equityCurve: this.options.executor.getEquityCurve(),
         trades: data.trades,
