@@ -52,6 +52,11 @@ const BATCH8_IDS = [
   'roll_spread_estimator_risk_filter', 'corwin_schultz_spread_risk_filter',
 ];
 const BATCH8_RISK_IDS = BATCH8_IDS.filter((id) => id.endsWith('_risk_filter'));
+const BATCH10_IDS = [
+  'kpss_level_stationarity_risk_filter', 'distance_correlation_risk_filter',
+  'mutual_information_risk_filter', 'granger_causality_risk_filter',
+  'lead_lag_correlation_risk_filter',
+];
 const BATCH9_IDS = [
   'parametric_var_risk_filter', 'historical_var_risk_filter',
   'cornish_fisher_var_risk_filter', 'monte_carlo_var_risk_filter',
@@ -117,7 +122,7 @@ test('batch 1 registers exactly 33 formulas with the correct roles', async () =>
   }
 
   const defaults = quant.createDefaultEngine().listFormulas().map((item) => item.id);
-  assert.equal(defaults.length, 103);
+  assert.equal(defaults.length, 108);
   for (const id of BATCH2_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   for (const id of BATCH_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   assert.equal(new Set(defaults).size, defaults.length);
@@ -469,6 +474,56 @@ test('batch 9 VaR, tail and bootstrap estimators are bounded and reproducible', 
   assert.ok(flat.formulas.every((item) => item.raw === null));
 });
 
+
+test('batch 10 registers KPSS, distance dependence, mutual information, Granger and lead-lag filters', async () => {
+  const quant = await loadEngine();
+  assert.deepEqual([...quant.BATCH10_FORMULA_IDS], BATCH10_IDS);
+  const isolated = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch10Formulas(isolated);
+  const definitions = isolated.listFormulas();
+  assert.equal(definitions.length, 5);
+  assert.ok(definitions.every((item) => item.role === 'RISK_FILTER'));
+  assert.equal(new Set(definitions.map((item) => item.id)).size, 5);
+});
+
+test('batch 10 dependence and stationarity scores are bounded and deterministic', async () => {
+  const quant = await loadEngine();
+  const engine = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch10Formulas(engine);
+  const sample = input({
+    candles: candles(300, 100, 0.0004),
+    benchmarkCandles: candles(300, 90, 0.00015),
+  });
+  const first = engine.evaluateAll(sample);
+  engine.resetHistory();
+  const second = engine.evaluateAll(sample);
+  assert.equal(first.formulas.length, 5);
+  assert.deepEqual(first.formulas.map((item) => item.raw), second.formulas.map((item) => item.raw));
+  for (const result of first.formulas) {
+    assert.ok(result.raw === null || Number.isFinite(result.raw), result.id);
+    assert.ok(Number.isFinite(result.normalized), result.id);
+    assert.ok(result.normalized >= 0 && result.normalized <= 1, result.id);
+    assert.equal(result.role, 'RISK_FILTER');
+  }
+  const short = engine.evaluateAll(input({ candles: candles(10, 100, 0.001), benchmarkCandles: candles(10, 90, 0.0005) }));
+  assert.ok(short.formulas.every((item) => item.raw === null));
+});
+
+test('distance correlation, mutual information and lead-lag detect identical return streams', async () => {
+  const quant = await loadEngine();
+  const engine = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch10Formulas(engine);
+  const same = candles(160, 100, 0.0003);
+  const snapshot = engine.evaluateAll(input({ candles: same, benchmarkCandles: same }));
+  const values = Object.fromEntries(snapshot.formulas.map((item) => [item.id, item.raw]));
+  assert.ok(values.distance_correlation_risk_filter !== null);
+  assert.ok(values.distance_correlation_risk_filter < 1e-8);
+  assert.ok(values.mutual_information_risk_filter !== null);
+  assert.ok(values.mutual_information_risk_filter < 1e-8);
+  assert.ok(values.lead_lag_correlation_risk_filter !== null);
+  assert.ok(values.lead_lag_correlation_risk_filter < 1e-8);
+});
+
 test('every batch-1 formula survives missing, malformed and zero-denominator data', async () => {
   const quant = await loadEngine();
   const engine = new quant.QuantFormulaEngine({}, false);
@@ -605,8 +660,8 @@ test('registry has no fixed formula cap and evaluates 230+ registered formulas',
   }));
   for (const definition of extra) engine.registerFormula(definition);
   const snapshot = engine.evaluateAll(input());
-  assert.equal(snapshot.formulas.length, 550);
-  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 550);
+  assert.equal(snapshot.formulas.length, 555);
+  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 555);
   assert.ok(snapshot.formulas.every((item) => Number.isFinite(item.normalized)));
 });
 
