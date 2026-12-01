@@ -76,6 +76,7 @@ Snapshot metrics do not replace durable historical OFI, effective/realized sprea
 **Group 8 — 4 additional installed:** Continuous Kelly (Thorp), Fractional Kelly (strategy EQ), Volatility Targeting, and ATR-Based Position Sizing (Batch 16). All are separate SIZING outputs and never directional alpha.
 **Group 8 — 5 additional installed:** Maximum Drawdown, Average Drawdown, Calmar Ratio, Ulcer Index and Sharpe Ratio (Batch 17). All require a validated strategy-level equity curve; no underlying market price proxy is accepted. Downside Deviation, Gain-to-Pain and Upside Potential Ratio are additional research helpers, not rows in the supplied 228-entry catalogue.
 **Group 8 — 4 additional installed:** Inverse-Volatility Portfolio Weight, Equal Risk Contribution / Risk Parity, Long-Only Minimum Variance Portfolio Weight and Long-Only Markowitz Mean-Variance Weight (Batch 18). These require a contiguous, exact timestamp-aligned multi-asset return panel and emit the current asset's research SIZING weight.
+**Group 8 — 3 additional installed (Batch 22):** Paper Strategy Profit Factor, Paper Strategy Expectancy, and Paper Strategy Risk-of-Ruin Survival Score use closed simulated-paper trades and a verified strategy equity baseline.
 
 ## Batch 10 implementation notes — dependence and stationarity
 - KPSS uses a level-stationarity LM statistic with Bartlett/Newey–West long-run variance; the exposed score is relative to the 5% critical reference (0.463), not a p-value.
