@@ -130,6 +130,15 @@ export const DEFAULT_ENGINE_CONFIG: EngineConfig = {
 };
 
 /** Input data pasar yang dikirim caller (feeder) ke engine. */
+export interface TradePrint {
+  readonly id: number;
+  readonly timestamp: number;
+  readonly price: number;
+  readonly quantity: number;
+  /** Binance aggTrade flag: true means buyer is maker (aggressor is seller). */
+  readonly isBuyerMaker: boolean;
+}
+
 export interface EquityPoint {
   readonly timestamp: number;
   readonly equity: number;
@@ -146,6 +155,8 @@ export interface FormulaInput {
   readonly peerCandles: Readonly<Record<string, readonly Candle[]>>;
   /** Strategy-level mark-to-market equity; never inferred from the underlying asset price. */
   readonly equityCurve?: readonly EquityPoint[];
+  /** Recent timestamped Binance aggregate trades; absent means trade-dependent formulas are unavailable. */
+  readonly trades?: readonly TradePrint[];
   readonly now: number;
 }
 
