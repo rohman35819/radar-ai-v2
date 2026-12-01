@@ -113,18 +113,18 @@
         <div><b>Kelly fraction</b><code>f* = (b·p − q) / b</code><small>Gunakan fractional Kelly setelah estimasi probabilitas dan payoff out-of-sample; bukan sizing otomatis.</small></div>
       </div>
     </article>
-    <article class="quant-panel"><div class="quant-panel-head"><div><small>MARKET MICROSTRUCTURE</small><h2>Kualitas eksekusi yang wajib diukur</h2></div><span class="quant-tag">NOT LIVE FEED</span></div>
+    <article class="quant-panel"><div class="quant-panel-head"><div><small>MARKET MICROSTRUCTURE</small><h2>Kualitas eksekusi yang wajib diukur</h2></div><span class="quant-tag">PUBLIC FEED / PAPER ONLY</span></div>
       <div class="quant-formula-list">
         <div><b>Bid / Ask & spread</b><small>Bid = harga beli tertinggi; ask = harga jual terendah. Spread absolut = ask − bid; relative spread = (ask − bid) / mid.</small></div>
         <div><b>Order-book depth & liquidity</b><small>Ukur notional bid/ask per level, imbalance, konsentrasi depth, dan dampak ukuran order.</small></div>
         <div><b>VWAP & slippage</b><small>VWAP = Σ(price × quantity) / Σ(quantity). Bandingkan fill teoretis dengan mid/arrival price untuk mengukur slippage.</small></div>
         <div><b>Volatility & market impact</b><small>Volatilitas, spread, depth, volume, funding, dan dampak pasar harus masuk asumsi biaya sebelum strategi lolos.</small></div>
       </div>
-      <p class="quant-note">Bagian ini adalah definisi/model framework. Belum ada live order-book feed atau estimasi fill yang diklaim aktif.</p>
+      <p class="quant-note">Feeder membaca data publik Binance Futures: order-book depth, aggTrades, funding, open interest, dan global long/short ratio. Depth history (maks. 120 snapshot) dan aggTrades (maks. 2.000) disimpan sementara di memory; formula menolak data stale. Depth-to-slippage adalah simulasi USD 1k/5k/10k, bukan jaminan fill atau order nyata.</p>
     </article>
   </section>
   <section id="paper" class="quant-grid">
-    <article class="quant-panel"><div class="quant-panel-head"><div><small>04 / PAPER TRADING</small><h2>Simulasi posisi</h2></div><span class="quant-tag">NO REAL ORDERS</span></div><div class="quant-placeholder compact"><b>Paper engine belum terhubung</b><small>Modul simulasi dan risk evaluator tersedia di source code, tetapi runtime, state persisten, dan event stream belum diaktifkan.</small></div></article>
+    <article class="quant-panel"><div class="quant-panel-head"><div><small>04 / PAPER TRADING</small><h2>Simulasi posisi</h2></div><span class="quant-tag">NO REAL ORDERS</span></div><div class="quant-placeholder compact"><b>Paper engine aktif · in-memory</b><small>Quant Radar mengevaluasi sinyal, mensimulasikan entry/exit TP/SL dengan fee dan slippage, serta mencatat mark-to-market equity curve dan trade log sementara. Riwayat belum durable/persistent. Tidak ada order live.</small></div></article>
     <article id="risk" class="quant-panel"><div class="quant-panel-head"><div><small>05 / RISK CONTROL</small><h2>Kontrol keselamatan</h2></div><span class="quant-tag">LIVE LOCKED</span></div><div class="quant-risk-list"><div><span>Kill switch</span><b class="quant-off">LIVE LOCKED</b></div><div><span>Max exposure</span><b>Belum dikonfigurasi</b></div><div><span>Daily loss limit</span><b>Belum dikonfigurasi</b></div><div><span>Order permission</span><b class="quant-off">DISABLED</b></div></div></article>
   </section>
   <section id="activity" class="quant-panel"><div class="quant-panel-head"><div><small>06 / OBSERVABILITY</small><h2>Process log</h2><p>Menampilkan tahap, waktu, durasi, hasil, dan alasan penolakan ketika worker sudah terhubung.</p></div><span class="quant-tag">EVENT STREAM OFF</span></div><div class="quant-placeholder"><span>◷</span><b>Belum ada event runtime</b><small>Belum ada worker Quant Trading yang berjalan pada server aplikasi.</small></div></section>
@@ -137,6 +137,6 @@
 </main>
 </div>
 <script src="/quant.js?v=2"></script>
-<script type="module" src="/quant-live.js?v=2"></script>
+<script type="module" src="/quant-live.js?v=20261202-b21"></script>
 </body>
 </html>
