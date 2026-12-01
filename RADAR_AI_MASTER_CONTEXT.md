@@ -4277,6 +4277,6 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - `BinanceFuturesFeeder` mengambil public USDM Futures `/fapi/v1/aggTrades` setiap 60 detik, 1.000 trades per fetch, validasi id/timestamp/price/qty/buyer-maker, dedup ID, menyimpan maksimum 2.000 trade per symbol dalam memory.
 - `m=true` berarti buyer maker, sehingga taker/aggressor adalah seller. VPIN menggunakan 50 volume buckets. Kyle's Lambda adalah normalized regression dari aggregate-trade price changes dan signed qty, bukan full event-by-event microstructure. VWAP/POC adalah rolling recent aggTrade, bukan full-session historical.
 - Trade data belum persistent; tidak ada feed/stale/malformed -> formula null. Tidak aktif pada fixture OHLCV-only.
-- Default registry 144 evaluator (20 core +124 batch). Exact catalogue coverage 121/228; tersisa 107. Tiga helper Batch11 bukan baris katalog.
+- Default registry 144 evaluator (20 core +124 batch). Exact catalogue coverage 120/228; tersisa 108. Empat helper berada di luar katalog: tiga Batch11 dan AggTrade Count Imbalance Batch19.
 - Source commit `148175d48582955bee9dfa76c964f8fae08e5652`; feeder adapter `30f51a413b735008a9605f55b846fa1736a3cfc4`; exact-head CI pending.
 - NEXT TASK: buat durable historical trade/orderbook storage (retention, provenance, dedup/checkpoint) sebelum formula OFI, effective spread, trade-level slippage, VPIN historis dan market impact lengkap.
