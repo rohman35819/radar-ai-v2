@@ -948,14 +948,15 @@ test('batch 19 aggregate-trade factors use taker side, sorted time and finite vo
   const quant = await loadEngine();
   const engine = new quant.QuantFormulaEngine({}, false);
   quant.registerBatch19Formulas(engine);
+  const tradeNow = Date.now();
   const trades = Array.from({ length: 240 }, (_, index) => ({
     id: index + 1,
-    timestamp: 1_700_000_000_000 + index * 1000,
+    timestamp: tradeNow - 239_000 + index * 1000,
     price: 100 + Math.sin(index / 8) * 0.2 + index * 0.0002,
     quantity: 0.5 + (index % 7) * 0.1,
     isBuyerMaker: index % 3 === 0,
   }));
-  const sample = input({ trades });
+  const sample = input({ trades, now: tradeNow });
   const results = engine.evaluateAll(sample).formulas;
   assert.equal(results.length, 6);
   const values = Object.fromEntries(results.map((item) => [item.id, item.raw]));
@@ -971,10 +972,14 @@ test('batch 19 aggregate-trade factors use taker side, sorted time and finite vo
     if (result.role === 'RISK_FILTER') assert.ok(result.normalized >= 0 && result.normalized <= 1);
     else assert.ok(result.normalized >= -1 && result.normalized <= 1);
   }
-  const missing = engine.evaluateAll(input({ trades: [] }));
+  const missing = engine.evaluateAll(input({ trades: [], now: tradeNow }));
   assert.ok(missing.formulas.every((item) => item.raw === null));
-  const unsorted = engine.evaluateAll(input({ trades: [...trades].reverse() }));
+  const unsorted = engine.evaluateAll(input({ trades: [...trades].reverse(), now: tradeNow }));
   assert.ok(unsorted.formulas.every((item) => item.raw === null));
+  const stale = trades.map((trade, index) => ({ ...trade, timestamp: tradeNow - 600_000 + index * 1000 }));
+  assert.ok(engine.evaluateAll(input({ trades: stale, now: tradeNow })).formulas.every((item) => item.raw === null));
+  const future = trades.map((trade, index) => ({ ...trade, timestamp: tradeNow + 10_000 + index * 1000 }));
+  assert.ok(engine.evaluateAll(input({ trades: future, now: tradeNow })).formulas.every((item) => item.raw === null));
 });
 
 test('every batch-1 formula survives missing, malformed and zero-denominator data', async () => {
