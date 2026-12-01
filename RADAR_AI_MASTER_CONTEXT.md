@@ -4137,3 +4137,14 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Exact-head CI pada source/test commit `ef5ebfef772680f0342f8791e187d97a77761211` PASS: RADAR AI tests #2354 (npm test, strict TypeScript, Python offline, PostgreSQL smoke), security scans #1019 (Gitleaks + Trivy), Quant Scientific CI #98.
 - PR #235 open/ready-for-review/unmerged. Browser bundle `public/quant-live.js` belum diregenerasi; Hostless Build dan LIVE belum diverifikasi. Live trading dan withdrawal tetap OFF.
 - NEXT TASK: lanjutkan formula statistik RET (mis. HAR-RV, volatility cone/realised-volatility calibration) dengan data contract yang valid; setelah itu audit formula PAIR/DERIV dan buat adapter provenance-checked untuk TRADES/OPT/DERIV/OB/EQ. Jangan klaim formula aktif tanpa input sesuai.
+
+
+## 185. QUANT FORMULA IMPLEMENTATION — BATCH 7 — 2 DESEMBER 2026
+- Menambahkan `spearman_rank_correlation_risk_filter` dengan average ranks (termasuk tie ranks) lalu Pearson correlation atas ranks.
+- Menambahkan `kendall_tau_correlation_risk_filter` memakai Kendall Tau-b, tie-pair counts terpisah dan denominator guard.
+- Keduanya memakai 60 observasi return aset/benchmark yang sudah aligned; absolute dependence dipetakan menjadi diversification score [0,1]. Bukan hedge ratio atau estimasi kausal.
+- Default registry menjadi 79 evaluator (20 core + 33 Batch 1 + 15 Batch 2 + 3 Batch 3 + 3 Batch 4 + 1 Batch 5 + 2 Batch 6 + 2 Batch 7). Exact catalogue coverage 59/228; tersisa 169.
+- Tes mencakup ties, malformed/short samples, public BTC/ETH M5 fixture, realtime canvas, dan kapasitas 526 (79 aktual + 447 sintetis khusus uji kapasitas).
+- Exact-head CI pada source/test commit `6806a7d996e252e516524b47c93880b12b78d07b` PASS: RADAR AI tests #2366 (npm test, strict TypeScript, Python offline, PostgreSQL smoke), security scans #1022 (Gitleaks + Trivy), Quant Scientific CI #101.
+- PR #235 open/ready-for-review/unmerged. Browser bundle `public/quant-live.js` belum diregenerasi; Hostless Build dan LIVE belum diverifikasi. Live trading dan withdrawal tetap OFF.
+- NEXT TASK: lanjutkan rumus RET yang memerlukan horizon lebih panjang (HAR-RV/Volatility Cone calibration) hanya setelah histori cukup; audit formula PAIR/DERIV berikutnya dan rancang adapter provenance-checked untuk TRADES/OPT/DERIV/OB/EQ.
