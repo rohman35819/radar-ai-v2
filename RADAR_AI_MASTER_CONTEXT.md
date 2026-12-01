@@ -4116,3 +4116,13 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Exact-head CI pada source/test commit `c47a5a7fd61d3f533e36d780d9d16bdaedfcd1bf` PASS: RADAR AI tests #2324 (npm test, strict TypeScript, Python offline, PostgreSQL smoke tests), security scans #1007 (Gitleaks + Trivy), Quant Scientific CI #86.
 - PR #235 open/ready-for-review/unmerged. Browser bundle `public/quant-live.js` belum diregenerasi; Hostless Build dan LIVE belum diverifikasi. Tetap paper-only, live trading dan withdrawal OFF.
 - NEXT TASK: lanjutkan formula RET/OHLCV yang dapat dihitung dengan data tersedia (prioritas GARCH(1,1), DFA refinements, Volatility Cone calibration), lalu siapkan adapter TRADES/OPT/DERIV/OB/EQ tanpa substitusi data palsu. Regenerasi browser bundle dan QA UI sebelum rilis.
+
+
+## 183. QUANT FORMULA IMPLEMENTATION — BATCH 5 — 2 DESEMBER 2026
+- Menambahkan `garch_11_qmle_risk_filter` (GARCH(1,1)) dengan deterministic constrained profile Gaussian QMLE grid untuk alpha/beta; omega diturunkan dari unconditional sample variance dan conditional variance terakhir diannualisasi sesuai timeframe.
+- Output merupakan `RISK_FILTER` [0,1]. Ini coarse-grid estimator, bukan continuous MLE optimizer penuh; tidak diklaim sebagai parameter GARCH produksi atau risk limit terkalibrasi. Walk-forward/OOS calibration tetap wajib.
+- Default registry menjadi 75 evaluator (20 core + 33 Batch 1 + 15 Batch 2 + 3 Batch 3 + 3 Batch 4 + 1 Batch 5). Exact catalogue coverage 55/228; tersisa 173.
+- Test mencakup determinisme/registrasi, finite bounded output, data kurang/flat, public BTC/ETH M5 fixture, realtime canvas, dan kapasitas 522 (75 aktual + 447 sintetis khusus uji kapasitas).
+- Exact-head CI pada source/test commit `eae7f78fe38dfbbb88c70cd22ff81cc6dbd8207f` PASS: RADAR AI tests #2339 (npm test, strict TypeScript, Python offline, PostgreSQL smoke), security scans #1013 (Gitleaks + Trivy), Quant Scientific CI #92.
+- PR #235 open/ready-for-review/unmerged. Browser bundle `public/quant-live.js` belum diregenerasi; Hostless Build dan LIVE belum diverifikasi. Live trading dan withdrawal tetap OFF.
+- NEXT TASK: lanjutkan formula RET/OHLCV berikutnya (prioritas EGARCH/GJR-GARCH dan Volatility Cone/realised-volatility calibration), kemudian bangun adapter provenance-checked untuk TRADES/OPT/DERIV/OB/EQ tanpa substitusi data palsu.
