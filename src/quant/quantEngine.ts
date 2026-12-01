@@ -1075,6 +1075,7 @@ export function registerDefaultFormulas(engine: QuantFormulaEngine): void {
   registerBatch3Formulas(engine);
   registerBatch4Formulas(engine);
   registerBatch5Formulas(engine);
+  registerBatch6Formulas(engine);
 }
 
 // ---------------------------------------------------------------------------
@@ -2566,6 +2567,131 @@ export const BATCH5_FORMULA_IDS: readonly string[] = BATCH5_FORMULAS.map((formul
 
 export function registerBatch5Formulas(engine: QuantFormulaEngine): void {
   for (const formula of BATCH5_FORMULAS) {
+    engine.registerFormula({
+      id: formula.id,
+      name: formula.name,
+      category: 'simulation_greeks_risk',
+      role: formula.role,
+      weight: formula.weight,
+      evaluate: formula.evaluate,
+    });
+  }
+}
+
+
+
+/* Batch 6 — deterministic profile-QMLE asymmetric GARCH variants. */
+const BATCH6_FORMULAS: readonly BatchFormula[] = [
+  {
+    id: 'egarch_11_risk_filter', name: 'EGARCH(1,1)',
+    role: 'RISK_FILTER', weight: 0.9,
+    evaluate: (ctx) => {
+      const returns = logReturnsOf(ctx.candles.map((candle) => candle.close));
+      if (returns.length < 100 || !isFiniteSeries(returns)) return null;
+      const mean = meanOf(returns);
+      const residuals = returns.map((value) => value - mean);
+      const unconditionalVariance = sampleStdDevOf(residuals) ** 2;
+      if (!(unconditionalVariance > 1e-12) || !Number.isFinite(unconditionalVariance)) return null;
+      const expectedAbsNormal = Math.sqrt(2 / Math.PI);
+      let bestLikelihood = Number.POSITIVE_INFINITY;
+      let bestVariance: number | null = null;
+      for (let alphaStep = 1; alphaStep <= 5; alphaStep += 1) {
+        const alpha = alphaStep * 0.05;
+        for (let betaStep = 0; betaStep <= 5; betaStep += 1) {
+          const beta = 0.70 + betaStep * 0.05;
+          const omega = (1 - beta) * Math.log(unconditionalVariance);
+          for (let gammaStep = -2; gammaStep <= 2; gammaStep += 1) {
+            const gamma = gammaStep * 0.1;
+            let logVariance = Math.log(unconditionalVariance);
+            let likelihood = 0;
+            let valid = true;
+            for (let i = 1; i < residuals.length; i += 1) {
+              const previous = residuals[i - 1];
+              const current = residuals[i];
+              if (previous === undefined || current === undefined) {
+                valid = false;
+                break;
+              }
+              const z = previous / Math.sqrt(Math.exp(logVariance));
+              logVariance = omega + beta * logVariance +
+                alpha * (Math.abs(z) - expectedAbsNormal) + gamma * z;
+              if (!Number.isFinite(logVariance) || logVariance < -40 || logVariance > 40) {
+                valid = false;
+                break;
+              }
+              const variance = Math.exp(logVariance);
+              likelihood += logVariance + (current * current) / variance;
+            }
+            if (valid && Number.isFinite(likelihood) && likelihood < bestLikelihood) {
+              bestLikelihood = likelihood;
+              bestVariance = Math.exp(logVariance);
+            }
+          }
+        }
+      }
+      if (bestVariance === null) return null;
+      const annualisedVolatility = Math.sqrt(bestVariance * ctx.features.periodsPerYear);
+      return Number.isFinite(annualisedVolatility)
+        ? clamp(1 / (1 + annualisedVolatility), 0, 1) : null;
+    },
+  },
+  {
+    id: 'gjr_garch_11_risk_filter', name: 'GJR-GARCH(1,1)',
+    role: 'RISK_FILTER', weight: 0.9,
+    evaluate: (ctx) => {
+      const returns = logReturnsOf(ctx.candles.map((candle) => candle.close));
+      if (returns.length < 100 || !isFiniteSeries(returns)) return null;
+      const mean = meanOf(returns);
+      const residuals = returns.map((value) => value - mean);
+      const unconditionalVariance = sampleStdDevOf(residuals) ** 2;
+      if (!(unconditionalVariance > 1e-12) || !Number.isFinite(unconditionalVariance)) return null;
+      let bestLikelihood = Number.POSITIVE_INFINITY;
+      let bestVariance: number | null = null;
+      for (let alphaStep = 1; alphaStep <= 5; alphaStep += 1) {
+        const alpha = alphaStep * 0.04;
+        for (let betaStep = 0; betaStep <= 5; betaStep += 1) {
+          const beta = 0.70 + betaStep * 0.05;
+          for (let gammaStep = 1; gammaStep <= 5; gammaStep += 1) {
+            const gamma = gammaStep * 0.04;
+            if (alpha + beta + gamma / 2 >= 0.995) continue;
+            const omega = unconditionalVariance * (1 - alpha - beta - gamma / 2);
+            let variance = unconditionalVariance;
+            let likelihood = 0;
+            let valid = true;
+            for (let i = 1; i < residuals.length; i += 1) {
+              const previous = residuals[i - 1];
+              const current = residuals[i];
+              if (previous === undefined || current === undefined) {
+                valid = false;
+                break;
+              }
+              const leverage = previous < 0 ? gamma : 0;
+              variance = omega + (alpha + leverage) * previous * previous + beta * variance;
+              if (!(variance > 1e-14) || !Number.isFinite(variance)) {
+                valid = false;
+                break;
+              }
+              likelihood += Math.log(variance) + (current * current) / variance;
+            }
+            if (valid && Number.isFinite(likelihood) && likelihood < bestLikelihood) {
+              bestLikelihood = likelihood;
+              bestVariance = variance;
+            }
+          }
+        }
+      }
+      if (bestVariance === null) return null;
+      const annualisedVolatility = Math.sqrt(bestVariance * ctx.features.periodsPerYear);
+      return Number.isFinite(annualisedVolatility)
+        ? clamp(1 / (1 + annualisedVolatility), 0, 1) : null;
+    },
+  },
+];
+
+export const BATCH6_FORMULA_IDS: readonly string[] = BATCH6_FORMULAS.map((formula) => formula.id);
+
+export function registerBatch6Formulas(engine: QuantFormulaEngine): void {
+  for (const formula of BATCH6_FORMULAS) {
     engine.registerFormula({
       id: formula.id,
       name: formula.name,
