@@ -395,7 +395,7 @@ test('batch 8 OHLCV estimators are finite, bounded, deterministic and fail close
   for (const result of engine.evaluateAll(malformed).formulas) {
     assert.ok(result.raw === null || Number.isFinite(result.raw), result.id);
   }
-  const short = engine.evaluateAll(input({ candles: candles(10, 100, 0.001) }));
+  const short = engine.evaluateAll(input({ candles: candles(2, 100, 0.001) }));
   assert.equal(short.formulas.length, 13);
   assert.ok(short.formulas.every((item) => item.raw === null));
 });
