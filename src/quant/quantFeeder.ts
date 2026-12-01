@@ -729,6 +729,11 @@ export class PaperExecutionEngine {
     return this.equityCurve.map((point) => ({ ...point }));
   }
 
+  /** Closed paper-only trade outcomes for strategy diagnostics; memory-only and capped at 200. */
+  public getTradeHistory(): readonly PaperTradeLog[] {
+    return this.log.map((trade) => ({ ...trade }));
+  }
+
   /** Satu tick evaluasi: cek exit dulu, lalu evaluasi entry sinyal. */
   public evaluate(snapshot: QuantSnapshot, market: SymbolMarketData): ExecutionEvent[] {
     const emitted: ExecutionEvent[] = [];
