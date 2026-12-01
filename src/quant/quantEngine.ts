@@ -4595,6 +4595,9 @@ function recentTradePrints(ctx: FormulaContext): readonly TradePrint[] | null {
     previousTimestamp = trade.timestamp;
     previousId = trade.id;
   }
+  const latest = selected[selected.length - 1];
+  if (!latest || !Number.isFinite(ctx.now) || latest.timestamp > ctx.now + 5_000 ||
+      ctx.now - latest.timestamp > 180_000) return null;
   return selected;
 }
 
@@ -4726,10 +4729,28 @@ const BATCH19_FORMULAS: readonly BatchFormula[] = [
       for (let i = 0; i < bins; i += 1) {
         if ((volumes[i] ?? 0) > maxVolume) { maxVolume = volumes[i] ?? 0; pointOfControl = i; }
       }
-      const poc = minimum + ((pointOfControl + 0.5) / bins) * (maximum - minimum);
+      const totalVolume = volumes.reduce((sum, value) => sum + value, 0);
+      if (!(maxVolume > 0) || !(totalVolume > 0)) return null;
+      let valueAreaLow = pointOfControl, valueAreaHigh = pointOfControl, valueAreaVolume = maxVolume;
+      while (valueAreaVolume < totalVolume * 0.7 && (valueAreaLow > 0 || valueAreaHigh < bins - 1)) {
+        const below = valueAreaLow > 0 ? (volumes[valueAreaLow - 1] ?? 0) : -1;
+        const above = valueAreaHigh < bins - 1 ? (volumes[valueAreaHigh + 1] ?? 0) : -1;
+        if (above >= below) {
+          valueAreaHigh += 1;
+          valueAreaVolume += Math.max(0, above);
+        } else {
+          valueAreaLow -= 1;
+          valueAreaVolume += Math.max(0, below);
+        }
+      }
+      const range = maximum - minimum;
+      const poc = minimum + ((pointOfControl + 0.5) / bins) * range;
+      const val = minimum + (valueAreaLow / bins) * range;
+      const vah = minimum + ((valueAreaHigh + 1) / bins) * range;
       const last = trades[trades.length - 1]?.price;
-      if (last === undefined || !(poc > 0)) return null;
-      return clamp(Math.tanh(((poc - last) / poc) * 100), -1, 1);
+      if (last === undefined || !(poc > 0) || !(val > 0) || !(vah >= val)) return null;
+      const reference = last < val ? val : last > vah ? vah : poc;
+      return clamp(Math.tanh(((reference - last) / poc) * 100), -1, 1);
     },
   },
 ];
