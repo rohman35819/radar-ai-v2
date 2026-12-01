@@ -5,8 +5,8 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 ## Verified count
 
 - Entries present in the pasted list: **228**, not 230. The message says 230 but two entries are not present in the pasted text. Do not invent the missing two.
-- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **121**.
-- Remaining entries not registered as distinct evaluators: **107**.
+- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **120**.
+- Remaining entries not registered as distinct evaluators: **108**.
 - Batch 1: 33/33 Trend & Momentum entries.
 - Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
 - Batch 3: 3 return-based statistical risk filters (Hurst R/S, Lo-MacKinlay Variance Ratio, Vol-of-Vol).
@@ -25,12 +25,12 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - Batch 16: 4 separate SIZING evaluators (Continuous Kelly/Thorp, Fractional Kelly on strategy EQ, Volatility Targeting, ATR-Based Position Sizing).
 - Batch 17: 5 strategy-equity RISK_FILTER evaluators (Maximum Drawdown, Average Drawdown, Calmar Ratio, Ulcer Index, Sharpe Ratio).
 - Batch 18: 4 multi-asset SIZING evaluators (Inverse Volatility, Equal Risk Contribution/Risk Parity, Minimum Variance and Markowitz Mean-Variance).
-- Batch 19: 6 aggregate-trade order-flow/volume-profile evaluators (CVD, Trade Count Imbalance, VPIN, Kyle's Lambda, rolling VWAP deviation and rolling Volume Profile POC).
+- Batch 19: 6 aggregate-trade evaluators; 5 match catalogue rows (CVD, VPIN, Kyle's Lambda, rolling VWAP and Volume Profile POC/VAH/VAL), while AggTrade Count Imbalance is an additional helper not in BOS's 228 rows.
 - Batch 16: 4 explicit SIZING evaluators (Continuous Kelly/Thorp, Fractional Kelly using strategy EQ, Volatility Targeting and ATR-Based Position Sizing).
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
 - These are source-branch counts only. The browser bundle still needs regeneration; PR #235 is open/ready-for-review/unmerged; Hostless Build and LIVE are not verified.
 
-## Already registered (121 exact catalogue entries)
+## Already registered (120 exact catalogue entries)
 
 **Group 1 — all 33 installed:** SMA, EMA, WMA, DEMA, TEMA, HMA, KAMA, VWMA, MACD, PPO, ADX/DMI, Aroon, Parabolic SAR, Supertrend, Ichimoku Cloud, Donchian Channel Breakout, Keltner Channel Breakout, RSI Wilder, Stochastic, Stochastic RSI, CCI, Williams %R, ROC, TRIX, Awesome Oscillator, Vortex, Coppock Curve, KST, Linear Regression Slope, Kalman Filter Trend, TSMOM, Cross-Sectional Momentum, Heikin-Ashi Trend.
 
@@ -38,7 +38,7 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 
 **Group 3 — 12 installed:** Close-to-Close Historical Volatility, Parkinson, Garman-Klass, Rogers-Satchell, Yang-Zhang, EWMA Volatility, ATR (combined ATR/NATR evaluator), NATR (independently exposed in Batch 8), Chaikin Volatility, Bollinger Bandwidth, Historical Volatility Percentile Rank, Volatility Regime Ratio.
 
-All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators, except the seventy-three Batch 3–19 rows named above. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
+All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators, except the seventy-two exact Batch 3–19 rows named above. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
 
 **Group 3 — 7 additional installed:** Vol-of-Vol (Batch 3), Volatility Cone (Batch 4), GARCH(1,1) (Batch 5), EGARCH(1,1) and GJR-GARCH(1,1) (Batch 6), Close-to-Close Historical Volatility and NATR (Batch 8).
 
