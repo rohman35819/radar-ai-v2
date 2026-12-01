@@ -1078,6 +1078,7 @@ export function registerDefaultFormulas(engine: QuantFormulaEngine): void {
   registerBatch6Formulas(engine);
   registerBatch7Formulas(engine);
   registerBatch8Formulas(engine);
+  registerBatch9Formulas(engine);
 }
 
 // ---------------------------------------------------------------------------
@@ -3068,6 +3069,283 @@ export const BATCH8_FORMULA_IDS: readonly string[] = BATCH8_FORMULAS.map((formul
 
 export function registerBatch8Formulas(engine: QuantFormulaEngine): void {
   for (const formula of BATCH8_FORMULAS) {
+    engine.registerFormula({
+      id: formula.id,
+      name: formula.name,
+      category: 'simulation_greeks_risk',
+      role: formula.role,
+      weight: formula.weight,
+      evaluate: formula.evaluate,
+    });
+  }
+}
+
+
+
+/* Batch 9 — return-distribution, tail-risk and deterministic resampling filters. */
+function empiricalQuantile(values: readonly number[], probability: number): number | null {
+  if (values.length === 0 || !isFiniteSeries(values) || !(probability >= 0 && probability <= 1)) return null;
+  const sorted = [...values].sort((left, right) => left - right);
+  const position = (sorted.length - 1) * probability;
+  const lowerIndex = Math.floor(position), upperIndex = Math.ceil(position);
+  const lower = sorted[lowerIndex], upper = sorted[upperIndex];
+  if (lower === undefined || upper === undefined) return null;
+  const fraction = position - lowerIndex;
+  const value = lower + (upper - lower) * fraction;
+  return Number.isFinite(value) ? value : null;
+}
+
+function returnMoments(values: readonly number[]): {
+  mean: number; deviation: number; skew: number; excessKurtosis: number;
+} | null {
+  if (values.length < 30 || !isFiniteSeries(values)) return null;
+  const mean = meanOf(values);
+  const deviation = sampleStdDevOf(values);
+  if (!(deviation > 1e-12) || !Number.isFinite(deviation)) return null;
+  let third = 0, fourth = 0;
+  for (const value of values) {
+    const standardized = (value - mean) / deviation;
+    third += standardized ** 3;
+    fourth += standardized ** 4;
+  }
+  const skew = third / values.length;
+  const excessKurtosis = fourth / values.length - 3;
+  if (!isFiniteSeries([mean, deviation, skew, excessKurtosis])) return null;
+  return { mean, deviation, skew, excessKurtosis };
+}
+
+function relativeTailSafetyScore(loss: number, deviation: number, horizon = 1): number | null {
+  if (!isFiniteSeries([loss, deviation, horizon]) || !(deviation > 0) || !(horizon > 0)) return null;
+  const budget = 3 * deviation * Math.sqrt(horizon);
+  if (!(budget > 0)) return null;
+  return clamp(1 - Math.max(0, loss) / budget, 0, 1);
+}
+
+function seededUniform(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6D2B79F5) >>> 0;
+    let value = state;
+    value = Math.imul(value ^ (value >>> 15), value | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4_294_967_296;
+  };
+}
+
+function seededNormal(random: () => number): number {
+  const u1 = Math.max(random(), 1e-12);
+  const u2 = random();
+  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+}
+
+function lagAutocorrelation(values: readonly number[], lag: number): number | null {
+  if (lag <= 0 || values.length <= lag || !isFiniteSeries(values)) return null;
+  const mean = meanOf(values);
+  let numerator = 0, denominator = 0;
+  for (let i = 0; i < values.length; i += 1) {
+    const current = values[i];
+    if (current === undefined) return null;
+    denominator += (current - mean) ** 2;
+    if (i >= lag) {
+      const previous = values[i - lag];
+      if (previous === undefined) return null;
+      numerator += (current - mean) * (previous - mean);
+    }
+  }
+  return denominator > 0 ? clamp(numerator / denominator, -1, 1) : null;
+}
+
+const BATCH9_FORMULAS: readonly BatchFormula[] = [
+  {
+    id: 'parametric_var_risk_filter', name: 'Parametric Variance-Covariance VaR Risk Score',
+    role: 'RISK_FILTER', weight: 0.9,
+    evaluate: (ctx) => {
+      const values = ctx.features.logReturns.slice(-250);
+      const moments = returnMoments(values);
+      if (!moments) return null;
+      const loss = -(moments.mean - 1.6448536269514722 * moments.deviation);
+      return relativeTailSafetyScore(loss, moments.deviation);
+    },
+  },
+  {
+    id: 'historical_var_risk_filter', name: 'Historical Simulation VaR Risk Score',
+    role: 'RISK_FILTER', weight: 0.9,
+    evaluate: (ctx) => {
+      const values = ctx.features.logReturns.slice(-250);
+      const deviation = sampleStdDevOf(values);
+      const quantile = empiricalQuantile(values, 0.05);
+      if (quantile === null) return null;
+      return relativeTailSafetyScore(-quantile, deviation);
+    },
+  },
+  {
+    id: 'cornish_fisher_var_risk_filter', name: 'Cornish-Fisher VaR Risk Score',
+    role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      const moments = returnMoments(ctx.features.logReturns.slice(-250));
+      if (!moments) return null;
+      const z = -1.6448536269514722;
+      const z2 = z * z, z3 = z2 * z;
+      const adjusted = z
+        + ((z2 - 1) * moments.skew) / 6
+        + ((z3 - 3 * z) * moments.excessKurtosis) / 24
+        - ((2 * z3 - 5 * z) * moments.skew ** 2) / 36;
+      const quantile = moments.mean + adjusted * moments.deviation;
+      return Number.isFinite(quantile)
+        ? relativeTailSafetyScore(-quantile, moments.deviation) : null;
+    },
+  },
+  {
+    id: 'monte_carlo_var_risk_filter', name: 'Monte Carlo VaR Risk Score',
+    role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      const moments = returnMoments(ctx.features.logReturns.slice(-250));
+      if (!moments) return null;
+      const random = seededUniform(ctx.config.seed ^ 0x4d435641);
+      const simulated: number[] = [];
+      for (let i = 0; i < 4096; i += 1) {
+        const value = moments.mean + moments.deviation * seededNormal(random);
+        if (!Number.isFinite(value)) return null;
+        simulated.push(value);
+      }
+      const quantile = empiricalQuantile(simulated, 0.05);
+      return quantile === null ? null : relativeTailSafetyScore(-quantile, moments.deviation);
+    },
+  },
+  {
+    id: 'cvar_expected_shortfall_risk_filter', name: 'CVaR / Expected Shortfall Risk Score',
+    role: 'RISK_FILTER', weight: 0.9,
+    evaluate: (ctx) => {
+      const values = ctx.features.logReturns.slice(-250);
+      const deviation = sampleStdDevOf(values);
+      const quantile = empiricalQuantile(values, 0.05);
+      if (quantile === null || !(deviation > 0)) return null;
+      const tail = values.filter((value) => value <= quantile);
+      if (tail.length === 0) return null;
+      return relativeTailSafetyScore(-meanOf(tail), deviation);
+    },
+  },
+  {
+    id: 'evt_pot_gpd_risk_filter', name: 'EVT Peaks-over-Threshold GPD Risk Score',
+    role: 'RISK_FILTER', weight: 0.7,
+    evaluate: (ctx) => {
+      const losses = ctx.features.logReturns.slice(-500).map((value) => -value);
+      if (losses.length < 100 || !isFiniteSeries(losses)) return null;
+      const threshold = empiricalQuantile(losses, 0.90);
+      const deviation = sampleStdDevOf(losses);
+      if (threshold === null || !(deviation > 0)) return null;
+      const excesses = losses.filter((value) => value > threshold).map((value) => value - threshold);
+      if (excesses.length < 10) return null;
+      const mean = meanOf(excesses);
+      const variance = sampleStdDevOf(excesses) ** 2;
+      if (!(mean > 0) || !(variance > 0)) return null;
+      const shape = clamp(0.5 * (1 - (mean * mean) / variance), -0.2, 0.45);
+      const scale = mean * (1 - shape);
+      if (!(scale > 0)) return null;
+      const tailRatio = 2; // 90th-percentile threshold to 95th-percentile target.
+      const estimatedVaR = Math.abs(shape) < 1e-6
+        ? threshold + scale * Math.log(tailRatio)
+        : threshold + (scale / shape) * (Math.pow(tailRatio, shape) - 1);
+      return Number.isFinite(estimatedVaR)
+        ? relativeTailSafetyScore(estimatedVaR, deviation) : null;
+    },
+  },
+  {
+    id: 'tail_ratio_risk_filter', name: 'Tail Ratio Risk Balance',
+    role: 'RISK_FILTER', weight: 0.7,
+    evaluate: (ctx) => {
+      const values = ctx.features.logReturns.slice(-250);
+      if (values.length < 60) return null;
+      const upper = empiricalQuantile(values, 0.95);
+      const lower = empiricalQuantile(values, 0.05);
+      if (upper === null || lower === null || !(upper > 0) || !(lower < 0)) return null;
+      const ratio = upper / Math.abs(lower);
+      return Number.isFinite(ratio) && ratio > 0
+        ? clamp(1 / (1 + Math.abs(Math.log(ratio))), 0, 1) : null;
+    },
+  },
+  {
+    id: 'ljung_box_risk_filter', name: 'Ljung-Box Autocorrelation Diagnostic',
+    role: 'RISK_FILTER', weight: 0.7,
+    evaluate: (ctx) => {
+      const values = ctx.features.logReturns.slice(-250);
+      const n = values.length, lags = Math.min(10, Math.floor(n / 5));
+      if (n < 60 || lags < 2) return null;
+      let statistic = 0;
+      for (let lag = 1; lag <= lags; lag += 1) {
+        const correlation = lagAutocorrelation(values, lag);
+        if (correlation === null) return null;
+        statistic += (correlation * correlation) / (n - lag);
+      }
+      statistic *= n * (n + 2);
+      // Relative diagnostic against chi-square(10) 5% critical value; not a p-value.
+      return Number.isFinite(statistic) ? clamp(1 / (1 + statistic / 18.307), 0, 1) : null;
+    },
+  },
+  {
+    id: 'jarque_bera_risk_filter', name: 'Jarque-Bera Normality Diagnostic',
+    role: 'RISK_FILTER', weight: 0.7,
+    evaluate: (ctx) => {
+      const moments = returnMoments(ctx.features.logReturns.slice(-250));
+      if (!moments) return null;
+      const n = ctx.features.logReturns.slice(-250).length;
+      const statistic = (n / 6) * (
+        moments.skew ** 2 + (moments.excessKurtosis ** 2) / 4
+      );
+      // Relative diagnostic against chi-square(2) 5% critical value; not a p-value.
+      return Number.isFinite(statistic) ? clamp(1 / (1 + statistic / 5.991), 0, 1) : null;
+    },
+  },
+  {
+    id: 'block_bootstrap_risk_filter', name: 'Block Bootstrap Tail Risk',
+    role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      const values = ctx.features.logReturns.slice(-250);
+      const moments = returnMoments(values);
+      if (!moments || values.length < 60) return null;
+      const random = seededUniform(ctx.config.seed ^ 0x42424f4f);
+      const blockLength = 5, horizon = 24, paths = 512;
+      const outcomes: number[] = [];
+      for (let path = 0; path < paths; path += 1) {
+        let total = 0, steps = 0;
+        while (steps < horizon) {
+          const start = Math.floor(random() * (values.length - blockLength + 1));
+          for (let offset = 0; offset < blockLength && steps < horizon; offset += 1) {
+            const value = values[start + offset];
+            if (value === undefined) return null;
+            total += value;
+            steps += 1;
+          }
+        }
+        outcomes.push(total);
+      }
+      const quantile = empiricalQuantile(outcomes, 0.05);
+      return quantile === null
+        ? null : relativeTailSafetyScore(-quantile, moments.deviation, horizon);
+    },
+  },
+  {
+    id: 'filtered_historical_simulation_risk_filter', name: 'Filtered Historical Simulation Risk Score',
+    role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      const values = ctx.features.logReturns.slice(-250);
+      if (values.length < 60) return null;
+      const longVolatility = sampleStdDevOf(values);
+      const currentVolatility = sampleStdDevOf(values.slice(-20));
+      if (!(longVolatility > 0) || !(currentVolatility > 0)) return null;
+      const scale = currentVolatility / longVolatility;
+      const filtered = values.map((value) => value * scale);
+      const quantile = empiricalQuantile(filtered, 0.05);
+      return quantile === null
+        ? null : relativeTailSafetyScore(-quantile, currentVolatility);
+    },
+  },
+];
+
+export const BATCH9_FORMULA_IDS: readonly string[] = BATCH9_FORMULAS.map((formula) => formula.id);
+
+export function registerBatch9Formulas(engine: QuantFormulaEngine): void {
+  for (const formula of BATCH9_FORMULAS) {
     engine.registerFormula({
       id: formula.id,
       name: formula.name,
