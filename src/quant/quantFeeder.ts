@@ -16,6 +16,7 @@ import {
   computeMicrostructure,
   type BookTicker,
   type Candle,
+  type EquityPoint,
   type MicrostructureConfig,
   type OrderBook,
   type OrderBookLevel,
@@ -510,6 +511,7 @@ export interface PaperState {
   readonly realisedPnlUsd: number;
   readonly openPositions: readonly PaperPosition[];
   readonly log: readonly PaperTradeLog[];
+  readonly equityCurve: readonly EquityPoint[];
   readonly lastEvaluatedAt: number;
   readonly paperOnly: true;
   readonly liveTrading: false;
@@ -520,6 +522,8 @@ export class PaperExecutionEngine {
   private positions: PaperPosition[] = [];
   private log: PaperTradeLog[] = [];
   private realisedPnlUsd = 0;
+  private readonly latestPrices = new Map<string, number>();
+  private readonly equityCurve: EquityPoint[] = [];
   private readonly cooldownUntil = new Map<string, number>();
   private readonly listeners = new Set<(event: ExecutionEvent) => void>();
   private status: 'SCANNING' | 'SIGNAL_CONFIRMED' = 'SCANNING';
@@ -547,14 +551,20 @@ export class PaperExecutionEngine {
   public getState(): PaperState {
     return {
       status: this.status,
-      equityUsd: this.config.startingEquityUsd + this.realisedPnlUsd,
+      equityUsd: this.calculateEquity(),
       realisedPnlUsd: this.realisedPnlUsd,
       openPositions: [...this.positions],
       log: [...this.log],
+      equityCurve: this.getEquityCurve(),
       lastEvaluatedAt: Date.now(),
       paperOnly: true,
       liveTrading: false,
     };
+  }
+
+  /** Strategy-level mark-to-market history for EQ-only quant formulas. */
+  public getEquityCurve(): readonly EquityPoint[] {
+    return this.equityCurve.map((point) => ({ ...point }));
   }
 
   /** Satu tick evaluasi: cek exit dulu, lalu evaluasi entry sinyal. */
@@ -562,6 +572,7 @@ export class PaperExecutionEngine {
     const emitted: ExecutionEvent[] = [];
     const now = snapshot.evaluatedAt;
     const price = market.lastPrice > 0 ? market.lastPrice : 0;
+    if (price > 0 && Number.isFinite(price)) this.latestPrices.set(snapshot.symbol, price);
     const emit = (event: Omit<ExecutionEvent, 'id' | 'timestamp'>): void => {
       const complete: ExecutionEvent = {
         ...event,
@@ -626,6 +637,7 @@ export class PaperExecutionEngine {
       });
     }
     this.positions = remaining;
+    this.recordEquityPoint(now);
 
     // 2) SCANNING: tanpa skor >= threshold + filter lolos, tidak ada petir/posisi.
     const score = Math.abs(snapshot.compositeAlphaScore);
@@ -736,7 +748,7 @@ export class PaperExecutionEngine {
       0,
       this.config.maxMarginFractionPerTrade,
     );
-    const equity = this.config.startingEquityUsd + this.realisedPnlUsd;
+    const equity = this.calculateEquity();
     const marginUsd = Math.max(this.config.minMarginUsd, equity * fraction);
     if (marginUsd > equity) {
       emit({
@@ -774,6 +786,7 @@ export class PaperExecutionEngine {
       marginMode: 'ISOLATED',
     };
     this.positions.push(position);
+    this.recordEquityPoint(now);
     emit({
       type: 'ENTRY',
       symbol: snapshot.symbol,
@@ -794,4 +807,30 @@ export class PaperExecutionEngine {
     const feeRate = (this.config.feeBpsPerSide * 2) / 10_000;
     return position.notionalUsd * priceMove - position.notionalUsd * feeRate;
   }
+
+  private calculateEquity(): number {
+    let equity = this.config.startingEquityUsd + this.realisedPnlUsd;
+    for (const position of this.positions) {
+      const mark = this.latestPrices.get(position.symbol);
+      if (mark === undefined || !(mark > 0)) continue;
+      const priceMove = position.side === 'LONG'
+        ? (mark - position.entryPrice) / position.entryPrice
+        : (position.entryPrice - mark) / position.entryPrice;
+      const entryFee = position.notionalUsd * (this.config.feeBpsPerSide / 10_000);
+      equity += position.notionalUsd * priceMove - entryFee;
+    }
+    return Number.isFinite(equity) ? Math.max(0, equity) : this.config.startingEquityUsd;
+  }
+
+  private recordEquityPoint(timestamp: number): void {
+    if (!Number.isFinite(timestamp)) return;
+    const equity = this.calculateEquity();
+    const last = this.equityCurve[this.equityCurve.length - 1];
+    if (last && timestamp < last.timestamp) return;
+    const point: EquityPoint = { timestamp, equity };
+    if (last && timestamp === last.timestamp) this.equityCurve[this.equityCurve.length - 1] = point;
+    else this.equityCurve.push(point);
+    if (this.equityCurve.length > 1000) this.equityCurve.splice(0, this.equityCurve.length - 1000);
+  }
+
 }
