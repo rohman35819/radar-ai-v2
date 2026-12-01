@@ -5,8 +5,8 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 ## Verified count
 
 - Entries present in the pasted list: **228**, not 230. The message says 230 but two entries are not present in the pasted text. Do not invent the missing two.
-- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **115**.
-- Remaining entries not registered as distinct evaluators: **113**.
+- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **121**.
+- Remaining entries not registered as distinct evaluators: **107**.
 - Batch 1: 33/33 Trend & Momentum entries.
 - Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
 - Batch 3: 3 return-based statistical risk filters (Hurst R/S, Lo-MacKinlay Variance Ratio, Vol-of-Vol).
@@ -25,11 +25,12 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - Batch 16: 4 separate SIZING evaluators (Continuous Kelly/Thorp, Fractional Kelly on strategy EQ, Volatility Targeting, ATR-Based Position Sizing).
 - Batch 17: 5 strategy-equity RISK_FILTER evaluators (Maximum Drawdown, Average Drawdown, Calmar Ratio, Ulcer Index, Sharpe Ratio).
 - Batch 18: 4 multi-asset SIZING evaluators (Inverse Volatility, Equal Risk Contribution/Risk Parity, Minimum Variance and Markowitz Mean-Variance).
+- Batch 19: 6 aggregate-trade order-flow/volume-profile evaluators (CVD, Trade Count Imbalance, VPIN, Kyle's Lambda, rolling VWAP deviation and rolling Volume Profile POC).
 - Batch 16: 4 explicit SIZING evaluators (Continuous Kelly/Thorp, Fractional Kelly using strategy EQ, Volatility Targeting and ATR-Based Position Sizing).
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
 - These are source-branch counts only. The browser bundle still needs regeneration; PR #235 is open/ready-for-review/unmerged; Hostless Build and LIVE are not verified.
 
-## Already registered (115 exact catalogue entries)
+## Already registered (121 exact catalogue entries)
 
 **Group 1 — all 33 installed:** SMA, EMA, WMA, DEMA, TEMA, HMA, KAMA, VWMA, MACD, PPO, ADX/DMI, Aroon, Parabolic SAR, Supertrend, Ichimoku Cloud, Donchian Channel Breakout, Keltner Channel Breakout, RSI Wilder, Stochastic, Stochastic RSI, CCI, Williams %R, ROC, TRIX, Awesome Oscillator, Vortex, Coppock Curve, KST, Linear Regression Slope, Kalman Filter Trend, TSMOM, Cross-Sectional Momentum, Heikin-Ashi Trend.
 
@@ -37,7 +38,7 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 
 **Group 3 — 12 installed:** Close-to-Close Historical Volatility, Parkinson, Garman-Klass, Rogers-Satchell, Yang-Zhang, EWMA Volatility, ATR (combined ATR/NATR evaluator), NATR (independently exposed in Batch 8), Chaikin Volatility, Bollinger Bandwidth, Historical Volatility Percentile Rank, Volatility Regime Ratio.
 
-All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators, except the sixty-seven Batch 3–18 rows named above. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
+All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators, except the seventy-three Batch 3–19 rows named above. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
 
 **Group 3 — 7 additional installed:** Vol-of-Vol (Batch 3), Volatility Cone (Batch 4), GARCH(1,1) (Batch 5), EGARCH(1,1) and GJR-GARCH(1,1) (Batch 6), Close-to-Close Historical Volatility and NATR (Batch 8).
 
@@ -124,6 +125,8 @@ All eleven Batch 3–7 formulas are registered as RISK_FILTER outputs. Their sco
 - Exact catalogue coverage after Batch 16: 106/228; 122 remain pending. Default engine registry: 129 (20 core +109 batch evaluators), with 3 additional Batch 11 research helpers outside the catalogue.
 
 **Group 8 — 4 additional installed:** Inverse-Volatility Portfolio Weight, Equal Risk Contribution / Risk Parity, Long-Only Minimum Variance Portfolio Weight, and Long-Only Markowitz Mean-Variance Weight (Batch 18). These require timestamp-aligned multi-asset return history and emit the current asset's separate SIZING weight.
+
+**Group 7 — 6 additional installed:** Cumulative Volume Delta, AggTrade Count Imbalance, VPIN, Kyle's Lambda, Rolling Aggregate-Trade VWAP Deviation and Rolling Trade Volume Profile POC (Batch 19). These require timestamped Binance aggregate-trade prints; no trade stream means null.
 
 ## Required status semantics and guardrails
 
@@ -417,3 +420,11 @@ Beta-Adjusted Exposure | SIZING | RET
 - These are research weights, not order instructions, not short-enabled portfolios and not proof of globally optimal weights. Covariance conditioning, regime drift, fees and walk-forward validation remain required.
 - SIZING outputs remain separate from directional alpha and risk filters. The aggregate `sizingScore`/HUD value is only a weighted model-average diagnostic across different sizing methods, not a valid single capital allocation; inspect each SIZING formula output separately.
 - Exact catalogue coverage after Batch 18: 115/228; 113 remain pending. Default engine registry: 138 (20 core +118 batch evaluators), including 3 Batch 11 research helpers outside the catalogue.
+
+
+## Batch 19 implementation notes — aggregate-trade data
+- `BinanceFuturesFeeder` now polls public USDM Futures `/fapi/v1/aggTrades` once per 60 seconds per configured symbol (limit 1,000), validates id/time/price/quantity/taker-side flag, deduplicates by aggregate-trade ID, and keeps up to 2,000 recent prints in memory.
+- `TradePrint.isBuyerMaker=true` means the buyer was maker and the aggressor was a seller. CVD/imbalance/VPIN use this taker-side classification.
+- VPIN uses 50 volume buckets over the retained sample. Kyle's Lambda is a normalized regression diagnostic from aggregate-trade price changes and signed quantity; it is an approximation, not a full event-by-event order-flow model. VWAP and POC are rolling recent-aggTrade values, not full-session historical statistics.
+- Trade history is in-memory and not persisted. It is not a substitute for a durable historical trade store; stale/missing/invalid streams fail closed.
+- Exact catalogue coverage after Batch 19: 121/228; 107 remain pending. Default engine registry: 144 (20 core +124 batch evaluators), including 3 Batch 11 research helpers outside the catalogue.
