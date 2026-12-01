@@ -574,7 +574,10 @@ test('batch 11 risk and performance metrics match symmetric return references', 
       close: price, volume: 1000,
     };
   });
-  const results = engine.evaluateAll(input({ candles: symmetric })).formulas;
+  const results = engine.evaluateAll(input({
+    candles: symmetric,
+    equityCurve: symmetric.map((candle) => ({ timestamp: candle.openTime, equity: candle.close })),
+  })).formulas;
   const values = Object.fromEntries(results.map((item) => [item.id, item.raw]));
   assert.ok(Number.isFinite(values.downside_deviation_risk_filter));
   assert.ok(values.downside_deviation_risk_filter < 1);
@@ -583,6 +586,10 @@ test('batch 11 risk and performance metrics match symmetric return references', 
   assert.ok(Math.abs(values.gain_to_pain_ratio_signal ?? 99) < 1e-8);
   assert.ok(Number.isFinite(values.upside_potential_ratio_signal));
   assert.ok(Number.isFinite(values.chandelier_exit_risk_filter));
+
+  const marketOnly = engine.evaluateAll(input({ candles: symmetric })).formulas;
+  assert.equal(marketOnly.find((item) => item.id === 'sortino_ratio_signal')?.raw, null);
+  assert.equal(marketOnly.find((item) => item.id === 'omega_ratio_signal')?.raw, null);
   for (const result of results) {
     assert.ok(result.raw === null || Number.isFinite(result.raw), result.id);
     assert.ok(Number.isFinite(result.normalized), result.id);
