@@ -3403,8 +3403,10 @@ function smallRegressionSse(
     if (divisor === undefined || Math.abs(divisor) < 1e-12) return null;
     for (let col = pivot; col < width; col += 1) {
       const row = matrix[pivot];
-      if (!row || row[col] === undefined) return null;
-      row[col] /= divisor;
+      if (!row) return null;
+      const currentValue = row[col];
+      if (currentValue === undefined) return null;
+      row[col] = currentValue / divisor;
     }
     vector[pivot] = (vector[pivot] ?? 0) / divisor;
     for (let rowIndex = 0; rowIndex < width; rowIndex += 1) {
