@@ -292,7 +292,7 @@ This validates source/tests on the cited commit. Browser bundle regeneration, Ho
 - Added 6 evaluators: Downside Deviation, Sortino Ratio, Omega Ratio, Gain-to-Pain Ratio, Upside Potential Ratio and Chandelier Exit distance risk filter.
 - Exact IDs: `downside_deviation_risk_filter`, `sortino_ratio_signal`, `omega_ratio_signal`, `gain_to_pain_ratio_signal`, `upside_potential_ratio_signal`, `chandelier_exit_risk_filter`.
 - Downside metrics use target return 0. Chandelier Exit uses a 22-bar high/low and 3×ATR trailing level, output as a bounded distance-to-stop score, not an order price. These scores do not establish strategy edge or position size.
-- Default registry is 114 (20 core + 94 catalogue evaluators). Exact catalogue coverage is 94/228; 134 remain pending.
+- Default registry after Batch 11 is 114 (20 core + 94 batch evaluators). Exact catalogue coverage is 91/228; 137 remain pending. Only Sortino, Omega and Chandelier Exit are exact catalogue rows; Downside Deviation, Gain-to-Pain and Upside Potential are extra research helpers.
 - Tests cover registration/roles, deterministic repeats, bounded values, symmetric-return reference identities, public BTC/ETH M5 fixture activation, realtime canvas and capacity 561 (114 actual + 447 synthetic capacity-only entries).
 - Batch 10 source commit: `a830a44bf9992c907b51b1e4d4aa2cf2f958b79e`; Batch 11 source commit: `51fcf2f28366742aa9592d727b087968e2687372`. Exact-head CI pending.
 
@@ -302,7 +302,7 @@ This validates source/tests on the cited commit. Browser bundle regeneration, Ho
 - Added `augmented_adf_stationarity_risk_filter`: constant + one lagged difference regression; obtains the lagged-level coefficient t-statistic via partial regression and maps it against an approximate large-sample 5% reference (-2.86). It does not emit MacKinnon p-values or deterministic-trend variants.
 - Added `arch_lm_heteroskedasticity_risk_filter`: Engle ARCH-LM with five lagged squared-return regressors; maps n×R² against chi-square(5) 5% reference (11.07), not a p-value.
 - Both are bounded RISK_FILTER outputs and fail closed on insufficient/flat samples. Lag choice and critical-reference approximation require sensitivity/OOS calibration.
-- Default registry is 116 (20 core + 96 catalogue evaluators). Exact catalogue coverage is 96/228; 132 remain pending.
+- Default registry is 116 (20 core + 96 batch evaluators). Exact catalogue coverage is 93/228; 135 remain pending.
 - Tests cover IDs/roles, deterministic repeated outputs, insufficient/flat samples, public BTC/ETH M5 fixture activation, realtime canvas and capacity 563 (116 actual + 447 synthetic capacity-only entries).
 - Batch 12 source commit: `450d1933cc353feb7e5c8d90a363de6b1af40b21`; tests and public report commits follow. Exact-head CI pending.
 
@@ -313,7 +313,7 @@ This validates source/tests on the cited commit. Browser bundle regeneration, Ho
 - Asset/benchmark candles are joined by exact openTime; duplicate timestamps, missing matches and insufficient history fail closed. This avoids silent array-index alignment.
 - Engle–Granger uses log-price OLS then a one-lag ADF residual t-statistic against an approximate two-series 5% reference (-3.34); no MacKinnon p-value is claimed. Pair spread signal requires that approximate residual-stationarity threshold. OU half-life uses AR(1) decay on residuals and is available only for 0<phi<1.
 - These are research diagnostics, not proof of cointegration or a calibrated hedge ratio. Structural breaks, multiple testing, transaction costs and walk-forward validation remain required.
-- Default registry is 119 (20 core + 99 catalogue evaluators). Exact catalogue coverage is 99/228; 129 remain pending.
+- Default registry is 119 (20 core + 99 batch evaluators). Exact catalogue coverage is 96/228; 132 remain pending.
 - Tests cover timestamp alignment, synthetic stationary pair residuals, fail-closed unaligned candles, roles/IDs, public BTC/ETH fixture, realtime canvas and capacity 566 (119 actual + 447 synthetic capacity-only entries). Pair formula activation on public BTC/ETH is not assumed; each can return null when the statistical condition is not met.
 - Source commit: `93c4fdbe7c3b2a4c5475eaffac424895615d320d`; tests/report commits follow. Exact-head CI pending.
 
@@ -323,7 +323,7 @@ This validates source/tests on the cited commit. Browser bundle regeneration, Ho
 - Added `kalman_pair_spread_signal`: initializes alpha/beta by OLS over 40 timestamp-aligned log-price observations, then applies a two-state linear Kalman update with small process noise and residual-derived observation variance. Emits a bounded mean-reversion SIGNAL, not an exposed hedge ratio.
 - Added `rolling_ols_hedge_stability_risk_filter`: computes four sequential 60-observation OLS slopes and maps coefficient dispersion to a bounded stability score. It is not a position-sizing multiplier.
 - Both require exact openTime alignment and sufficient pair history; no executable hedge or cointegration guarantee is claimed.
-- Default registry is 121 (20 core + 101 catalogue evaluators). Exact catalogue coverage is 101/228; 127 remain pending.
+- Default registry is 121 (20 core + 101 batch evaluators). Exact catalogue coverage is 98/228; 130 remain pending.
 - Tests cover timestamped synthetic pair residuals, unaligned fail-closed behavior, role/ID, public BTC/ETH fixture, realtime canvas and capacity 568 (121 actual + 447 synthetic capacity-only entries).
 - Batch 14 source commit: `d8880ccbdfeca0eba69ded8eda7ba970fab5533e`; test/report commits follow. Exact-head CI pending.
 
@@ -333,6 +333,11 @@ This validates source/tests on the cited commit. Browser bundle regeneration, Ho
 - Added `order_book_imbalance_signal` (top-10 bid/ask notional), `microprice_deviation_signal` (best bid/ask and top-level quantities), `orderbook_spread_risk_filter` (spread bps relative to configured max spread), and `orderbook_depth_liquidity_risk_filter` (top-10 notional relative to configured minimum liquidity).
 - These consume the current order-book/ticker snapshot only. They do not claim historical OFI, CVD, VPIN, effective spread, Lee-Ready classification or trade-level market impact. Those require timestamped trade/depth streams.
 - Missing, crossed, zero-quantity or malformed books fail closed. Batch 15 roles: 2 SIGNAL + 2 RISK_FILTER.
-- Default registry is 125 (20 core + 105 catalogue evaluators). Exact catalogue coverage is 105/228; 123 remain pending.
+- Default registry is 125 (20 core + 105 batch evaluators). Exact catalogue coverage is 102/228; 126 remain pending. Three Batch 11 helpers are additional research formulas and are excluded from the catalogue numerator.
 - Tests cover roles/IDs, real snapshot depth, missing/malformed books, public BTC/ETH data (book-dependent results may be null because the fixture is OHLCV-only), realtime canvas and capacity 572 (125 actual + 447 synthetic capacity-only entries).
 - Batch 15 source commit: `8d906a4b93a4601de164f0e4399eb385fa86bd11`; test/report commits follow. Exact-head CI pending.
+
+
+## Coverage correction — Batch 11 data provenance — 2 December 2026
+
+A source-to-catalogue reconciliation found that three Batch 11 evaluators are research helpers not present in the user's 228-row catalogue (Downside Deviation, Gain-to-Pain and Upside Potential Ratio). Sortino and Omega were previously using underlying market returns even though the catalogue requires strategy equity (EQ); this was corrected by adding optional `equityCurve` input with strict positive-equity and increasing-timestamp validation. With no EQ curve, Sortino/Omega return null. Chandelier Exit is the third exact Batch 11 catalogue row. Therefore the correct exact coverage is 102/228, not 105/228; 126 rows remain pending. Registry count remains 125 (20 core +105 batch evaluators).
