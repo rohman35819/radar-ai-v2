@@ -52,6 +52,11 @@ const BATCH8_IDS = [
   'roll_spread_estimator_risk_filter', 'corwin_schultz_spread_risk_filter',
 ];
 const BATCH8_RISK_IDS = BATCH8_IDS.filter((id) => id.endsWith('_risk_filter'));
+const BATCH13_IDS = [
+  'engle_granger_cointegration_risk_filter',
+  'cointegrated_pair_spread_zscore_signal',
+  'ou_pair_half_life_risk_filter',
+];
 const BATCH12_IDS = [
   'augmented_adf_stationarity_risk_filter',
   'arch_lm_heteroskedasticity_risk_filter',
@@ -131,7 +136,7 @@ test('batch 1 registers exactly 33 formulas with the correct roles', async () =>
   }
 
   const defaults = quant.createDefaultEngine().listFormulas().map((item) => item.id);
-  assert.equal(defaults.length, 116);
+  assert.equal(defaults.length, 119);
   for (const id of BATCH2_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   for (const id of BATCH_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   assert.equal(new Set(defaults).size, defaults.length);
@@ -618,6 +623,44 @@ test('batch 12 stationarity and heteroskedasticity scores are deterministic and 
   assert.ok(flat.formulas.every((item) => item.raw === null));
 });
 
+
+test('batch 13 registers timestamp-aligned Engle-Granger and OU pair diagnostics', async () => {
+  const quant = await loadEngine();
+  assert.deepEqual([...quant.BATCH13_FORMULA_IDS], BATCH13_IDS);
+  const isolated = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch13Formulas(isolated);
+  const definitions = isolated.listFormulas();
+  assert.equal(definitions.length, 3);
+  assert.deepEqual(definitions.map((item) => item.id), BATCH13_IDS);
+  assert.equal(definitions.find((item) => item.id === BATCH13_IDS[0])?.role, 'RISK_FILTER');
+  assert.equal(definitions.find((item) => item.id === BATCH13_IDS[1])?.role, 'SIGNAL');
+  assert.equal(definitions.find((item) => item.id === BATCH13_IDS[2])?.role, 'RISK_FILTER');
+});
+
+test('batch 13 finds stationary synthetic pair residuals and rejects unaligned candles', async () => {
+  const quant = await loadEngine();
+  const engine = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch13Formulas(engine);
+  const benchmark = candles(300, 100, 0.0004, 0.003);
+  const asset = benchmark.map((candle, index) => {
+    const close = 120 * Math.pow(candle.close / 100, 1.15) * Math.exp(Math.sin(index / 7) * 0.002);
+    return {
+      ...candle, open: close, high: close * 1.004, low: close * 0.996, close,
+    };
+  });
+  const results = engine.evaluateAll(input({ candles: asset, benchmarkCandles: benchmark })).formulas;
+  assert.equal(results.length, 3);
+  assert.ok(results.every((item) => item.raw === null || Number.isFinite(item.raw)));
+  assert.ok(Number.isFinite(results.find((item) => item.id === BATCH13_IDS[0])?.raw));
+  assert.ok(Number.isFinite(results.find((item) => item.id === BATCH13_IDS[1])?.raw));
+  assert.ok(Number.isFinite(results.find((item) => item.id === BATCH13_IDS[2])?.raw));
+  const unaligned = engine.evaluateAll(input({
+    candles: asset.map((candle) => ({ ...candle, openTime: candle.openTime + 60_000 })),
+    benchmarkCandles: benchmark,
+  }));
+  assert.ok(unaligned.formulas.every((item) => item.raw === null));
+});
+
 test('every batch-1 formula survives missing, malformed and zero-denominator data', async () => {
   const quant = await loadEngine();
   const engine = new quant.QuantFormulaEngine({}, false);
@@ -754,8 +797,8 @@ test('registry has no fixed formula cap and evaluates 230+ registered formulas',
   }));
   for (const definition of extra) engine.registerFormula(definition);
   const snapshot = engine.evaluateAll(input());
-  assert.equal(snapshot.formulas.length, 563);
-  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 563);
+  assert.equal(snapshot.formulas.length, 566);
+  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 566);
   assert.ok(snapshot.formulas.every((item) => Number.isFinite(item.normalized)));
 });
 
