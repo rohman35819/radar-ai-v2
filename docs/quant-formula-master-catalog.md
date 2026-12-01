@@ -5,8 +5,8 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 ## Verified count
 
 - Entries present in the pasted list: **228**, not 230. The message says 230 but two entries are not present in the pasted text. Do not invent the missing two.
-- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **99**.
-- Remaining entries not registered as distinct evaluators: **129**.
+- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **101**.
+- Remaining entries not registered as distinct evaluators: **127**.
 - Batch 1: 33/33 Trend & Momentum entries.
 - Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
 - Batch 3: 3 return-based statistical risk filters (Hurst R/S, Lo-MacKinlay Variance Ratio, Vol-of-Vol).
@@ -20,18 +20,19 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - Batch 11: 6 downside/performance evaluators (Downside Deviation, Sortino, Omega, Gain-to-Pain, Upside Potential Ratio and Chandelier Exit).
 - Batch 12: 2 statistical risk diagnostics (Augmented Dickey-Fuller with one lag and Engle ARCH-LM with five lags).
 - Batch 13: 3 timestamp-aligned pair diagnostics (Engle–Granger cointegration, cointegrated spread z-score and OU half-life).
+- Batch 14: 2 adaptive pair diagnostics (Kalman pair spread signal and rolling OLS hedge-ratio stability).
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
 - These are source-branch counts only. The browser bundle still needs regeneration; PR #235 is open/ready-for-review/unmerged; Hostless Build and LIVE are not verified.
 
-## Already registered (99 catalogue entries)
+## Already registered (101 catalogue entries)
 
 **Group 1 — all 33 installed:** SMA, EMA, WMA, DEMA, TEMA, HMA, KAMA, VWMA, MACD, PPO, ADX/DMI, Aroon, Parabolic SAR, Supertrend, Ichimoku Cloud, Donchian Channel Breakout, Keltner Channel Breakout, RSI Wilder, Stochastic, Stochastic RSI, CCI, Williams %R, ROC, TRIX, Awesome Oscillator, Vortex, Coppock Curve, KST, Linear Regression Slope, Kalman Filter Trend, TSMOM, Cross-Sectional Momentum, Heikin-Ashi Trend.
 
-**Group 2 — 8 installed:** Rolling Z-Score, Bollinger Bands, Bollinger %B, Connors RSI, Percentile Rank Reversion (Batch 2), Engle–Granger Cointegration, Cointegrated Pair Spread Z-Score, and OU Pair Spread Half-Life (Batch 13). Pair methods require timestamp-aligned benchmark candles; unaligned samples fail closed.
+**Group 2 — 10 installed:** Rolling Z-Score, Bollinger Bands, Bollinger %B, Connors RSI, Percentile Rank Reversion (Batch 2), Engle–Granger Cointegration, Cointegrated Pair Spread Z-Score, OU Pair Spread Half-Life (Batch 13), Kalman Adaptive Pair Spread Signal and Rolling OLS Hedge-Ratio Stability (Batch 14). Pair methods require timestamp-aligned benchmark candles; unaligned samples fail closed.
 
 **Group 3 — 12 installed:** Close-to-Close Historical Volatility, Parkinson, Garman-Klass, Rogers-Satchell, Yang-Zhang, EWMA Volatility, ATR (combined ATR/NATR evaluator), NATR (independently exposed in Batch 8), Chaikin Volatility, Bollinger Bandwidth, Historical Volatility Percentile Rank, Volatility Regime Ratio.
 
-All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators, except the fifty-one Batch 3–13 rows named above. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
+All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators, except the fifty-three Batch 3–14 rows named above. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
 
 **Group 3 — 7 additional installed:** Vol-of-Vol (Batch 3), Volatility Cone (Batch 4), GARCH(1,1) (Batch 5), EGARCH(1,1) and GJR-GARCH(1,1) (Batch 6), Close-to-Close Historical Volatility and NATR (Batch 8).
 
@@ -88,6 +89,12 @@ All eleven Batch 3–7 formulas are registered as RISK_FILTER outputs. Their sco
 - Pair Spread Z-Score emits a mean-reversion SIGNAL only when the residual ADF statistic crosses that approximate reference. OU Half-Life estimates AR(1) decay on the OLS residual and emits a relative half-life score only for 0<phi<1.
 - These are research diagnostics, not proof of cointegration or a calibrated hedge ratio; multiple-testing, structural breaks, transaction costs and walk-forward validation remain required.
 - Exact catalogue coverage after Batch 13: 99/228; 129 remain pending. Default engine registry: 119 including 20 legacy core evaluators.
+
+## Batch 14 implementation notes — adaptive pair models
+- Kalman Adaptive Pair Spread Signal initializes alpha/beta by OLS on the first 40 aligned log-price observations, then updates a two-state linear Kalman filter with small process noise and residual-derived observation variance. Output is a bounded mean-reversion SIGNAL, not a published hedge ratio.
+- Rolling OLS Hedge-Ratio Stability computes four sequential 60-observation OLS slopes and maps their coefficient dispersion to a bounded RISK_FILTER. It is a stability diagnostic, not a portfolio sizing multiplier.
+- Both require exact openTime alignment and sufficient pair history. They do not imply an executable hedge or prove cointegration.
+- Exact catalogue coverage after Batch 14: 101/228; 127 remain pending. Default engine registry: 121 including 20 legacy core evaluators.
 
 ## Required status semantics and guardrails
 
