@@ -850,7 +850,7 @@ test('batch 17 uses strategy EQ only and matches drawdown reference values', asy
   const values = Object.fromEntries(snapshot.formulas.map((item) => [item.id, item.raw]));
   assert.ok(Math.abs(values.maximum_drawdown_risk_filter - 0.75) < 1e-12);
   assert.ok(Math.abs(values.average_drawdown_risk_filter - 0.75) < 1e-12);
-  assert.ok(Math.abs(values.ulcer_index_risk_filter - (1 / 3.5)) < 1e-12);
+  assert.ok(Math.abs(values.ulcer_index_risk_filter - (1 / (1 + 2.5 * Math.sqrt(29 / 31)))) < 1e-12);
   assert.ok(values.calmar_ratio_risk_filter < 0.5);
   assert.ok(values.equity_sharpe_ratio_risk_filter < 0.5);
   assert.ok(snapshot.riskFilterStrength >= 0 && snapshot.riskFilterStrength <= 1);
