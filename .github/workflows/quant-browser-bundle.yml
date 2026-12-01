@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-browser-bundle:
@@ -18,6 +18,10 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v7
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          persist-credentials: true
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
@@ -26,13 +30,23 @@ jobs:
         run: |
           npx --yes --package=esbuild@0.25.12 esbuild src/quant/browser-entry.ts \
             --bundle --format=esm --target=es2022 --minify \
-            --outfile=/tmp/quant-live.js
-          node --check /tmp/quant-live.js
-          wc -c /tmp/quant-live.js
+            --outfile=public/quant-live.js
+          node --check public/quant-live.js
+          wc -c public/quant-live.js
+      - name: Commit generated bundle to same-repository PR branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/quant-live.js
+          if ! git diff --cached --quiet; then
+            git commit -m 'build(quant): regenerate browser bundle'
+            git push origin HEAD:${{ github.event.pull_request.head.ref }}
+          fi
       - name: Upload generated bundle artifact
         uses: actions/upload-artifact@v4
         with:
           name: quant-live-bundle
-          path: /tmp/quant-live.js
+          path: public/quant-live.js
           if-no-files-found: error
           retention-days: 7
