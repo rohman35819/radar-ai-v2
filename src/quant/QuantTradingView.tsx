@@ -800,6 +800,7 @@ export class QuantTradingView {
         orderBookHistory: data.orderBookHistory,
         peerCandles,
         equityCurve: this.options.executor.getEquityCurve(),
+        paperTradeHistory: this.options.executor.getTradeHistory(),
         trades: data.trades,
         derivatives: data.derivatives,
         now,
