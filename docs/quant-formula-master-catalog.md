@@ -5,8 +5,8 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 ## Verified count
 
 - Entries present in the pasted list: **228**, not 230. The message says 230 but two entries are not present in the pasted text. Do not invent the missing two.
-- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **94**.
-- Remaining entries not registered as distinct evaluators: **134**.
+- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **96**.
+- Remaining entries not registered as distinct evaluators: **132**.
 - Batch 1: 33/33 Trend & Momentum entries.
 - Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
 - Batch 3: 3 return-based statistical risk filters (Hurst R/S, Lo-MacKinlay Variance Ratio, Vol-of-Vol).
@@ -18,10 +18,11 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - Batch 9: 11 return-distribution, tail-risk and deterministic resampling diagnostics (VaR families, CVaR, EVT-POT, Tail Ratio, Ljung–Box, Jarque–Bera, Block Bootstrap and Filtered Historical Simulation).
 - Batch 10: 5 dependence/stationarity diagnostics (KPSS, Distance Correlation, Mutual Information, one-lag Granger and Lead-Lag Cross-Correlation).
 - Batch 11: 6 downside/performance evaluators (Downside Deviation, Sortino, Omega, Gain-to-Pain, Upside Potential Ratio and Chandelier Exit).
+- Batch 12: 2 statistical risk diagnostics (Augmented Dickey-Fuller with one lag and Engle ARCH-LM with five lags).
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
 - These are source-branch counts only. The browser bundle still needs regeneration; PR #235 is open/ready-for-review/unmerged; Hostless Build and LIVE are not verified.
 
-## Already registered (94 catalogue entries)
+## Already registered (96 catalogue entries)
 
 **Group 1 — all 33 installed:** SMA, EMA, WMA, DEMA, TEMA, HMA, KAMA, VWMA, MACD, PPO, ADX/DMI, Aroon, Parabolic SAR, Supertrend, Ichimoku Cloud, Donchian Channel Breakout, Keltner Channel Breakout, RSI Wilder, Stochastic, Stochastic RSI, CCI, Williams %R, ROC, TRIX, Awesome Oscillator, Vortex, Coppock Curve, KST, Linear Regression Slope, Kalman Filter Trend, TSMOM, Cross-Sectional Momentum, Heikin-Ashi Trend.
 
@@ -29,11 +30,11 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 
 **Group 3 — 12 installed:** Close-to-Close Historical Volatility, Parkinson, Garman-Klass, Rogers-Satchell, Yang-Zhang, EWMA Volatility, ATR (combined ATR/NATR evaluator), NATR (independently exposed in Batch 8), Chaikin Volatility, Bollinger Bandwidth, Historical Volatility Percentile Rank, Volatility Regime Ratio.
 
-All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators, except the forty-six Batch 3–11 rows named above. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
+All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators, except the forty-eight Batch 3–12 rows named above. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
 
 **Group 3 — 7 additional installed:** Vol-of-Vol (Batch 3), Volatility Cone (Batch 4), GARCH(1,1) (Batch 5), EGARCH(1,1) and GJR-GARCH(1,1) (Batch 6), Close-to-Close Historical Volatility and NATR (Batch 8).
 
-**Group 5 — 13 additional installed:** Hurst Exponent (R/S), Lo-MacKinlay Variance Ratio (Batch 3), Detrended Fluctuation Analysis (DFA), Rolling Correlation (Batch 4), Spearman Rank Correlation and Kendall Tau-b (Batch 7), Ljung–Box and Jarque–Bera (Batch 9), KPSS, Distance Correlation, Mutual Information, one-lag Granger and Lead-Lag Cross-Correlation (Batch 10). The Lo-MacKinlay evaluator currently exposes a descriptive variance-ratio score only; it does not claim the heteroskedasticity-robust Z statistic or p-value.
+**Group 5 — 15 additional installed:** Hurst Exponent (R/S), Lo-MacKinlay Variance Ratio (Batch 3), Detrended Fluctuation Analysis (DFA), Rolling Correlation (Batch 4), Spearman Rank Correlation and Kendall Tau-b (Batch 7), Ljung–Box and Jarque–Bera (Batch 9), KPSS, Distance Correlation, Mutual Information, one-lag Granger and Lead-Lag Cross-Correlation (Batch 10), Augmented Dickey-Fuller and ARCH-LM (Batch 12). The Lo-MacKinlay evaluator currently exposes a descriptive variance-ratio score only; it does not claim the heteroskedasticity-robust Z statistic or p-value.
 
 All eleven Batch 3–7 formulas are registered as RISK_FILTER outputs. Their scores are bounded to [0,1] and are not calibrated risk limits. GARCH(1,1), EGARCH and GJR-GARCH use deterministic coarse-grid profile QMLEs; they are not full continuous maximum-likelihood optimizers and require walk-forward calibration. Batch 8 contains five RISK_FILTER evaluators and eight SIGNAL evaluators.
 
@@ -73,6 +74,12 @@ All eleven Batch 3–7 formulas are registered as RISK_FILTER outputs. Their sco
 - Chandelier Exit uses the 22-bar high/low and the engine ATR with a 3×ATR trail; its output is a bounded distance-to-stop safety score, not an order price.
 - Batch 11 adds five SIGNAL evaluators and one RISK_FILTER. Performance scores are bounded research outputs, not validated strategy edge or account position sizing.
 - Exact catalogue coverage after Batch 11: 94/228; 134 remain pending. Default engine registry: 114 including 20 legacy core evaluators.
+
+## Batch 12 implementation notes — stationarity and volatility clustering
+- Augmented Dickey-Fuller uses a constant plus one lagged difference, estimates the lagged-level coefficient t-statistic via partial regression, and maps it against an approximate large-sample 5% critical reference (-2.86). It does not emit MacKinnon p-values or deterministic-trend variants.
+- Engle ARCH-LM uses five lagged squared returns and the n×R² statistic against chi-square(5) 5% critical reference (11.07); output is a relative score, not a p-value.
+- Both are RISK_FILTER outputs and require sufficient non-flat return history; calibration and lag selection remain explicit limitations.
+- Exact catalogue coverage after Batch 12: 96/228; 132 remain pending. Default engine registry: 116 including 20 legacy core evaluators.
 
 ## Required status semantics and guardrails
 
