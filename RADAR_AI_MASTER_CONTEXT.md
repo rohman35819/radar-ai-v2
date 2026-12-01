@@ -4075,3 +4075,12 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Exact-head CI for these latest commits is pending; previous PASS results do not cover the new source. PR #235 remains Draft and unmerged. Hostless Build/LIVE has not been verified.
 - Batch 2 risk scores are research gates, not calibrated risk limits; require walk-forward/OOS calibration before promotion. All execution remains paper-only; live trading and withdrawals remain OFF.
 - NEXT TASK: inspect exact-head CI and fix any failures; continue with missing OHLCV/RET formulas, then introduce verified data contracts for TRADES/OPT/DERIV/historical OB/EQ and a separate SIZING role.
+
+
+## 178. BATCH 2 QA RESULT + BROWSER BUNDLE RELEASE GATE — 2 DESEMBER 2026
+- Latest validated source/test/report commit: `6406786011bb3bfa07aafd03863e29139c6b2975`.
+- Exact-head GitHub Actions: RADAR AI tests #2280 PASS (npm tests, strict TypeScript typecheck, Python offline tests and disposable PostgreSQL smoke tests); RADAR AI security #987 PASS (Gitleaks + Trivy); Quant Scientific CI #66 PASS.
+- A previous run failed on stale 53-formula expectations in two tests. Updated them and the public-data report/script to the 68-formula registry; later exact-head run passed.
+- Important: `public/quant-live.js` is still the old generated bundle. Source Batch 2 has not yet been built into the browser bundle, merged, or deployed. Regenerate via the documented esbuild command in `src/quant/browser-entry.ts` before treating the Quant page as updated.
+- PR #235 remains OPEN + DRAFT + NOT MERGED. No Hostless Build/LIVE verification. Live trading and withdrawals remain OFF.
+- NEXT TASK: regenerate and test `public/quant-live.js`; continue formula catalogue reconciliation/implementation for remaining categories; add SIZING and missing data contracts in isolated batches.
