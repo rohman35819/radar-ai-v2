@@ -1076,6 +1076,7 @@ export function registerDefaultFormulas(engine: QuantFormulaEngine): void {
   registerBatch4Formulas(engine);
   registerBatch5Formulas(engine);
   registerBatch6Formulas(engine);
+  registerBatch7Formulas(engine);
 }
 
 // ---------------------------------------------------------------------------
@@ -2692,6 +2693,101 @@ export const BATCH6_FORMULA_IDS: readonly string[] = BATCH6_FORMULAS.map((formul
 
 export function registerBatch6Formulas(engine: QuantFormulaEngine): void {
   for (const formula of BATCH6_FORMULAS) {
+    engine.registerFormula({
+      id: formula.id,
+      name: formula.name,
+      category: 'simulation_greeks_risk',
+      role: formula.role,
+      weight: formula.weight,
+      evaluate: formula.evaluate,
+    });
+  }
+}
+
+
+
+/* Batch 7 — rank-based cross-asset dependence diagnostics. */
+function averageRanks(values: readonly number[]): number[] | null {
+  if (!isFiniteSeries(values) || values.length === 0) return null;
+  const ordered = values.map((value, index) => ({ value, index }))
+    .sort((left, right) => left.value - right.value);
+  const ranks = new Array<number>(values.length);
+  let start = 0;
+  while (start < ordered.length) {
+    let end = start + 1;
+    while (end < ordered.length && ordered[end]?.value === ordered[start]?.value) end += 1;
+    const averageRank = ((start + 1) + end) / 2;
+    for (let i = start; i < end; i += 1) {
+      const entry = ordered[i];
+      if (entry) ranks[entry.index] = averageRank;
+    }
+    start = end;
+  }
+  return isFiniteSeries(ranks) ? ranks : null;
+}
+
+const BATCH7_FORMULAS: readonly BatchFormula[] = [
+  {
+    id: 'spearman_rank_correlation_risk_filter', name: 'Spearman Rank Correlation',
+    role: 'RISK_FILTER', weight: 0.7,
+    evaluate: (ctx) => {
+      const asset = ctx.features.assetAlignedReturns;
+      const benchmark = ctx.features.benchmarkReturns;
+      const size = Math.min(asset.length, benchmark.length);
+      const window = 60;
+      if (size < window) return null;
+      const assetWindow = asset.slice(size - window, size);
+      const benchmarkWindow = benchmark.slice(size - window, size);
+      const assetRanks = averageRanks(assetWindow);
+      const benchmarkRanks = averageRanks(benchmarkWindow);
+      if (!assetRanks || !benchmarkRanks) return null;
+      const regression = linearRegressionOf(benchmarkRanks, assetRanks);
+      if (!regression || !Number.isFinite(regression.correlation)) return null;
+      return clamp(1 - Math.abs(regression.correlation), 0, 1);
+    },
+  },
+  {
+    id: 'kendall_tau_correlation_risk_filter', name: 'Kendall Tau-b',
+    role: 'RISK_FILTER', weight: 0.7,
+    evaluate: (ctx) => {
+      const asset = ctx.features.assetAlignedReturns;
+      const benchmark = ctx.features.benchmarkReturns;
+      const size = Math.min(asset.length, benchmark.length);
+      const window = 60;
+      if (size < window) return null;
+      const x = asset.slice(size - window, size);
+      const y = benchmark.slice(size - window, size);
+      if (!isFiniteSeries(x) || !isFiniteSeries(y)) return null;
+      let concordant = 0, discordant = 0, tiesX = 0, tiesY = 0;
+      for (let i = 0; i < window - 1; i += 1) {
+        const xi = x[i], yi = y[i];
+        if (xi === undefined || yi === undefined) return null;
+        for (let j = i + 1; j < window; j += 1) {
+          const xj = x[j], yj = y[j];
+          if (xj === undefined || yj === undefined) return null;
+          const dx = Math.sign(xi - xj);
+          const dy = Math.sign(yi - yj);
+          if (dx === 0 && dy === 0) continue;
+          if (dx === 0) tiesX += 1;
+          else if (dy === 0) tiesY += 1;
+          else if (dx === dy) concordant += 1;
+          else discordant += 1;
+        }
+      }
+      const denominator = Math.sqrt(
+        (concordant + discordant + tiesX) * (concordant + discordant + tiesY),
+      );
+      if (!(denominator > 0)) return null;
+      const tau = (concordant - discordant) / denominator;
+      return Number.isFinite(tau) ? clamp(1 - Math.abs(tau), 0, 1) : null;
+    },
+  },
+];
+
+export const BATCH7_FORMULA_IDS: readonly string[] = BATCH7_FORMULAS.map((formula) => formula.id);
+
+export function registerBatch7Formulas(engine: QuantFormulaEngine): void {
+  for (const formula of BATCH7_FORMULAS) {
     engine.registerFormula({
       id: formula.id,
       name: formula.name,
