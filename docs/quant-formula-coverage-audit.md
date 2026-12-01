@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The current branch registers 92 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, and 13 Batch 8 OHLCV volume/liquidity evaluators. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
+The current branch registers 103 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, 13 Batch 8 OHLCV volume/liquidity evaluators, and 11 Batch 9 return-distribution/tail-risk filters. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
 
 ### 20 pre-existing core evaluators
 
@@ -267,3 +267,15 @@ This validates source/tests on the cited commit. Browser bundle regeneration, Ho
 - Tests cover role/ID uniqueness, finite/bounded output, deterministic evaluation, insufficient/malformed/flat data, monotone reference values (OBV, A/D, CMF, MFI, Force Index, Volume Oscillator), checksum-verified public BTC/ETH M5 fixture activation, realtime canvas and capacity 539 (92 real + 447 synthetic capacity-only entries).
 - Batch 8 source commit: `082a63fa6fe77db13dd0ca31ea690a854495391e`. Source/test/report commits and latest exact-head CI evidence will be recorded after completion.
 - Batch 8 outputs are relative research diagnostics, not calibrated transaction-cost forecasts or live execution limits. Paper-only; live trading and withdrawals remain OFF.
+
+
+## Batch 9 — return-distribution and tail-risk diagnostics — 2 December 2026
+
+- Added 11 distinct evaluators: Parametric VaR, Historical Simulation VaR, Cornish–Fisher VaR, Monte Carlo VaR, CVaR/Expected Shortfall, EVT Peaks-over-Threshold (GPD), Tail Ratio, Ljung–Box, Jarque–Bera, Block Bootstrap and Filtered Historical Simulation.
+- Exact IDs: `parametric_var_risk_filter`, `historical_var_risk_filter`, `cornish_fisher_var_risk_filter`, `monte_carlo_var_risk_filter`, `cvar_expected_shortfall_risk_filter`, `evt_pot_gpd_risk_filter`, `tail_ratio_risk_filter`, `ljung_box_risk_filter`, `jarque_bera_risk_filter`, `block_bootstrap_risk_filter`, `filtered_historical_simulation_risk_filter`.
+- VaR/ES/EVT methods expose bounded relative safety scores against a heuristic 3-sigma budget, not monetary VaR amounts or calibrated portfolio limits. Ljung–Box/Jarque–Bera expose relative diagnostic scores against fixed chi-square critical references, not p-values. EVT-POT is a method-of-moments GPD approximation, not MLE. Walk-forward, threshold and model-risk calibration remain required.
+- Monte Carlo VaR and Block Bootstrap are deterministic under the engine seed; bootstrap resamples contiguous 5-return blocks across 24-bar paths.
+- Default registry is 103 (20 core + 83 catalogue evaluators). Exact catalogue coverage is 83/228; 145 remain pending.
+- Tests cover role/ID uniqueness, deterministic repeated outputs, finite/bounded scores, insufficient/flat inputs, public BTC/ETH M5 fixture activation, realtime canvas and registry capacity 550 (103 actual + 447 synthetic capacity-only entries).
+- Source commit: `861ab21e978f7a2945a5c9a80a67d2a2bd4d51bf`; test/report/canvas commits follow. Exact-head CI pending.
+- No live trading or withdrawals. Browser bundle and Hostless deployment remain separate release gates.
