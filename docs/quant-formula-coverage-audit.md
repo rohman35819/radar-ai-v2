@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The current branch registers 144 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, 13 Batch 8 OHLCV volume/liquidity evaluators, 11 Batch 9 return-distribution/tail-risk filters, 5 Batch 10 dependence/stationarity diagnostics, 6 Batch 11 downside/performance evaluators, 2 Batch 12 stationarity/heteroskedasticity diagnostics, 3 Batch 13 pair cointegration evaluators, 2 Batch 14 adaptive pair evaluators, 4 Batch 15 order-book snapshot evaluators, 4 Batch 16 SIZING evaluators, 5 Batch 17 strategy-equity risk metrics, and 4 Batch 18 multi-asset SIZING evaluators, and 6 Batch 19 aggregate-trade evaluators. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
+The current branch registers 149 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, 13 Batch 8 OHLCV volume/liquidity evaluators, 11 Batch 9 return-distribution/tail-risk filters, 5 Batch 10 dependence/stationarity diagnostics, 6 Batch 11 downside/performance evaluators, 2 Batch 12 stationarity/heteroskedasticity diagnostics, 3 Batch 13 pair cointegration evaluators, 2 Batch 14 adaptive pair evaluators, 4 Batch 15 order-book snapshot evaluators, 4 Batch 16 SIZING evaluators, 5 Batch 17 strategy-equity risk metrics, and 4 Batch 18 multi-asset SIZING evaluators, and 6 Batch 19 aggregate-trade evaluators, and 5 Batch 20 derivatives sentiment evaluators. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
 
 ### 20 pre-existing core evaluators
 
@@ -405,6 +405,17 @@ A source-to-catalogue reconciliation found that three Batch 11 evaluators are re
 - Binance `isBuyerMaker=true` means the buyer is maker, so the aggressor is seller. CVD and trade-count imbalance use that side. VPIN uses 50 equal-volume buckets. Kyle's Lambda is a normalized regression of price changes on signed trade quantity; it is a relative impact diagnostic, not a calibrated execution-cost forecast.
 - VWAP and volume profile are rolling recent-trade windows, not full-session historical series. Volume profile uses 50 price bins, POC, and expands a 70% value area to calculate VAH/VAL.
 - Trade history is memory-only, not durable. Missing/stale feed returns null. The public OHLCV-only BTC/ETH fixture intentionally has no aggTrades; Batch 19 therefore reports 0/6 active there.
-- Registry: 144 (20 core +124 batch evaluators). Exact catalogue coverage: 120/228; 108 pending. Four helpers are outside the supplied catalogue (three Batch 11 research helpers and Batch 19 AggTrade Count Imbalance). Capacity test: 591 (144 actual +447 synthetic capacity-only entries).
+- Registry: 149 (20 core +129 batch evaluators). Exact catalogue coverage: 125/228; 103 pending. Four helpers are outside the supplied catalogue (three Batch 11 research helpers and Batch 19 AggTrade Count Imbalance). Capacity test: 596 (149 actual +447 synthetic capacity-only entries).
 - Initial source commit: `148175d48582955bee9dfa76c964f8fae08e5652`; feeder integration: `30f51a413b735008a9605f55b846fa1736a3cfc4`; stale-feed/value-area guard: `6700f40c24c7f07596fbab61be7279471cb80b39`; tests: `1b2c6857e9d1b703cc0f48c5cbc70de1cf775e44`.
 - Exact-head CI for the latest freshness/value-area changes must be checked independently. Browser bundle artifact is generated in CI; the generated bundle still needs to be committed and the LIVE release gates remain separate.
+
+
+## Batch 20 — public derivatives sentiment — 2 December 2026
+
+- Added `funding_rate_raw_signal`, `funding_rate_zscore_signal`, `open_interest_delta_signal`, `oi_volume_ratio_signal`, and `long_short_account_ratio_signal`.
+- Public USD-M Futures endpoints are allowlisted: `/fapi/v1/fundingRate`, `/fapi/v1/openInterest`, and `/futures/data/globalLongShortAccountRatio`. No API key or private account credential is used.
+- Funding history retains up to 100 points; open interest is sampled once per 60 seconds; global long/short account ratio uses 5-minute observations, up to 100. Derivatives snapshots older than five minutes fail closed. Data is in-memory only.
+- Raw funding and funding z-score are contrarian signals; OI delta requires two samples and price-direction confirmation; OI/rolling-volume ratio uses the available base-volume window (not a fabricated 24-hour total); global account ratio is a contrarian crowding signal.
+- All five are exact catalogue matches. Registry: 149 (20 core +129 batch evaluators). Exact catalogue coverage: 125/228; 103 remain pending. Four helpers remain outside the catalogue. Capacity test: 596 (149 actual +447 synthetic capacity-only entries).
+- The public OHLCV-only fixture intentionally has no derivatives history, so Batch 20 is registered but 0/5 active there. The actual derivatives feeder is read-only; no private positions or order path is involved.
+- Exact-head CI and browser bundle verification are tracked separately; do not infer deployment from a source/test pass.
