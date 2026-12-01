@@ -4290,3 +4290,14 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Kelima evaluator adalah exact catalogue rows. Registry 149 (20 core +129 batch); exact catalogue coverage 125/228; tersisa 103. Empat helper tetap di luar katalog.
 - Fixture publik OHLCV-only tidak memiliki derivative history, sehingga Batch20 0/5 active pada fixture tersebut. Tidak ada private positions, order atau live trading.
 - NEXT TASK: durable historical order-book depth snapshots untuk OFI/effective spread/slippage; spot-price and derivatives history adapters for perp-spot basis/cash-and-carry; durable trade history and option-chain ingestion. Jangan mengarang input yang tidak tersedia.
+
+
+## 200. QUANT FORMULA IMPLEMENTATION — BATCH 20 — 2 DESEMBER 2026
+- Menambahkan Funding Rate Raw, Funding Rate Z-Score, Open Interest Delta, OI-to-Rolling-Volume Ratio, dan Global Long-Short Account Ratio.
+- Read-only Binance proxy allowlist menambah `/fapi/v1/fundingRate`, `/fapi/v1/openInterest`, dan `/futures/data/globalLongShortAccountRatio`; symbol/period/limit dibatasi, tanpa credential forwarding.
+- Feeder mengambil funding history (hingga100), current OI setiap60s, dan long-short ratio period5m (hingga100); dedup timestamp, disimpan in-memory. Snapshot lebih tua5 menit fail-closed.
+- OI delta perlu 2 sampel + konfirmasi arah harga; OI/Volume menggunakan 120 candle volume terakhir (rolling ratio, bukan klaim full24h). Funding dan long-short ratio bersifat contrarian.
+- Derivative history belum persistent. Perp-spot basis/cash-carry menunggu spot feed timestamp-aligned; liquidation cluster/margin distance menunggu force-order/account data.
+- Default registry149 evaluator (20 core +129 batch); exact catalogue coverage125/228; tersisa103. Empat helper non-katalog: 3 Batch11 + AggTrade Count Imbalance.
+- Source commit `3fb52cb23921088bc2e066c258d0837730eb5284`; feeder `5313b45363503ac6407ebceccace711aee9bc549`; proxy `f639737cb38ca3fe86e1023931156a1bc1959803`; exact-head CI pending.
+- NEXT TASK: durable derivatives/trade/depth storage, lalu opsi/spot feed dengan provenance sebelum formula OPT/DERIV/OB lengkap.
