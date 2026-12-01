@@ -5,8 +5,8 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 ## Verified count
 
 - Entries present in the pasted list: **228**, not 230. The message says 230 but two entries are not present in the pasted text. Do not invent the missing two.
-- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **59**.
-- Remaining entries not registered as distinct evaluators: **169**.
+- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **72**.
+- Remaining entries not registered as distinct evaluators: **156**.
 - Batch 1: 33/33 Trend & Momentum entries.
 - Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
 - Batch 3: 3 return-based statistical risk filters (Hurst R/S, Lo-MacKinlay Variance Ratio, Vol-of-Vol).
@@ -14,24 +14,37 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - Batch 5: 1 return-based volatility estimator (GARCH(1,1), deterministic constrained profile QMLE).
 - Batch 6: 2 asymmetric return-based volatility estimators (EGARCH(1,1), GJR-GARCH(1,1), deterministic profile-QMLE grids).
 - Batch 7: 2 rank-based correlation risk filters (Spearman and Kendall Tau-b).
+- Batch 8: 13 OHLCV-only volatility, volume and liquidity evaluators (close-to-close historical volatility, NATR, OBV, A/D, CMF, Chaikin Oscillator, MFI, Force Index, Ease of Movement, Volume Oscillator, Amihud, Roll and Corwin–Schultz).
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
 - These are source-branch counts only. The browser bundle still needs regeneration; PR #235 is open/ready-for-review/unmerged; Hostless Build and LIVE are not verified.
 
-## Already registered (48 catalogue entries)
+## Already registered (72 catalogue entries)
 
 **Group 1 — all 33 installed:** SMA, EMA, WMA, DEMA, TEMA, HMA, KAMA, VWMA, MACD, PPO, ADX/DMI, Aroon, Parabolic SAR, Supertrend, Ichimoku Cloud, Donchian Channel Breakout, Keltner Channel Breakout, RSI Wilder, Stochastic, Stochastic RSI, CCI, Williams %R, ROC, TRIX, Awesome Oscillator, Vortex, Coppock Curve, KST, Linear Regression Slope, Kalman Filter Trend, TSMOM, Cross-Sectional Momentum, Heikin-Ashi Trend.
 
 **Group 2 — 5 installed:** Rolling Z-Score, Bollinger Bands, Bollinger %B, Connors RSI, Percentile Rank Reversion.
 
-**Group 3 — 10 installed:** Parkinson, Garman-Klass, Rogers-Satchell, Yang-Zhang, EWMA Volatility, ATR (combined ATR/NATR evaluator), Chaikin Volatility, Bollinger Bandwidth, Historical Volatility Percentile Rank, Volatility Regime Ratio.
+**Group 3 — 12 installed:** Close-to-Close Historical Volatility, Parkinson, Garman-Klass, Rogers-Satchell, Yang-Zhang, EWMA Volatility, ATR (combined ATR/NATR evaluator), NATR (independently exposed in Batch 8), Chaikin Volatility, Bollinger Bandwidth, Historical Volatility Percentile Rank, Volatility Regime Ratio.
 
-All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators, except the eleven Batch 3–7 rows named above. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
+All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators, except the twenty-four Batch 3–8 rows named above. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
 
-**Group 3 — 5 additional installed:** Vol-of-Vol (Batch 3), Volatility Cone (Batch 4), GARCH(1,1) (Batch 5), EGARCH(1,1) and GJR-GARCH(1,1) (Batch 6).
+**Group 3 — 7 additional installed:** Vol-of-Vol (Batch 3), Volatility Cone (Batch 4), GARCH(1,1) (Batch 5), EGARCH(1,1) and GJR-GARCH(1,1) (Batch 6), Close-to-Close Historical Volatility and NATR (Batch 8).
 
 **Group 5 — 6 additional installed:** Hurst Exponent (R/S), Lo-MacKinlay Variance Ratio (Batch 3), Detrended Fluctuation Analysis (DFA), Rolling Correlation (Batch 4), Spearman Rank Correlation and Kendall Tau-b (Batch 7). The Lo-MacKinlay evaluator currently exposes a descriptive variance-ratio score only; it does not claim the heteroskedasticity-robust Z statistic or p-value.
 
-All eleven Batch 3–7 formulas are registered as RISK_FILTER outputs. Their scores are bounded to [0,1] and are not calibrated risk limits. GARCH(1,1), EGARCH and GJR-GARCH use deterministic coarse-grid profile QMLEs; they are not full continuous maximum-likelihood optimizers and require walk-forward calibration.
+All eleven Batch 3–7 formulas are registered as RISK_FILTER outputs. Their scores are bounded to [0,1] and are not calibrated risk limits. GARCH(1,1), EGARCH and GJR-GARCH use deterministic coarse-grid profile QMLEs; they are not full continuous maximum-likelihood optimizers and require walk-forward calibration. Batch 8 contains five RISK_FILTER evaluators and eight SIGNAL evaluators.
+
+**Group 7 — 11 installed:** On-Balance Volume (OBV), Accumulation/Distribution Line, Chaikin Money Flow (CMF), Chaikin Oscillator, Money Flow Index (MFI), Force Index, Ease of Movement, Volume Oscillator, Amihud Illiquidity, Roll Spread Estimator, and Corwin–Schultz Spread (all Batch 8). These are OHLCV-based estimators; they do not replace trade-level VWAP/CVD/VPIN or historical order-book OFI.
+
+## Batch 8 implementation notes — OHLCV volume and liquidity
+- `close_to_close_historical_volatility_risk_filter` uses 30 log returns and annualises by the selected timeframe.
+- `natr_volatility_risk_filter` exposes NATR separately from the pre-existing combined ATR/NATR evaluator.
+- OBV, A/D Line and CMF use signed volume / money-flow volume; Chaikin Oscillator is EMA(3)-EMA(10) of the cumulative A/D line.
+- MFI uses 14-period typical-price money flow; Force Index uses EMA(13) of price change × volume; Ease of Movement uses midpoint displacement × high-low / volume; Volume Oscillator uses EMA(5)-EMA(20).
+- Amihud uses absolute log return / quote notional with a documented scale factor; Roll uses negative first-order covariance of price changes and returns unavailable when covariance is non-negative; Corwin–Schultz uses paired high-low ranges.
+- Liquidity scores are bounded relative diagnostics, not calibrated transaction-cost forecasts. OHLCV cannot reproduce trade-level or historical order-book data. The Roll estimator may legitimately return unavailable on samples with non-negative serial covariance.
+- Exact source registration count after Batch 8: 72/228 catalogue rows; 156 remain pending. Engine registry count: 92 including 20 legacy core evaluators.
+- Batch 8 source commit `082a63fa6fe77db13dd0ca31ea690a854495391e`; tests/report/canvas integration commits follow on the same PR branch. Exact-head CI pending.
 
 ## Required status semantics and guardrails
 
