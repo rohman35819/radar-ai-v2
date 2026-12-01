@@ -1110,6 +1110,7 @@ export function registerDefaultFormulas(engine: QuantFormulaEngine): void {
   registerBatch14Formulas(engine);
   registerBatch15Formulas(engine);
   registerBatch16Formulas(engine);
+  registerBatch17Formulas(engine);
 }
 
 // ---------------------------------------------------------------------------
@@ -3676,6 +3677,66 @@ function downsideDeviation(values: readonly number[], target = 0): number | null
 }
 
 
+
+interface StrategyEquityMetrics {
+  readonly maxDrawdown: number;
+  readonly averageDrawdown: number;
+  readonly ulcerIndexPercent: number;
+  readonly calmarRatio: number | null;
+  readonly sharpeRatio: number | null;
+}
+
+function strategyEquityMetrics(ctx: FormulaContext): StrategyEquityMetrics | null {
+  const curve = ctx.equityCurve;
+  if (!curve || curve.length < 31) return null;
+  let previousTimestamp = Number.NEGATIVE_INFINITY;
+  const equity: number[] = [];
+  const timestamps: number[] = [];
+  for (const point of curve) {
+    if (!Number.isFinite(point.timestamp) || point.timestamp <= previousTimestamp ||
+        !Number.isFinite(point.equity) || !(point.equity > 0)) return null;
+    previousTimestamp = point.timestamp;
+    equity.push(point.equity);
+    timestamps.push(point.timestamp);
+  }
+  const first = equity[0], last = lastOf(equity);
+  const firstTime = timestamps[0], lastTime = lastOf(timestamps);
+  if (first === undefined || last === undefined || firstTime === undefined || lastTime === undefined) return null;
+  const returns = logReturnsOf(equity);
+  if (returns.length < 30 || !isFiniteSeries(returns)) return null;
+  let peak = first;
+  const drawdowns: number[] = [];
+  for (const value of equity) {
+    peak = Math.max(peak, value);
+    const drawdown = peak > 0 ? (peak - value) / peak : Number.NaN;
+    if (!Number.isFinite(drawdown)) return null;
+    drawdowns.push(clamp(drawdown, 0, 1));
+  }
+  const maxDrawdown = Math.max(...drawdowns);
+  const underwater = drawdowns.filter((value) => value > 0);
+  const averageDrawdown = underwater.length > 0 ? meanOf(underwater) : 0;
+  const ulcerIndexPercent = Math.sqrt(meanOf(drawdowns.map((value) => value * value))) * 100;
+  const elapsedMs = lastTime - firstTime;
+  const averageIntervalMs = elapsedMs / Math.max(1, timestamps.length - 1);
+  if (!(elapsedMs > 0) || !(averageIntervalMs > 0)) return null;
+  const periodsPerYear = (365.25 * 86_400_000) / averageIntervalMs;
+  const deviation = sampleStdDevOf(returns);
+  const sharpeRatio = deviation > 1e-12
+    ? (meanOf(returns) / deviation) * Math.sqrt(periodsPerYear) : null;
+  const elapsedYears = elapsedMs / (365.25 * 86_400_000);
+  const cagr = elapsedYears >= 30 / 365.25
+    ? Math.pow(last / first, 1 / elapsedYears) - 1 : null;
+  const calmarRatio = cagr === null
+    ? null
+    : maxDrawdown > 1e-12 ? cagr / maxDrawdown : cagr > 0 ? 20 : null;
+  if (!Number.isFinite(maxDrawdown) || !Number.isFinite(averageDrawdown) ||
+      !Number.isFinite(ulcerIndexPercent) ||
+      (sharpeRatio !== null && !Number.isFinite(sharpeRatio)) ||
+      (calmarRatio !== null && !Number.isFinite(calmarRatio))) return null;
+  return { maxDrawdown, averageDrawdown, ulcerIndexPercent, calmarRatio, sharpeRatio };
+}
+
+
 function equityCurveReturns(ctx: FormulaContext): number[] | null {
   const curve = ctx.equityCurve;
   if (!curve || curve.length < 31) return null;
@@ -4236,6 +4297,69 @@ export function registerBatch16Formulas(engine: QuantFormulaEngine): void {
       name: formula.name,
       category: 'simulation_greeks_risk',
       role: 'SIZING',
+      weight: formula.weight,
+      evaluate: formula.evaluate,
+    });
+  }
+}
+
+
+
+/* Batch 17 — strategy-equity drawdown and risk-adjusted performance. */
+const BATCH17_FORMULAS: readonly BatchFormula[] = [
+  {
+    id: 'maximum_drawdown_risk_filter', name: 'Maximum Drawdown (Strategy EQ)',
+    role: 'RISK_FILTER', weight: 0.9,
+    evaluate: (ctx) => {
+      const metrics = strategyEquityMetrics(ctx);
+      return metrics ? clamp(1 - metrics.maxDrawdown, 0, 1) : null;
+    },
+  },
+  {
+    id: 'average_drawdown_risk_filter', name: 'Average Underwater Drawdown (Strategy EQ)',
+    role: 'RISK_FILTER', weight: 0.7,
+    evaluate: (ctx) => {
+      const metrics = strategyEquityMetrics(ctx);
+      return metrics ? clamp(1 - metrics.averageDrawdown, 0, 1) : null;
+    },
+  },
+  {
+    id: 'calmar_ratio_risk_filter', name: 'Calmar Ratio (CAGR / Maximum Drawdown)',
+    role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      const ratio = strategyEquityMetrics(ctx)?.calmarRatio;
+      return ratio === null || ratio === undefined
+        ? null : clamp(0.5 + 0.5 * Math.tanh(ratio / 3), 0, 1);
+    },
+  },
+  {
+    id: 'ulcer_index_risk_filter', name: 'Ulcer Index (Strategy EQ)',
+    role: 'RISK_FILTER', weight: 0.7,
+    evaluate: (ctx) => {
+      const ulcer = strategyEquityMetrics(ctx)?.ulcerIndexPercent;
+      return ulcer === undefined ? null : clamp(1 / (1 + ulcer / 10), 0, 1);
+    },
+  },
+  {
+    id: 'equity_sharpe_ratio_risk_filter', name: 'Sharpe Ratio (Strategy EQ)',
+    role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      const sharpe = strategyEquityMetrics(ctx)?.sharpeRatio;
+      return sharpe === null || sharpe === undefined
+        ? null : clamp(0.5 + 0.5 * Math.tanh(sharpe / 3), 0, 1);
+    },
+  },
+];
+
+export const BATCH17_FORMULA_IDS: readonly string[] = BATCH17_FORMULAS.map((formula) => formula.id);
+
+export function registerBatch17Formulas(engine: QuantFormulaEngine): void {
+  for (const formula of BATCH17_FORMULAS) {
+    engine.registerFormula({
+      id: formula.id,
+      name: formula.name,
+      category: 'simulation_greeks_risk',
+      role: formula.role,
       weight: formula.weight,
       evaluate: formula.evaluate,
     });
