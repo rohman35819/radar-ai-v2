@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The current branch registers 151 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, 13 Batch 8 OHLCV volume/liquidity evaluators, 11 Batch 9 return-distribution/tail-risk filters, 5 Batch 10 dependence/stationarity diagnostics, 6 Batch 11 downside/performance evaluators, 2 Batch 12 stationarity/heteroskedasticity diagnostics, 3 Batch 13 pair cointegration evaluators, 2 Batch 14 adaptive pair evaluators, 4 Batch 15 order-book snapshot evaluators, 4 Batch 16 SIZING evaluators, 5 Batch 17 strategy-equity risk metrics, and 4 Batch 18 multi-asset SIZING evaluators, and 6 Batch 19 aggregate-trade evaluators, and 5 Batch 20 derivatives sentiment evaluators, and 2 Batch 21 order-book history evaluators. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
+The current branch registers 154 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, 13 Batch 8 OHLCV volume/liquidity evaluators, 11 Batch 9 return-distribution/tail-risk filters, 5 Batch 10 dependence/stationarity diagnostics, 6 Batch 11 downside/performance evaluators, 2 Batch 12 stationarity/heteroskedasticity diagnostics, 3 Batch 13 pair cointegration evaluators, 2 Batch 14 adaptive pair evaluators, 4 Batch 15 order-book snapshot evaluators, 4 Batch 16 SIZING evaluators, 5 Batch 17 strategy-equity risk metrics, and 4 Batch 18 multi-asset SIZING evaluators, and 6 Batch 19 aggregate-trade evaluators, and 5 Batch 20 derivatives sentiment evaluators, and 2 Batch 21 order-book history evaluators, and 3 Batch 22 paper-trade performance evaluators. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
 
 ### 20 pre-existing core evaluators
 
@@ -405,7 +405,7 @@ A source-to-catalogue reconciliation found that three Batch 11 evaluators are re
 - Binance `isBuyerMaker=true` means the buyer is maker, so the aggressor is seller. CVD and trade-count imbalance use that side. VPIN uses 50 equal-volume buckets. Kyle's Lambda is a normalized regression of price changes on signed trade quantity; it is a relative impact diagnostic, not a calibrated execution-cost forecast.
 - VWAP and volume profile are rolling recent-trade windows, not full-session historical series. Volume profile uses 50 price bins, POC, and expands a 70% value area to calculate VAH/VAL.
 - Trade history is memory-only, not durable. Missing/stale feed returns null. The public OHLCV-only BTC/ETH fixture intentionally has no aggTrades; Batch 19 therefore reports 0/6 active there.
-- Registry: 151 (20 core +131 batch evaluators). Exact catalogue coverage: 127/228; 101 pending. Four helpers are outside the supplied catalogue (three Batch 11 research helpers and Batch 19 AggTrade Count Imbalance). Capacity test: 598 (151 actual +447 synthetic capacity-only entries).
+- Registry: 154 (20 core +134 batch evaluators). Exact catalogue coverage: 130/228; 98 pending. Four helpers are outside the supplied catalogue (three Batch 11 research helpers and Batch 19 AggTrade Count Imbalance). Capacity test: 601 (154 actual +447 synthetic capacity-only entries).
 - Initial source commit: `148175d48582955bee9dfa76c964f8fae08e5652`; feeder integration: `30f51a413b735008a9605f55b846fa1736a3cfc4`; stale-feed/value-area guard: `6700f40c24c7f07596fbab61be7279471cb80b39`; tests: `1b2c6857e9d1b703cc0f48c5cbc70de1cf775e44`.
 - Exact-head CI for the latest freshness/value-area changes must be checked independently. Browser bundle artifact is generated in CI; the generated bundle still needs to be committed and the LIVE release gates remain separate.
 
@@ -453,3 +453,14 @@ A source-to-catalogue reconciliation found that three Batch 11 evaluators are re
 - Updated static page cache-bust query to `?v=20261202-b21`: `baf5f71ac26051701fd4fa38003e28d7929c0e7b`.
 - Added realtime canvas test that compares every formula ID in `createDefaultEngine()` with the generated browser bundle: `b5ef244e11c665362624c32b70b9c68670a861ad`.
 - This proves source-to-browser bundle consistency on the branch. It does not prove Hostless build or LIVE deployment.
+
+
+## Batch 22 — closed paper-trade statistics — 2 December 2026
+
+- Added `paper_profit_factor_risk_filter`, `paper_expectancy_risk_filter`, and `paper_risk_of_ruin_risk_filter`.
+- PaperExecutionEngine now exposes a cloned closed-trade log (maximum 200 records) to QuantFormulaEngine. Formula input is paper-only and is not populated from private exchange account history or live fills.
+- Minimum 20 valid closed trades are required. Profit Factor is gross profit / gross loss mapped to a bounded quality score. Expectancy is mean PnL percent on margin mapped to a bounded quality score.
+- Risk-of-Ruin uses a deterministic empirical bootstrap (1,000 paths × 100-trade horizon) against a 50% starting-equity threshold; output is survival probability. It requires the initial strategy equity point and does not claim calibrated ruin probability.
+- The public OHLCV-only fixture has no paper trade log, so Batch 22 is registered but 0/3 active there. Missing/malformed/stale trade history returns null. History is in-memory only.
+- Registry: 154 (20 core +134 batch evaluators). Exact catalogue coverage: 130/228; 98 pending. Four helpers remain outside the catalogue. Capacity test: 601 (154 actual +447 synthetic capacity-only entries).
+- Bundle and exact-head CI must be reverified after Batch 22 source changes; no Hostless/LIVE deployment claim.
