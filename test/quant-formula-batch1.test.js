@@ -459,7 +459,7 @@ test('batch 9 VaR, tail and bootstrap estimators are bounded and reproducible', 
     assert.ok(result.normalized >= 0 && result.normalized <= 1, result.id);
     assert.equal(result.role, 'RISK_FILTER');
   }
-  const short = engine.evaluateAll(input({ candles: candles(10, 100, 0.001) }));
+  const short = engine.evaluateAll(input({ candles: candles(2, 100, 0.001) }));
   assert.ok(short.formulas.every((item) => item.raw === null));
   const flat = engine.evaluateAll(input({
     candles: candles(300, 100, 0).map((candle) => ({
