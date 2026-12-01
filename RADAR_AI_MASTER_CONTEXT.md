@@ -4170,3 +4170,18 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Source commit `861ab21e978f7a2945a5c9a80a67d2a2bd4d51bf`; exact-head CI belum dinyatakan PASS sampai semua workflow selesai.
 - PR #235 belum merge. Browser bundle belum diregenerasi; Hostless Build/LIVE belum diverifikasi. Live trading/withdrawal tetap OFF.
 - NEXT TASK: audit metode statistik dan implementasikan ADF/KPSS/Phillips-Perron secara valid; setelah itu lanjutkan PAIR/cointegration dan SIZING dengan role/data contract terpisah. Jangan mengubah score heuristik menjadi p-value atau nilai nominal risiko tanpa output contract yang tepat.
+
+
+## 188. QUANT FORMULA IMPLEMENTATION — BATCH 10 — 2 DESEMBER 2026
+- Menambahkan KPSS Level-Stationarity, Distance Correlation, Histogram Mutual Information, one-lag Granger Causality, dan Lead-Lag Cross-Correlation.
+- KPSS memakai Bartlett/Newey-West long-run variance dan critical reference 5% (0.463); Granger memakai one-lag nested OLS F statistic dan fixed reference 3.84. Output keduanya diagnostic score, bukan p-value atau bukti kausalitas. Mutual Information sensitif terhadap binning; Distance Correlation memakai maksimal 100 aligned returns; lead-lag scan lag -5 sampai +5.
+- Kelima formula adalah RISK_FILTER bounded [0,1]. Source commit `a830a44bf9992c907b51b1e4d4aa2cf2f958b79e`.
+
+## 189. QUANT FORMULA IMPLEMENTATION — BATCH 11 — 2 DESEMBER 2026
+- Menambahkan Downside Deviation, Sortino Ratio, Omega Ratio, Gain-to-Pain Ratio, Upside Potential Ratio, dan Chandelier Exit distance risk filter.
+- Downside metrics menggunakan target return 0. Chandelier Exit memakai high/low 22 bar dan trailing 3×ATR, output bounded distance-to-stop score, bukan order price. Tidak ada klaim edge atau sizing.
+- Default registry 114 evaluator (20 core + 94 catalogue). Exact catalogue coverage 94/228; tersisa 134.
+- Tes mencakup registrasi/peran, determinisme, bounded values, symmetric-return reference, fixture BTC/ETH M5, realtime canvas, dan kapasitas 561 (114 aktual + 447 sintetis).
+- Source commit `51fcf2f28366742aa9592d727b087968e2687372`. Exact-head CI masih berjalan; jangan klaim PASS sampai selesai.
+- PR #235 belum merge; browser bundle dan Hostless Build/LIVE belum diverifikasi. Trading live/withdrawal OFF.
+- NEXT TASK: audit dan port formula ADF/Phillips-Perron yang valid, lanjutkan PAIR/cointegration dan SIZING setelah kontrak input tersedia; prioritaskan adapter historis TRADES/OPT/DERIV/OB/EQ tanpa proxy palsu.
