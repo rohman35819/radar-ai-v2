@@ -430,7 +430,7 @@ export class BinanceFuturesFeeder {
     await this.mapWithConcurrency(this.config.symbols, this.config.maxConcurrency, async (symbol) => {
       try {
         const fetched = parseAggTrades(await this.fetchJson(
-          \`/fapi/v1/aggTrades?symbol=\${encodeURIComponent(symbol)}&limit=\${Math.floor(this.config.tradeLimit)}\`,
+          `/fapi/v1/aggTrades?symbol=${encodeURIComponent(symbol)}&limit=${Math.floor(this.config.tradeLimit)}`,
         ));
         if (fetched.length === 0) throw new Error('EMPTY_AGG_TRADES');
         const previous = this.symbols.get(symbol) ?? emptySymbol(symbol);
@@ -444,7 +444,7 @@ export class BinanceFuturesFeeder {
         successes += 1;
       } catch (error) {
         failures += 1;
-        this.pushError(\`aggTrades:\${symbol}\`, error);
+        this.pushError(`aggTrades:${symbol}`, error);
       }
     });
     this.tradeRefreshing = false;
