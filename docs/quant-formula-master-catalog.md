@@ -5,8 +5,8 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 ## Verified count
 
 - Entries present in the pasted list: **228**, not 230. The message says 230 but two entries are not present in the pasted text. Do not invent the missing two.
-- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **125**.
-- Remaining entries not registered as distinct evaluators: **103**.
+- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **127**.
+- Remaining entries not registered as distinct evaluators: **101**.
 - Batch 1: 33/33 Trend & Momentum entries.
 - Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
 - Batch 3: 3 return-based statistical risk filters (Hurst R/S, Lo-MacKinlay Variance Ratio, Vol-of-Vol).
@@ -38,7 +38,7 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 
 **Group 3 — 12 installed:** Close-to-Close Historical Volatility, Parkinson, Garman-Klass, Rogers-Satchell, Yang-Zhang, EWMA Volatility, ATR (combined ATR/NATR evaluator), NATR (independently exposed in Batch 8), Chaikin Volatility, Bollinger Bandwidth, Historical Volatility Percentile Rank, Volatility Regime Ratio.
 
-All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators, except the seventy-two exact Batch 3–19 rows named above. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
+All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators, except the seventy-four exact Batch 3–21 rows named above. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
 
 **Group 3 — 7 additional installed:** Vol-of-Vol (Batch 3), Volatility Cone (Batch 4), GARCH(1,1) (Batch 5), EGARCH(1,1) and GJR-GARCH(1,1) (Batch 6), Close-to-Close Historical Volatility and NATR (Batch 8).
 
@@ -48,6 +48,7 @@ All eleven Batch 3–7 formulas are registered as RISK_FILTER outputs. Their sco
 
 **Group 7 — 15 installed:** On-Balance Volume (OBV), Accumulation/Distribution Line, Chaikin Money Flow (CMF), Chaikin Oscillator, Money Flow Index (MFI), Force Index, Ease of Movement, Volume Oscillator, Amihud Illiquidity, Roll Spread Estimator, Corwin–Schultz Spread (Batch 8), Order Book Imbalance, Microprice, Order Book Bid-Ask Spread and Order Book Depth Liquidity (Batch 15).
 **Group 7 — 5 additional installed (Batch 19):** Cumulative Volume Delta, VPIN, Kyle's Lambda, rolling VWAP and Volume Profile (POC/VAH/VAL) consume recent aggregate trades. AggTrade Count Imbalance is an extra helper and is excluded from the catalogue count. These are rolling-window diagnostics, not durable full-session history.
+**Group 7 — 2 additional installed (Batch 21):** Best-Quote Order Flow Imbalance and Depth-to-Slippage Curve use recent timestamped depth snapshots. They are short-horizon diagnostics, not high-frequency event-stream or durable historical quote analytics.
 Snapshot metrics do not replace durable historical OFI, effective/realized spread or full-session trade history.
 
 ## Batch 8 implementation notes — OHLCV volume and liquidity
@@ -398,6 +399,15 @@ Beta-Adjusted Exposure | SIZING | RET
 - All five are bounded RISK_FILTER diagnostics. They require at least 31 strictly timestamp-increasing, positive equity points. Without strategy EQ, every formula returns unavailable; no underlying OHLCV proxy is allowed.
 - The public BTC/ETH OHLCV fixture intentionally has no strategy EQ, so Batch 17 is registered but 0/5 are active on that fixture.
 - Exact catalogue coverage after Batch 17: 111/228; 117 remain pending. Engine registry: 134 (20 core +114 batch evaluators). Capacity test: 581 (134 actual +447 synthetic capacity-only entries).
+
+
+## Batch 21 implementation notes — short-horizon order-book history
+- Added `order_flow_imbalance_signal` using the Cont/Kukanov/Stoikov best-bid/best-ask OFI update across consecutive depth snapshots.
+- Added `depth_to_slippage_curve_risk_filter`, simulating buy and sell marketable orders at USD 1,000 / 5,000 / 10,000 notionals by walking the current 10-level depth; it fails closed if any side/size cannot be fully filled.
+- The feeder retains at most 120 timestamped depth snapshots per symbol in memory. Poll interval is 20 seconds. Formula input requires at least 20 snapshots, strictly increasing timestamps, no gap above 60 seconds, and latest snapshot age no greater than 60 seconds (future tolerance 5 seconds).
+- This is a low-frequency sampled OFI series, not a high-frequency event stream. Depth-to-slippage is a fixed-notional diagnostic, not an execution guarantee. Order-book history is not durable and resets on process restart.
+- The public OHLCV-only fixture has no historical depth series, so Batch 21 is registered but 0/2 active on that fixture. Effective/realized spread and Lee-Ready still require quote snapshots synchronized to each trade.
+- Exact catalogue coverage after Batch 21: 127/228; 101 remain pending. Registry: 151 (20 core +131 batch evaluators), with four helpers outside the catalogue. Capacity test: 598 (151 actual +447 synthetic capacity-only entries).
 
 ## Handoff instructions for AI agents
 
