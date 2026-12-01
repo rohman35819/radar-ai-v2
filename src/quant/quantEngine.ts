@@ -1074,6 +1074,7 @@ export function registerDefaultFormulas(engine: QuantFormulaEngine): void {
   registerBatch2Formulas(engine);
   registerBatch3Formulas(engine);
   registerBatch4Formulas(engine);
+  registerBatch5Formulas(engine);
 }
 
 // ---------------------------------------------------------------------------
@@ -2496,6 +2497,75 @@ export const BATCH4_FORMULA_IDS: readonly string[] = BATCH4_FORMULAS.map((formul
 
 export function registerBatch4Formulas(engine: QuantFormulaEngine): void {
   for (const formula of BATCH4_FORMULAS) {
+    engine.registerFormula({
+      id: formula.id,
+      name: formula.name,
+      category: 'simulation_greeks_risk',
+      role: formula.role,
+      weight: formula.weight,
+      evaluate: formula.evaluate,
+    });
+  }
+}
+
+
+
+/* Batch 5 — constrained, deterministic Gaussian QMLE for GARCH(1,1). */
+const BATCH5_FORMULAS: readonly BatchFormula[] = [
+  {
+    id: 'garch_11_qmle_risk_filter', name: 'GARCH(1,1)',
+    role: 'RISK_FILTER', weight: 0.9,
+    evaluate: (ctx) => {
+      const returns = logReturnsOf(ctx.candles.map((candle) => candle.close));
+      if (returns.length < 100 || !isFiniteSeries(returns)) return null;
+      const mean = meanOf(returns);
+      const centered = returns.map((value) => value - mean);
+      const unconditionalVariance = sampleStdDevOf(centered) ** 2;
+      if (!(unconditionalVariance > 1e-12) || !Number.isFinite(unconditionalVariance)) return null;
+      let bestLikelihood = Number.POSITIVE_INFINITY;
+      let bestVariance: number | null = null;
+      // Deterministic profile grid; omega is set to preserve sample unconditional variance.
+      for (let alphaStep = 1; alphaStep <= 10; alphaStep += 1) {
+        const alpha = alphaStep * 0.02;
+        for (let betaStep = 0; betaStep <= 9; betaStep += 1) {
+          const beta = 0.70 + betaStep * 0.03;
+          if (alpha + beta >= 0.995) continue;
+          const omega = unconditionalVariance * (1 - alpha - beta);
+          let variance = unconditionalVariance;
+          let likelihood = 0;
+          let valid = true;
+          for (let i = 1; i < centered.length; i += 1) {
+            const previous = centered[i - 1];
+            const current = centered[i];
+            if (previous === undefined || current === undefined) {
+              valid = false;
+              break;
+            }
+            variance = omega + alpha * previous * previous + beta * variance;
+            if (!(variance > 1e-14) || !Number.isFinite(variance)) {
+              valid = false;
+              break;
+            }
+            likelihood += Math.log(variance) + (current * current) / variance;
+          }
+          if (valid && Number.isFinite(likelihood) && likelihood < bestLikelihood) {
+            bestLikelihood = likelihood;
+            bestVariance = variance;
+          }
+        }
+      }
+      if (bestVariance === null) return null;
+      const annualisedVolatility = Math.sqrt(bestVariance * ctx.features.periodsPerYear);
+      return Number.isFinite(annualisedVolatility)
+        ? clamp(1 / (1 + annualisedVolatility), 0, 1) : null;
+    },
+  },
+];
+
+export const BATCH5_FORMULA_IDS: readonly string[] = BATCH5_FORMULAS.map((formula) => formula.id);
+
+export function registerBatch5Formulas(engine: QuantFormulaEngine): void {
+  for (const formula of BATCH5_FORMULAS) {
     engine.registerFormula({
       id: formula.id,
       name: formula.name,
