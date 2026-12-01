@@ -94,7 +94,7 @@ test('138 formulas including batches 1–18 evaluate on checksum-verified public
   assert.equal(batch16.length, 4);
   assert.equal(batch17.length, 5);
   assert.equal(batch18.length, 4);
-  assert.ok(batch18.every((item) => item.raw === null || Number.isFinite(item.raw)));
+  assert.ok(batch18.every((item) => item.raw !== null && Number.isFinite(item.raw)), 'all multi-asset sizing formulas should activate on aligned BTC/ETH public history');
   assert.ok(batch17.every((item) => item.role === 'RISK_FILTER' && item.raw === null), 'EQ risk metrics stay unavailable without strategy equity');
   assert.ok(batch16.every((item) => item.role === 'SIZING' && (item.raw === null || Number.isFinite(item.raw))));
   assert.equal(batch16.find((item) => item.id === 'fractional_kelly_equity_sizing')?.raw, null);
@@ -155,6 +155,7 @@ test('public-data report matches the reproducible offline check', async () => {
   assert.equal(report.engine.batch16, 4);
   assert.equal(report.engine.batch17, 5);
   assert.equal(report.engine.batch18, 4);
+  assert.equal(report.engine.active_batch18, 4);
   assert.equal(report.engine.active_batch17, 0);
   assert.equal(report.engine.active, snapshot.formulas.filter((item) => item.raw !== null).length);
   assert.equal(report.engine.active_batch1, 33);
