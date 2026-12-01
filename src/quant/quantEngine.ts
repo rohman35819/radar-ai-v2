@@ -1084,6 +1084,7 @@ export function registerDefaultFormulas(engine: QuantFormulaEngine): void {
   registerBatch12Formulas(engine);
   registerBatch13Formulas(engine);
   registerBatch14Formulas(engine);
+  registerBatch15Formulas(engine);
 }
 
 // ---------------------------------------------------------------------------
@@ -4028,6 +4029,98 @@ export function registerBatch14Formulas(engine: QuantFormulaEngine): void {
       id: formula.id,
       name: formula.name,
       category: 'mean_reversion_statarb',
+      role: formula.role,
+      weight: formula.weight,
+      evaluate: formula.evaluate,
+    });
+  }
+}
+
+
+
+/* Batch 15 — live order-book snapshot factors (no historical OFI claims). */
+function bookSideNotional(levels: readonly OrderBookLevel[]): number | null {
+  if (levels.length === 0) return null;
+  let total = 0;
+  for (const level of levels.slice(0, 10)) {
+    if (!Number.isFinite(level.price) || !Number.isFinite(level.qty) ||
+        !(level.price > 0) || !(level.qty >= 0)) return null;
+    total += level.price * level.qty;
+  }
+  return Number.isFinite(total) && total > 0 ? total : null;
+}
+
+function topOfBook(ctx: FormulaContext): {
+  bid: number; bidQty: number; ask: number; askQty: number;
+} | null {
+  const bid = ctx.ticker?.bidPrice ?? ctx.orderBook?.bids[0]?.price;
+  const bidQty = ctx.ticker?.bidQty ?? ctx.orderBook?.bids[0]?.qty;
+  const ask = ctx.ticker?.askPrice ?? ctx.orderBook?.asks[0]?.price;
+  const askQty = ctx.ticker?.askQty ?? ctx.orderBook?.asks[0]?.qty;
+  if (!isFiniteSeries([bid ?? Number.NaN, bidQty ?? Number.NaN, ask ?? Number.NaN, askQty ?? Number.NaN]) ||
+      !(bid! > 0) || !(ask! > 0) || !(bidQty! > 0) || !(askQty! > 0) || ask! < bid!) return null;
+  return { bid: bid!, bidQty: bidQty!, ask: ask!, askQty: askQty! };
+}
+
+const BATCH15_FORMULAS: readonly BatchFormula[] = [
+  {
+    id: 'order_book_imbalance_signal', name: 'Order Book Imbalance (Top 10 Notional)',
+    role: 'SIGNAL', weight: 0.9,
+    evaluate: (ctx) => {
+      if (!ctx.orderBook) return null;
+      const bids = bookSideNotional(ctx.orderBook.bids);
+      const asks = bookSideNotional(ctx.orderBook.asks);
+      if (bids === null || asks === null) return null;
+      return bounded(bids - asks, bids + asks);
+    },
+  },
+  {
+    id: 'microprice_deviation_signal', name: 'Microprice Deviation Signal',
+    role: 'SIGNAL', weight: 0.8,
+    evaluate: (ctx) => {
+      const top = topOfBook(ctx);
+      if (!top) return null;
+      const mid = (top.bid + top.ask) / 2;
+      const microprice = (
+        top.ask * top.bidQty + top.bid * top.askQty
+      ) / (top.bidQty + top.askQty);
+      const deviationBps = ((microprice - mid) / mid) * 10_000;
+      return Number.isFinite(deviationBps) ? clamp(Math.tanh(deviationBps / 10), -1, 1) : null;
+    },
+  },
+  {
+    id: 'orderbook_spread_risk_filter', name: 'Order Book Bid-Ask Spread Risk Filter',
+    role: 'RISK_FILTER', weight: 0.9,
+    evaluate: (ctx) => {
+      const top = topOfBook(ctx);
+      if (!top) return null;
+      const mid = (top.bid + top.ask) / 2;
+      const spreadBps = ((top.ask - top.bid) / mid) * 10_000;
+      return Number.isFinite(spreadBps)
+        ? clamp(1 / (1 + spreadBps / Math.max(ctx.config.maxSpreadBps, 1)), 0, 1) : null;
+    },
+  },
+  {
+    id: 'orderbook_depth_liquidity_risk_filter', name: 'Order Book Depth Liquidity Score',
+    role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      if (!ctx.orderBook) return null;
+      const bids = bookSideNotional(ctx.orderBook.bids);
+      const asks = bookSideNotional(ctx.orderBook.asks);
+      if (bids === null || asks === null || !(ctx.config.minBookLiquidityUsd > 0)) return null;
+      return clamp((bids + asks) / ctx.config.minBookLiquidityUsd, 0, 1);
+    },
+  },
+];
+
+export const BATCH15_FORMULA_IDS: readonly string[] = BATCH15_FORMULAS.map((formula) => formula.id);
+
+export function registerBatch15Formulas(engine: QuantFormulaEngine): void {
+  for (const formula of BATCH15_FORMULAS) {
+    engine.registerFormula({
+      id: formula.id,
+      name: formula.name,
+      category: 'simulation_greeks_risk',
       role: formula.role,
       weight: formula.weight,
       evaluate: formula.evaluate,
