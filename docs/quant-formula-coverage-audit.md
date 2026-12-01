@@ -160,3 +160,16 @@ An earlier run failed because two existing tests still expected the pre-Batch-2 
 - Default engine count is now 71 (20 core + 33 Batch 1 + 15 Batch 2 + 3 Batch 3). Exact catalogue coverage is 51/228, with 177 distinct catalogue rows pending; legacy core items remain excluded pending exact mapping.
 - Test capacity expectation is 518 (71 real + 447 synthetic capacity-only plugins).
 - Browser bundle regeneration, PR merge, Hostless Build and LIVE verification remain outstanding.
+
+
+## Batch 3 exact-head validation — 2 December 2026
+
+Validated commit: `4278ebc8dca3baa58e5ac52112b61de54f8b6969`.
+
+| Workflow | Run | Result |
+|---|---:|---|
+| RADAR AI tests | #2307 | PASS — `npm test`, strict TypeScript, Python offline tests, disposable PostgreSQL smoke tests |
+| RADAR AI security scans | #1000 | PASS — Gitleaks + Trivy |
+| Quant Scientific CI | #79 | PASS — complete offline Python research suite |
+
+The initial Batch 3 CI attempt exposed three stale 68-formula assertions in the public-data and realtime-canvas tests. Those expectations and the generated public-report registry counts were reconciled to 71; the exact-head run above then passed. This validates source/tests on the cited commit, not browser bundle regeneration, Hostless Build or LIVE deployment.
