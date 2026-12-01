@@ -167,7 +167,7 @@ test('batch 1 registers exactly 33 formulas with the correct roles', async () =>
   }
 
   const defaults = quant.createDefaultEngine().listFormulas().map((item) => item.id);
-  assert.equal(defaults.length, 149);
+  assert.equal(defaults.length, 151);
   for (const id of BATCH2_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   for (const id of BATCH_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   assert.equal(new Set(defaults).size, defaults.length);
@@ -1032,6 +1032,55 @@ test('batch 20 uses fresh derivative snapshots and fails closed when unavailable
   assert.ok(stale.formulas.every((item) => item.raw === null));
 });
 
+
+test('batch 21 registers OFI and depth-to-slippage with separate roles', async () => {
+  const quant = await loadEngine();
+  assert.deepEqual([...quant.BATCH21_FORMULA_IDS], BATCH21_IDS);
+  const isolated = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch21Formulas(isolated);
+  const definitions = isolated.listFormulas();
+  assert.equal(definitions.length, 2);
+  assert.deepEqual(definitions.map((item) => item.id), BATCH21_IDS);
+  assert.equal(definitions[0].role, 'SIGNAL');
+  assert.equal(definitions[1].role, 'RISK_FILTER');
+});
+
+test('batch 21 calculates best-quote OFI and slippage only from fresh contiguous depth history', async () => {
+  const quant = await loadEngine();
+  const engine = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch21Formulas(engine);
+  const now = Date.now();
+  const orderBookHistory = Array.from({ length: 30 }, (_, index) => ({
+    timestamp: now - (29 - index) * 20_000,
+    orderBook: {
+      bids: [{ price: 100, qty: 100 + index * 0.2 }, { price: 99.5, qty: 100 }],
+      asks: [{ price: 101, qty: 100 - index * 0.1 }, { price: 101.5, qty: 100 }],
+    },
+  }));
+  const snapshot = engine.evaluateAll(input({ orderBookHistory, now }));
+  assert.equal(snapshot.formulas.length, 2);
+  assert.equal(snapshot.formulas[0].role, 'SIGNAL');
+  assert.equal(snapshot.formulas[1].role, 'RISK_FILTER');
+  assert.ok(snapshot.formulas[0].raw > 0, 'rising bid and falling ask size should create positive OFI');
+  assert.ok(snapshot.formulas[1].raw !== null && Number.isFinite(snapshot.formulas[1].raw));
+  assert.ok(snapshot.formulas[1].raw >= 0 && snapshot.formulas[1].raw <= 1);
+
+  const missing = engine.evaluateAll(input({ orderBookHistory: [], now }));
+  assert.ok(missing.formulas.every((item) => item.raw === null));
+  const stale = engine.evaluateAll(input({
+    orderBookHistory: orderBookHistory.map((point) => ({ ...point, timestamp: point.timestamp - 180_000 })),
+    now,
+  }));
+  assert.ok(stale.formulas.every((item) => item.raw === null));
+  const gap = engine.evaluateAll(input({
+    orderBookHistory: orderBookHistory.map((point, index) => index === 15
+      ? { ...point, timestamp: point.timestamp + 90_000 }
+      : point),
+    now,
+  }));
+  assert.ok(gap.formulas.every((item) => item.raw === null));
+});
+
 test('every batch-1 formula survives missing, malformed and zero-denominator data', async () => {
   const quant = await loadEngine();
   const engine = new quant.QuantFormulaEngine({}, false);
@@ -1168,8 +1217,8 @@ test('registry has no fixed formula cap and evaluates 230+ registered formulas',
   }));
   for (const definition of extra) engine.registerFormula(definition);
   const snapshot = engine.evaluateAll(input());
-  assert.equal(snapshot.formulas.length, 596);
-  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 596);
+  assert.equal(snapshot.formulas.length, 598);
+  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 598);
   assert.ok(snapshot.formulas.every((item) => Number.isFinite(item.normalized)));
 });
 
