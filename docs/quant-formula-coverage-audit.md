@@ -126,3 +126,17 @@ These are GitHub Actions results for the cited commit. They validate the reposit
 - Added 15 real OHLCV/RET evaluators to `src/quant/quantEngine.ts`; default registry count is now 68 (20 core + 33 Batch 1 + 15 Batch 2).
 - Added isolated registration, role, finite-output, bounded-output and malformed/flat-input tests in `test/quant-formula-batch1.test.js`; expanded capacity regression to 515 (68 real registered formulas + 447 synthetic capacity-only plugins).
 - Source commit: `a27e8361446c223c7adf6143c58a76ee5e948fc1`. Exact-head CI status must be read from GitHub Actions; earlier passing checks do not validate this source commit.
+
+## Batch 2 validation — exact PR head — 2 December 2026
+
+Latest validated commit: `6406786011bb3bfa07aafd03863e29139c6b2975`.
+
+| Workflow | Run | Result |
+|---|---:|---|
+| RADAR AI tests | #2280 | PASS — includes npm test, strict TypeScript typecheck, Python tests and disposable PostgreSQL smoke tests |
+| RADAR AI security scans | #987 | PASS — Gitleaks + Trivy |
+| Quant Scientific CI | #66 | PASS — complete offline Python research suite |
+
+An earlier run failed because two existing tests still expected the pre-Batch-2 total of 53. Those stale expectations were updated to 68 and the public-data report/script were reconciled. The later exact-head run above passed. This validates the source/tests on that commit, not a Hostless deployment.
+
+**Release note:** `public/quant-live.js` has not yet been regenerated from `src/quant/browser-entry.ts`. Therefore Batch 2 is implemented and tested in the source branch but is not yet included in the browser bundle or deployed Quant page. Regenerate the bundle with the documented esbuild command before merge/release.
