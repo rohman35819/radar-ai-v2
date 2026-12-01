@@ -5,8 +5,8 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 ## Verified count
 
 - Entries present in the pasted list: **228**, not 230. The message says 230 but two entries are not present in the pasted text. Do not invent the missing two.
-- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **72**.
-- Remaining entries not registered as distinct evaluators: **156**.
+- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **83**.
+- Remaining entries not registered as distinct evaluators: **145**.
 - Batch 1: 33/33 Trend & Momentum entries.
 - Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
 - Batch 3: 3 return-based statistical risk filters (Hurst R/S, Lo-MacKinlay Variance Ratio, Vol-of-Vol).
@@ -15,10 +15,11 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - Batch 6: 2 asymmetric return-based volatility estimators (EGARCH(1,1), GJR-GARCH(1,1), deterministic profile-QMLE grids).
 - Batch 7: 2 rank-based correlation risk filters (Spearman and Kendall Tau-b).
 - Batch 8: 13 OHLCV-only volatility, volume and liquidity evaluators (close-to-close historical volatility, NATR, OBV, A/D, CMF, Chaikin Oscillator, MFI, Force Index, Ease of Movement, Volume Oscillator, Amihud, Roll and Corwin–Schultz).
+- Batch 9: 11 return-distribution, tail-risk and deterministic resampling diagnostics (VaR families, CVaR, EVT-POT, Tail Ratio, Ljung–Box, Jarque–Bera, Block Bootstrap and Filtered Historical Simulation).
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
 - These are source-branch counts only. The browser bundle still needs regeneration; PR #235 is open/ready-for-review/unmerged; Hostless Build and LIVE are not verified.
 
-## Already registered (72 catalogue entries)
+## Already registered (83 catalogue entries)
 
 **Group 1 — all 33 installed:** SMA, EMA, WMA, DEMA, TEMA, HMA, KAMA, VWMA, MACD, PPO, ADX/DMI, Aroon, Parabolic SAR, Supertrend, Ichimoku Cloud, Donchian Channel Breakout, Keltner Channel Breakout, RSI Wilder, Stochastic, Stochastic RSI, CCI, Williams %R, ROC, TRIX, Awesome Oscillator, Vortex, Coppock Curve, KST, Linear Regression Slope, Kalman Filter Trend, TSMOM, Cross-Sectional Momentum, Heikin-Ashi Trend.
 
@@ -26,11 +27,11 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 
 **Group 3 — 12 installed:** Close-to-Close Historical Volatility, Parkinson, Garman-Klass, Rogers-Satchell, Yang-Zhang, EWMA Volatility, ATR (combined ATR/NATR evaluator), NATR (independently exposed in Batch 8), Chaikin Volatility, Bollinger Bandwidth, Historical Volatility Percentile Rank, Volatility Regime Ratio.
 
-All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators, except the twenty-four Batch 3–8 rows named above. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
+All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators, except the thirty-five Batch 3–9 rows named above. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
 
 **Group 3 — 7 additional installed:** Vol-of-Vol (Batch 3), Volatility Cone (Batch 4), GARCH(1,1) (Batch 5), EGARCH(1,1) and GJR-GARCH(1,1) (Batch 6), Close-to-Close Historical Volatility and NATR (Batch 8).
 
-**Group 5 — 6 additional installed:** Hurst Exponent (R/S), Lo-MacKinlay Variance Ratio (Batch 3), Detrended Fluctuation Analysis (DFA), Rolling Correlation (Batch 4), Spearman Rank Correlation and Kendall Tau-b (Batch 7). The Lo-MacKinlay evaluator currently exposes a descriptive variance-ratio score only; it does not claim the heteroskedasticity-robust Z statistic or p-value.
+**Group 5 — 8 additional installed:** Hurst Exponent (R/S), Lo-MacKinlay Variance Ratio (Batch 3), Detrended Fluctuation Analysis (DFA), Rolling Correlation (Batch 4), Spearman Rank Correlation and Kendall Tau-b (Batch 7), Ljung–Box and Jarque–Bera (Batch 9). The Lo-MacKinlay evaluator currently exposes a descriptive variance-ratio score only; it does not claim the heteroskedasticity-robust Z statistic or p-value.
 
 All eleven Batch 3–7 formulas are registered as RISK_FILTER outputs. Their scores are bounded to [0,1] and are not calibrated risk limits. GARCH(1,1), EGARCH and GJR-GARCH use deterministic coarse-grid profile QMLEs; they are not full continuous maximum-likelihood optimizers and require walk-forward calibration. Batch 8 contains five RISK_FILTER evaluators and eight SIGNAL evaluators.
 
@@ -45,6 +46,17 @@ All eleven Batch 3–7 formulas are registered as RISK_FILTER outputs. Their sco
 - Liquidity scores are bounded relative diagnostics, not calibrated transaction-cost forecasts. OHLCV cannot reproduce trade-level or historical order-book data. The Roll estimator may legitimately return unavailable on samples with non-negative serial covariance.
 - Exact source registration count after Batch 8: 72/228 catalogue rows; 156 remain pending. Engine registry count: 92 including 20 legacy core evaluators.
 - Batch 8 source commit `082a63fa6fe77db13dd0ca31ea690a854495391e`; tests/report/canvas integration commits follow on the same PR branch. Exact-head CI pending.
+
+**Group 4 — 2 additional installed:** Block Bootstrap and Filtered Historical Simulation (Batch 9).
+**Group 8 — 7 additional installed:** Parametric VaR, Historical Simulation VaR, Cornish–Fisher VaR, Monte Carlo VaR, CVaR / Expected Shortfall, EVT Peaks-over-Threshold (GPD), and Tail Ratio (Batch 9).
+
+## Batch 9 implementation notes — return-distribution and tail risk
+- Parametric, historical, Cornish–Fisher and Monte Carlo VaR, CVaR/Expected Shortfall and EVT-POT compute one-period or 24-bar tail loss estimates internally and expose a bounded relative safety score against a heuristic 3-sigma budget. They do not expose a monetary/notional VaR amount or a calibrated portfolio limit.
+- Monte Carlo VaR and Block Bootstrap use deterministic seeded generators. Block Bootstrap samples contiguous 5-return blocks across 24-bar paths.
+- EVT-POT uses a method-of-moments GPD approximation over losses above the empirical 90th percentile; it is not a maximum-likelihood fit and requires out-of-sample/threshold sensitivity checks.
+- Ljung–Box and Jarque–Bera return relative diagnostic scores against fixed chi-square 5% reference values; they do not emit p-values. Tail Ratio scores symmetry of the 95th/5th percentile tails.
+- Batch 9 adds 11 RISK_FILTER evaluators. These are research diagnostics, not calibrated risk limits, portfolio VaR or trade-size instructions.
+- Exact catalogue coverage after Batch 9: 83/228; 145 remain pending. Default engine registry: 103 including 20 legacy core evaluators.
 
 ## Required status semantics and guardrails
 
