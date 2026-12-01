@@ -371,3 +371,17 @@ A source-to-catalogue reconciliation found that three Batch 11 evaluators are re
 - Tests include known drawdown reference values (MDD 25%, average underwater drawdown 25%, Ulcer Index 25%), invalid EQ fail-closed behavior, public fixture null behavior, realtime registry and role isolation.
 - Source commit: `33f0f9566b7fa2d34ca2fc067fb307b2ed1b8f00`; test updates: `d82771693e74c5cbc7adb1bd710f8491f47d5f6a`, `740e3fe56c8b0e4752554da22a2e0ddb51201e77`, `3ed0faaf89956d129943a178f65503ce3ad7f94e`. Exact-head CI pending; do not infer a pass from previous heads.
 - Browser bundle rebuild, PR merge, Hostless Build and LIVE remain unverified. Live trading/withdrawals OFF.
+
+
+## Batch 18 — multi-asset portfolio sizing — 2 December 2026
+
+- Added `inverse_volatility_portfolio_sizing`, `risk_parity_portfolio_sizing`, `minimum_variance_portfolio_sizing`, and `markowitz_mean_variance_sizing`.
+- The data adapter intersects current and peer candle series by exact openTime; duplicates, insufficient overlap, fewer than 61 common prices or more than 10 assets fail closed. Current asset remains index 0 in the returned weight vector.
+- Inverse Volatility uses normalized reciprocal sample volatility. Risk Parity uses iterative equal-risk-contribution approximation on sample covariance. Minimum Variance and Markowitz use long-only simplex-projected gradient optimization; Markowitz risk aversion defaults to 3.
+- These are bounded SIZING weights, not order instructions, not short-enabled, and not proof of global optimality. Covariance conditioning, fees and walk-forward validation remain required.
+- Default registry is 138 (20 core +118 batch evaluators). Exact catalogue coverage is 115/228; 113 remain pending. Three Batch 11 research helpers are outside the catalogue.
+- Tests cover registration/role, timestamp alignment, deterministic weights, missing/unaligned peers, realtime registry and capacity 585 (138 actual +447 synthetic capacity-only entries).
+- Batch 18 source commit: `1780e91afdc205ed41537d32860b32fee5261321`; target-index correction: `2bb371ad584af0de9dc7bcbac12218064cd1349b`; test/public/canvas/report commits follow. Exact-head CI pending.
+
+## SIZING aggregate display clarification
+- `QuantSnapshot.sizingScore` is a weighted model-average diagnostic across heterogeneous sizing formulas (Kelly fractions, portfolio weights, volatility targets), not a single valid capital allocation. The HUD label is `SIZING AVG`; inspect individual SIZING formula outputs. No sizing result is wired to order execution.
