@@ -4259,3 +4259,14 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Source commit `33f0f9566b7fa2d34ca2fc067fb307b2ed1b8f00`; tests dan report diperbarui di commit `d82771693e74c5cbc7adb1bd710f8491f47d5f6a`, `740e3fe56c8b0e4752554da22a2e0ddb51201e77`, `3ed0faaf89956d129943a178f65503ce3ad7f94e`, `b13422ac4af99891acb26f06b878891a810b61d8`, `f3e08e2af3c8fb50c4be1e498b649117cd3058c9`.
 - Exact-head CI masih harus diverifikasi; browser bundle, merge, Hostless Build dan LIVE belum diverifikasi. Live trading/withdrawal OFF.
 - NEXT TASK: lanjutkan input contract multi-asset yang provenance-checked untuk inverse-volatility weights, risk parity, Markowitz/minimum variance; kemudian bangun trade-history contract untuk Profit Factor/Expectancy/Risk of Ruin. TRADES/OPT/DERIV/historical OB tetap blocked sampai feed historis tersedia.
+
+
+## 198. QUANT FORMULA IMPLEMENTATION — BATCH 18 — 2 DESEMBER 2026
+- Menambahkan Inverse-Volatility Weight, Equal Risk Contribution/Risk Parity, Long-Only Minimum Variance, dan Long-Only Markowitz Mean-Variance.
+- Input current asset + peerCandles harus di-intersect berdasarkan exact openTime; duplikat, histori overlap kurang dari 61 harga, atau lebih dari 10 aset fail-closed. Current asset dipertahankan index 0.
+- Inverse vol memakai reciprocal sample volatility; risk parity memakai iterative equal-risk-contribution approximation; minimum variance dan Markowitz memakai long-only simplex-projected gradient; risk aversion Markowitz default3.
+- Semua output bounded SIZING weight, bukan order instruction, tidak short-enabled dan bukan jaminan optimum global. Covariance conditioning, fee, regime drift dan OOS validation tetap wajib.
+- Default registry 138 evaluator (20 core +118 batch). Exact catalogue coverage 115/228; tersisa 113. Tiga helper Batch11 tetap di luar daftar BOS.
+- `sizingScore` adalah weighted model-average lintas metode berbeda, bukan capital allocation tunggal. HUD dilabeli `SIZING AVG`; cek output tiap formula secara terpisah. Tidak ada sizing yang tersambung ke order execution.
+- Source commit `1780e91afdc205ed41537d32860b32fee5261321`; test/public/canvas follow; exact-head CI pending.
+- NEXT TASK: bangun adapter historical TRADES/DERIV/OPT/OB/EQ dan lanjutkan formula yang membutuhkan data tersebut; jangan mengarang feed historis dari candle.
