@@ -78,6 +78,11 @@ export interface OrderBook {
   readonly asks: readonly OrderBookLevel[];
 }
 
+export interface OrderBookHistoryPoint {
+  readonly timestamp: number;
+  readonly orderBook: OrderBook;
+}
+
 export interface EngineConfig {
   /** Benchmark untuk strategi cross-pair / statarb. */
   readonly benchmarkSymbol: string;
@@ -161,6 +166,8 @@ export interface FormulaInput {
   readonly benchmarkCandles: readonly Candle[];
   readonly ticker: BookTicker | null;
   readonly orderBook: OrderBook | null;
+  /** Recent timestamped depth snapshots; absent means historical OB formulas are unavailable. */
+  readonly orderBookHistory?: readonly OrderBookHistoryPoint[];
   /** Pasangan lain pada timeframe yang sama, untuk kovariansi/PCA. */
   readonly peerCandles: Readonly<Record<string, readonly Candle[]>>;
   /** Strategy-level mark-to-market equity; never inferred from the underlying asset price. */
@@ -1140,6 +1147,7 @@ export function registerDefaultFormulas(engine: QuantFormulaEngine): void {
   registerBatch18Formulas(engine);
   registerBatch19Formulas(engine);
   registerBatch20Formulas(engine);
+  registerBatch21Formulas(engine);
 }
 
 // ---------------------------------------------------------------------------
@@ -4865,6 +4873,135 @@ export function registerBatch20Formulas(engine: QuantFormulaEngine): void {
       name: formula.name,
       category: 'simulation_greeks_risk',
       role: 'SIGNAL',
+      weight: formula.weight,
+      evaluate: formula.evaluate,
+    });
+  }
+}
+
+
+
+/* Batch 21 — short-horizon depth history diagnostics. */
+function validOrderBookHistory(ctx: FormulaContext): readonly OrderBookHistoryPoint[] | null {
+  const history = ctx.orderBookHistory;
+  if (!history || history.length < 20) return null;
+  const selected = history.slice(-120);
+  let previousTimestamp = Number.NEGATIVE_INFINITY;
+  for (const point of selected) {
+    if (!Number.isFinite(point.timestamp) || point.timestamp <= previousTimestamp ||
+        !point.orderBook || point.orderBook.bids.length === 0 || point.orderBook.asks.length === 0) return null;
+    previousTimestamp = point.timestamp;
+    const bids = point.orderBook.bids, asks = point.orderBook.asks;
+    for (let i = 0; i < bids.length; i += 1) {
+      const level = bids[i];
+      if (!level || !Number.isFinite(level.price) || !Number.isFinite(level.qty) ||
+          !(level.price > 0) || level.qty < 0 || (i > 0 && level.price > (bids[i - 1]?.price ?? Infinity))) return null;
+    }
+    for (let i = 0; i < asks.length; i += 1) {
+      const level = asks[i];
+      if (!level || !Number.isFinite(level.price) || !Number.isFinite(level.qty) ||
+          !(level.price > 0) || level.qty < 0 || (i > 0 && level.price < (asks[i - 1]?.price ?? -Infinity))) return null;
+    }
+    if ((bids[0]?.price ?? 0) >= (asks[0]?.price ?? 0)) return null;
+  }
+  const latest = selected[selected.length - 1];
+  if (!latest || latest.timestamp > ctx.now + 5_000 || ctx.now - latest.timestamp > 60_000) return null;
+  for (let i = 1; i < selected.length; i += 1) {
+    const current = selected[i], previous = selected[i - 1];
+    if (!current || !previous || current.timestamp - previous.timestamp > 60_000) return null;
+  }
+  return selected;
+}
+
+function bestLevel(book: OrderBook, side: 'bid' | 'ask'): OrderBookLevel | null {
+  return side === 'bid' ? book.bids[0] ?? null : book.asks[0] ?? null;
+}
+
+function bookOrderFlowImbalance(history: readonly OrderBookHistoryPoint[]): number | null {
+  let totalImbalance = 0, totalScale = 0;
+  for (let i = 1; i < history.length; i += 1) {
+    const current = history[i], previous = history[i - 1];
+    if (!current || !previous) return null;
+    const bid = bestLevel(current.orderBook, 'bid');
+    const previousBid = bestLevel(previous.orderBook, 'bid');
+    const ask = bestLevel(current.orderBook, 'ask');
+    const previousAsk = bestLevel(previous.orderBook, 'ask');
+    if (!bid || !previousBid || !ask || !previousAsk) return null;
+    const bidFlow = bid.price > previousBid.price ? bid.qty
+      : bid.price === previousBid.price ? bid.qty - previousBid.qty : -previousBid.qty;
+    const askFlow = ask.price < previousAsk.price ? ask.qty
+      : ask.price === previousAsk.price ? ask.qty - previousAsk.qty : -previousAsk.qty;
+    totalImbalance += bidFlow - askFlow;
+    totalScale += bid.qty + previousBid.qty + ask.qty + previousAsk.qty;
+  }
+  return totalScale > 0 && Number.isFinite(totalImbalance)
+    ? clamp(totalImbalance / totalScale, -1, 1) : null;
+}
+
+function simulatedBookSlippageBps(
+  book: OrderBook,
+  side: 'buy' | 'sell',
+  targetNotionalUsd: number,
+): number | null {
+  const levels = side === 'buy' ? book.asks : book.bids;
+  let remaining = targetNotionalUsd, executedQuantity = 0, executedNotional = 0;
+  for (const level of levels) {
+    const availableNotional = level.price * level.qty;
+    if (!(availableNotional > 0)) continue;
+    const takeNotional = Math.min(remaining, availableNotional);
+    executedNotional += takeNotional;
+    executedQuantity += takeNotional / level.price;
+    remaining -= takeNotional;
+    if (remaining <= targetNotionalUsd * 1e-9) break;
+  }
+  if (remaining > targetNotionalUsd * 1e-9 || !(executedQuantity > 0)) return null;
+  const vwap = executedNotional / executedQuantity;
+  const bestBid = book.bids[0]?.price, bestAsk = book.asks[0]?.price;
+  if (bestBid === undefined || bestAsk === undefined || !(bestBid > 0) || !(bestAsk > bestBid)) return null;
+  const mid = (bestBid + bestAsk) / 2;
+  const slippage = side === 'buy' ? (vwap - mid) / mid : (mid - vwap) / mid;
+  const bps = slippage * 10_000;
+  return Number.isFinite(bps) && bps >= 0 ? bps : null;
+}
+
+const BATCH21_FORMULAS: readonly BatchFormula[] = [
+  {
+    id: 'order_flow_imbalance_signal', name: 'Best-Quote Order Flow Imbalance (Rolling Depth Snapshots)',
+    role: 'SIGNAL', weight: 0.8,
+    evaluate: (ctx) => {
+      const history = validOrderBookHistory(ctx);
+      return history ? bookOrderFlowImbalance(history) : null;
+    },
+  },
+  {
+    id: 'depth_to_slippage_curve_risk_filter', name: 'Depth-to-Slippage Curve (USD 1k / 5k / 10k)',
+    role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      const history = validOrderBookHistory(ctx);
+      const latest = history?.[history.length - 1];
+      if (!latest) return null;
+      const notionals = [1_000, 5_000, 10_000];
+      const slippages = notionals.flatMap((notional) => {
+        const buy = simulatedBookSlippageBps(latest.orderBook, 'buy', notional);
+        const sell = simulatedBookSlippageBps(latest.orderBook, 'sell', notional);
+        return buy === null || sell === null ? [] : [buy, sell];
+      });
+      if (slippages.length !== notionals.length * 2 || !isFiniteSeries(slippages)) return null;
+      const averageSlippageBps = meanOf(slippages);
+      return clamp(1 / (1 + averageSlippageBps / 5), 0, 1);
+    },
+  },
+];
+
+export const BATCH21_FORMULA_IDS: readonly string[] = BATCH21_FORMULAS.map((formula) => formula.id);
+
+export function registerBatch21Formulas(engine: QuantFormulaEngine): void {
+  for (const formula of BATCH21_FORMULAS) {
+    engine.registerFormula({
+      id: formula.id,
+      name: formula.name,
+      category: 'simulation_greeks_risk',
+      role: formula.role,
       weight: formula.weight,
       evaluate: formula.evaluate,
     });
