@@ -1073,6 +1073,7 @@ export function registerDefaultFormulas(engine: QuantFormulaEngine): void {
   registerBatch1Formulas(engine);
   registerBatch2Formulas(engine);
   registerBatch3Formulas(engine);
+  registerBatch4Formulas(engine);
 }
 
 // ---------------------------------------------------------------------------
@@ -2391,6 +2392,110 @@ export const BATCH3_FORMULA_IDS: readonly string[] = BATCH3_FORMULAS.map((formul
 
 export function registerBatch3Formulas(engine: QuantFormulaEngine): void {
   for (const formula of BATCH3_FORMULAS) {
+    engine.registerFormula({
+      id: formula.id,
+      name: formula.name,
+      category: 'simulation_greeks_risk',
+      role: formula.role,
+      weight: formula.weight,
+      evaluate: formula.evaluate,
+    });
+  }
+}
+
+
+
+/* Batch 4 — empirical volatility regime and cross-asset diagnostics. */
+const BATCH4_FORMULAS: readonly BatchFormula[] = [
+  {
+    id: 'dfa_exponent_risk_filter', name: 'Detrended Fluctuation Analysis (DFA)',
+    role: 'RISK_FILTER', weight: 0.7,
+    evaluate: (ctx) => {
+      const returns = logReturnsOf(ctx.candles.map((candle) => candle.close));
+      if (returns.length < 256 || !isFiniteSeries(returns)) return null;
+      const sizes = [8, 16, 32, 64] as const;
+      const logSizes: number[] = [];
+      const logFluctuations: number[] = [];
+      for (const size of sizes) {
+        const fluctuations: number[] = [];
+        for (let start = 0; start + size <= returns.length; start += size) {
+          const segment = returns.slice(start, start + size);
+          const average = meanOf(segment);
+          const profile: number[] = [];
+          let cumulative = 0;
+          for (const value of segment) {
+            cumulative += value - average;
+            profile.push(cumulative);
+          }
+          const trend = linearRegressionOf(profile.map((_, index) => index), profile);
+          if (!trend) continue;
+          let squaredError = 0;
+          for (let i = 0; i < profile.length; i += 1) {
+            const actual = profile[i];
+            if (actual === undefined) continue;
+            const residual = actual - (trend.intercept + trend.slope * i);
+            squaredError += residual * residual;
+          }
+          const fluctuation = Math.sqrt(squaredError / size);
+          if (Number.isFinite(fluctuation) && fluctuation > 0) fluctuations.push(fluctuation);
+        }
+        if (fluctuations.length < 3) continue;
+        const value = meanOf(fluctuations);
+        if (!(value > 0)) continue;
+        logSizes.push(Math.log(size));
+        logFluctuations.push(Math.log(value));
+      }
+      if (logSizes.length < 3) return null;
+      const regression = linearRegressionOf(logSizes, logFluctuations);
+      if (!regression || !Number.isFinite(regression.slope)) return null;
+      const exponent = clamp(regression.slope, 0, 1);
+      return clamp(1 - 2 * Math.abs(exponent - 0.5), 0, 1);
+    },
+  },
+  {
+    id: 'volatility_cone_risk_filter', name: 'Volatility Cone',
+    role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      const returns = logReturnsOf(ctx.candles.map((candle) => candle.close));
+      const horizons = [10, 20, 40, 80] as const;
+      if (returns.length < 100 || !isFiniteSeries(returns)) return null;
+      const ranks: number[] = [];
+      for (const horizon of horizons) {
+        const series = rollingStd(returns, horizon);
+        if (!series || series.length < 3) return null;
+        const current = lastOf(series);
+        const history = series.slice(0, -1);
+        if (current === undefined || history.length < 2 || !isFiniteSeries(history)) return null;
+        ranks.push(history.filter((value) => value <= current).length / history.length);
+      }
+      const percentile = meanOf(ranks);
+      return Number.isFinite(percentile) ? clamp(1 - percentile, 0, 1) : null;
+    },
+  },
+  {
+    id: 'rolling_correlation_risk_filter', name: 'Rolling Correlation',
+    role: 'RISK_FILTER', weight: 0.7,
+    evaluate: (ctx) => {
+      const asset = ctx.features.assetAlignedReturns;
+      const benchmark = ctx.features.benchmarkReturns;
+      const size = Math.min(asset.length, benchmark.length);
+      const window = 60;
+      if (size < window) return null;
+      const assetWindow = asset.slice(size - window, size);
+      const benchmarkWindow = benchmark.slice(size - window, size);
+      if (!isFiniteSeries(assetWindow) || !isFiniteSeries(benchmarkWindow)) return null;
+      const regression = linearRegressionOf(benchmarkWindow, assetWindow);
+      if (!regression || !Number.isFinite(regression.correlation)) return null;
+      // Higher score means lower absolute benchmark co-movement; not a hedge ratio.
+      return clamp(1 - Math.abs(regression.correlation), 0, 1);
+    },
+  },
+];
+
+export const BATCH4_FORMULA_IDS: readonly string[] = BATCH4_FORMULAS.map((formula) => formula.id);
+
+export function registerBatch4Formulas(engine: QuantFormulaEngine): void {
+  for (const formula of BATCH4_FORMULAS) {
     engine.registerFormula({
       id: formula.id,
       name: formula.name,
