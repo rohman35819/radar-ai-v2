@@ -79,3 +79,5 @@
 - PaperExecutionEngine records a capped 1,000-point mark-to-market strategy equity curve. Sortino/Omega/Fractional Kelly and Batch 17 equity metrics require that actual strategy EQ; OHLCV is never substituted.
 - Multi-asset portfolio weights require timestamp-aligned current + peer candles; no peers or insufficient overlap means null. TRADES/OPT/DERIV/historical OB and trade-history formulas remain blocked until provenance-checked feeds/contracts exist.
 - PR #235 remains unmerged; browser bundle regeneration and Hostless Build/LIVE verification are outstanding. Do not claim deployment or background automation without evidence.
+
+- Batch 19 adds a public Binance USDM aggTrades poll (60s, 1,000 per fetch, 2,000 in-memory deduped cache) and CVD/count imbalance/VPIN/Kyle Lambda/rolling VWAP/POC formulas. This is not durable history; historical OFI/effective spread/market impact still require persisted trade/depth streams.
