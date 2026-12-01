@@ -5,8 +5,8 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 ## Verified count
 
 - Entries present in the pasted list: **228**, not 230. The message says 230 but two entries are not present in the pasted text. Do not invent the missing two.
-- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **102**.
-- Remaining entries not registered as distinct evaluators: **126**.
+- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **106**.
+- Remaining entries not registered as distinct evaluators: **122**.
 - Batch 1: 33/33 Trend & Momentum entries.
 - Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
 - Batch 3: 3 return-based statistical risk filters (Hurst R/S, Lo-MacKinlay Variance Ratio, Vol-of-Vol).
@@ -22,10 +22,11 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - Batch 13: 3 timestamp-aligned pair diagnostics (Engle–Granger cointegration, cointegrated spread z-score and OU half-life).
 - Batch 14: 2 adaptive pair diagnostics (Kalman pair spread signal and rolling OLS hedge-ratio stability).
 - Batch 15: 4 live order-book snapshot evaluators (Order Book Imbalance, Microprice Deviation, Bid-Ask Spread Risk Filter and Depth Liquidity Score).
+- Batch 16: 4 explicit SIZING evaluators (Continuous Kelly/Thorp, Fractional Kelly using strategy EQ, Volatility Targeting and ATR-Based Position Sizing).
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
 - These are source-branch counts only. The browser bundle still needs regeneration; PR #235 is open/ready-for-review/unmerged; Hostless Build and LIVE are not verified.
 
-## Already registered (102 exact catalogue entries)
+## Already registered (106 exact catalogue entries)
 
 **Group 1 — all 33 installed:** SMA, EMA, WMA, DEMA, TEMA, HMA, KAMA, VWMA, MACD, PPO, ADX/DMI, Aroon, Parabolic SAR, Supertrend, Ichimoku Cloud, Donchian Channel Breakout, Keltner Channel Breakout, RSI Wilder, Stochastic, Stochastic RSI, CCI, Williams %R, ROC, TRIX, Awesome Oscillator, Vortex, Coppock Curve, KST, Linear Regression Slope, Kalman Filter Trend, TSMOM, Cross-Sectional Momentum, Heikin-Ashi Trend.
 
@@ -33,7 +34,7 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 
 **Group 3 — 12 installed:** Close-to-Close Historical Volatility, Parkinson, Garman-Klass, Rogers-Satchell, Yang-Zhang, EWMA Volatility, ATR (combined ATR/NATR evaluator), NATR (independently exposed in Batch 8), Chaikin Volatility, Bollinger Bandwidth, Historical Volatility Percentile Rank, Volatility Regime Ratio.
 
-All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators, except the fifty-four Batch 3–15 rows named above. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
+All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators, except the fifty-eight Batch 3–16 rows named above. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
 
 **Group 3 — 7 additional installed:** Vol-of-Vol (Batch 3), Volatility Cone (Batch 4), GARCH(1,1) (Batch 5), EGARCH(1,1) and GJR-GARCH(1,1) (Batch 6), Close-to-Close Historical Volatility and NATR (Batch 8).
 
@@ -107,6 +108,15 @@ All eleven Batch 3–7 formulas are registered as RISK_FILTER outputs. Their sco
 - Sortino Ratio and Omega Ratio are catalogue rows requiring strategy-level EQ data. Their evaluators now read only the optional `equityCurve` contract (strictly increasing timestamps and positive equity); they return unavailable when only market OHLCV returns are supplied. No underlying-asset-return substitution is permitted.
 - Downside Deviation, Gain-to-Pain and Upside Potential Ratio remain useful additional RET research helpers but are not entries in the supplied 228-row catalogue, so they are excluded from exact catalogue coverage.
 - This correction changes exact coverage to 102/228 (126 pending) while the engine registry remains 125 (20 core + 105 batch evaluators).
+
+**Group 8 — 4 additional installed:** Continuous Kelly (Thorp), Fractional Kelly (strategy EQ), Volatility Targeting, and ATR-Based Position Sizing (Batch 16). These emit a separate SIZING fraction and are not combined with alpha or risk filters.
+
+## Batch 16 implementation notes — explicit position sizing
+- Added a distinct `SIZING` role. It is normalized to [0,1], accumulated into `QuantSnapshot.sizingScore`, and kept outside `compositeAlphaScore`, directional signals and risk gates. No sizing output is sent to the paper executor or live order path.
+- Continuous Kelly (Thorp) uses mean log return / return variance, capped by `kellyCap` (default 0.25). Fractional Kelly uses half-Kelly and requires the real strategy-level `equityCurve`; without EQ it returns unavailable.
+- Volatility Targeting uses configurable `targetAnnualVolatility` (default 20%) divided by observed annualised volatility, capped by `kellyCap`. ATR-Based Position Sizing uses configurable `riskBudgetFraction` (default 1%) divided by ATR stop distance / price, capped by `kellyCap`.
+- These are research fractions, not executable orders, account-specific allocations or validated optimal sizes. Live trading remains OFF.
+- Exact catalogue coverage after Batch 16: 106/228; 122 remain pending. Default engine registry: 129 (20 core +109 batch evaluators), with 3 additional Batch 11 research helpers outside the catalogue.
 
 ## Required status semantics and guardrails
 
