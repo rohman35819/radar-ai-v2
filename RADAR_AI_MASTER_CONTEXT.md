@@ -4026,3 +4026,10 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - No algorithm implementation, trading activation, deployment, or live verification is claimed by this documentation-only change.
 - Commit: `0580933e26d94e7e9ab78783b8af628d2461657d` (specification file).
 - NEXT TASK: open PR to `develop`; after integration, audit the current Quant Trading registry/source code against all 228 formula identifiers and create a traceable coverage matrix, then implement missing formulas in bounded tested slices. Keep paper/live execution disabled unless separately authorized.
+
+
+## 2 December 2026 — QuantFormulaEngine coverage audit handoff update
+- Added `docs/quant/QUANT_FORMULA_COVERAGE_MATRIX.md` on `docs/quant-formula-engine-43-algorithms`: 43 algorithm-level rows with statuses intentionally set to NOT_AUDITED, definitions for SPECIFIED / IMPLEMENTED / TESTED / CALIBRATED_OOS / ENABLED, and the required schema for expanding to 228 formula-level evidence rows.
+- PR #236 remains open to `develop`; current head after the matrix addition is `553e5006549cfa97ad78a1e92d8859e78c7a730d`. Exact-head test workflow is in progress and security workflow is queued; no pass is claimed yet.
+- Source DOCX was inspected and transcribed into the canonical Markdown specification. The original binary DOCX is not attached because the available GitHub connector write API accepts UTF-8 text only and exposes no binary upload action. Do not represent the Markdown transcription as the original binary file.
+- NEXT TASK: complete exact-head CI/security; then audit the Quant Trading registry, TS/JS engine, Python modules, API routes and tests against the 228 source formulas. Populate the per-formula ledger with exact code/test/OOS evidence before implementing missing formulas. Keep live trading and withdrawals OFF.
