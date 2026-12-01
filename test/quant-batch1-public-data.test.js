@@ -52,11 +52,11 @@ async function evaluate() {
   return { quant, engine, snapshot, btc, eth };
 }
 
-test('125 formulas including batches 1–15 evaluate on checksum-verified public M5 candles', async () => {
+test('129 formulas including batches 1–16 evaluate on checksum-verified public M5 candles', async () => {
   const { quant, engine, snapshot, btc, eth } = await evaluate();
-  assert.equal(engine.listFormulas().length, 125);
+  assert.equal(engine.listFormulas().length, 129);
   assert.ok(btc.candles.length >= 100 && eth.candles.length >= 100);
-  assert.equal(snapshot.formulas.length, 125);
+  assert.equal(snapshot.formulas.length, 129);
   assert.ok(snapshot.formulas.filter((item) => item.raw !== null).length >= 116);
   const batch = snapshot.formulas.filter((item) => quant.BATCH1_FORMULA_IDS.includes(item.id));
   const batch2 = snapshot.formulas.filter((item) => quant.BATCH2_FORMULA_IDS.includes(item.id));
@@ -73,6 +73,7 @@ test('125 formulas including batches 1–15 evaluate on checksum-verified public
   const batch13 = snapshot.formulas.filter((item) => quant.BATCH13_FORMULA_IDS.includes(item.id));
   const batch14 = snapshot.formulas.filter((item) => quant.BATCH14_FORMULA_IDS.includes(item.id));
   const batch15 = snapshot.formulas.filter((item) => quant.BATCH15_FORMULA_IDS.includes(item.id));
+  const batch16 = snapshot.formulas.filter((item) => quant.BATCH16_FORMULA_IDS.includes(item.id));
   assert.equal(batch.length, 33);
   assert.equal(batch2.length, 15);
   assert.equal(batch3.length, 3);
@@ -88,6 +89,9 @@ test('125 formulas including batches 1–15 evaluate on checksum-verified public
   assert.equal(batch13.length, 3);
   assert.equal(batch14.length, 2);
   assert.equal(batch15.length, 4);
+  assert.equal(batch16.length, 4);
+  assert.ok(batch16.every((item) => item.role === 'SIZING' && (item.raw === null || Number.isFinite(item.raw))));
+  assert.equal(batch16.find((item) => item.id === 'fractional_kelly_equity_sizing')?.raw, null);
   assert.ok(batch13.some((item) => item.raw !== null), 'pair diagnostics require aligned history and may fail closed individually');
   assert.ok(batch14.every((item) => item.raw === null || Number.isFinite(item.raw)));
   assert.ok(batch15.every((item) => item.raw === null || Number.isFinite(item.raw)));
@@ -126,7 +130,7 @@ test('public-data report matches the reproducible offline check', async () => {
   assert.equal(report.live_trading, false);
   assert.equal(report.source.checksum_sha256, btc.provenance.checksum_sha256);
   assert.equal(report.source.peer_checksum_sha256, eth.provenance.checksum_sha256);
-  assert.equal(report.engine.registered, 125);
+  assert.equal(report.engine.registered, 129);
   assert.equal(report.engine.batch1, 33);
   assert.equal(report.engine.batch2, 15);
   assert.equal(report.engine.batch3, 3);
@@ -142,6 +146,7 @@ test('public-data report matches the reproducible offline check', async () => {
   assert.equal(report.engine.batch13, 3);
   assert.equal(report.engine.batch14, 2);
   assert.equal(report.engine.batch15, 4);
+  assert.equal(report.engine.batch16, 4);
   assert.equal(report.engine.active, snapshot.formulas.filter((item) => item.raw !== null).length);
   assert.equal(report.engine.active_batch1, 33);
   assert.equal(report.engine.active_batch2, 15);
