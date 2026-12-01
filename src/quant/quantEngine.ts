@@ -1083,6 +1083,7 @@ export function registerDefaultFormulas(engine: QuantFormulaEngine): void {
   registerBatch11Formulas(engine);
   registerBatch12Formulas(engine);
   registerBatch13Formulas(engine);
+  registerBatch14Formulas(engine);
 }
 
 // ---------------------------------------------------------------------------
@@ -3936,6 +3937,93 @@ export const BATCH13_FORMULA_IDS: readonly string[] = BATCH13_FORMULAS.map((form
 
 export function registerBatch13Formulas(engine: QuantFormulaEngine): void {
   for (const formula of BATCH13_FORMULAS) {
+    engine.registerFormula({
+      id: formula.id,
+      name: formula.name,
+      category: 'mean_reversion_statarb',
+      role: formula.role,
+      weight: formula.weight,
+      evaluate: formula.evaluate,
+    });
+  }
+}
+
+
+
+/* Batch 14 — adaptive pair hedge diagnostics from timestamp-aligned prices. */
+const BATCH14_FORMULAS: readonly BatchFormula[] = [
+  {
+    id: 'kalman_pair_spread_signal', name: 'Kalman Adaptive Pair Spread Signal',
+    role: 'SIGNAL', weight: 0.9,
+    evaluate: (ctx) => {
+      const pairs = alignedLogPricePairs(ctx);
+      if (!pairs || pairs.asset.length < 120) return null;
+      const initialAsset = pairs.asset.slice(0, 40);
+      const initialBenchmark = pairs.benchmark.slice(0, 40);
+      const initialFit = linearRegressionOf(initialBenchmark, initialAsset);
+      if (!initialFit) return null;
+      const initialResiduals = initialAsset.map((value, index) => (
+        value - (initialFit.intercept + initialFit.slope * (initialBenchmark[index] ?? Number.NaN))
+      ));
+      const observationVariance = sampleStdDevOf(initialResiduals) ** 2;
+      if (!(observationVariance > 1e-12) || !Number.isFinite(observationVariance)) return null;
+      const processVariance = observationVariance * 1e-5;
+      let alpha = initialFit.intercept, beta = initialFit.slope;
+      let p00 = 1, p01 = 0, p11 = 1;
+      const innovations: number[] = [];
+      for (let i = 40; i < pairs.asset.length; i += 1) {
+        const y = pairs.asset[i], x = pairs.benchmark[i];
+        if (y === undefined || x === undefined) return null;
+        p00 += processVariance; p11 += processVariance;
+        const predicted = alpha + beta * x;
+        const innovation = y - predicted;
+        const px0 = p00 + p01 * x;
+        const px1 = p01 + p11 * x;
+        const innovationVariance = p00 + 2 * p01 * x + p11 * x * x + observationVariance;
+        if (!(innovationVariance > 1e-14) || !Number.isFinite(innovationVariance)) return null;
+        const k0 = px0 / innovationVariance, k1 = px1 / innovationVariance;
+        alpha += k0 * innovation;
+        beta += k1 * innovation;
+        const oldP00 = p00, oldP01 = p01, oldP11 = p11;
+        p00 = oldP00 - k0 * px0;
+        p01 = oldP01 - k0 * px1;
+        p11 = oldP11 - k1 * px1;
+        if (!isFiniteSeries([alpha, beta, p00, p01, p11, innovation])) return null;
+        innovations.push(innovation);
+      }
+      if (innovations.length < 60) return null;
+      const zScore = zScoreLast(innovations.slice(-60));
+      return Number.isFinite(zScore) ? clamp(-Math.tanh(zScore / 2), -1, 1) : null;
+    },
+  },
+  {
+    id: 'rolling_ols_hedge_stability_risk_filter', name: 'Rolling OLS Hedge-Ratio Stability',
+    role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      const pairs = alignedLogPricePairs(ctx);
+      const window = 60, windows = 4;
+      if (!pairs || pairs.asset.length < window * windows) return null;
+      const slopes: number[] = [];
+      for (let block = windows; block >= 1; block -= 1) {
+        const end = pairs.asset.length - (block - 1) * window;
+        const start = end - window;
+        const regression = linearRegressionOf(
+          pairs.benchmark.slice(start, end), pairs.asset.slice(start, end),
+        );
+        if (!regression || !Number.isFinite(regression.slope)) return null;
+        slopes.push(regression.slope);
+      }
+      const mean = meanOf(slopes), deviation = sampleStdDevOf(slopes);
+      if (!Number.isFinite(mean) || !Number.isFinite(deviation)) return null;
+      return clamp(1 / (1 + deviation / Math.max(Math.abs(mean), 0.05)), 0, 1);
+    },
+  },
+];
+
+export const BATCH14_FORMULA_IDS: readonly string[] = BATCH14_FORMULAS.map((formula) => formula.id);
+
+export function registerBatch14Formulas(engine: QuantFormulaEngine): void {
+  for (const formula of BATCH14_FORMULAS) {
     engine.registerFormula({
       id: formula.id,
       name: formula.name,
