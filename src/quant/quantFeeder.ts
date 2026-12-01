@@ -20,6 +20,7 @@ import {
   type MicrostructureConfig,
   type OrderBook,
   type OrderBookLevel,
+  type OrderBookHistoryPoint,
   type QuantSnapshot,
   type TimeframeId,
   type TradePrint,
@@ -73,6 +74,7 @@ export interface SymbolMarketData {
   readonly symbol: string;
   readonly ticker: BookTicker | null;
   readonly orderBook: OrderBook | null;
+  readonly orderBookHistory: readonly OrderBookHistoryPoint[];
   readonly trades: readonly TradePrint[];
   readonly derivatives: DerivativesSnapshot;
   readonly candlesByTimeframe: Readonly<Record<TimeframeId, readonly Candle[]>>;
@@ -221,6 +223,7 @@ function emptySymbol(symbol: string): SymbolMarketData {
     symbol,
     ticker: null,
     orderBook: null,
+    orderBookHistory: [],
     trades: [],
     derivatives: { fundingRates: [], openInterest: [], longShortRatios: [], updatedAt: 0 },
     candlesByTimeframe: emptyCandles(),
@@ -454,12 +457,17 @@ export class BinanceFuturesFeeder {
         this.pushError(`depth:${symbol}`, error);
       }
       const previous = this.symbols.get(symbol) ?? emptySymbol(symbol);
+      const updatedAt = Date.now();
+      const orderBookHistory: readonly OrderBookHistoryPoint[] = orderBook
+        ? [...previous.orderBookHistory, { timestamp: updatedAt, orderBook }].slice(-120)
+        : previous.orderBookHistory;
       this.symbols.set(symbol, {
         ...previous,
         ticker: ticker ?? previous.ticker,
         orderBook: orderBook ?? previous.orderBook,
+        orderBookHistory,
         lastPrice: deriveLastPrice({ ...previous, ticker: ticker ?? previous.ticker }),
-        updatedAt: Date.now(),
+        updatedAt,
       });
     });
     this.tickerRefreshing = false;
