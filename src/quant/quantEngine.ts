@@ -2191,7 +2191,7 @@ const BATCH2_FORMULAS: readonly Batch2Formula[] = [
       const returns = logReturnsOf(s.closes);
       if (returns.length < 20 || !isFiniteSeries(returns)) return null;
       const lambda = 0.94;
-      let variance = returns[0] ** 2;
+      let variance = (returns[0] ?? 0) ** 2;
       for (const value of returns.slice(1)) variance = lambda * variance + (1 - lambda) * value ** 2;
       return Number.isFinite(variance) && variance >= 0
         ? clamp(1 / (1 + Math.sqrt(variance) * 100), 0, 1) : null;
