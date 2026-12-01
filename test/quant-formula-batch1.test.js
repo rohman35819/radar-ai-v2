@@ -738,6 +738,24 @@ test('batch 14 pair estimators handle timestamped samples and reject unaligned i
     benchmarkCandles: benchmark,
   }));
   assert.ok(unaligned.formulas.every((item) => item.raw === null));
+  const gapPeer = lowVol.filter((_, index) => index !== 120);
+  const gap = engine.evaluateAll(input({ candles: asset, peerCandles: { ETHUSDT: gapPeer, SOLUSDT: highVol } }));
+  assert.ok(gap.formulas.every((item) => item.raw === null), 'a missing candle must not be compressed into a one-bar return');
+
+  const lowVolCurrent = candles(300, 100, 0.0002, 0.0002);
+  const currentAfterAlphabeticalPeers = engine.evaluateAll(input({
+    symbol: 'XRPUSDT',
+    candles: lowVolCurrent,
+    peerCandles: {
+      ETHUSDT: candles(300, 80, 0.0001, 0.006),
+      SOLUSDT: candles(300, 40, 0.0003, 0.012),
+    },
+  }));
+  const currentWeight = currentAfterAlphabeticalPeers.formulas.find(
+    (item) => item.id === 'inverse_volatility_portfolio_sizing',
+  );
+  assert.ok(currentWeight?.raw !== null && currentWeight?.raw > 0.5,
+    'the returned portfolio weight must correspond to the current symbol, not sorted peer order');
 });
 
 
