@@ -4277,6 +4277,16 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - `BinanceFuturesFeeder` mengambil public USDM Futures `/fapi/v1/aggTrades` setiap 60 detik, 1.000 trades per fetch, validasi id/timestamp/price/qty/buyer-maker, dedup ID, menyimpan maksimum 2.000 trade per symbol dalam memory.
 - `m=true` berarti buyer maker, sehingga taker/aggressor adalah seller. VPIN menggunakan 50 volume buckets. Kyle's Lambda adalah normalized regression dari aggregate-trade price changes dan signed qty, bukan full event-by-event microstructure. VWAP/POC adalah rolling recent aggTrade, bukan full-session historical.
 - Trade data belum persistent; tidak ada feed/stale/malformed -> formula null. Tidak aktif pada fixture OHLCV-only.
-- Default registry 144 evaluator (20 core +124 batch). Exact catalogue coverage 120/228; tersisa 108. Empat helper berada di luar katalog: tiga Batch11 dan AggTrade Count Imbalance Batch19.
+- Default registry 149 evaluator (20 core +129 batch). Exact catalogue coverage 125/228; tersisa 103. Empat helper berada di luar katalog: tiga Batch11 dan AggTrade Count Imbalance Batch19.
 - Source commit `148175d48582955bee9dfa76c964f8fae08e5652`; feeder adapter `30f51a413b735008a9605f55b846fa1736a3cfc4`; exact-head CI pending.
 - NEXT TASK: buat durable historical trade/orderbook storage (retention, provenance, dedup/checkpoint) sebelum formula OFI, effective spread, trade-level slippage, VPIN historis dan market impact lengkap.
+
+
+## 200. QUANT FORMULA IMPLEMENTATION — BATCH 20 — 2 DESEMBER 2026
+- Menambahkan `funding_rate_raw_signal`, `funding_rate_zscore_signal`, `open_interest_delta_signal`, `oi_volume_ratio_signal`, dan `long_short_account_ratio_signal`.
+- Feeder read-only mengakses public USD-M Futures endpoints `/fapi/v1/fundingRate`, `/fapi/v1/openInterest`, dan `/futures/data/globalLongShortAccountRatio`; tidak memakai API key atau credential private.
+- Funding history maksimal 100 titik; OI disampling 60 detik; global long/short ratio memakai periode 5m, maksimal 100 titik. Snapshot lebih tua dari 5 menit fail closed. Penyimpanan masih in-memory.
+- Raw funding dan z-score adalah contrarian signals; OI delta membutuhkan dua sampel dan price confirmation; OI/volume memakai rolling base-volume tersedia (bukan asumsi 24h); long/short account ratio adalah crowding contrarian signal.
+- Kelima evaluator adalah exact catalogue rows. Registry 149 (20 core +129 batch); exact catalogue coverage 125/228; tersisa 103. Empat helper tetap di luar katalog.
+- Fixture publik OHLCV-only tidak memiliki derivative history, sehingga Batch20 0/5 active pada fixture tersebut. Tidak ada private positions, order atau live trading.
+- NEXT TASK: durable historical order-book depth snapshots untuk OFI/effective spread/slippage; spot-price and derivatives history adapters for perp-spot basis/cash-and-carry; durable trade history and option-chain ingestion. Jangan mengarang input yang tidak tersedia.
