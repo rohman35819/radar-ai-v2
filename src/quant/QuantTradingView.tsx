@@ -472,6 +472,7 @@ export class QuantTradingView {
   private readonly hudScore: HTMLElement;
   private readonly hudDirection: HTMLElement;
   private readonly hudVolatility: HTMLElement;
+  private readonly hudSizing: HTMLElement;
   private readonly hudFeed: HTMLElement;
   private readonly fallbackNotice: HTMLElement;
   private readonly timeframesHost: HTMLElement;
@@ -541,11 +542,15 @@ export class QuantTradingView {
     volatilityCard.appendChild(element('small', undefined, 'RV TAHUNAN'));
     this.hudVolatility = element('b', undefined, '0.0%');
     volatilityCard.appendChild(this.hudVolatility);
+    const sizingCard = element('div', 'nq-hud-card');
+    sizingCard.appendChild(element('small', undefined, 'PAPER SIZING'));
+    this.hudSizing = element('b', undefined, '—');
+    sizingCard.appendChild(this.hudSizing);
     const feedCard = element('div', 'nq-hud-card');
     feedCard.appendChild(element('small', undefined, 'DATA FEED'));
     this.hudFeed = element('b', undefined, 'IDLE');
     feedCard.appendChild(this.hudFeed);
-    hud.append(scoreCard, directionCard, volatilityCard, feedCard);
+    hud.append(scoreCard, directionCard, volatilityCard, sizingCard, feedCard);
     this.stage.appendChild(hud);
 
     this.fallbackNotice = element('div', 'nq-fallback');
@@ -810,6 +815,7 @@ export class QuantTradingView {
           ? this.theme.red
           : this.theme.muted;
       this.hudVolatility.textContent = `${(active.diagnostics.annualisedVolatility * 100).toFixed(1)}%`;
+      this.hudSizing.textContent = active.sizingScore > 0 ? `${(active.sizingScore * 100).toFixed(1)}%` : '—';
       this.updateBars(active);
       this.updateRegistry(active);
     }
