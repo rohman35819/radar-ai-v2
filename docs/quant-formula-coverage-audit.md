@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The Batch 1 branch registers 53 evaluators: 20 pre-existing core evaluators plus 33 technical indicators. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
+The current branch registers 68 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, and 15 Batch 2 OHLCV/return-based factors. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
 
 ### 20 pre-existing core evaluators
 
@@ -44,6 +44,29 @@ The Batch 1 branch registers 53 evaluators: 20 pre-existing core evaluators plus
 ### 33 Batch 1 technical evaluators
 
 SMA, EMA, WMA, DEMA, TEMA, HMA, KAMA, VWMA, MACD, PPO, ADX/DMI, Aroon, Parabolic SAR, Supertrend, Ichimoku Cloud, Donchian Channel Breakout, Keltner Channel Breakout, RSI (Wilder), Stochastic, Stochastic RSI, CCI, Williams %R, ROC, TRIX, Awesome Oscillator, Vortex, Coppock Curve, KST, Linear Regression Slope, Kalman Filter Trend, TSMOM, Cross-Sectional Momentum, and Heikin-Ashi Trend.
+
+
+### 15 Batch 2 OHLCV/RET evaluators
+
+| Formula ID | Formula | Role |
+|---|---|---|
+| `rolling_zscore_reversion_signal` | Rolling Z-Score Reversion | SIGNAL |
+| `bollinger_bands_signal` | Bollinger Bands | SIGNAL |
+| `bollinger_percent_b_signal` | Bollinger %B | SIGNAL |
+| `connors_rsi_signal` | Connors RSI | SIGNAL |
+| `percentile_rank_reversion_signal` | Percentile Rank Reversion | SIGNAL |
+| `parkinson_volatility_risk_filter` | Parkinson Volatility | RISK_FILTER |
+| `garman_klass_volatility_risk_filter` | Garman–Klass Volatility | RISK_FILTER |
+| `rogers_satchell_volatility_risk_filter` | Rogers–Satchell Volatility | RISK_FILTER |
+| `yang_zhang_volatility_risk_filter` | Yang–Zhang Volatility | RISK_FILTER |
+| `ewma_volatility_risk_filter` | EWMA Volatility (RiskMetrics) | RISK_FILTER |
+| `historical_vol_percentile_risk_filter` | Historical Volatility Percentile Rank | RISK_FILTER |
+| `vol_regime_ratio_risk_filter` | Volatility Regime Ratio (Short/Long) | RISK_FILTER |
+| `bollinger_bandwidth_risk_filter` | Bollinger Bandwidth | RISK_FILTER |
+| `atr_natr_risk_filter` | ATR / Normalized ATR (NATR) | RISK_FILTER |
+| `chaikin_volatility_risk_filter` | Chaikin Volatility | RISK_FILTER |
+
+Batch 2 uses only the current OHLCV/return series and does not introduce new data-source dependencies. Volatility risk scores are dimensionless gates based on explicit transforms; they are not calibrated risk limits and require walk-forward/OOS calibration before strategy promotion.
 
 ## Other verified repository implementations
 
@@ -97,3 +120,9 @@ Commit `58b6f6018ef8e0bc94e54344d4bcef821de07ae9` (the audit documentation updat
 | Quant Scientific CI | #56 | PASS |
 
 These are GitHub Actions results for the cited commit. They validate the repository test/security/scientific-research workflows; they do **not** mean the entire BOS formula catalogue has been implemented, nor do they verify Hostless Build/LIVE.
+
+## Batch 2 source change — 2 December 2026
+
+- Added 15 real OHLCV/RET evaluators to `src/quant/quantEngine.ts`; default registry count is now 68 (20 core + 33 Batch 1 + 15 Batch 2).
+- Added isolated registration, role, finite-output, bounded-output and malformed/flat-input tests in `test/quant-formula-batch1.test.js`; expanded capacity regression to 515 (68 real registered formulas + 447 synthetic capacity-only plugins).
+- Source commit: `a27e8361446c223c7adf6143c58a76ee5e948fc1`. Exact-head CI status must be read from GitHub Actions; earlier passing checks do not validate this source commit.
