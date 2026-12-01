@@ -2,6 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
 
 async function loadModules() {
   return Promise.all([
@@ -46,6 +47,16 @@ function makeMarket(price) {
     updatedAt: Date.now(),
   };
 }
+
+
+test('generated browser bundle contains every registered quant formula id', async () => {
+  const { engine: quant } = await loadModules();
+  const ids = quant.createDefaultEngine().listFormulas().map((formula) => formula.id);
+  const bundle = readFileSync('public/quant-live.js', 'utf8');
+  const missing = ids.filter((id) => !bundle.includes(id));
+  assert.deepEqual(missing, []);
+  assert.ok(bundle.length > 100_000, 'expected the generated browser bundle, not the legacy stub');
+});
 
 test('quant engine registers 20 core + 33 batch-1 + 15 batch-2 + 3 batch-3 + 3 batch-4 + GARCH and rank-correlation formulas with bounded scores', async () => {
   const { engine: quant } = await loadModules();
