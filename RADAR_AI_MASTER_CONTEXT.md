@@ -4084,3 +4084,13 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Important: `public/quant-live.js` is still the old generated bundle. Source Batch 2 has not yet been built into the browser bundle, merged, or deployed. Regenerate via the documented esbuild command in `src/quant/browser-entry.ts` before treating the Quant page as updated.
 - PR #235 remains OPEN + DRAFT + NOT MERGED. No Hostless Build/LIVE verification. Live trading and withdrawals remain OFF.
 - NEXT TASK: regenerate and test `public/quant-live.js`; continue formula catalogue reconciliation/implementation for remaining categories; add SIZING and missing data contracts in isolated batches.
+
+
+## 179. BOS MASTER QUANT FORMULA CATALOGUE — 2 DESEMBER 2026
+- Added the complete catalogue supplied by BOS to `docs/quant-formula-master-catalog.md`, preserving formula names, roles and required input data across all eight groups.
+- Recounted the pasted message: it contains 228 entries, not 230 (group counts: 33 + 19 + 25 + 22 + 29 + 30 + 31 + 39). Two entries are not present in the supplied text; do not fabricate them.
+- Verified exact source registry coverage: 48 catalogue entries are registered as distinct evaluators (33 Batch 1 + 15 Batch 2); 180 catalogue entries remain pending as distinct evaluators. Batch 2 includes a combined ATR/NATR evaluator; only ATR is counted as a separate catalogue row, NATR remains pending as an independently exposed output.
+- The 20 legacy core engine evaluators are not automatically counted as catalogue coverage; match them only when exact formula, role, input contract and tests align.
+- Other AI/developer agents must read the master catalogue before work, implement PENDING rows only, and update the same checklist with formula IDs, source files, data adapters, tests and release status.
+- These counts are TypeScript source-branch registration only. Browser bundle regeneration is still outstanding; PR #235 remains open/draft/unmerged; Hostless Build/LIVE are not verified.
+- NEXT TASK: regenerate and verify `public/quant-live.js`, then continue pending formula implementation by dependency/data-contract batches. Preserve paper-only operation; live trading and withdrawals stay OFF.
