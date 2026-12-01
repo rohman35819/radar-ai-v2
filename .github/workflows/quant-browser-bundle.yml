@@ -9,20 +9,14 @@ on:
       - ".github/workflows/quant-browser-bundle.yml"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-browser-bundle:
-    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout PR head branch
+      - name: Checkout PR source
         uses: actions/checkout@v7
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name }}
-          ref: ${{ github.event.pull_request.head.ref }}
-          token: ${{ secrets.GITHUB_TOKEN }}
-          fetch-depth: 0
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
@@ -31,26 +25,13 @@ jobs:
         run: |
           npx --yes --package=esbuild@0.25.12 esbuild src/quant/browser-entry.ts \
             --bundle --format=esm --target=es2022 --minify \
-            --outfile=public/quant-live.js
-          node --check public/quant-live.js
-          wc -c public/quant-live.js
-      - name: Commit generated browser bundle to PR branch
-        env:
-          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/quant-live.js
-          if git diff --cached --quiet; then
-            echo "Browser bundle is already up to date."
-            exit 0
-          fi
-          git commit -m "build(quant): regenerate browser bundle"
-          git push origin "HEAD:${PR_HEAD_REF}"
+            --outfile=/tmp/quant-live.js
+          node --check /tmp/quant-live.js
+          wc -c /tmp/quant-live.js
       - name: Upload generated bundle artifact
         uses: actions/upload-artifact@v4
         with:
           name: quant-live-bundle
-          path: public/quant-live.js
+          path: /tmp/quant-live.js
           if-no-files-found: error
           retention-days: 7
