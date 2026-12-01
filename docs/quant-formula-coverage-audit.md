@@ -1,0 +1,86 @@
+# Quant Formula Coverage Audit — BOS/Grok Formula Set
+
+**Audit date:** 2 December 2026 (Asia/Jakarta)  
+**Target branch:** `feat/quant-formula-batch1`  
+**Scope:** Compare the formula families supplied by BOS with code that is actually present in the repository. This document is an implementation/readiness audit, not a claim that every listed formula is active.
+
+## Status vocabulary
+
+- **TS_ENGINE_ACTIVE** — has a registered evaluator in `src/quant/quantEngine.ts` on this branch and is evaluated by the live in-page Quant engine.
+- **RESEARCH_OR_CALCULATOR** — a deterministic research/calculator implementation exists elsewhere in the repository, but it is not thereby an active signal in the TS engine.
+- **PARTIAL_OR_PROXY** — related diagnostics exist, but the requested full statistical method/model is not implemented (for example, a simplified statistic without valid p-values).
+- **BLOCKED_INPUT** — the current market input contract does not contain the required data.
+- **NOT_VERIFIED** — no complete implementation was established by this audit; do not count it as active.
+
+## Verified TypeScript engine inventory
+
+The Batch 1 branch registers 53 evaluators: 20 pre-existing core evaluators plus 33 technical indicators. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
+
+### 20 pre-existing core evaluators
+
+| Formula ID | Existing evaluator | Notes |
+|---|---|---|
+| `log_return` | Log Return | Return feature |
+| `return_zscore` | Return Z-Score | Rolling return statistic |
+| `sample_stddev` | Sample Standard Deviation | Return dispersion |
+| `realised_volatility` | Annualised Realised Volatility | Close-to-close return volatility |
+| `rolling_momentum` | Rolling Momentum | Single-asset return momentum |
+| `sharpe_ratio` | Rolling Sharpe Ratio | Simplified rolling ratio |
+| `mean_reversion_zscore` | Mean-Reversion Z-Score vs SMA | Not a full pair residual model |
+| `ornstein_uhlenbeck_kappa` | OU kappa proxy | Derived from existing series; distinct from full calibrated SDE fitting |
+| `pearson_correlation` | Pearson vs benchmark | Benchmark aligned |
+| `hedge_ratio_beta` | OLS hedge beta | Benchmark regression |
+| `pair_spread` | Pair spread | Benchmark-based |
+| `spread_zscore` | Spread Z-Score | Benchmark-based |
+| `spread_half_life` | Spread half-life | AR(1)-style estimate |
+| `adf_tstat` | Simplified ADF t-statistic | Not a full ADF test with p-values/critical values |
+| `gbm_touch_probability` | Monte Carlo GBM TP/SL touch probability | Heuristic model; not validated edge |
+| `pca_market_factor` | Power-iteration PCA factor | Limited engine feature set |
+| `black_scholes_greeks` | Synthetic Black–Scholes delta | Synthetic inputs; not a live option chain |
+| `bid_ask_spread_filter` | Bid/ask spread filter | Snapshot ticker input |
+| `orderbook_liquidity` | Order-book liquidity | Snapshot depth input |
+| `fractional_kelly` | Fractional Kelly proxy | Must not size real capital without validated OOS edge |
+
+### 33 Batch 1 technical evaluators
+
+SMA, EMA, WMA, DEMA, TEMA, HMA, KAMA, VWMA, MACD, PPO, ADX/DMI, Aroon, Parabolic SAR, Supertrend, Ichimoku Cloud, Donchian Channel Breakout, Keltner Channel Breakout, RSI (Wilder), Stochastic, Stochastic RSI, CCI, Williams %R, ROC, TRIX, Awesome Oscillator, Vortex, Coppock Curve, KST, Linear Regression Slope, Kalman Filter Trend, TSMOM, Cross-Sectional Momentum, and Heikin-Ashi Trend.
+
+## Other verified repository implementations
+
+These are useful existing components and should be reused rather than duplicated. They are not automatically counted as active TS-engine signals.
+
+| User formula family | Existing code | Current status / limitation |
+|---|---|---|
+| Rolling Z-Score, momentum, realised volatility, OLS spread | `research/python/quant_factors.py` | RESEARCH_OR_CALCULATOR |
+| Pearson, OLS, OU estimate/half-life, Hawkes likelihood/branching ratio, fractional Kelly, Black–Scholes price, IV solver, Greeks, risk-neutral density | `research/python/quant_advanced.py` | RESEARCH_OR_CALCULATOR; Hawkes parameter fitting is not supplied |
+| Pair alignment, Pearson on returns, ADF, Engle–Granger/MacKinnon, OLS hedge ratio, residual spread, spread Z-Score, AR(1) half-life | `research/python/pair_trading.py` | RESEARCH_OR_CALCULATOR; formation-window and OOS limitations are documented |
+| PCA on cross-asset returns | `research/python/pca_factors.py` | RESEARCH_OR_CALCULATOR |
+| Close-to-close realised volatility, downside volatility, ATR%, Parkinson, Garman–Klass, volatility percentile/regime | `research/python/volatility_regime.py` | RESEARCH_OR_CALCULATOR; not all estimators from BOS's list are present |
+| Z-Score, PCA, correlation, volatility, momentum, pairs, OU, Hawkes, Kelly, options, risk-neutral density | `lib/quant-models.js` | RESEARCH_OR_CALCULATOR endpoint; separate from the TS signal registry |
+| Black–Scholes–Merton price/Greeks (Delta, Gamma, Vega, Theta, Rho) | `lib/options-greeks.js` | RESEARCH_OR_CALCULATOR; theoretical European-option model only |
+
+## Input readiness boundary
+
+The current TS market context contains OHLCV candles, benchmark candles, peer candles, a current book ticker, and a current order-book depth snapshot. It does **not** contain historical trade prints, options chains/quotes, futures basis history, funding/OI time series, account long/short ratios, liquidation feeds, equity curves, or multi-strategy return panels.
+
+Therefore, formulas requiring `TRADES`, `OPT`, `DERIV`, `EQ`, historical `OB`, or portfolio/multi-strategy datasets must remain blocked or research-only until a provenance-checked input adapter and schema exist. A current order-book snapshot is not a historical order-flow feed.
+
+## Important implementation gaps to resolve before promotion
+
+1. The TS `FormulaRole` currently supports `SIGNAL`, `RISK_FILTER`, and `RET`; BOS's catalogue also uses `SIZING`. Add sizing as a separate non-directional output path before registering sizing models.
+2. Do not feed raw beta, volatility, option Greeks, test statistics, or position sizes directly into the directional alpha average. Each model needs a documented output transform and a role-specific aggregator.
+3. Statistical tests must expose statistic, p-value/critical values, sample size, specification, and limitations; a t-statistic-only proxy must not be labelled a full ADF/KPSS/PP/cointegration test.
+4. Every formula needs a canonical ID, source-data contract, minimum samples/warm-up, finite-output tests, edge-case tests, and causal/lagging policy.
+5. The 500-capacity regression test uses synthetic plugin definitions solely to verify registry capacity; it is not 500 market formulas and does not satisfy BOS's catalogue.
+
+## Release boundary
+
+This audit and the associated formula work are research/paper-only. No live orders, exchange private credentials, withdrawals, worker/scheduler activation, production deployment, or permission changes are included. Live trading and withdrawals remain OFF.
+
+## Next work sequence
+
+1. Port/reconcile existing research and calculator implementations into one formula manifest with explicit statuses and no duplicate IDs.
+2. Implement the missing OHLCV/RET formulas in small tested batches.
+3. Add data contracts and adapters for TRADES, OPT, DERIV, historical OB, and EQ only when the source and data quality can be verified.
+4. Add a distinct SIZING path and tests; keep sizing outputs separate from alpha.
+5. Run exact-head CI/security on the final PR head; only then consider merge and separately verify Hostless Build/LIVE.
