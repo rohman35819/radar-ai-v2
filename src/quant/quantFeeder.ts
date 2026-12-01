@@ -504,9 +504,9 @@ export class BinanceFuturesFeeder {
     let failures = 0;
     await this.mapWithConcurrency(this.config.symbols, this.config.maxConcurrency, async (symbol) => {
       const requests = await Promise.allSettled([
-        this.fetchJson(\`/fapi/v1/fundingRate?symbol=\${encodeURIComponent(symbol)}&limit=100\`),
-        this.fetchJson(\`/fapi/v1/openInterest?symbol=\${encodeURIComponent(symbol)}\`),
-        this.fetchJson(\`/futures/data/globalLongShortAccountRatio?symbol=\${encodeURIComponent(symbol)}&period=5m&limit=100\`),
+        this.fetchJson(`/fapi/v1/fundingRate?symbol=${encodeURIComponent(symbol)}&limit=100`),
+        this.fetchJson(`/fapi/v1/openInterest?symbol=${encodeURIComponent(symbol)}`),
+        this.fetchJson(`/futures/data/globalLongShortAccountRatio?symbol=${encodeURIComponent(symbol)}&period=5m&limit=100`),
       ]);
       const previous = this.symbols.get(symbol) ?? emptySymbol(symbol);
       const funding = requests[0]?.status === 'fulfilled' ? parseFundingRates(requests[0].value) : [];
@@ -514,7 +514,7 @@ export class BinanceFuturesFeeder {
       const ratios = requests[2]?.status === 'fulfilled' ? parseLongShortRatios(requests[2].value) : [];
       if (funding.length === 0 && openInterest === null && ratios.length === 0) {
         failures += 1;
-        for (const result of requests) if (result.status === 'rejected') this.pushError(\`derivatives:\${symbol}\`, result.reason);
+        for (const result of requests) if (result.status === 'rejected') this.pushError(`derivatives:${symbol}`, result.reason);
         return;
       }
       const mergeByTime = <T extends { timestamp: number }>(oldValues: readonly T[], newValues: readonly T[], limit = 1000): T[] => {
@@ -538,7 +538,7 @@ export class BinanceFuturesFeeder {
         updatedAt: Date.now(),
       });
       successes += 1;
-      for (const result of requests) if (result.status === 'rejected') this.pushError(\`derivatives-partial:\${symbol}\`, result.reason);
+      for (const result of requests) if (result.status === 'rejected') this.pushError(`derivatives-partial:${symbol}`, result.reason);
     });
     this.derivativesRefreshing = false;
     this.finishCycle(successes, failures);
