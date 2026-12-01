@@ -333,7 +333,7 @@ This validates source/tests on the cited commit. Browser bundle regeneration, Ho
 - Added `order_book_imbalance_signal` (top-10 bid/ask notional), `microprice_deviation_signal` (best bid/ask and top-level quantities), `orderbook_spread_risk_filter` (spread bps relative to configured max spread), and `orderbook_depth_liquidity_risk_filter` (top-10 notional relative to configured minimum liquidity).
 - These consume the current order-book/ticker snapshot only. They do not claim historical OFI, CVD, VPIN, effective spread, Lee-Ready classification or trade-level market impact. Those require timestamped trade/depth streams.
 - Missing, crossed, zero-quantity or malformed books fail closed. Batch 15 roles: 2 SIGNAL + 2 RISK_FILTER.
-- Default registry after Batch 15 is 125 (20 core +105 batch evaluators). Exact catalogue coverage is 102/228; 126 remain pending. Three Batch 11 helpers are additional research formulas and are excluded from the catalogue numerator.
+- Default registry after Batch 15 is 125 (20 core +105 batch evaluators). Exact catalogue coverage is 111/228; 117 remain pending. Three Batch 11 helpers are additional research formulas and are excluded from the catalogue numerator.
 - Tests cover roles/IDs, real snapshot depth, missing/malformed books, public BTC/ETH data (book-dependent results may be null because the fixture is OHLCV-only), realtime canvas and capacity 572 (125 actual + 447 synthetic capacity-only entries).
 - Batch 15 source commit: `8d906a4b93a4601de164f0e4399eb385fa86bd11`; test/report commits follow. Exact-head CI pending.
 
@@ -348,7 +348,7 @@ A source-to-catalogue reconciliation found that three Batch 11 evaluators are re
 - Added a distinct `SIZING` FormulaRole. It is normalized [0,1], aggregated into `QuantSnapshot.sizingScore`, and excluded from `compositeAlphaScore`, directional aggregation and risk gates.
 - Added `continuous_kelly_thorp_sizing` (mean log return / variance, capped by `kellyCap` default 0.25), `fractional_kelly_equity_sizing` (half-Kelly, requires strategy-level `equityCurve`), `volatility_targeting_sizing` (target annual volatility default 20%), and `atr_position_sizing` (risk budget default 1% divided by ATR stop-distance fraction).
 - All outputs are research position fractions only. They are not consumed by PaperExecutionEngine or any live order path; no order placement, account allocation or real capital risk is implied.
-- Default registry is 129 (20 core +109 batch evaluators). Exact catalogue coverage is 106/228; 122 remain pending. Three Batch 11 research helpers are outside the catalogue and excluded from the exact numerator.
+- Default registry is 134 (20 core +114 batch evaluators). Exact catalogue coverage is 111/228; 117 remain pending. Three Batch 11 research helpers are outside the catalogue and excluded from the exact numerator.
 - Tests cover SIZING role separation from alpha/risk, EQ-only Fractional Kelly, bounded fractions, public OHLCV activation (EQ-required Kelly null), realtime registry and capacity 576 (129 actual +447 synthetic capacity-only entries).
 - Batch 16 source commit: `b602c65d33e65c5b1bbcb53682c2d8e73ffa91cd`; test/report commits follow. Exact-head CI pending.
 
@@ -359,3 +359,15 @@ A source-to-catalogue reconciliation found that three Batch 11 evaluators are re
 - `QuantTradingView` passes this paper strategy curve to `FormulaInput.equityCurve` before each formula evaluation. Sortino, Omega and Fractional Kelly can therefore use actual simulated strategy equity rather than substituting the underlying asset OHLCV return series. They remain unavailable until sufficient history exists.
 - The HUD displays `PAPER SIZING` separately. SIZING values remain informational and are not consumed by PaperExecutionEngine or any live order path. No live execution is enabled.
 - Tests cover timestamp ordering, mark-to-market changes, no-equity fail-closed behavior, Sortino/Omega using the paper curve, and HUD wiring.
+
+
+## Batch 17 — strategy-equity drawdown and performance metrics — 2 December 2026
+
+- Added `maximum_drawdown_risk_filter`, `average_drawdown_risk_filter`, `calmar_ratio_risk_filter`, `ulcer_index_risk_filter`, and `equity_sharpe_ratio_risk_filter`.
+- All five consume only the optional strategy-level `equityCurve`. Input must contain at least 31 points with positive equity and strictly increasing timestamps. No underlying OHLCV/asset-price proxy is accepted.
+- Maximum Drawdown is peak-to-trough fractional drawdown. Average Drawdown is the mean of underwater observations only. Ulcer Index is RMS percentage drawdown. Calmar uses CAGR / maximum drawdown and remains unavailable before 30 calendar days. Strategy Sharpe uses equity log returns and observed average sample interval for annualisation.
+- The metrics are bounded [0,1] RISK_FILTER diagnostics, not calibrated portfolio risk limits. The current public BTC/ETH OHLCV fixture has no strategy equity, so these 5 are correctly registered but inactive (null) on that fixture.
+- Registry: 134 (20 core +114 batch evaluators). Exact catalogue coverage: 111/228; 117 remain pending. Three Batch 11 research helpers are excluded from the catalogue numerator. Capacity test: 581 (134 actual +447 synthetic capacity-only entries).
+- Tests include known drawdown reference values (MDD 25%, average underwater drawdown 25%, Ulcer Index 25%), invalid EQ fail-closed behavior, public fixture null behavior, realtime registry and role isolation.
+- Source commit: `33f0f9566b7fa2d34ca2fc067fb307b2ed1b8f00`; test updates: `d82771693e74c5cbc7adb1bd710f8491f47d5f6a`, `740e3fe56c8b0e4752554da22a2e0ddb51201e77`, `3ed0faaf89956d129943a178f65503ce3ad7f94e`. Exact-head CI pending; do not infer a pass from previous heads.
+- Browser bundle rebuild, PR merge, Hostless Build and LIVE remain unverified. Live trading/withdrawals OFF.
