@@ -4185,3 +4185,12 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Source commit `51fcf2f28366742aa9592d727b087968e2687372`. Exact-head CI masih berjalan; jangan klaim PASS sampai selesai.
 - PR #235 belum merge; browser bundle dan Hostless Build/LIVE belum diverifikasi. Trading live/withdrawal OFF.
 - NEXT TASK: audit dan port formula ADF/Phillips-Perron yang valid, lanjutkan PAIR/cointegration dan SIZING setelah kontrak input tersedia; prioritaskan adapter historis TRADES/OPT/DERIV/OB/EQ tanpa proxy palsu.
+
+
+## 190. QUANT FORMULA IMPLEMENTATION — BATCH 12 — 2 DESEMBER 2026
+- Menambahkan Augmented Dickey-Fuller (constant + 1 lagged difference) dengan t-stat koefisien lagged level melalui partial regression, serta Engle ARCH-LM (5 lag squared returns).
+- ADF memakai approximate large-sample critical reference -2.86; tidak mengeluarkan MacKinnon p-value atau deterministic-trend variants. ARCH-LM memakai n×R² dan critical reference chi-square(5) 11.07; bukan p-value.
+- Keduanya RISK_FILTER [0,1], fail-closed untuk data kurang/flat; lag/critical reference masih perlu sensitivity dan OOS calibration.
+- Default registry 116 evaluator (20 core + 96 catalogue); exact catalogue coverage 96/228; tersisa 132.
+- Source commit `450d1933cc353feb7e5c8d90a363de6b1af40b21`; exact-head CI belum dinyatakan PASS sampai selesai.
+- NEXT TASK: lanjutkan risk/performance metrics RET yang tersedia; kemudian siapkan adapter provenance-checked untuk TRADES/OPT/DERIV/OB/EQ. SIZING tetap role terpisah dan tidak boleh dipalsukan dengan SIGNAL.
