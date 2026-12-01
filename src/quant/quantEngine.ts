@@ -1126,6 +1126,7 @@ export function registerDefaultFormulas(engine: QuantFormulaEngine): void {
   registerBatch16Formulas(engine);
   registerBatch17Formulas(engine);
   registerBatch18Formulas(engine);
+  registerBatch19Formulas(engine);
 }
 
 // ---------------------------------------------------------------------------
@@ -4570,6 +4571,178 @@ export function registerBatch18Formulas(engine: QuantFormulaEngine): void {
       name: formula.name,
       category: 'simulation_greeks_risk',
       role: 'SIZING',
+      weight: formula.weight,
+      evaluate: formula.evaluate,
+    });
+  }
+}
+
+
+
+/* Batch 19 — Binance aggregate-trade order-flow and volume-profile factors. */
+function recentTradePrints(ctx: FormulaContext): readonly TradePrint[] | null {
+  const trades = ctx.trades;
+  if (!trades || trades.length < 50) return null;
+  const selected = trades.slice(-2000);
+  let previousTimestamp = Number.NEGATIVE_INFINITY;
+  let previousId = Number.NEGATIVE_INFINITY;
+  for (const trade of selected) {
+    if (!Number.isFinite(trade.id) || !Number.isFinite(trade.timestamp) ||
+        !Number.isFinite(trade.price) || !Number.isFinite(trade.quantity) ||
+        !(trade.price > 0) || !(trade.quantity > 0) || typeof trade.isBuyerMaker !== 'boolean' ||
+        trade.timestamp < previousTimestamp ||
+        (trade.timestamp === previousTimestamp && trade.id < previousId)) return null;
+    previousTimestamp = trade.timestamp;
+    previousId = trade.id;
+  }
+  return selected;
+}
+
+function tradeSideVolume(trades: readonly TradePrint[]): { buy: number; sell: number } {
+  let buy = 0, sell = 0;
+  for (const trade of trades) {
+    if (trade.isBuyerMaker) sell += trade.quantity;
+    else buy += trade.quantity;
+  }
+  return { buy, sell };
+}
+
+function vpinFromTrades(trades: readonly TradePrint[], bucketCount = 50): number | null {
+  const totalVolume = trades.reduce((sum, trade) => sum + trade.quantity, 0);
+  if (!(totalVolume > 0) || trades.length < bucketCount) return null;
+  const bucketSize = totalVolume / bucketCount;
+  let current = 0, buy = 0, sell = 0;
+  const imbalances: number[] = [];
+  for (const trade of trades) {
+    let remaining = trade.quantity;
+    const buyerInitiated = !trade.isBuyerMaker;
+    while (remaining > 1e-12 && imbalances.length < bucketCount) {
+      const capacity = bucketSize - current;
+      const amount = Math.min(remaining, capacity);
+      if (buyerInitiated) buy += amount;
+      else sell += amount;
+      current += amount;
+      remaining -= amount;
+      if (current >= bucketSize - 1e-10) {
+        imbalances.push(Math.abs(buy - sell) / bucketSize);
+        current = 0; buy = 0; sell = 0;
+      }
+    }
+    if (imbalances.length >= bucketCount) break;
+  }
+  return imbalances.length >= Math.max(20, Math.floor(bucketCount * 0.8))
+    ? clamp(meanOf(imbalances), 0, 1) : null;
+}
+
+const BATCH19_FORMULAS: readonly BatchFormula[] = [
+  {
+    id: 'cumulative_volume_delta_signal', name: 'Cumulative Volume Delta (Aggregate Trades)',
+    role: 'SIGNAL', weight: 0.9,
+    evaluate: (ctx) => {
+      const trades = recentTradePrints(ctx);
+      if (!trades) return null;
+      const { buy, sell } = tradeSideVolume(trades);
+      const total = buy + sell;
+      return total > 0 ? clamp((buy - sell) / total, -1, 1) : null;
+    },
+  },
+  {
+    id: 'trade_count_imbalance_signal', name: 'AggTrade Count Imbalance',
+    role: 'SIGNAL', weight: 0.7,
+    evaluate: (ctx) => {
+      const trades = recentTradePrints(ctx);
+      if (!trades) return null;
+      const buy = trades.filter((trade) => !trade.isBuyerMaker).length;
+      const sell = trades.length - buy;
+      return trades.length > 0 ? clamp((buy - sell) / trades.length, -1, 1) : null;
+    },
+  },
+  {
+    id: 'vpin_risk_filter', name: 'Volume-Synchronized Probability of Informed Trading',
+    role: 'RISK_FILTER', weight: 0.9,
+    evaluate: (ctx) => {
+      const trades = recentTradePrints(ctx);
+      const vpin = trades ? vpinFromTrades(trades) : null;
+      return vpin === null ? null : clamp(1 - vpin, 0, 1);
+    },
+  },
+  {
+    id: 'kyle_lambda_risk_filter', name: "Kyle's Lambda Aggregate-Trade Impact Diagnostic",
+    role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      const trades = recentTradePrints(ctx);
+      if (!trades || trades.length < 60) return null;
+      const signedVolume: number[] = [], priceReturns: number[] = [];
+      for (let i = 1; i < trades.length; i += 1) {
+        const previous = trades[i - 1], current = trades[i];
+        if (!previous || !current) return null;
+        signedVolume.push((current.isBuyerMaker ? -1 : 1) * current.quantity);
+        priceReturns.push(Math.log(current.price / previous.price));
+      }
+      const regression = linearRegressionOf(signedVolume, priceReturns);
+      if (!regression) return null;
+      const meanVolume = meanOf(signedVolume.map(Math.abs));
+      const meanAbsReturn = meanOf(priceReturns.map(Math.abs));
+      if (!(meanVolume > 0) || !(meanAbsReturn > 1e-12)) return null;
+      const normalizedImpact = Math.abs(regression.slope) * meanVolume / meanAbsReturn;
+      return Number.isFinite(normalizedImpact)
+        ? clamp(1 / (1 + normalizedImpact), 0, 1) : null;
+    },
+  },
+  {
+    id: 'aggtrade_vwap_deviation_signal', name: 'Rolling Aggregate-Trade VWAP Deviation',
+    role: 'SIGNAL', weight: 0.7,
+    evaluate: (ctx) => {
+      const trades = recentTradePrints(ctx);
+      if (!trades) return null;
+      let notional = 0, volume = 0;
+      for (const trade of trades) {
+        notional += trade.price * trade.quantity;
+        volume += trade.quantity;
+      }
+      if (!(volume > 0)) return null;
+      const vwap = notional / volume;
+      const last = trades[trades.length - 1]?.price;
+      if (last === undefined || !(vwap > 0)) return null;
+      const deviationBps = ((last - vwap) / vwap) * 10_000;
+      return Number.isFinite(deviationBps) ? clamp(Math.tanh(deviationBps / 20), -1, 1) : null;
+    },
+  },
+  {
+    id: 'rolling_volume_profile_poc_signal', name: 'Rolling Trade Volume Profile POC Deviation',
+    role: 'SIGNAL', weight: 0.7,
+    evaluate: (ctx) => {
+      const trades = recentTradePrints(ctx);
+      if (!trades) return null;
+      const prices = trades.map((trade) => trade.price);
+      const minimum = Math.min(...prices), maximum = Math.max(...prices);
+      if (!(maximum > minimum)) return null;
+      const bins = 50, volumes = new Array<number>(bins).fill(0);
+      for (const trade of trades) {
+        const index = Math.min(bins - 1, Math.floor(((trade.price - minimum) / (maximum - minimum)) * bins));
+        volumes[index] = (volumes[index] ?? 0) + trade.quantity;
+      }
+      let pointOfControl = 0, maxVolume = 0;
+      for (let i = 0; i < bins; i += 1) {
+        if ((volumes[i] ?? 0) > maxVolume) { maxVolume = volumes[i] ?? 0; pointOfControl = i; }
+      }
+      const poc = minimum + ((pointOfControl + 0.5) / bins) * (maximum - minimum);
+      const last = trades[trades.length - 1]?.price;
+      if (last === undefined || !(poc > 0)) return null;
+      return clamp(Math.tanh(((poc - last) / poc) * 100), -1, 1);
+    },
+  },
+];
+
+export const BATCH19_FORMULA_IDS: readonly string[] = BATCH19_FORMULAS.map((formula) => formula.id);
+
+export function registerBatch19Formulas(engine: QuantFormulaEngine): void {
+  for (const formula of BATCH19_FORMULAS) {
+    engine.registerFormula({
+      id: formula.id,
+      name: formula.name,
+      category: 'simulation_greeks_risk',
+      role: formula.role,
       weight: formula.weight,
       evaluate: formula.evaluate,
     });
