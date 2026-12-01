@@ -193,6 +193,7 @@ export interface MicrostructureDiagnostics {
 
 export interface QuantFeatures {
   readonly closes: readonly number[];
+  readonly volumes: readonly number[];
   readonly logReturns: readonly number[];
   readonly lastPrice: number;
   readonly sampleStdDev: number;
