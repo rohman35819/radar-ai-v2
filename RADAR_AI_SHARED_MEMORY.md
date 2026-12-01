@@ -79,4 +79,4 @@
 - PaperExecutionEngine keeps 1,000-point mark-to-market strategy EQ. Sortino/Omega/Fractional Kelly/Batch17 require real paper EQ, never OHLCV proxies.
 - AggTrades and derivatives funding/OI/long-short are in-memory only (2,000 trades; derivative freshness 5m). Historical OFI/effective spread/liquidation/basis/options remain blocked until durable provenance-checked feeds exist.
 - Multi-asset weights require exact timestamp-aligned peer candles. No peers/insufficient overlap means null.
-- PR #235 unmerged. Quant browser bundle workflow builds and commits bundle to PR branch; Hostless Build/LIVE remain separate and unverified.
+- PR #235 unmerged. Browser bundle `public/quant-live.js` regenerated with esbuild 0.25.12 and committed (`70c1ee8`); HTML cache-bust updated. A test asserts every registry formula ID exists in the bundle. Hostless Build/LIVE remain separate and unverified.
