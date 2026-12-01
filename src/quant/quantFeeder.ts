@@ -23,6 +23,10 @@ import {
   type QuantSnapshot,
   type TimeframeId,
   type TradePrint,
+  type DerivativesSnapshot,
+  type FundingRatePoint,
+  type OpenInterestPoint,
+  type LongShortRatioPoint,
 } from './quantEngine.ts';
 
 // ---------------------------------------------------------------------------
@@ -43,6 +47,7 @@ export interface FeederConfig {
   readonly tickerRefreshMs: number;
   readonly tradeRefreshMs: number;
   readonly tradeLimit: number;
+  readonly derivativesRefreshMs: number;
   readonly requestTimeoutMs: number;
   readonly maxRetries: number;
   readonly maxConcurrency: number;
@@ -58,6 +63,7 @@ export const DEFAULT_FEEDER_CONFIG: FeederConfig = {
   tickerRefreshMs: 20_000,
   tradeRefreshMs: 60_000,
   tradeLimit: 1000,
+  derivativesRefreshMs: 60_000,
   requestTimeoutMs: 8_000,
   maxRetries: 0,
   maxConcurrency: 5,
@@ -68,6 +74,7 @@ export interface SymbolMarketData {
   readonly ticker: BookTicker | null;
   readonly orderBook: OrderBook | null;
   readonly trades: readonly TradePrint[];
+  readonly derivatives: DerivativesSnapshot;
   readonly candlesByTimeframe: Readonly<Record<TimeframeId, readonly Candle[]>>;
   readonly lastPrice: number;
   readonly updatedAt: number;
@@ -144,6 +151,41 @@ export function parseAggTrades(payload: unknown): TradePrint[] {
 }
 
 
+
+export function parseFundingRates(payload: unknown): FundingRatePoint[] {
+  if (!Array.isArray(payload)) return [];
+  const points: FundingRatePoint[] = [];
+  for (const row of payload) {
+    if (!isRecord(row)) continue;
+    const timestamp = numeric(row.fundingTime ?? row.timestamp);
+    const rate = numeric(row.fundingRate ?? row.rate);
+    if (timestamp === null || rate === null) continue;
+    points.push({ timestamp, rate });
+  }
+  return points.sort((a, b) => a.timestamp - b.timestamp);
+}
+
+export function parseOpenInterest(payload: unknown): OpenInterestPoint | null {
+  if (!isRecord(payload)) return null;
+  const timestamp = numeric(payload.time ?? payload.timestamp);
+  const value = numeric(payload.openInterest ?? payload.value);
+  return timestamp !== null && value !== null && value > 0 ? { timestamp, value } : null;
+}
+
+export function parseLongShortRatios(payload: unknown): LongShortRatioPoint[] {
+  if (!Array.isArray(payload)) return [];
+  const points: LongShortRatioPoint[] = [];
+  for (const row of payload) {
+    if (!isRecord(row)) continue;
+    const timestamp = numeric(row.timestamp ?? row.time);
+    const ratio = numeric(row.longShortRatio ?? row.ratio);
+    if (timestamp === null || ratio === null || !(ratio > 0)) continue;
+    points.push({ timestamp, ratio });
+  }
+  return points.sort((a, b) => a.timestamp - b.timestamp);
+}
+
+
 function parseBookTicker(payload: unknown, fallbackSymbol: string): BookTicker | null {
   if (!isRecord(payload)) return null;
   const bidPrice = numeric(payload.bidPrice);
@@ -180,6 +222,7 @@ function emptySymbol(symbol: string): SymbolMarketData {
     ticker: null,
     orderBook: null,
     trades: [],
+    derivatives: { fundingRates: [], openInterest: [], longShortRatios: [], updatedAt: 0 },
     candlesByTimeframe: emptyCandles(),
     lastPrice: 0,
     updatedAt: 0,
@@ -202,7 +245,7 @@ function deriveLastPrice(data: SymbolMarketData): number {
 export function buildFetchUrls(path: string, config: FeederConfig): string[] {
   try {
     const parsed = new URL(path, 'https://fapi.binance.com');
-    if (!parsed.pathname.startsWith('/fapi/v1/')) return [];
+    if (!parsed.pathname.startsWith('/fapi/v1/') && !parsed.pathname.startsWith('/futures/data/')) return [];
     const urls = config.baseUrls.map(
       (base) => `${base.replace(/\/$/, '')}${parsed.pathname}${parsed.search}`,
     );
@@ -233,6 +276,7 @@ export class BinanceFuturesFeeder {
   private klineRefreshing = false;
   private tickerRefreshing = false;
   private tradeRefreshing = false;
+  private derivativesRefreshing = false;
   private lastUpdated = 0;
 
   public constructor(config: Partial<FeederConfig> = {}) {
@@ -273,6 +317,7 @@ export class BinanceFuturesFeeder {
     this.timers.push(setInterval(() => { void this.refreshKlines(); }, this.config.klineRefreshMs));
     this.timers.push(setInterval(() => { void this.refreshTickers(); }, this.config.tickerRefreshMs));
     this.timers.push(setInterval(() => { void this.refreshTrades(); }, this.config.tradeRefreshMs));
+    this.timers.push(setInterval(() => { void this.refreshDerivatives(); }, this.config.derivativesRefreshMs));
   }
 
   public stop(): void {
@@ -287,7 +332,7 @@ export class BinanceFuturesFeeder {
 
   public async refreshAll(): Promise<void> {
     if (!this.started) return;
-    await Promise.all([this.refreshKlines(), this.refreshTickers(), this.refreshTrades()]);
+    await Promise.all([this.refreshKlines(), this.refreshTickers(), this.refreshTrades(), this.refreshDerivatives()]);
   }
 
   private async fetchJson(path: string): Promise<unknown> {
@@ -448,6 +493,54 @@ export class BinanceFuturesFeeder {
       }
     });
     this.tradeRefreshing = false;
+    this.finishCycle(successes, failures);
+  }
+
+
+  private async refreshDerivatives(): Promise<void> {
+    if (this.derivativesRefreshing || !this.started) return;
+    this.derivativesRefreshing = true;
+    let successes = 0;
+    let failures = 0;
+    await this.mapWithConcurrency(this.config.symbols, this.config.maxConcurrency, async (symbol) => {
+      const requests = await Promise.allSettled([
+        this.fetchJson(\`/fapi/v1/fundingRate?symbol=\${encodeURIComponent(symbol)}&limit=100\`),
+        this.fetchJson(\`/fapi/v1/openInterest?symbol=\${encodeURIComponent(symbol)}\`),
+        this.fetchJson(\`/futures/data/globalLongShortAccountRatio?symbol=\${encodeURIComponent(symbol)}&period=5m&limit=100\`),
+      ]);
+      const previous = this.symbols.get(symbol) ?? emptySymbol(symbol);
+      const funding = requests[0]?.status === 'fulfilled' ? parseFundingRates(requests[0].value) : [];
+      const openInterest = requests[1]?.status === 'fulfilled' ? parseOpenInterest(requests[1].value) : null;
+      const ratios = requests[2]?.status === 'fulfilled' ? parseLongShortRatios(requests[2].value) : [];
+      if (funding.length === 0 && openInterest === null && ratios.length === 0) {
+        failures += 1;
+        for (const result of requests) if (result.status === 'rejected') this.pushError(\`derivatives:\${symbol}\`, result.reason);
+        return;
+      }
+      const mergeByTime = <T extends { timestamp: number }>(oldValues: readonly T[], newValues: readonly T[], limit = 1000): T[] => {
+        const map = new Map<number, T>();
+        for (const point of oldValues) map.set(point.timestamp, point);
+        for (const point of newValues) map.set(point.timestamp, point);
+        return [...map.values()].sort((a, b) => a.timestamp - b.timestamp).slice(-limit);
+      };
+      const openInterestValues = mergeByTime(
+        previous.derivatives.openInterest,
+        openInterest ? [openInterest] : [],
+      );
+      this.symbols.set(symbol, {
+        ...previous,
+        derivatives: {
+          fundingRates: mergeByTime(previous.derivatives.fundingRates, funding),
+          openInterest: openInterestValues,
+          longShortRatios: mergeByTime(previous.derivatives.longShortRatios, ratios),
+          updatedAt: Date.now(),
+        },
+        updatedAt: Date.now(),
+      });
+      successes += 1;
+      for (const result of requests) if (result.status === 'rejected') this.pushError(\`derivatives-partial:\${symbol}\`, result.reason);
+    });
+    this.derivativesRefreshing = false;
     this.finishCycle(successes, failures);
   }
 
