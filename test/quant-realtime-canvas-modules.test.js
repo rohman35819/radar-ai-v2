@@ -47,13 +47,13 @@ function makeMarket(price) {
   };
 }
 
-test('quant engine registers 20 core + 33 batch-1 + 15 batch-2 + 3 batch-3 + 3 batch-4 + 1 GARCH + 2 asymmetric GARCH formulas with bounded scores', async () => {
+test('quant engine registers 20 core + 33 batch-1 + 15 batch-2 + 3 batch-3 + 3 batch-4 + GARCH and rank-correlation formulas with bounded scores', async () => {
   const { engine: quant } = await loadModules();
   const instance = quant.createDefaultEngine();
   const ids = instance.listFormulas().map((formula) => formula.id);
-  assert.equal(ids.length, 77);
+  assert.equal(ids.length, 79);
   assert.equal(new Set(ids).size, ids.length);
-  for (const id of [...quant.BATCH1_FORMULA_IDS, ...quant.BATCH2_FORMULA_IDS, ...quant.BATCH3_FORMULA_IDS, ...quant.BATCH4_FORMULA_IDS, ...quant.BATCH5_FORMULA_IDS, ...quant.BATCH6_FORMULA_IDS]) {
+  for (const id of [...quant.BATCH1_FORMULA_IDS, ...quant.BATCH2_FORMULA_IDS, ...quant.BATCH3_FORMULA_IDS, ...quant.BATCH4_FORMULA_IDS, ...quant.BATCH5_FORMULA_IDS, ...quant.BATCH6_FORMULA_IDS, ...quant.BATCH7_FORMULA_IDS]) {
     assert.ok(ids.includes(id), `${id} harus terdaftar pada engine default`);
   }
   for (const required of [
