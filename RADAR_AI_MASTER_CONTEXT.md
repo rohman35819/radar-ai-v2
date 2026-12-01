@@ -4065,3 +4065,13 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - These checks validate that commit's workflows only. They do not establish implementation of all BOS-supplied formulas and do not verify Hostless Build or LIVE.
 - No production deployment, merge, live trading, or withdrawal permission change.
 - NEXT TASK: continue the formula-by-formula implementation from `docs/quant-formula-coverage-audit.md`; prioritize missing OHLCV/RET evaluators, then add verified data contracts for other input classes. Re-run exact-head checks after source changes. Keep PR draft until the catalogue coverage and review gates are complete.
+
+
+## 177. QUANT FORMULA BATCH 2 — OHLCV/RET — 2 DESEMBER 2026
+- Added 15 real formula evaluators to `src/quant/quantEngine.ts`: Rolling Z-Score Reversion, Bollinger Bands, Bollinger %B, Connors RSI, Percentile Rank Reversion, Parkinson, Garman–Klass, Rogers–Satchell, Yang–Zhang, EWMA Volatility, Historical Volatility Percentile, Volatility Regime Ratio, Bollinger Bandwidth, ATR/NATR and Chaikin Volatility.
+- Default TS registry target on this branch is now 68 actual evaluators: 20 core + 33 Batch 1 + 15 Batch 2. No placeholder evaluators were added.
+- Added Batch 2 role, finite/bounded output, flat/missing data tests; capacity regression now checks 515 outputs (68 real + 447 synthetic capacity-only plugins).
+- Source fix commit: `a27e8361446c223c7adf6143c58a76ee5e948fc1`. Audit documentation commit: `a415da0015711122797ffd2425037268e4eb90fc`.
+- Exact-head CI for these latest commits is pending; previous PASS results do not cover the new source. PR #235 remains Draft and unmerged. Hostless Build/LIVE has not been verified.
+- Batch 2 risk scores are research gates, not calibrated risk limits; require walk-forward/OOS calibration before promotion. All execution remains paper-only; live trading and withdrawals remain OFF.
+- NEXT TASK: inspect exact-head CI and fix any failures; continue with missing OHLCV/RET formulas, then introduce verified data contracts for TRADES/OPT/DERIV/historical OB/EQ and a separate SIZING role.
