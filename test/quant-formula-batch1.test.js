@@ -62,6 +62,7 @@ const BATCH20_IDS = [
   'long_short_account_ratio_signal',
 ];
 const BATCH21_IDS = ['order_flow_imbalance_signal', 'depth_to_slippage_curve_risk_filter'];
+const BATCH22_IDS = ['paper_profit_factor_risk_filter', 'paper_expectancy_risk_filter', 'paper_risk_of_ruin_risk_filter'];
 const BATCH19_IDS = [
   'cumulative_volume_delta_signal', 'trade_count_imbalance_signal',
   'vpin_risk_filter', 'kyle_lambda_risk_filter',
@@ -168,7 +169,7 @@ test('batch 1 registers exactly 33 formulas with the correct roles', async () =>
   }
 
   const defaults = quant.createDefaultEngine().listFormulas().map((item) => item.id);
-  assert.equal(defaults.length, 151);
+  assert.equal(defaults.length, 154);
   for (const id of BATCH2_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   for (const id of BATCH_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   assert.equal(new Set(defaults).size, defaults.length);
@@ -1082,6 +1083,55 @@ test('batch 21 calculates best-quote OFI and slippage only from fresh contiguous
   assert.ok(gap.formulas.every((item) => item.raw === null));
 });
 
+
+test('batch 22 registers paper Profit Factor, Expectancy and Risk-of-Ruin diagnostics', async () => {
+  const quant = await loadEngine();
+  assert.deepEqual([...quant.BATCH22_FORMULA_IDS], BATCH22_IDS);
+  const isolated = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch22Formulas(isolated);
+  const definitions = isolated.listFormulas();
+  assert.equal(definitions.length, 3);
+  assert.deepEqual(definitions.map((item) => item.id), BATCH22_IDS);
+  assert.ok(definitions.every((item) => item.role === 'RISK_FILTER'));
+});
+
+test('batch 22 uses only recent closed paper trades and a real strategy equity baseline', async () => {
+  const quant = await loadEngine();
+  const engine = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch22Formulas(engine);
+  const now = Date.now();
+  const paperTradeHistory = Array.from({ length: 40 }, (_, index) => ({
+    pnlUsd: index % 4 === 0 ? -10 : 20,
+    pnlPctOnMargin: index % 4 === 0 ? -2 : 4,
+    marginUsd: 100,
+    openedAt: now - (40 - index) * 3_600_000 - 60_000,
+    closedAt: now - (40 - index) * 3_600_000,
+  }));
+  const equityCurve = [
+    { timestamp: now - 40 * 3_600_000, equity: 10_000 },
+    { timestamp: now, equity: 10_500 },
+  ];
+  const sample = input({ paperTradeHistory, equityCurve, now });
+  const snapshot = engine.evaluateAll(sample);
+  assert.equal(snapshot.formulas.length, 3);
+  const values = Object.fromEntries(snapshot.formulas.map((item) => [item.id, item.raw]));
+  assert.ok(values.paper_profit_factor_risk_filter > 0.8);
+  assert.ok(values.paper_expectancy_risk_filter > 0.5);
+  assert.ok(values.paper_risk_of_ruin_risk_filter >= 0 && values.paper_risk_of_ruin_risk_filter <= 1);
+  assert.equal(values.paper_risk_of_ruin_risk_filter,
+    engine.evaluateAll(sample).formulas[2].raw, 'bootstrap must be deterministic');
+  for (const result of snapshot.formulas) {
+    assert.ok(result.raw !== null && Number.isFinite(result.raw), result.id);
+    assert.ok(result.raw >= 0 && result.raw <= 1, result.id);
+  }
+  const missing = engine.evaluateAll(input({ paperTradeHistory: [], equityCurve, now }));
+  assert.ok(missing.formulas.every((item) => item.raw === null));
+  const noEquity = engine.evaluateAll(input({ paperTradeHistory, now }));
+  assert.equal(noEquity.formulas.find((item) => item.id === 'paper_risk_of_ruin_risk_filter').raw, null);
+  const stale = paperTradeHistory.map((trade) => ({ ...trade, closedAt: now - 100 * 24 * 60 * 60_000 }));
+  assert.ok(engine.evaluateAll(input({ paperTradeHistory: stale, equityCurve, now })).formulas.every((item) => item.raw === null));
+});
+
 test('every batch-1 formula survives missing, malformed and zero-denominator data', async () => {
   const quant = await loadEngine();
   const engine = new quant.QuantFormulaEngine({}, false);
@@ -1218,8 +1268,8 @@ test('registry has no fixed formula cap and evaluates 230+ registered formulas',
   }));
   for (const definition of extra) engine.registerFormula(definition);
   const snapshot = engine.evaluateAll(input());
-  assert.equal(snapshot.formulas.length, 598);
-  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 598);
+  assert.equal(snapshot.formulas.length, 601);
+  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 601);
   assert.ok(snapshot.formulas.every((item) => Number.isFinite(item.normalized)));
 });
 
