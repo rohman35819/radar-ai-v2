@@ -4148,3 +4148,14 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Exact-head CI pada source/test commit `6806a7d996e252e516524b47c93880b12b78d07b` PASS: RADAR AI tests #2366 (npm test, strict TypeScript, Python offline, PostgreSQL smoke), security scans #1022 (Gitleaks + Trivy), Quant Scientific CI #101.
 - PR #235 open/ready-for-review/unmerged. Browser bundle `public/quant-live.js` belum diregenerasi; Hostless Build dan LIVE belum diverifikasi. Live trading dan withdrawal tetap OFF.
 - NEXT TASK: lanjutkan rumus RET yang memerlukan horizon lebih panjang (HAR-RV/Volatility Cone calibration) hanya setelah histori cukup; audit formula PAIR/DERIV berikutnya dan rancang adapter provenance-checked untuk TRADES/OPT/DERIV/OB/EQ.
+
+
+## 186. QUANT FORMULA IMPLEMENTATION — BATCH 8 — 2 DESEMBER 2026
+- Menambahkan 13 evaluator OHLCV: Close-to-Close Historical Volatility, NATR terpisah, OBV, Accumulation/Distribution Line, Chaikin Money Flow, Chaikin Oscillator, MFI, Force Index, Ease of Movement, Volume Oscillator, Amihud Illiquidity, Roll Spread Estimator, dan Corwin–Schultz Spread.
+- Formula IDs dan metode rinci dicatat di `docs/quant-formula-coverage-audit.md` dan `docs/quant-formula-master-catalog.md`.
+- Data hanya memakai OHLCV yang tersedia; tidak mengklaim VWAP/CVD/VPIN/order flow/historical orderbook. Roll Spread mengembalikan unavailable bila covariance non-negatif, bukan mengasumsikan spread nol.
+- Default registry 92 evaluator (20 core + 72 catalogue). Exact catalogue coverage 72/228; tersisa 156. Batch 8 berisi 5 RISK_FILTER dan 8 SIGNAL.
+- Tes mencakup role/ID, finite bounded output, determinisme, data kurang/cacat/flat, numerical reference untuk OBV/A-D/CMF/MFI/Force Index/Volume Oscillator, fixture publik BTC/ETH M5, realtime canvas dan kapasitas 539 (92 aktual + 447 sintetis khusus kapasitas).
+- Source commit `082a63fa6fe77db13dd0ca31ea690a854495391e`; test/report fixes menyusul. CI awal menemukan kesalahan sintaks pada public-data test dan TS strict null guard pada A/D terminal value; keduanya telah diperbaiki, validasi exact-head terbaru sedang berjalan. Jangan menyatakan PASS sampai workflow selesai.
+- PR #235 tetap pada develop lane; belum merge. Browser bundle belum diregenerasi dan Hostless Build/LIVE belum diverifikasi. Paper-only, live trading dan withdrawal OFF.
+- NEXT TASK: lanjutkan statistik RET/risk yang bisa dihitung dari returns (VaR/Expected Shortfall, Ljung-Box, Jarque-Bera, bootstrap) sebelum menambah adapter data TRADES/OPT/DERIV/OB/EQ. SIZING tetap dipisahkan dari arah alpha.
