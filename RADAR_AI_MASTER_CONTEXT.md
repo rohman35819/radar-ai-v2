@@ -4313,3 +4313,13 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Source commits `9294c4bc39994c9cf48e10c6efde61cbd3b6c5996`, `301f0eaec36653cc44e284763b6330a313269ab6`, `bc9cd2c6446adca703bed092c7b4b05eb24e7171`. Tests `ed61587c20d3abc99762fce745d866adb8a4a3b7`, `6e59654c4ff06507b08f3396fe775d90d5687f4c`, `cd19ca314f354f08a591c111ab27002387ae6062`, `dba2f7ab1d106f5d0ba05d9aa039e273efdf170f`.
 - Browser bundle generated with pinned esbuild 0.25.12 and committed: `70c1ee812442f159e232e32b2d3dcd7a32a3305d` (129,030 bytes; `node --check` PASS). Cache-bust `public/quant.html` updated in `baf5f71ac26051701fd4fa38003e28d7929c0e7b`. Bundle consistency test added in `b5ef244e11c665362624c32b70b9c68670a861ad`. Hostless Build and LIVE still unverified.
 - NEXT TASK: sinkronisasi quote history dengan timestamp aggTrades untuk Effective/Realized Spread dan Lee-Ready; setelah itu options-chain adapter dan spot/perpetual basis. Semua harus tetap fail-closed jika feed tidak tersedia.
+
+
+## 202. QUANT FORMULA IMPLEMENTATION — BATCH 22 — 2 DESEMBER 2026
+- Menambahkan `paper_profit_factor_risk_filter`, `paper_expectancy_risk_filter`, dan `paper_risk_of_ruin_risk_filter`.
+- PaperExecutionEngine menyediakan closed-trade log hasil simulasi (maksimal 200) melalui cloned getter ke QuantFormulaEngine. Tidak mengambil private exchange fills atau live account history.
+- Minimal20 closed trades valid. Profit Factor = gross profit/gross loss yang dipetakan ke quality score [0,1]. Expectancy memakai mean PnL percent on margin yang dipetakan ke score [0,1].
+- Risk-of-Ruin memakai deterministic empirical bootstrap 1.000 paths × 100-trade horizon dengan 50% starting-equity threshold. Output adalah survival probability, bukan raw ruin probability terkalibrasi; membutuhkan initial point dari strategy equity curve.
+- Trade log in-memory only dan reset saat process restart. Fixture OHLCV-only tidak memiliki paper trades sehingga Batch22 0/3 active di fixture tersebut. Missing/malformed/stale history fail closed.
+- Registry 154 (20 core +134 batch); exact catalogue coverage 130/228; tersisa98. Empat helper di luar katalog.
+- NEXT TASK: durable paper trade/equity ledger; synchronized quote-at-trade-time for effective/realized spread and Lee-Ready; then verified options-chain and spot/perpetual basis adapters. Keep live trading OFF.
