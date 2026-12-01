@@ -4231,3 +4231,12 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Chandelier Exit adalah satu lagi Batch 11 row yang exact. Coverage audit/catalogue telah dikoreksi menjadi 102/228; registry total tidak berubah.
 - Browser bundle masih perlu diregenerasi setelah semua perubahan; Hostless Build/LIVE belum diverifikasi. Live trading/withdrawals OFF.
 - NEXT TASK: implementasikan SIZING role terpisah dan data contract untuk strategy equity/trade history, kemudian formula yang butuh TRADES/DERIV/OPT/OB history tanpa substitusi data.
+
+
+## 195. QUANT FORMULA IMPLEMENTATION — BATCH 16 — 2 DESEMBER 2026
+- Menambahkan role terpisah `SIZING` pada FormulaRole. Hasil dinormalisasi [0,1], diagregasi ke `QuantSnapshot.sizingScore`, dan tidak masuk composite alpha, direction, maupun risk gate.
+- Menambahkan Continuous Kelly (Thorp) dari RET, Fractional Kelly (half-Kelly) dari strategy-level EQ, Volatility Targeting (target annual vol default 20%), dan ATR-Based Position Sizing (risk budget default 1%, stop ATR×multiplier).
+- Kelly dibatasi `kellyCap` default 0.25. Fractional Kelly tanpa `equityCurve` return null. SIZING belum digunakan PaperExecutionEngine atau order path; hanya riset fraksi posisi, live trading tetap OFF.
+- Default registry 129 evaluator (20 core +109 batch). Exact catalogue coverage 106/228; tersisa 122. Tiga helper Batch11 bukan baris katalog dan tidak dihitung.
+- Source commit `b602c65d33e65c5b1bbcb53682c2d8e73ffa91cd`; tests/report/canvas follow. Exact-head CI pending.
+- NEXT TASK: hubungkan paper execution equity curve yang nyata dan terukur ke FormulaInput, lalu tambahkan SIZING lain hanya setelah input EQ/RET valid; jangan menghubungkan sizing ke live orders.
