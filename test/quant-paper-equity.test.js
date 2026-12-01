@@ -117,3 +117,11 @@ test('Sortino and Omega consume the paper equity curve and do not proxy underlyi
   assert.ok(Number.isFinite(withEquity.formulas.find((item) => item.id === 'sortino_ratio_signal').raw));
   assert.ok(Number.isFinite(withEquity.formulas.find((item) => item.id === 'omega_ratio_signal').raw));
 });
+
+test('Quant Trading HUD shows paper sizing separately and passes real paper equity to the engine', async () => {
+  const fs = require('node:fs');
+  const source = fs.readFileSync(require.resolve('../src/quant/QuantTradingView.tsx'), 'utf8');
+  assert.match(source, /equityCurve:\s*this\.options\.executor\.getEquityCurve\(\)/);
+  assert.match(source, /PAPER SIZING/);
+  assert.match(source, /active\.sizingScore/);
+});
