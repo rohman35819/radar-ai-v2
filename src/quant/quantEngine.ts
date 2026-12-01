@@ -24,7 +24,7 @@ export type FormulaCategory =
  * Peran formula. SIGNAL dan RET menyumbang arah; RISK_FILTER hanya mengatur
  * kekuatan sinyal (gate) dan TIDAK pernah memicu arah secara buta.
  */
-export type FormulaRole = 'SIGNAL' | 'RISK_FILTER' | 'RET';
+export type FormulaRole = 'SIGNAL' | 'RISK_FILTER' | 'RET' | 'SIZING';
 
 export type TimeframeId = 'M5' | 'M15' | 'M30' | 'H1' | 'H4' | 'D1';
 
@@ -238,7 +238,7 @@ export interface FormulaResult {
   readonly role: FormulaRole;
   readonly weight: number;
   readonly raw: number | null;
-  /** SIGNAL/RET: [-1, +1]. RISK_FILTER: [0, 1] (kekuatan tren/risiko). */
+  /** SIGNAL/RET: [-1, +1]. RISK_FILTER/SIZING: [0, 1]; SIZING is a separate fractional suggestion, never alpha. */
   readonly normalized: number;
   readonly samples: number;
 }
@@ -276,6 +276,8 @@ export interface QuantSnapshot {
   readonly roleScores: Readonly<Record<FormulaRole, number>>;
   /** 0..1 dari ADX/DMI; 1 bila tidak ada RISK_FILTER terdaftar. */
   readonly riskFilterStrength: number;
+  /** Weighted suggested capital fraction from SIZING plugins; 0 when none. Not an order instruction. */
+  readonly sizingScore: number;
   readonly formulas: readonly FormulaResult[];
   readonly diagnostics: QuantDiagnostics;
   readonly direction: 'LONG' | 'SHORT' | 'NEUTRAL';
@@ -858,12 +860,14 @@ export class QuantFormulaEngine {
       mean_reversion_statarb: 0,
       simulation_greeks_risk: 0,
     };
-    const roleTotals: Record<FormulaRole, number> = { SIGNAL: 0, RISK_FILTER: 0, RET: 0 };
-    const roleCounts: Record<FormulaRole, number> = { SIGNAL: 0, RISK_FILTER: 0, RET: 0 };
+    const roleTotals: Record<FormulaRole, number> = { SIGNAL: 0, RISK_FILTER: 0, RET: 0, SIZING: 0 };
+    const roleCounts: Record<FormulaRole, number> = { SIGNAL: 0, RISK_FILTER: 0, RET: 0, SIZING: 0 };
     let directionSum = 0;
     let directionWeight = 0;
     let riskSum = 0;
     let riskWeight = 0;
+    let sizingSum = 0;
+    let sizingWeight = 0;
 
     for (const definition of this.formulas.values()) {
       let raw: number | null = null;
@@ -880,7 +884,7 @@ export class QuantFormulaEngine {
       // RISK_FILTER sudah berupa kekuatan [0,1]; jangan di-Z-scorekan menjadi negatif.
       const normalized = raw === null
         ? 0
-        : role === 'RISK_FILTER'
+        : role === 'RISK_FILTER' || role === 'SIZING'
           ? clamp(raw, 0, 1)
           : Math.tanh(zScoreLast(window));
       results.push({
@@ -902,6 +906,10 @@ export class QuantFormulaEngine {
           // Filter risiko tidak masuk ke penjumlahan arah; ia hanya menguatkan/melemahkan.
           riskSum += normalized * definition.weight;
           riskWeight += definition.weight;
+        } else if (role === 'SIZING') {
+          // Position sizing terpisah dari alpha; tidak boleh mengubah arah atau risk gate.
+          sizingSum += normalized * definition.weight;
+          sizingWeight += definition.weight;
         } else {
           directionSum += normalized * definition.weight;
           directionWeight += definition.weight;
@@ -918,7 +926,9 @@ export class QuantFormulaEngine {
       SIGNAL: safeAverage(roleTotals.SIGNAL, roleCounts.SIGNAL),
       RISK_FILTER: safeAverage(roleTotals.RISK_FILTER, roleCounts.RISK_FILTER),
       RET: safeAverage(roleTotals.RET, roleCounts.RET),
+      SIZING: safeAverage(roleTotals.SIZING, roleCounts.SIZING),
     };
+    const sizingScore = sizingWeight > 0 ? clamp(sizingSum / sizingWeight, 0, 1) : 0;
     const riskFilterStrength = riskWeight > 0 ? clamp(riskSum / riskWeight, 0, 1) : 1;
     // Gate 0.5..1: tren lemah meredam sinyal, tidak membalik arah.
     const riskGate = 0.5 + 0.5 * riskFilterStrength;
@@ -937,6 +947,7 @@ export class QuantFormulaEngine {
       categoryScores,
       roleScores,
       riskFilterStrength,
+      sizingScore,
       formulas: results,
       diagnostics: {
         realisedVolatility: features.realisedVolatility,
