@@ -88,6 +88,7 @@ for (let end = WINDOW; end <= btc.candles.length; end += STEP) {
 }
 const sorted = [...strengths].sort((left, right) => left - right);
 const batchResults = snapshot.formulas.filter((item) => quant.BATCH1_FORMULA_IDS.includes(item.id));
+const batch2Results = snapshot.formulas.filter((item) => quant.BATCH2_FORMULA_IDS.includes(item.id));
 const report = {
   schema_version: 'quant-batch1-public-check.v1',
   checksums_verified: true,
@@ -108,11 +109,16 @@ const report = {
   engine: {
     registered: allDefinitions.length,
     batch1: quant.BATCH1_FORMULA_IDS.length,
+    batch2: quant.BATCH2_FORMULA_IDS.length,
     active: snapshot.formulas.filter((item) => item.raw !== null).length,
     active_batch1: batchResults.filter((item) => item.raw !== null).length,
+    active_batch2: batch2Results.filter((item) => item.raw !== null).length,
     composite_alpha_score: snapshot.compositeAlphaScore,
     role_scores: snapshot.roleScores,
   },
+  batch2_formulas: batch2Results.map((item) => ({
+    id: item.id, role: item.role, raw: item.raw, normalized: item.normalized,
+  })),
   risk_filter: {
     full_window_strength: snapshot.riskFilterStrength,
     rolling_window_size: WINDOW,
