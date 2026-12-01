@@ -11,7 +11,7 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
 - Batch 3: 3 return-based statistical risk filters (Hurst R/S, Lo-MacKinlay Variance Ratio, Vol-of-Vol).
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
-- These are source-branch counts only. The browser bundle still needs regeneration; PR #235 is open/draft/unmerged; Hostless Build and LIVE are not verified.
+- These are source-branch counts only. The browser bundle still needs regeneration; PR #235 is open/ready-for-review/unmerged; Hostless Build and LIVE are not verified.
 
 ## Already registered (48 catalogue entries)
 
@@ -296,6 +296,6 @@ Beta-Adjusted Exposure | SIZING | RET
 ## Handoff state
 
 - Branch: feat/quant-formula-batch1
-- PR #235: OPEN, DRAFT, not merged.
+- PR #235: OPEN, READY FOR REVIEW, not merged.
 - Last recorded CI-passing head before this documentation-only update: 9a0fb1533336da8f0f6dfdfffd4790205b3ab109
 - Hostless Build/LIVE: not verified.
