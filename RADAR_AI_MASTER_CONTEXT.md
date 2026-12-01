@@ -4248,3 +4248,14 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - HUD menampilkan `PAPER SIZING` terpisah. SIZING score belum dipakai untuk mengubah PaperExecutionEngine margin atau order path; live trading/withdrawal tetap OFF.
 - Tes ditambahkan untuk timestamp, mark-to-market, equity provenance, EQ-only formulas dan HUD binding. CI exact-head pending.
 - NEXT TASK: audit apakah equity curve mencakup seluruh posisi multi-symbol dan fee/mark-to-market dengan benar; kemudian tambah trade-history contract untuk Profit Factor/Expectancy/Risk of Ruin. Jangan menganggap paper EQ sebagai akun live.
+
+
+## 196. QUANT FORMULA IMPLEMENTATION — BATCH 17 — 2 DESEMBER 2026
+- Menambahkan `maximum_drawdown_risk_filter`, `average_drawdown_risk_filter`, `calmar_ratio_risk_filter`, `ulcer_index_risk_filter`, dan `equity_sharpe_ratio_risk_filter`.
+- Semua memakai strategy-level `equityCurve` yang memiliki minimal 31 titik, timestamp strictly increasing, equity positif. Tidak ada substitusi dari underlying OHLCV.
+- Average Drawdown adalah mean dari observasi underwater; Ulcer Index adalah RMS percentage drawdown; Calmar menggunakan CAGR/max drawdown dan baru tersedia setelah 30 hari; Sharpe memakai log return equity dan interval sampling aktual.
+- Output bounded [0,1] RISK_FILTER, bukan risk limit terkalibrasi. Fixture BTC/ETH OHLCV tidak memuat strategy EQ sehingga lima formula ini memang null/tidak aktif pada fixture tersebut.
+- Registry 134 (20 core +114 batch evaluators); exact catalogue coverage 111/228; tersisa 117. Tiga helper Batch 11 di luar daftar BOS tidak dihitung.
+- Source commit `33f0f9566b7fa2d34ca2fc067fb307b2ed1b8f00`; tests dan report diperbarui di commit `d82771693e74c5cbc7adb1bd710f8491f47d5f6a`, `740e3fe56c8b0e4752554da22a2e0ddb51201e77`, `3ed0faaf89956d129943a178f65503ce3ad7f94e`, `b13422ac4af99891acb26f06b878891a810b61d8`, `f3e08e2af3c8fb50c4be1e498b649117cd3058c9`.
+- Exact-head CI masih harus diverifikasi; browser bundle, merge, Hostless Build dan LIVE belum diverifikasi. Live trading/withdrawal OFF.
+- NEXT TASK: lanjutkan input contract multi-asset yang provenance-checked untuk inverse-volatility weights, risk parity, Markowitz/minimum variance; setelah itu EQ risk metrics harus dihubungkan ke paper strategy ledger yang nyata sebelum dipromosikan di UI. TRADES/OPT/DERIV/historical OB tetap blocked sampai feed historis tersedia.
