@@ -1,5 +1,7 @@
 'use strict';
 
+// Batch 22 exact-head release check: registry IDs must be present in the regenerated browser bundle.
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
