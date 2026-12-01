@@ -84,3 +84,16 @@ This audit and the associated formula work are research/paper-only. No live orde
 3. Add data contracts and adapters for TRADES, OPT, DERIV, historical OB, and EQ only when the source and data quality can be verified.
 4. Add a distinct SIZING path and tests; keep sizing outputs separate from alpha.
 5. Run exact-head CI/security on the final PR head; only then consider merge and separately verify Hostless Build/LIVE.
+
+
+## Exact-head validation evidence — 2 December 2026
+
+Commit `58b6f6018ef8e0bc94e54344d4bcef821de07ae9` (the audit documentation update on this branch) has these completed GitHub Actions checks:
+
+| Workflow | Run | Result |
+|---|---:|---|
+| RADAR AI tests | #2258 | PASS |
+| RADAR AI security scans (Gitleaks + Trivy) | #977 | PASS |
+| Quant Scientific CI | #56 | PASS |
+
+These are GitHub Actions results for the cited commit. They validate the repository test/security/scientific-research workflows; they do **not** mean the entire BOS formula catalogue has been implemented, nor do they verify Hostless Build/LIVE.
