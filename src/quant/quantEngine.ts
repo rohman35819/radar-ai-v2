@@ -4374,18 +4374,19 @@ export function registerBatch17Formulas(engine: QuantFormulaEngine): void {
 
 /* Batch 18 — provenance-aligned long-only portfolio allocation weights. */
 function alignedPortfolioReturns(ctx: FormulaContext): number[][] | null {
+  const peerEntries = Object.entries(ctx.peerCandles)
+    .filter(([symbol]) => symbol !== ctx.symbol)
+    .sort(([a], [b]) => a.localeCompare(b));
   const entries: [string, readonly Candle[]][] = [
     [ctx.symbol, ctx.candles],
-    ...Object.entries(ctx.peerCandles).filter(([symbol]) => symbol !== ctx.symbol),
+    ...peerEntries,
   ];
   const unique = new Set<string>();
-  const series = entries
-    .filter(([symbol, candles]) => {
-      if (!symbol || unique.has(symbol) || candles.length === 0) return false;
-      unique.add(symbol);
-      return true;
-    })
-    .sort(([a], [b]) => a.localeCompare(b));
+  const series = entries.filter(([symbol, candles]) => {
+    if (!symbol || unique.has(symbol) || candles.length === 0) return false;
+    unique.add(symbol);
+    return true;
+  });
   if (series.length < 2 || series.length > 10) return null;
   const maps = series.map(([, candles]) => {
     const map = new Map<number, number>();
@@ -4429,7 +4430,7 @@ function portfolioCovariance(returns: readonly (readonly number[])[]): number[][
       covariance[i]![j] = sum / (left.length - 1);
     }
   }
-  return covariance.every((row) => isFiniteSeries(row) && (row[0] ?? 0) >= 0) ? covariance : null;
+  return covariance.every((row, index) => isFiniteSeries(row) && (row[index] ?? 0) > 0) ? covariance : null;
 }
 
 function projectPortfolioSimplex(values: readonly number[]): number[] | null {
