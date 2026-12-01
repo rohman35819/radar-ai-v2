@@ -34,7 +34,7 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 
 **Group 1 — all 33 installed:** SMA, EMA, WMA, DEMA, TEMA, HMA, KAMA, VWMA, MACD, PPO, ADX/DMI, Aroon, Parabolic SAR, Supertrend, Ichimoku Cloud, Donchian Channel Breakout, Keltner Channel Breakout, RSI Wilder, Stochastic, Stochastic RSI, CCI, Williams %R, ROC, TRIX, Awesome Oscillator, Vortex, Coppock Curve, KST, Linear Regression Slope, Kalman Filter Trend, TSMOM, Cross-Sectional Momentum, Heikin-Ashi Trend.
 
-**Group 2 — 10 installed:** Rolling Z-Score, Bollinger Bands, Bollinger %B, Connors RSI, Percentile Rank Reversion (Batch 2), Engle–Granger Cointegration, Cointegrated Pair Spread Z-Score, OU Pair Spread Half-Life (Batch 13), Kalman Adaptive Pair Spread Signal and Rolling OLS Hedge-Ratio Stability (Batch 14). Pair methods require timestamp-aligned benchmark candles; unaligned samples fail closed.
+**Group 2 — 11 installed:** Rolling Z-Score, Bollinger Bands, Bollinger %B, Connors RSI, Percentile Rank Reversion (Batch 2), Engle–Granger Cointegration, Cointegrated Pair Spread Z-Score, OU Pair Spread Half-Life (Batch 13), Kalman Adaptive Pair Spread Signal and Rolling OLS Hedge-Ratio Stability (Batch 14), and Funding Rate Z-Score (Batch 20). Pair formulas require aligned pair data; funding requires fresh derivatives history.
 
 **Group 3 — 12 installed:** Close-to-Close Historical Volatility, Parkinson, Garman-Klass, Rogers-Satchell, Yang-Zhang, EWMA Volatility, ATR (combined ATR/NATR evaluator), NATR (independently exposed in Batch 8), Chaikin Volatility, Bollinger Bandwidth, Historical Volatility Percentile Rank, Volatility Regime Ratio.
 
@@ -129,6 +129,8 @@ Snapshot metrics do not replace durable historical OFI, effective/realized sprea
 **Group 8 — 4 additional installed:** Inverse-Volatility Portfolio Weight, Equal Risk Contribution / Risk Parity, Long-Only Minimum Variance Portfolio Weight, and Long-Only Markowitz Mean-Variance Weight (Batch 18). These require timestamp-aligned multi-asset return history and emit the current asset's separate SIZING weight.
 
 **Group 7 — 6 additional installed:** Cumulative Volume Delta, AggTrade Count Imbalance, VPIN, Kyle's Lambda, Rolling Aggregate-Trade VWAP Deviation and Rolling Trade Volume Profile POC (Batch 19). These require timestamped Binance aggregate-trade prints; no trade stream means null.
+
+**Group 7 — 4 additional installed:** Open Interest Delta, OI-to-Rolling-Volume Ratio, Global Long-Short Account Ratio and Raw Funding Rate (Batch 20). They require fresh derivatives snapshots; missing/stale data returns null.
 
 ## Required status semantics and guardrails
 
@@ -430,3 +432,11 @@ Beta-Adjusted Exposure | SIZING | RET
 - VPIN uses 50 volume buckets over the retained sample. Kyle's Lambda is a normalized regression diagnostic from aggregate-trade price changes and signed quantity; it is an approximation, not a full event-by-event order-flow model. VWAP and POC are rolling recent-aggTrade values, not full-session historical statistics.
 - Trade history is in-memory and not persisted. It is not a substitute for a durable historical trade store; stale/missing/invalid streams fail closed.
 - Exact catalogue coverage after Batch 19: 121/228; 107 remain pending. Default engine registry: 144 (20 core +124 batch evaluators), including 3 Batch 11 research helpers outside the catalogue.
+
+
+## Batch 20 implementation notes — derivatives sentiment
+- The read-only proxy allowlist now includes `/fapi/v1/fundingRate`, `/fapi/v1/openInterest`, and `/futures/data/globalLongShortAccountRatio`, with bounded symbols/periods/limits and no credential forwarding.
+- Feeder polls funding history (up to 100), current open interest (sampled once per 60s) and global long-short account ratio (5m period, up to 100) for each configured symbol. These series are deduplicated by timestamp and retained in memory.
+- Funding Raw and Funding Z-Score are contrarian signals; OI Delta requires at least two samples and price-direction confirmation; OI/Volume uses the rolling available base-volume window (not falsely labelled a complete 24h sample); Long/Short Account Ratio is a contrarian crowding signal.
+- Derivatives snapshots older than five minutes fail closed. No derivative series is persisted yet; longer-horizon research requires durable storage/checkpointing.
+- Exact catalogue coverage after Batch 20: 126/228; 102 remain pending. Default registry: 149 (20 core +129 batch evaluators), with 3 Batch 11 research helpers outside the catalogue.
