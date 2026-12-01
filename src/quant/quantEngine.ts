@@ -1080,6 +1080,7 @@ export function registerDefaultFormulas(engine: QuantFormulaEngine): void {
   registerBatch8Formulas(engine);
   registerBatch9Formulas(engine);
   registerBatch10Formulas(engine);
+  registerBatch11Formulas(engine);
 }
 
 // ---------------------------------------------------------------------------
@@ -3619,6 +3620,121 @@ export const BATCH10_FORMULA_IDS: readonly string[] = BATCH10_FORMULAS.map((form
 
 export function registerBatch10Formulas(engine: QuantFormulaEngine): void {
   for (const formula of BATCH10_FORMULAS) {
+    engine.registerFormula({
+      id: formula.id,
+      name: formula.name,
+      category: 'simulation_greeks_risk',
+      role: formula.role,
+      weight: formula.weight,
+      evaluate: formula.evaluate,
+    });
+  }
+}
+
+
+
+/* Batch 11 — downside performance and OHLCV exit-risk metrics. */
+function downsideDeviation(values: readonly number[], target = 0): number | null {
+  if (values.length < 20 || !isFiniteSeries(values)) return null;
+  let sumSquares = 0;
+  for (const value of values) sumSquares += Math.min(0, value - target) ** 2;
+  const deviation = Math.sqrt(sumSquares / values.length);
+  return Number.isFinite(deviation) ? deviation : null;
+}
+
+const BATCH11_FORMULAS: readonly BatchFormula[] = [
+  {
+    id: 'downside_deviation_risk_filter', name: 'Downside Deviation Risk Score',
+    role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      const returns = ctx.features.logReturns.slice(-60);
+      const downside = downsideDeviation(returns);
+      if (downside === null || !(downside > 0)) return null;
+      const annualised = downside * Math.sqrt(ctx.features.periodsPerYear);
+      return Number.isFinite(annualised) ? clamp(1 / (1 + annualised), 0, 1) : null;
+    },
+  },
+  {
+    id: 'sortino_ratio_signal', name: 'Sortino Ratio',
+    role: 'SIGNAL', weight: 0.8,
+    evaluate: (ctx) => {
+      const returns = ctx.features.logReturns.slice(-60);
+      const downside = downsideDeviation(returns);
+      if (downside === null || !(downside > 0)) return null;
+      const ratio = (meanOf(returns) / downside) * Math.sqrt(ctx.features.periodsPerYear);
+      return Number.isFinite(ratio) ? clamp(Math.tanh(ratio / 3), -1, 1) : null;
+    },
+  },
+  {
+    id: 'omega_ratio_signal', name: 'Omega Ratio (Threshold 0)',
+    role: 'SIGNAL', weight: 0.7,
+    evaluate: (ctx) => {
+      const returns = ctx.features.logReturns.slice(-120);
+      if (returns.length < 30 || !isFiniteSeries(returns)) return null;
+      let gains = 0, losses = 0;
+      for (const value of returns) {
+        if (value > 0) gains += value;
+        else if (value < 0) losses -= value;
+      }
+      if (gains === 0 && losses === 0) return null;
+      if (losses === 0) return 1;
+      if (gains === 0) return -1;
+      const ratio = gains / losses;
+      return Number.isFinite(ratio) && ratio > 0 ? clamp(Math.tanh(Math.log(ratio)), -1, 1) : null;
+    },
+  },
+  {
+    id: 'gain_to_pain_ratio_signal', name: 'Gain-to-Pain Ratio',
+    role: 'SIGNAL', weight: 0.7,
+    evaluate: (ctx) => {
+      const returns = ctx.features.logReturns.slice(-120);
+      if (returns.length < 30 || !isFiniteSeries(returns)) return null;
+      const total = returns.reduce((sum, value) => sum + value, 0);
+      const pain = returns.reduce((sum, value) => sum + Math.max(0, -value), 0);
+      if (!(pain > 0)) return total > 0 ? 1 : null;
+      const ratio = total / pain;
+      return Number.isFinite(ratio) ? clamp(Math.tanh(ratio), -1, 1) : null;
+    },
+  },
+  {
+    id: 'upside_potential_ratio_signal', name: 'Upside Potential Ratio',
+    role: 'SIGNAL', weight: 0.7,
+    evaluate: (ctx) => {
+      const returns = ctx.features.logReturns.slice(-60);
+      const downside = downsideDeviation(returns);
+      if (downside === null || !(downside > 0)) return null;
+      const upside = meanOf(returns.map((value) => Math.max(0, value)));
+      const ratio = upside / downside;
+      return Number.isFinite(ratio) ? clamp(Math.tanh(ratio / 3), -1, 1) : null;
+    },
+  },
+  {
+    id: 'chandelier_exit_risk_filter', name: 'Chandelier Exit Distance Risk Filter',
+    role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      const series = ohlcvSeries(ctx);
+      const period = 22;
+      if (!series || series.closes.length < period || !(ctx.features.atr > 0)) return null;
+      const close = lastOf(series.closes);
+      const average = smaOf(series.closes, 20);
+      const highest = extremeOf(series.highs, period, true);
+      const lowest = extremeOf(series.lows, period, false);
+      if (close === undefined || average === null || highest === null || lowest === null) return null;
+      const stop = close >= average
+        ? highest - 3 * ctx.features.atr
+        : lowest + 3 * ctx.features.atr;
+      const distanceInAtr = close >= average
+        ? (close - stop) / ctx.features.atr
+        : (stop - close) / ctx.features.atr;
+      return Number.isFinite(distanceInAtr) ? clamp(distanceInAtr / 3, 0, 1) : null;
+    },
+  },
+];
+
+export const BATCH11_FORMULA_IDS: readonly string[] = BATCH11_FORMULAS.map((formula) => formula.id);
+
+export function registerBatch11Formulas(engine: QuantFormulaEngine): void {
+  for (const formula of BATCH11_FORMULAS) {
     engine.registerFormula({
       id: formula.id,
       name: formula.name,
