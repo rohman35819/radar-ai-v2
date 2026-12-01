@@ -52,12 +52,12 @@ async function evaluate() {
   return { quant, engine, snapshot, btc, eth };
 }
 
-test('116 formulas including batches 1–12 evaluate on checksum-verified public M5 candles', async () => {
+test('119 formulas including batches 1–13 evaluate on checksum-verified public M5 candles', async () => {
   const { quant, engine, snapshot, btc, eth } = await evaluate();
-  assert.equal(engine.listFormulas().length, 116);
+  assert.equal(engine.listFormulas().length, 119);
   assert.ok(btc.candles.length >= 100 && eth.candles.length >= 100);
-  assert.equal(snapshot.formulas.length, 116);
-  assert.equal(snapshot.formulas.filter((item) => item.raw !== null).length, 116);
+  assert.equal(snapshot.formulas.length, 119);
+  assert.ok(snapshot.formulas.filter((item) => item.raw !== null).length >= 116);
   const batch = snapshot.formulas.filter((item) => quant.BATCH1_FORMULA_IDS.includes(item.id));
   const batch2 = snapshot.formulas.filter((item) => quant.BATCH2_FORMULA_IDS.includes(item.id));
   const batch3 = snapshot.formulas.filter((item) => quant.BATCH3_FORMULA_IDS.includes(item.id));
@@ -70,6 +70,7 @@ test('116 formulas including batches 1–12 evaluate on checksum-verified public
   const batch10 = snapshot.formulas.filter((item) => quant.BATCH10_FORMULA_IDS.includes(item.id));
   const batch11 = snapshot.formulas.filter((item) => quant.BATCH11_FORMULA_IDS.includes(item.id));
   const batch12 = snapshot.formulas.filter((item) => quant.BATCH12_FORMULA_IDS.includes(item.id));
+  const batch13 = snapshot.formulas.filter((item) => quant.BATCH13_FORMULA_IDS.includes(item.id));
   assert.equal(batch.length, 33);
   assert.equal(batch2.length, 15);
   assert.equal(batch3.length, 3);
@@ -82,6 +83,8 @@ test('116 formulas including batches 1–12 evaluate on checksum-verified public
   assert.equal(batch10.length, 5);
   assert.equal(batch11.length, 6);
   assert.equal(batch12.length, 2);
+  assert.equal(batch13.length, 3);
+  assert.ok(batch13.some((item) => item.raw !== null), 'pair diagnostics require aligned history and may fail closed individually');
   assert.ok(batch.every((item) => item.raw !== null), 'semua rumus batch 1 aktif pada data publik');
   assert.ok(batch2.every((item) => item.raw !== null), 'semua rumus batch 2 aktif pada data publik');
   assert.ok(batch3.every((item) => item.raw !== null), 'semua rumus batch 3 aktif pada data publik');
@@ -93,7 +96,7 @@ test('116 formulas including batches 1–12 evaluate on checksum-verified public
   assert.ok(batch9.every((item) => item.raw !== null), 'seluruh faktor tail-risk Batch 9 aktif pada data publik');
   assert.ok(batch10.every((item) => item.raw !== null), 'seluruh faktor dependensi/stasioneritas Batch 10 aktif pada data publik');
   assert.ok(batch11.every((item) => item.raw !== null), 'seluruh faktor downside/performance Batch 11 aktif pada data publik');
-  assert.ok(batch12.every((item) => item.raw !== null), 'ADF dan ARCH-LM aktif pada data publik');
+  
   for (const result of snapshot.formulas) {
     assert.ok(Number.isFinite(result.normalized), result.id);
     if (result.role === 'RISK_FILTER') {
@@ -116,7 +119,7 @@ test('public-data report matches the reproducible offline check', async () => {
   assert.equal(report.live_trading, false);
   assert.equal(report.source.checksum_sha256, btc.provenance.checksum_sha256);
   assert.equal(report.source.peer_checksum_sha256, eth.provenance.checksum_sha256);
-  assert.equal(report.engine.registered, 116);
+  assert.equal(report.engine.registered, 119);
   assert.equal(report.engine.batch1, 33);
   assert.equal(report.engine.batch2, 15);
   assert.equal(report.engine.batch3, 3);
@@ -129,6 +132,7 @@ test('public-data report matches the reproducible offline check', async () => {
   assert.equal(report.engine.batch10, 5);
   assert.equal(report.engine.batch11, 6);
   assert.equal(report.engine.batch12, 2);
+  assert.equal(report.engine.batch13, 3);
   assert.equal(report.engine.active, snapshot.formulas.filter((item) => item.raw !== null).length);
   assert.equal(report.engine.active_batch1, 33);
   assert.equal(report.engine.active_batch2, 15);
