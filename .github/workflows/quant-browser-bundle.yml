@@ -19,9 +19,9 @@ jobs:
       - name: Checkout PR head branch
         uses: actions/checkout@v7
         with:
-          repository: \${{ github.event.pull_request.head.repo.full_name }}
-          ref: \${{ github.event.pull_request.head.ref }}
-          token: \${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.ref }}
+          token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
       - name: Set up Node
         uses: actions/setup-node@v7
@@ -36,7 +36,7 @@ jobs:
           wc -c public/quant-live.js
       - name: Commit generated browser bundle to PR branch
         env:
-          PR_HEAD_REF: \${{ github.event.pull_request.head.ref }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -46,7 +46,7 @@ jobs:
             exit 0
           fi
           git commit -m "build(quant): regenerate browser bundle"
-          git push origin "HEAD:\${PR_HEAD_REF}"
+          git push origin "HEAD:${PR_HEAD_REF}"
       - name: Upload generated bundle artifact
         uses: actions/upload-artifact@v4
         with:
