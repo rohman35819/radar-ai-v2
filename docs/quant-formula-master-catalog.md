@@ -5,8 +5,8 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 ## Verified count
 
 - Entries present in the pasted list: **228**, not 230. The message says 230 but two entries are not present in the pasted text. Do not invent the missing two.
-- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **106**.
-- Remaining entries not registered as distinct evaluators: **122**.
+- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **111**.
+- Remaining entries not registered as distinct evaluators: **117**.
 - Batch 1: 33/33 Trend & Momentum entries.
 - Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
 - Batch 3: 3 return-based statistical risk filters (Hurst R/S, Lo-MacKinlay Variance Ratio, Vol-of-Vol).
