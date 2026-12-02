@@ -3492,3 +3492,15 @@ BOS memberikan kewenangan tetap kepada AI untuk mengusulkan dan menetapkan tamba
 - Moved `/api/quant/binance` ahead of the global limiter and gave it a dedicated 120 req/min limiter (`QUANT_BINANCE_LOCAL_RATE_LIMITED`); reduced browser polling to ticker 30 s and klines 300 s; bundle bumped to `quant-live.js?v=3`.
 - No auth/login, live trading, withdrawal or menu change. `node --check server.js` OK and `npm test` run separately before merge.
 
+
+
+## Autonomous Multi-Coin Quant Trading — BOS product decision (3 December 2026)
+
+- Canonical specification: `docs/autonomous-multi-coin-quant-trading-spec.md`.
+- BOS direction: NEXUS is the supervisor/executor for opportunity-driven parallel multi-coin positions; LONG and supported SHORT; staged discovery Top 100 → 50 → 25 → 15; adaptive capital under shared portfolio risk; evaluate about every minute, confirm M5/M15 closed-candle signals, execute only when valid.
+- Multiple independent symbols may be entered concurrently when every signal, risk, capital, venue and capacity gate passes. No fixed order quota and no forced trade. No valid opportunity means NO TRADE.
+- Ranking controls new-entry eligibility only. If a symbol drops outside Top 15, block new entries; keep managing its existing position until TP/SL/trailing/time/invalidation/margin/emergency exit rules decide.
+- These are product requirements and a staged implementation proposal, not active capability. Current documented Quant remains research/manual/paper-only; main Binance account path is observation/read-only; Agent Platform worker/scheduler/live execution remain OFF or incomplete. No all-market scanner, live multi-coin order executor or guaranteed per-minute PnL is claimed.
+- Safety: shared portfolio caps, correlation exposure, per-symbol risk, idempotency, reconciliation, reduce-only closes, audit, kill switch, testnet and explicit BOS approval before live financial execution. No withdrawal permission; no paid resources without approval.
+- Implementation owner map and acceptance gates are in the canonical spec. NEXT: Direktur coordinates Divisi 03/06/01/05 implementation map against current code/PR/CI; Divisi 07 defines provenance-aware position/decision records. Re-verify main/develop divergence; do not bulk-merge develop.
+- Documentation branch: `hotfix/autonomous-quant-trading-spec`; PR/merge and CI status pending at time of entry. Hostless deployment not part of this task.
