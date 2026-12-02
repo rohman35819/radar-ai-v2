@@ -127,6 +127,20 @@ test('Merton and Kou estimate distinct jump-tail variance risk from observed ret
   );
 });
 
+test('batch 24 rejects future-dated candles and invalid evaluation time', async () => {
+  const { engine, batch } = await loadModules();
+  const isolated = new engine.QuantFormulaEngine({}, false);
+  batch.registerBatch24Formulas(isolated);
+  const candles = candlesFromReturns(vasicekReturns());
+  const futureTime = candles[candles.length - 1].openTime;
+  for (const now of [futureTime - 1, Number.NaN, Number.POSITIVE_INFINITY]) {
+    const snapshot = isolated.evaluateAll({ ...input(candles), now });
+    for (const result of snapshot.formulas) {
+      assert.equal(result.raw, null, result.id);
+    }
+  }
+});
+
 test('batch 24 fails closed on short, flat, malformed and irregularly spaced candles', async () => {
   const { engine, batch } = await loadModules();
   const isolated = new engine.QuantFormulaEngine({}, false);
