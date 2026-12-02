@@ -102,7 +102,7 @@ test('Realtime Quant Radar uses a separate canvas host without replacing existin
  assert.match(html,/id="market-pulse"/);
  assert.match(html,/id="quant-live-host"/);
  assert.match(html,/href="#market-pulse"/);
- assert.match(html,/<script type="module" src="\/quant-live\.js\?v=20261203-b30"><\/script>/);
+ assert.match(html,/<script type="module" src="\/quant-live\.js\?v=20261203-b31"><\/script>/);
  assert.match(html,/<script src="\/quant\.js\?v=2"><\/script>/);
  assert.match(html,/LIVE TRADING OFF/);
  assert.match(bundle,/TIDAK ADA SINYAL BARU DIBUKA/);
