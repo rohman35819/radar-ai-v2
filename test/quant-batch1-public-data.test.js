@@ -52,11 +52,11 @@ async function evaluate() {
   return { quant, engine, snapshot, btc, eth };
 }
 
-test('167 formulas including batches 1–26 evaluate on checksum-verified public M5 candles', async () => {
+test('168 formulas including batches 1–27 evaluate on checksum-verified public M5 candles', async () => {
   const { quant, engine, snapshot, btc, eth } = await evaluate();
-  assert.equal(engine.listFormulas().length, 167);
+  assert.equal(engine.listFormulas().length, 168);
   assert.ok(btc.candles.length >= 100 && eth.candles.length >= 100);
-  assert.equal(snapshot.formulas.length, 167);
+  assert.equal(snapshot.formulas.length, 168);
   assert.ok(snapshot.formulas.filter((item) => item.raw !== null).length >= 116);
   const batch = snapshot.formulas.filter((item) => quant.BATCH1_FORMULA_IDS.includes(item.id));
   const batch2 = snapshot.formulas.filter((item) => quant.BATCH2_FORMULA_IDS.includes(item.id));
@@ -84,6 +84,7 @@ test('167 formulas including batches 1–26 evaluate on checksum-verified public
   const batch24 = snapshot.formulas.filter((item) => quant.BATCH24_FORMULA_IDS.includes(item.id));
   const batch25 = snapshot.formulas.filter((item) => quant.BATCH25_FORMULA_IDS.includes(item.id));
   const batch26 = snapshot.formulas.filter((item) => quant.BATCH26_FORMULA_IDS.includes(item.id));
+  const batch27 = snapshot.formulas.filter((item) => quant.BATCH27_FORMULA_IDS.includes(item.id));
   assert.equal(batch.length, 33);
   assert.equal(batch2.length, 15);
   assert.equal(batch3.length, 3);
@@ -110,6 +111,8 @@ test('167 formulas including batches 1–26 evaluate on checksum-verified public
   assert.equal(batch24.length, 3);
   assert.equal(batch25.length, 2);
   assert.equal(batch26.length, 3);
+  assert.equal(batch27.length, 1);
+  assert.ok(batch27.every((item) => item.role === 'RISK_FILTER' && item.raw === null), 'public OHLCV fixture has no strategy equity curve');
   assert.ok(batch26.every((item) => item.role === 'RISK_FILTER' && item.raw === null), 'public OHLCV fixture has no aggregate trades');
   assert.deepEqual(batch25.map((item) => item.role), ['SIGNAL', 'SIZING']);
   assert.ok(batch25.every((item) => item.raw === null || Number.isFinite(item.raw)));
@@ -163,6 +166,7 @@ test('public-data report matches the reproducible offline check', async () => {
   const batch24 = snapshot.formulas.filter((item) => quant.BATCH24_FORMULA_IDS.includes(item.id));
   const batch25 = snapshot.formulas.filter((item) => quant.BATCH25_FORMULA_IDS.includes(item.id));
   const batch26 = snapshot.formulas.filter((item) => quant.BATCH26_FORMULA_IDS.includes(item.id));
+  const batch27 = snapshot.formulas.filter((item) => quant.BATCH27_FORMULA_IDS.includes(item.id));
   const report = JSON.parse(readFileSync(REPORT_PATH, 'utf8'));
   assert.equal(report.schema_version, 'quant-batch1-public-check.v1');
   assert.equal(report.checksums_verified, true);
@@ -170,7 +174,7 @@ test('public-data report matches the reproducible offline check', async () => {
   assert.equal(report.live_trading, false);
   assert.equal(report.source.checksum_sha256, btc.provenance.checksum_sha256);
   assert.equal(report.source.peer_checksum_sha256, eth.provenance.checksum_sha256);
-  assert.equal(report.engine.registered, 167);
+  assert.equal(report.engine.registered, 168);
   assert.equal(report.engine.batch24, 3);
   assert.equal(report.engine.active_batch24, batch24.filter((item) => item.raw !== null).length);
   assert.deepEqual(report.batch24_formulas, batch24.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })));
@@ -180,6 +184,9 @@ test('public-data report matches the reproducible offline check', async () => {
   assert.equal(report.engine.batch26, 3);
   assert.equal(report.engine.active_batch26, batch26.filter((item) => item.raw !== null).length);
   assert.deepEqual(report.batch26_formulas, batch26.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })));
+  assert.equal(report.engine.batch27, 1);
+  assert.equal(report.engine.active_batch27, batch27.filter((item) => item.raw !== null).length);
+  assert.deepEqual(report.batch27_formulas, batch27.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })));
   assert.equal(report.engine.batch1, 33);
   assert.equal(report.engine.batch2, 15);
   assert.equal(report.engine.batch3, 3);
