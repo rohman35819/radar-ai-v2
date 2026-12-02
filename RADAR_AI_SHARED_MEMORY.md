@@ -100,3 +100,11 @@
 - Coverage **150/228**, **78 remaining**; registry **174** (20 core +154 batch), four helper evaluators excluded from catalogue count.
 - Generated browser bundle and report synchronized. Main/Hostless/LIVE unchanged; live trading/orders/withdrawals and paid resources OFF.
 - Next Batch32 candidate: Transfer Entropy on exact aligned `peerCandles`; use finite-sample/null correction and synthetic causality tests. Re-audit pending rows and inputs before implementing.
+
+
+## Quant Trading handoff — Batch32 in progress (3 Dec 2026)
+- Branch `feat/quant-formula-batch32`, based on develop after Batch31 and docs PR #259. Adds `transfer_entropy_directional_signal` (SIGNAL) from exact timestamp-aligned peer/target returns.
+- Method: four equal-frequency states per complete return series; bidirectional conditional mutual information (I(Y_t;X_{t-1}\mid Y_{t-1})); subtract 24 deterministic circular-shift null surrogates; leading-series latest return gives bounded [-1,1] heuristic.
+- Requires >=256 returns, exact timestamp equality, timeframe spacing, positive finite closes, no future data. Missing/misaligned/irregular/flat/short data fails closed. Not proof of causality/predictive edge.
+- Target coverage **151/228**, **77 remaining**; registry **175** (20 core +155 batch). Generated bundle/report and exact-head CI pending.
+- Live trading/orders/withdrawals and paid resources OFF. Next: run all CI/security/browser gates; merge only if exact-head green.
