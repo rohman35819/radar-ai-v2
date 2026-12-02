@@ -4436,3 +4436,12 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Target registry: **169** (20 core +149 batch); catalogue coverage **145/228**, **83 remain**. Public OHLCV fixture leaves it unavailable because it has no strategy EQ and Delta is disabled.
 - Batch28 tests, report/browser synchronization and exact-head CI remain pending. Do not merge or claim active until all checks pass.
 - Live trading, order submission and withdrawals remain OFF. No main/LIVE release; free-only budget unchanged.
+
+
+## 213. Quant Batch 28 merge — 3 December 2026
+
+- PR #248 merged to `develop` as `0343de6ff3b41bb9fcb72d1d5bbc102ba11f15e3`. Exact-head `f16b87c07cf4e34438081bd5c482edc3164cb66b`: RADAR AI tests PASS (406/406 Node tests, strict TypeScript, Python offline tests and disposable PostgreSQL integration), Quant Scientific CI PASS, security scans PASS, Quant browser bundle PASS.
+- Added `fixed_ratio_sizing` using Ryan Jones progression and a new `fixedRatioDeltaUsd` engine config field. Default Delta is **0**, intentionally fail-closed until BOS explicitly configures it. Output is a capped equity-risk fraction, not notional or a literal contract count/order.
+- Current exact catalogue coverage: **145/228**; **83 remain**. Registry: **169** (20 core +149 batch evaluators), four helpers outside catalogue. Bundle/report regenerated and committed; public OHLCV fixture correctly leaves this formula unavailable without strategy EQ and Delta.
+- Live trading, order submission and withdrawals remain OFF. No main/LIVE release; free-only budget remains.
+- NEXT: Batch29 should continue with remaining formulas whose exact inputs exist (e.g. return-series fractal/variance-ratio diagnostics) only after checking catalog status and avoiding overlap. Options, quote+trade, liquidation, cross-exchange and multi-strategy inputs remain BLOCKED_INPUT until a real data contract exists.
