@@ -41,7 +41,7 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - Batch 32: 1 timestamp-aligned peer-return Transfer Entropy directional signal with circular-shift null correction.
 - Batch 16: 4 explicit SIZING evaluators (Continuous Kelly/Thorp, Fractional Kelly using strategy EQ, Volatility Targeting and ATR-Based Position Sizing).
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
-- These are source-branch counts for Batch32 branch `feat/quant-formula-batch32`, based on `develop` after Batch31. Batch32 is not merged yet; generated browser bundle/report and exact-head CI remain pending. Hostless Build, production `main`, and LIVE are not verified.
+- These are current source counts on `develop` after Batch32 PR #261 merged as `e28581c018323dab6bfe834175f414852ca4a23a`. Generated browser bundle/report are synchronized; exact-head CI passed. Hostless, production `main` and LIVE are not verified. Hostless Build, production `main`, and LIVE are not verified.
 
 ## Already registered (151 exact catalogue entries)
 
