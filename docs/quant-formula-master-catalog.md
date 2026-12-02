@@ -5,8 +5,8 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 ## Verified count
 
 - Entries present in the pasted list: **228**, not 230. The message says 230 but two entries are not present in the pasted text. Do not invent the missing two.
-- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **143**.
-- Remaining entries not registered as distinct evaluators: **85**.
+- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **144**.
+- Remaining entries not registered as distinct evaluators: **84**.
 - Batch 1: 33/33 Trend & Momentum entries.
 - Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
 - Batch 3: 3 return-based statistical risk filters (Hurst R/S, Lo-MacKinlay Variance Ratio, Vol-of-Vol).
@@ -33,11 +33,12 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - Batch 24: 3 return-series evaluators (Vasicek mean-reverting return signal, Merton normal-jump risk filter, Kou double-exponential jump risk filter).
 - Batch 25: 2 evaluators (GBM log-drift signal and fixed-fractional equity risk-budget sizing).
 - Batch 26: 3 aggTrade evaluators (realized variance, downside semivariance, and bipower-variation diffusion share).
+- Batch 27: 1 strategy-equity evaluator (Information Ratio vs exact-aligned benchmark returns).
 - Batch 16: 4 explicit SIZING evaluators (Continuous Kelly/Thorp, Fractional Kelly using strategy EQ, Volatility Targeting and ATR-Based Position Sizing).
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
 - These are source-branch counts only. The browser bundle still needs regeneration; PR #235 is open/ready-for-review/unmerged; Hostless Build and LIVE are not verified.
 
-## Already registered (143 exact catalogue entries)
+## Already registered (144 exact catalogue entries)
 
 **Group 1 — all 33 installed:** SMA, EMA, WMA, DEMA, TEMA, HMA, KAMA, VWMA, MACD, PPO, ADX/DMI, Aroon, Parabolic SAR, Supertrend, Ichimoku Cloud, Donchian Channel Breakout, Keltner Channel Breakout, RSI Wilder, Stochastic, Stochastic RSI, CCI, Williams %R, ROC, TRIX, Awesome Oscillator, Vortex, Coppock Curve, KST, Linear Regression Slope, Kalman Filter Trend, TSMOM, Cross-Sectional Momentum, Heikin-Ashi Trend.
 
@@ -489,7 +490,7 @@ Exact catalogue coverage after Batch 20: 125/228; 103 remain pending. Default re
 - Added `kou_double_exponential_jump_risk_filter`: estimates asymmetric positive/negative exponential jump-tail second moments from observed outliers. It requires at least six jumps and at least three on each side. It is an empirical tail-moment approximation, not a full Kou MLE.
 - All three formulas use only the existing timestamped RET/OHLCV contract; irregular timestamps, malformed candles, insufficient samples, flat returns and non-finite estimates fail closed with null. The evaluator also rejects a non-finite evaluation clock and any candle whose openTime is later than `context.now`, preventing future-dated observations from entering the fit.
 - These are research diagnostics only. Synthetic unit fixtures verify deterministic bounds and failure behavior; walk-forward/OOS calibration is still required before strategy promotion. No live orders or withdrawals are enabled.
-- Exact catalogue coverage after Batch 26: **143/228**; **85 remain pending**. Registry: **167** (20 legacy core +147 batch evaluators), with four research helpers outside the catalogue.
+- Exact catalogue coverage after Batch 27: **144/228**; **84 remain pending**. Registry: **168** (20 legacy core +148 batch evaluators), with four research helpers outside the catalogue.
 
 
 ## Batch 25 implementation notes — GBM and fixed-fractional sizing — 3 December 2026
@@ -509,3 +510,12 @@ Exact catalogue coverage after Batch 20: 125/228; 103 remain pending. Default re
 - All require at least 61 recent trade prints / 60 returns, strictly increasing aggregate-trade IDs, nondecreasing timestamps, positive finite prices/quantities, and a latest print no older than 180 seconds (5-second future tolerance). Missing/stale/malformed trade history fails closed. No OHLCV proxy is used.
 - Exact catalogue coverage after Batch 26: **143/228**; **85 remain**. Default registry: **167** (20 legacy core +147 batch evaluators), with four research helpers outside the catalogue.
 - Public OHLCV-only fixture should correctly show these three as unavailable; active status requires actual aggTrade stream input. Research-only; live trading and withdrawals remain OFF.
+
+
+## Batch 27 implementation notes — Information Ratio — 3 December 2026
+
+- Added `information_ratio_risk_filter` using only a real strategy-level `equityCurve` and benchmark candle closes aligned on exact timestamps. It computes active log returns, sample tracking error, and annualized Information Ratio using the declared timeframe frequency; output is mapped monotonically to a bounded [0,1] risk-quality score.
+- Requires at least 61 strategy-equity points / 60 active-return observations, positive finite equity and benchmark closes, strictly increasing equally spaced timestamps matching the timeframe, no future points, and nonzero tracking error. Missing/misaligned strategy equity fails closed; underlying asset returns are never substituted for strategy returns.
+- Exact catalogue coverage after Batch 27: **144/228**; **84 remain**. Default registry: **168** (20 legacy core +148 batch evaluators), with four research helpers outside the catalogue.
+- Public OHLCV-only fixture intentionally leaves Information Ratio unavailable because it contains no strategy equity ledger. This is correct BLOCKED_INPUT behavior.
+- Research-only; active-return diagnostics need strategy-specific walk-forward/OOS history and cost treatment. Live trading and withdrawals remain OFF.
