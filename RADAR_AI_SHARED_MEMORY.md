@@ -135,3 +135,11 @@
 - Coverage **153/228**, **75 remain**; registry **177** (20 core +157 batch). Public fixture 177 registered/133 active; Copula active (raw0.2140), Ledoit-Wolf blocked on 2-asset fixture because it requires 3 assets.
 - Generated browser bundle/report synchronized. Main/Hostless/LIVE unchanged; live trading/orders/withdrawals and paid resources OFF.
 - Next Batch34: inspect derivatives contract and existing Batch20 formulas; only add distinct missing OI/funding/long-short metrics. No duplicate evaluators.
+
+
+## Quant Trading handoff — Batch34 in progress (3 Dec 2026)
+- Branch `feat/quant-formula-batch34`, based on develop after Batch33. Adds `pca_market_factor_signal` and `marchenko_pastur_denoising_risk_filter` from exact-aligned multi-asset returns.
+- PCA uses standardized correlation matrix, symmetric Jacobi eigenvectors and latest PC shock; MP uses eigenvariance above (1+sqrt(p/n))² noise edge. Both require >=256 returns and >=3 aligned assets.
+- Exact timestamp equality, timeframe spacing, positive finite closes, no future data; flat peers excluded, insufficient assets fail closed.
+- Target coverage **155/228**, **73 remaining**; registry **179**. Generated browser bundle/report and exact-head CI pending.
+- Live trading/orders/withdrawals and paid resources OFF. Merge only after all CI/security/browser gates pass.
