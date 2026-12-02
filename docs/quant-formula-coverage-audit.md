@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The current branch registers 154 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, 13 Batch 8 OHLCV volume/liquidity evaluators, 11 Batch 9 return-distribution/tail-risk filters, 5 Batch 10 dependence/stationarity diagnostics, 6 Batch 11 downside/performance evaluators, 2 Batch 12 stationarity/heteroskedasticity diagnostics, 3 Batch 13 pair cointegration evaluators, 2 Batch 14 adaptive pair evaluators, 4 Batch 15 order-book snapshot evaluators, 4 Batch 16 SIZING evaluators, 5 Batch 17 strategy-equity risk metrics, and 4 Batch 18 multi-asset SIZING evaluators, and 6 Batch 19 aggregate-trade evaluators, and 5 Batch 20 derivatives sentiment evaluators, and 2 Batch 21 order-book history evaluators, and 3 Batch 22 paper-trade performance evaluators. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
+The current branch registers 159 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, 13 Batch 8 OHLCV volume/liquidity evaluators, 11 Batch 9 return-distribution/tail-risk filters, 5 Batch 10 dependence/stationarity diagnostics, 6 Batch 11 downside/performance evaluators, 2 Batch 12 stationarity/heteroskedasticity diagnostics, 3 Batch 13 pair cointegration evaluators, 2 Batch 14 adaptive pair evaluators, 4 Batch 15 order-book snapshot evaluators, 4 Batch 16 SIZING evaluators, 5 Batch 17 strategy-equity risk metrics, and 4 Batch 18 multi-asset SIZING evaluators, and 6 Batch 19 aggregate-trade evaluators, and 5 Batch 20 derivatives sentiment evaluators, and 2 Batch 21 order-book history evaluators, and 3 Batch 22 paper-trade performance evaluators, and 5 Batch 23 hierarchical-allocation, beta-exposure and paper-EQ statistics evaluators. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
 
 ### 20 pre-existing core evaluators
 
@@ -487,3 +487,15 @@ Validated PR head: `99c3285c63eeee090d7bacd4ca349daeb3a1c351`.
 | Quant browser bundle | #71 | PASS — pinned esbuild build and browser syntax check |
 
 The generated Batch 22 bundle is committed separately as `880104f486ffeb1c919600e24734f0091ebef947`; cache-bust is `?v=20261202-b22`. These are GitHub branch/CI results only. Hostless Build and verified LIVE deployment remain unverified.
+
+
+## Batch 23 — hierarchical allocation, beta exposure and paper EQ statistics — 2 December 2026
+
+- Added `hierarchical_risk_parity_sizing` (SIZING), `beta_adjusted_exposure_sizing` (SIZING), `discrete_kelly_sizing` (SIZING), `optimal_f_sizing` (SIZING) and `probabilistic_sharpe_ratio_risk_filter` (RISK_FILTER).
+- HRP reuses the batch-18 exact-openTime multi-asset return panel. It builds a correlation-distance matrix, a deterministic single-linkage dendrogram, then allocates by recursive bisection with inverse-variance cluster weights. The exposed scalar is the current asset's weight; the full vector is internal research state, not an order.
+- Beta-Adjusted Exposure maps verified benchmark beta to `clamp(1/|beta|, 0, kellyCap)`; beta at/near zero fails closed. It is not a hedge ratio or executable exposure.
+- Discrete Kelly and Vince Optimal f consume only at least 20 closed simulated-paper trades. Discrete Kelly uses `p - (1-p)/b`; Optimal f uses a deterministic 0.01…1.00 grid maximising mean log compound growth with the largest loss as normaliser. Both are capped by `kellyCap` and cannot place orders.
+- PSR requires at least 60 strategy-equity log returns with strictly increasing, positive equity. It annualises with the observed interval and adjusts for skew/kurtosis against a zero target Sharpe. It is a bounded diagnostic, not a p-value or validated edge.
+- Public BTC/ETH OHLCV fixtures have aligned multi-asset history but no paper trades or strategy EQ, so HRP and Beta Exposure are active while Kelly, Optimal f and PSR are correctly null.
+- Registry: 159 (20 core +139 batch evaluators). Exact catalogue coverage: 135/228; 93 pending. Four helpers remain outside the catalogue. Capacity test: 606 (159 actual +447 synthetic capacity-only entries).
+- Browser bundle regenerated locally with pinned esbuild 0.25.12 and cache-bust moved to `?v=20261202-b23`. Node tests pass 387/387 and strict TypeScript is clean. Exact-head CI, PR merge, Hostless Build and LIVE remain separate unverified gates. Live trading and withdrawals stay OFF.

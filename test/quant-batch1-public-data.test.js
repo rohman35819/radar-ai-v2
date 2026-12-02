@@ -52,11 +52,11 @@ async function evaluate() {
   return { quant, engine, snapshot, btc, eth };
 }
 
-test('154 formulas including batches 1–22 evaluate on checksum-verified public M5 candles', async () => {
+test('159 formulas including batches 1–23 evaluate on checksum-verified public M5 candles', async () => {
   const { quant, engine, snapshot, btc, eth } = await evaluate();
-  assert.equal(engine.listFormulas().length, 154);
+  assert.equal(engine.listFormulas().length, 159);
   assert.ok(btc.candles.length >= 100 && eth.candles.length >= 100);
-  assert.equal(snapshot.formulas.length, 154);
+  assert.equal(snapshot.formulas.length, 159);
   assert.ok(snapshot.formulas.filter((item) => item.raw !== null).length >= 116);
   const batch = snapshot.formulas.filter((item) => quant.BATCH1_FORMULA_IDS.includes(item.id));
   const batch2 = snapshot.formulas.filter((item) => quant.BATCH2_FORMULA_IDS.includes(item.id));
@@ -80,6 +80,7 @@ test('154 formulas including batches 1–22 evaluate on checksum-verified public
   const batch20 = snapshot.formulas.filter((item) => quant.BATCH20_FORMULA_IDS.includes(item.id));
   const batch21 = snapshot.formulas.filter((item) => quant.BATCH21_FORMULA_IDS.includes(item.id));
   const batch22 = snapshot.formulas.filter((item) => quant.BATCH22_FORMULA_IDS.includes(item.id));
+  const batch23 = snapshot.formulas.filter((item) => quant.BATCH23_FORMULA_IDS.includes(item.id));
   assert.equal(batch.length, 33);
   assert.equal(batch2.length, 15);
   assert.equal(batch3.length, 3);
@@ -102,6 +103,12 @@ test('154 formulas including batches 1–22 evaluate on checksum-verified public
   assert.equal(batch20.length, 5);
   assert.equal(batch21.length, 2);
   assert.equal(batch22.length, 3);
+  assert.equal(batch23.length, 5);
+  assert.ok(batch23.every((item) => item.raw === null || Number.isFinite(item.raw)));
+  assert.ok(batch23.filter((item) => ['hierarchical_risk_parity_sizing', 'beta_adjusted_exposure_sizing'].includes(item.id))
+    .every((item) => item.raw !== null), 'multi-asset sizing activates on aligned BTC/ETH public history');
+  assert.ok(batch23.filter((item) => !['hierarchical_risk_parity_sizing', 'beta_adjusted_exposure_sizing'].includes(item.id))
+    .every((item) => item.raw === null), 'paper trade and strategy EQ inputs are absent from the OHLCV fixture');
   assert.ok(batch22.every((item) => item.raw === null), 'public OHLCV fixture has no paper trade history');
   assert.ok(batch21.every((item) => item.raw === null), 'public OHLCV fixture has no historical depth snapshots');
   assert.ok(batch20.every((item) => item.raw === null), 'OHLCV-only public fixture has no derivatives snapshot');
@@ -148,7 +155,7 @@ test('public-data report matches the reproducible offline check', async () => {
   assert.equal(report.live_trading, false);
   assert.equal(report.source.checksum_sha256, btc.provenance.checksum_sha256);
   assert.equal(report.source.peer_checksum_sha256, eth.provenance.checksum_sha256);
-  assert.equal(report.engine.registered, 154);
+  assert.equal(report.engine.registered, 159);
   assert.equal(report.engine.batch1, 33);
   assert.equal(report.engine.batch2, 15);
   assert.equal(report.engine.batch3, 3);
@@ -171,6 +178,8 @@ test('public-data report matches the reproducible offline check', async () => {
   assert.equal(report.engine.batch20, 5);
   assert.equal(report.engine.batch21, 2);
   assert.equal(report.engine.batch22, 3);
+  assert.equal(report.engine.batch23, 5);
+  assert.equal(report.engine.active_batch23, 2);
   assert.equal(report.engine.active_batch22, 0);
   assert.equal(report.engine.active_batch21, 0);
   assert.equal(report.engine.active_batch18, 4);

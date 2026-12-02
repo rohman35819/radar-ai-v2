@@ -73,10 +73,11 @@
 
 
 ## Quant Trading handoff — 2 Dec 2026
-- PR #235 / branch `feat/quant-formula-batch1`: engine registry 149 (20 core +129 batch); exact catalogue 125/228, 103 pending. Four research helpers are outside the catalogue (3 Batch11 + AggTrade Count Imbalance).
-- Batches 1–20 cover technical, volatility, statistical, tail-risk, pair, orderbook, paper EQ, SIZING, multi-asset, aggTrades and derivatives sentiment. See `docs/quant-formula-master-catalog.md` and `docs/quant-formula-coverage-audit.md`.
+- PR #235 / branch `feat/quant-formula-batch1`: engine registry 159 (20 core +139 batch); exact catalogue 135/228, 93 pending. Four research helpers are outside the catalogue (3 Batch11 + AggTrade Count Imbalance).
+- Batches 1–23 cover technical, volatility, statistical, tail-risk, pair, orderbook, paper EQ, SIZING, multi-asset, aggTrades, derivatives sentiment, depth history and hierarchical/paper-trade statistics. See `docs/quant-formula-master-catalog.md` and `docs/quant-formula-coverage-audit.md`.
 - SIZING is separate from alpha/risk; HUD SIZING AVG is not a single allocation and is not wired to orders. Live trading/withdrawals OFF.
 - PaperExecutionEngine keeps 1,000-point mark-to-market strategy EQ. Sortino/Omega/Fractional Kelly/Batch17 require real paper EQ, never OHLCV proxies.
 - AggTrades and derivatives funding/OI/long-short are in-memory only (2,000 trades; derivative freshness 5m). Historical OFI/effective spread/liquidation/basis/options remain blocked until durable provenance-checked feeds exist.
 - Multi-asset weights require exact timestamp-aligned peer candles. No peers/insufficient overlap means null.
-- PR #235 unmerged. Browser bundle `public/quant-live.js` regenerated with esbuild 0.25.12 and committed (`70c1ee8`); HTML cache-bust updated. A test asserts every registry formula ID exists in the bundle. Hostless Build/LIVE remain separate and unverified.
+- PR #235 unmerged. Browser bundle `public/quant-live.js` regenerated with pinned esbuild 0.25.12 through Batch 23 (`?v=20261202-b23`); a test asserts every registry formula ID exists in the bundle. Hostless Build/LIVE remain separate and unverified.
+- Batch 23 adds HRP and beta exposure (aligned multi-asset/benchmark data) plus Discrete Kelly, Optimal f and Probabilistic Sharpe (closed paper trades/strategy EQ). These research fractions never reach the order path; EQ/trade-dependent rows are null on OHLCV-only fixtures.

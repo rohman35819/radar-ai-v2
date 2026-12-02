@@ -16,53 +16,668 @@
     "peer_checksum_sha256": "8fe9f87d2ac61492ed78069c24a37c6bedff4d0225b3f7ead348837886ecaccc"
   },
   "engine": {
-    "registered": 154,
+    "registered": 159,
     "batch1": 33,
-    "active": 125,
-    "active_batch1": 33,
-    "composite_alpha_score": 0,
     "batch2": 15,
-    "active_batch2": 15,
     "batch3": 3,
-    "active_batch3": 3,
     "batch4": 3,
-    "active_batch4": 3,
     "batch5": 1,
-    "active_batch5": 1,
     "batch6": 2,
-    "active_batch6": 2,
     "batch7": 2,
-    "active_batch7": 2,
     "batch8": 13,
-    "active_batch8": 13,
     "batch9": 11,
-    "active_batch9": 11,
     "batch10": 5,
-    "active_batch10": 5,
     "batch11": 6,
-    "active_batch11": 4,
     "batch12": 2,
-    "active_batch12": 2,
     "batch13": 3,
     "batch14": 2,
     "batch15": 4,
     "batch16": 4,
-    "active_batch16": 3,
     "batch17": 5,
-    "active_batch17": 0,
     "batch18": 4,
-    "active_batch18": 4,
     "batch19": 6,
-    "active_batch19": 0,
     "batch20": 5,
-    "active_batch20": 0,
     "batch21": 2,
-    "active_batch21": 0,
     "batch22": 3,
-    "active_batch22": 0
+    "batch23": 5,
+    "active": 127,
+    "active_batch1": 33,
+    "active_batch2": 15,
+    "active_batch3": 3,
+    "active_batch4": 3,
+    "active_batch5": 1,
+    "active_batch6": 2,
+    "active_batch7": 2,
+    "active_batch8": 13,
+    "active_batch9": 11,
+    "active_batch10": 5,
+    "active_batch11": 4,
+    "active_batch12": 2,
+    "active_batch13": 2,
+    "active_batch14": 2,
+    "active_batch15": 0,
+    "active_batch16": 3,
+    "active_batch17": 0,
+    "active_batch18": 4,
+    "active_batch19": 0,
+    "active_batch20": 0,
+    "active_batch21": 0,
+    "active_batch22": 0,
+    "active_batch23": 2,
+    "composite_alpha_score": 0,
+    "role_scores": {
+      "SIGNAL": 0,
+      "RISK_FILTER": 0.5269730269278848,
+      "RET": 0,
+      "SIZING": 0.4596327438950666
+    }
   },
+  "batch21_formulas": [
+    {
+      "id": "order_flow_imbalance_signal",
+      "role": "SIGNAL",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "depth_to_slippage_curve_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0
+    }
+  ],
+  "batch22_formulas": [
+    {
+      "id": "paper_profit_factor_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "paper_expectancy_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "paper_risk_of_ruin_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0
+    }
+  ],
+  "batch23_formulas": [
+    {
+      "id": "hierarchical_risk_parity_sizing",
+      "role": "SIZING",
+      "raw": 0.5279206695426428,
+      "normalized": 0.5279206695426428
+    },
+    {
+      "id": "beta_adjusted_exposure_sizing",
+      "role": "SIZING",
+      "raw": 0.25,
+      "normalized": 0.25
+    },
+    {
+      "id": "discrete_kelly_sizing",
+      "role": "SIZING",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "optimal_f_sizing",
+      "role": "SIZING",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "probabilistic_sharpe_ratio_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0
+    }
+  ],
+  "batch20_formulas": [
+    {
+      "id": "funding_rate_raw_signal",
+      "role": "SIGNAL",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "funding_rate_zscore_signal",
+      "role": "SIGNAL",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "open_interest_delta_signal",
+      "role": "SIGNAL",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "oi_volume_ratio_signal",
+      "role": "SIGNAL",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "long_short_account_ratio_signal",
+      "role": "SIGNAL",
+      "raw": null,
+      "normalized": 0
+    }
+  ],
+  "batch19_formulas": [
+    {
+      "id": "cumulative_volume_delta_signal",
+      "role": "SIGNAL",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "trade_count_imbalance_signal",
+      "role": "SIGNAL",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "vpin_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "kyle_lambda_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "aggtrade_vwap_deviation_signal",
+      "role": "SIGNAL",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "rolling_volume_profile_poc_signal",
+      "role": "SIGNAL",
+      "raw": null,
+      "normalized": 0
+    }
+  ],
+  "batch18_formulas": [
+    {
+      "id": "inverse_volatility_portfolio_sizing",
+      "role": "SIZING",
+      "raw": 0.5139712347438556,
+      "normalized": 0.5139712347438556
+    },
+    {
+      "id": "risk_parity_portfolio_sizing",
+      "role": "SIZING",
+      "raw": 0.5139712347438558,
+      "normalized": 0.5139712347438558
+    },
+    {
+      "id": "minimum_variance_portfolio_sizing",
+      "role": "SIZING",
+      "raw": 0.8308315560252447,
+      "normalized": 0.8308315560252447
+    },
+    {
+      "id": "markowitz_mean_variance_sizing",
+      "role": "SIZING",
+      "raw": 1,
+      "normalized": 1
+    }
+  ],
+  "batch17_formulas": [
+    {
+      "id": "maximum_drawdown_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "average_drawdown_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "calmar_ratio_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "ulcer_index_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "equity_sharpe_ratio_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0
+    }
+  ],
+  "batch16_formulas": [
+    {
+      "id": "continuous_kelly_thorp_sizing",
+      "role": "SIZING",
+      "raw": 0,
+      "normalized": 0
+    },
+    {
+      "id": "fractional_kelly_equity_sizing",
+      "role": "SIZING",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "volatility_targeting_sizing",
+      "role": "SIZING",
+      "raw": 0.25,
+      "normalized": 0.25
+    },
+    {
+      "id": "atr_position_sizing",
+      "role": "SIZING",
+      "raw": 0.25,
+      "normalized": 0.25
+    }
+  ],
+  "batch15_formulas": [
+    {
+      "id": "order_book_imbalance_signal",
+      "role": "SIGNAL",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "microprice_deviation_signal",
+      "role": "SIGNAL",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "orderbook_spread_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "orderbook_depth_liquidity_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0
+    }
+  ],
+  "batch14_formulas": [
+    {
+      "id": "kalman_pair_spread_signal",
+      "role": "SIGNAL",
+      "raw": -0.3811341043346051,
+      "normalized": 0
+    },
+    {
+      "id": "rolling_ols_hedge_stability_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.7664307935482235,
+      "normalized": 0.7664307935482235
+    }
+  ],
+  "batch13_formulas": [
+    {
+      "id": "engle_granger_cointegration_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.10382721745760773,
+      "normalized": 0.10382721745760773
+    },
+    {
+      "id": "cointegrated_pair_spread_zscore_signal",
+      "role": "SIGNAL",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "ou_pair_half_life_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.477959201771843,
+      "normalized": 0.477959201771843
+    }
+  ],
+  "batch12_formulas": [
+    {
+      "id": "augmented_adf_stationarity_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.22213853612300866,
+      "normalized": 0.22213853612300866
+    },
+    {
+      "id": "arch_lm_heteroskedasticity_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.6425025868629773,
+      "normalized": 0.6425025868629773
+    }
+  ],
+  "batch11_formulas": [
+    {
+      "id": "downside_deviation_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.676372300368969,
+      "normalized": 0.676372300368969
+    },
+    {
+      "id": "sortino_ratio_signal",
+      "role": "SIGNAL",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "omega_ratio_signal",
+      "role": "SIGNAL",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "gain_to_pain_ratio_signal",
+      "role": "SIGNAL",
+      "raw": -0.21270325568239096,
+      "normalized": 0
+    },
+    {
+      "id": "upside_potential_ratio_signal",
+      "role": "SIGNAL",
+      "raw": 0.1403200268974765,
+      "normalized": 0
+    },
+    {
+      "id": "chandelier_exit_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.13698640406539117,
+      "normalized": 0.13698640406539117
+    }
+  ],
+  "batch10_formulas": [
+    {
+      "id": "kpss_level_stationarity_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.17434769248583773,
+      "normalized": 0.17434769248583773
+    },
+    {
+      "id": "distance_correlation_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.09595071620061169,
+      "normalized": 0.09595071620061169
+    },
+    {
+      "id": "mutual_information_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.5477527671941298,
+      "normalized": 0.5477527671941298
+    },
+    {
+      "id": "granger_causality_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.8516181313363047,
+      "normalized": 0.8516181313363047
+    },
+    {
+      "id": "lead_lag_correlation_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.06746030601851294,
+      "normalized": 0.06746030601851294
+    }
+  ],
+  "batch9_formulas": [
+    {
+      "id": "parametric_var_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.43063996064598864,
+      "normalized": 0.43063996064598864
+    },
+    {
+      "id": "historical_var_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.42772135161047,
+      "normalized": 0.42772135161047
+    },
+    {
+      "id": "cornish_fisher_var_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.48079005616017123,
+      "normalized": 0.48079005616017123
+    },
+    {
+      "id": "monte_carlo_var_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.4255072928351813,
+      "normalized": 0.4255072928351813
+    },
+    {
+      "id": "cvar_expected_shortfall_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.2443147461961691,
+      "normalized": 0.2443147461961691
+    },
+    {
+      "id": "evt_pot_gpd_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.45811365755550193,
+      "normalized": 0.45811365755550193
+    },
+    {
+      "id": "tail_ratio_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.8267907279888504,
+      "normalized": 0.8267907279888504
+    },
+    {
+      "id": "ljung_box_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.8212648230188733,
+      "normalized": 0.8212648230188733
+    },
+    {
+      "id": "jarque_bera_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.0622514045108194,
+      "normalized": 0.0622514045108194
+    },
+    {
+      "id": "block_bootstrap_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.31974919237179167,
+      "normalized": 0.31974919237179167
+    },
+    {
+      "id": "filtered_historical_simulation_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.42772135161047,
+      "normalized": 0.42772135161047
+    }
+  ],
+  "batch8_formulas": [
+    {
+      "id": "close_to_close_historical_volatility_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.6013468751032272,
+      "normalized": 0.6013468751032272
+    },
+    {
+      "id": "natr_volatility_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.7263493794787872,
+      "normalized": 0.7263493794787872
+    },
+    {
+      "id": "obv_signal",
+      "role": "SIGNAL",
+      "raw": -0.23626129414687366,
+      "normalized": 0
+    },
+    {
+      "id": "accumulation_distribution_line_signal",
+      "role": "SIGNAL",
+      "raw": -0.04249861724824685,
+      "normalized": 0
+    },
+    {
+      "id": "chaikin_money_flow_signal",
+      "role": "SIGNAL",
+      "raw": -0.042498617248246835,
+      "normalized": 0
+    },
+    {
+      "id": "chaikin_oscillator_signal",
+      "role": "SIGNAL",
+      "raw": 0.0031006839517346897,
+      "normalized": 0
+    },
+    {
+      "id": "money_flow_index_signal",
+      "role": "SIGNAL",
+      "raw": -0.20458384556150222,
+      "normalized": 0
+    },
+    {
+      "id": "force_index_signal",
+      "role": "SIGNAL",
+      "raw": -0.03525905178579934,
+      "normalized": 0
+    },
+    {
+      "id": "ease_of_movement_signal",
+      "role": "SIGNAL",
+      "raw": 0.006309307558925278,
+      "normalized": 0
+    },
+    {
+      "id": "volume_oscillator_signal",
+      "role": "SIGNAL",
+      "raw": -0.28270452070947344,
+      "normalized": 0
+    },
+    {
+      "id": "amihud_illiquidity_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.8074192849969191,
+      "normalized": 0.8074192849969191
+    },
+    {
+      "id": "roll_spread_estimator_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.5614356999535767,
+      "normalized": 0.5614356999535767
+    },
+    {
+      "id": "corwin_schultz_spread_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.8836455862567211,
+      "normalized": 0.8836455862567211
+    }
+  ],
+  "batch2_formulas": [
+    {
+      "id": "rolling_zscore_reversion_signal",
+      "role": "SIGNAL",
+      "raw": -0.029882219994515572,
+      "normalized": 0
+    },
+    {
+      "id": "bollinger_bands_signal",
+      "role": "SIGNAL",
+      "raw": 0.04482332999177336,
+      "normalized": 0
+    },
+    {
+      "id": "bollinger_percent_b_signal",
+      "role": "SIGNAL",
+      "raw": 0.044823329991770855,
+      "normalized": 0
+    },
+    {
+      "id": "connors_rsi_signal",
+      "role": "SIGNAL",
+      "raw": -0.5271389768576816,
+      "normalized": 0
+    },
+    {
+      "id": "percentile_rank_reversion_signal",
+      "role": "SIGNAL",
+      "raw": 0.72,
+      "normalized": 0
+    },
+    {
+      "id": "parkinson_volatility_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.7706076213726898,
+      "normalized": 0.7706076213726898
+    },
+    {
+      "id": "garman_klass_volatility_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.7572820751764812,
+      "normalized": 0.7572820751764812
+    },
+    {
+      "id": "rogers_satchell_volatility_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.7404997135382357,
+      "normalized": 0.7404997135382357
+    },
+    {
+      "id": "yang_zhang_volatility_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.7481290301930369,
+      "normalized": 0.7481290301930369
+    },
+    {
+      "id": "ewma_volatility_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.833265480553961,
+      "normalized": 0.833265480553961
+    },
+    {
+      "id": "historical_vol_percentile_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.1578947368421053,
+      "normalized": 0.1578947368421053
+    },
+    {
+      "id": "vol_regime_ratio_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 1,
+      "normalized": 1
+    },
+    {
+      "id": "bollinger_bandwidth_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.4226596889487663,
+      "normalized": 0.4226596889487663
+    },
+    {
+      "id": "atr_natr_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.7263493794787872,
+      "normalized": 0.7263493794787872
+    },
+    {
+      "id": "chaikin_volatility_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.7876580710636253,
+      "normalized": 0.7876580710636253
+    }
+  ],
   "risk_filter": {
-    "full_window_strength": 0.48652202404107286,
+    "full_window_strength": 0.529162306890475,
     "rolling_window_size": 80,
     "rolling_step": 5,
     "windows": 44,

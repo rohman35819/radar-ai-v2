@@ -1162,6 +1162,7 @@ export function registerDefaultFormulas(engine: QuantFormulaEngine): void {
   registerBatch20Formulas(engine);
   registerBatch21Formulas(engine);
   registerBatch22Formulas(engine);
+  registerBatch23Formulas(engine);
 }
 
 // ---------------------------------------------------------------------------
@@ -5119,6 +5120,277 @@ export function registerBatch22Formulas(engine: QuantFormulaEngine): void {
       name: formula.name,
       category: 'simulation_greeks_risk',
       role: 'RISK_FILTER',
+      weight: formula.weight,
+      evaluate: formula.evaluate,
+    });
+  }
+}
+
+
+/* Batch 23 — hierarchical allocation, beta exposure and paper EQ/trade statistics. */
+interface HrpNode {
+  readonly members: readonly number[];
+  readonly left: HrpNode | null;
+  readonly right: HrpNode | null;
+}
+
+/**
+ * Correlation distance from provenance-aligned multi-asset returns. The asset
+ * order is the batch-18 portfolio order (current symbol first); no synthetic
+ * series are introduced when peers are missing.
+ */
+function hrpDistanceMatrix(returns: readonly (readonly number[])[]): number[][] | null {
+  const n = returns.length;
+  if (n < 2 || n > 10 || returns.some((series) => series.length < 60 || !isFiniteSeries(series))) return null;
+  const means = returns.map(meanOf);
+  const deviations = returns.map((series, index) => series.map((value) => value - (means[index] ?? 0)));
+  const norms = deviations.map((series) => Math.sqrt(series.reduce((sum, value) => sum + value * value, 0)));
+  if (norms.some((norm) => !(norm > 1e-14))) return null;
+  const length = deviations[0]?.length ?? 0;
+  const distances = Array.from({ length: n }, () => new Array<number>(n).fill(0));
+  for (let i = 0; i < n; i += 1) {
+    for (let j = i + 1; j < n; j += 1) {
+      let dot = 0;
+      for (let t = 0; t < length; t += 1) {
+        dot += (deviations[i]?.[t] ?? 0) * (deviations[j]?.[t] ?? 0);
+      }
+      const correlation = clamp(dot / ((norms[i] ?? 1) * (norms[j] ?? 1)), -1, 1);
+      if (!Number.isFinite(correlation)) return null;
+      const distance = Math.sqrt(Math.max(0, 0.5 * (1 - correlation)));
+      distances[i]![j] = distance;
+      distances[j]![i] = distance;
+    }
+  }
+  return distances;
+}
+
+/** Agglomerative single-linkage dendrogram with deterministic lowest-index tie-break. */
+function hrpDendrogram(distances: readonly (readonly number[])[]): HrpNode | null {
+  const n = distances.length;
+  if (n < 2 || distances.some((row) => row.length !== n || !isFiniteSeries(row))) return null;
+  const nodes: HrpNode[] = Array.from({ length: n }, (_, index) => ({ members: [index], left: null, right: null }));
+  let active = new Set<number>(nodes.map((_, index) => index));
+  const clusterDistance = (a: number, b: number): number => {
+    let minimum = Number.POSITIVE_INFINITY;
+    for (const i of nodes[a]?.members ?? []) {
+      for (const j of nodes[b]?.members ?? []) {
+        const distance = distances[i]?.[j];
+        if (distance === undefined) return Number.NaN;
+        minimum = Math.min(minimum, distance);
+      }
+    }
+    return minimum;
+  };
+  while (active.size > 1) {
+    const ids = [...active].sort((a, b) => a - b);
+    let first = -1, second = -1, best = Number.POSITIVE_INFINITY;
+    for (let x = 0; x < ids.length; x += 1) {
+      for (let y = x + 1; y < ids.length; y += 1) {
+        const distance = clusterDistance(ids[x]!, ids[y]!);
+        if (distance < best) {
+          best = distance;
+          first = ids[x]!;
+          second = ids[y]!;
+        }
+      }
+    }
+    const left = nodes[first], right = nodes[second];
+    if (!left || !right || !Number.isFinite(best)) return null;
+    nodes.push({
+      members: [...left.members, ...right.members].sort((a, b) => a - b),
+      left,
+      right,
+    });
+    active = new Set([...active].filter((id) => id !== first && id !== second));
+    active.add(nodes.length - 1);
+  }
+  const rootId = [...active][0];
+  return rootId === undefined ? null : nodes[rootId] ?? null;
+}
+
+function inverseVarianceWeights(indices: readonly number[], covariance: readonly (readonly number[])[]): number[] | null {
+  const variances: number[] = [];
+  for (const index of indices) {
+    const variance = covariance[index]?.[index];
+    if (variance === undefined || !(variance > 1e-14) || !Number.isFinite(variance)) return null;
+    variances.push(variance);
+  }
+  const inverse = variances.map((value) => 1 / value);
+  const total = inverse.reduce((sum, value) => sum + value, 0);
+  if (!(total > 0)) return null;
+  return inverse.map((value) => value / total);
+}
+
+function clusterVariance(
+  indices: readonly number[],
+  weights: readonly number[],
+  covariance: readonly (readonly number[])[],
+): number | null {
+  let variance = 0;
+  for (let a = 0; a < indices.length; a += 1) {
+    for (let b = 0; b < indices.length; b += 1) {
+      const left = indices[a], right = indices[b];
+      const cell = left === undefined || right === undefined ? undefined : covariance[left]?.[right];
+      if (cell === undefined) return null;
+      variance += (weights[a] ?? 0) * (weights[b] ?? 0) * cell;
+    }
+  }
+  return Number.isFinite(variance) && variance > 0 ? variance : null;
+}
+
+/** Recursive bisection on the dendrogram: each branch gets inverse-variance weights scaled by its sibling variance. */
+function hrpWeightsForNode(node: HrpNode, covariance: readonly (readonly number[])[]): number[] | null {
+  if (node.members.length === 1) return [1];
+  const left = node.left, right = node.right;
+  if (!left || !right) return null;
+  const leftWeights = inverseVarianceWeights(left.members, covariance);
+  const rightWeights = inverseVarianceWeights(right.members, covariance);
+  if (!leftWeights || !rightWeights) return null;
+  const leftVariance = clusterVariance(left.members, leftWeights, covariance);
+  const rightVariance = clusterVariance(right.members, rightWeights, covariance);
+  if (leftVariance === null || rightVariance === null) return null;
+  const leftScale = rightVariance / (leftVariance + rightVariance);
+  const leftSub = hrpWeightsForNode(left, covariance);
+  const rightSub = hrpWeightsForNode(right, covariance);
+  if (!leftSub || !rightSub) return null;
+  const byIndex = new Map<number, number>();
+  left.members.forEach((index, position) => byIndex.set(index, (leftSub[position] ?? 0) * leftScale));
+  right.members.forEach((index, position) => byIndex.set(index, (rightSub[position] ?? 0) * (1 - leftScale)));
+  const weights: number[] = [];
+  for (const index of node.members) {
+    const weight = byIndex.get(index);
+    if (weight === undefined) return null;
+    weights.push(weight);
+  }
+  return isFiniteSeries(weights) ? weights : null;
+}
+
+function probabilisticSharpe(ctx: FormulaContext): number | null {
+  const returns = equityCurveReturns(ctx)?.slice(-250);
+  const curve = ctx.equityCurve;
+  if (!returns || returns.length < 60 || !curve || curve.length < returns.length + 1) return null;
+  const start = curve[curve.length - returns.length - 1]?.timestamp;
+  const end = curve[curve.length - 1]?.timestamp;
+  if (start === undefined || end === undefined || !(end > start)) return null;
+  const averageIntervalMs = (end - start) / returns.length;
+  if (!(averageIntervalMs > 0)) return null;
+  const deviation = sampleStdDevOf(returns);
+  if (!(deviation > 1e-12)) return null;
+  const periodsPerYear = (365.25 * 86_400_000) / averageIntervalMs;
+  const sharpe = (meanOf(returns) / deviation) * Math.sqrt(periodsPerYear);
+  const mean = meanOf(returns);
+  const centered = returns.map((value) => value - mean);
+  const second = meanOf(centered.map((value) => value * value));
+  const third = meanOf(centered.map((value) => value * value * value));
+  const fourth = meanOf(centered.map((value) => value * value * value * value));
+  if (!(second > 1e-20)) return null;
+  const skew = third / Math.pow(second, 1.5);
+  const kurtosis = fourth / (second * second);
+  const denominator = 1 - skew * sharpe + ((kurtosis - 1) / 4) * sharpe * sharpe;
+  if (!(denominator > 1e-12) || !Number.isFinite(denominator)) return null;
+  const statistic = sharpe * Math.sqrt(returns.length - 1) / Math.sqrt(denominator);
+  return Number.isFinite(statistic) ? normalCdf(statistic) : null;
+}
+
+/** Discrete Kelly from closed paper trades; f = p - (1-p)/b, capped by kellyCap. */
+function discreteKellyFraction(history: readonly PaperTradeOutcome[], cap: number): number | null {
+  if (history.length < 20 || cap <= 0) return null;
+  const outcomes = history.map((trade) => trade.pnlPctOnMargin / 100);
+  if (!isFiniteSeries(outcomes)) return null;
+  const wins = outcomes.filter((value) => value > 0);
+  const losses = outcomes.filter((value) => value < 0);
+  if (wins.length === 0) return 0;
+  if (losses.length === 0) return clamp(cap, 0, 1);
+  const winRate = wins.length / outcomes.length;
+  const payoff = meanOf(wins) / -meanOf(losses);
+  if (!(payoff > 0) || !Number.isFinite(payoff)) return null;
+  const fraction = winRate - (1 - winRate) / payoff;
+  return Number.isFinite(fraction) ? clamp(fraction, 0, cap) : null;
+}
+
+/** Vince optimal-f: deterministic grid maximising compound growth per trade. */
+function optimalFFraction(history: readonly PaperTradeOutcome[], cap: number): number | null {
+  if (history.length < 20 || cap <= 0) return null;
+  const outcomes = history.map((trade) => trade.pnlPctOnMargin / 100);
+  if (!isFiniteSeries(outcomes)) return null;
+  const largestLoss = Math.max(...outcomes.map((value) => Math.max(0, -value)));
+  if (!(largestLoss > 1e-12)) return null;
+  let bestFraction = 0, bestGrowth = Number.NEGATIVE_INFINITY;
+  for (let step = 1; step <= 100; step += 1) {
+    const fraction = step / 100;
+    let logGrowth = 0;
+    for (const outcome of outcomes) {
+      const multiple = 1 + (fraction * outcome) / largestLoss;
+      if (!(multiple > 0)) {
+        logGrowth = Number.NEGATIVE_INFINITY;
+        break;
+      }
+      logGrowth += Math.log(multiple);
+    }
+    if (!Number.isFinite(logGrowth)) continue;
+    const growth = logGrowth / outcomes.length;
+    if (growth > bestGrowth) {
+      bestGrowth = growth;
+      bestFraction = fraction;
+    }
+  }
+  return Number.isFinite(bestGrowth) ? clamp(Math.min(bestFraction, cap), 0, cap) : null;
+}
+
+const BATCH23_FORMULAS: readonly BatchFormula[] = [
+  {
+    id: 'hierarchical_risk_parity_sizing', name: 'Hierarchical Risk Parity Weight',
+    role: 'SIZING', weight: 0.9,
+    evaluate: (ctx) => {
+      const returns = alignedPortfolioReturns(ctx);
+      const distances = returns ? hrpDistanceMatrix(returns) : null;
+      const dendrogram = distances ? hrpDendrogram(distances) : null;
+      const covariance = returns ? portfolioCovariance(returns) : null;
+      const weights = dendrogram && covariance ? hrpWeightsForNode(dendrogram, covariance) : null;
+      return weights ? clamp(weights[0] ?? 0, 0, 1) : null;
+    },
+  },
+  {
+    id: 'beta_adjusted_exposure_sizing', name: 'Beta-Adjusted Exposure Fraction',
+    role: 'SIZING', weight: 0.7,
+    evaluate: (ctx) => {
+      const beta = ctx.features.hedgeBeta;
+      if (!Number.isFinite(beta) || Math.abs(beta) < 0.05) return null;
+      return clamp(1 / Math.abs(beta), 0, ctx.config.kellyCap);
+    },
+  },
+  {
+    id: 'discrete_kelly_sizing', name: 'Discrete Kelly Criterion (Paper Trades)',
+    role: 'SIZING', weight: 0.8,
+    evaluate: (ctx) => {
+      const history = validPaperTradeHistory(ctx);
+      return history ? discreteKellyFraction(history, ctx.config.kellyCap) : null;
+    },
+  },
+  {
+    id: 'optimal_f_sizing', name: 'Optimal f (Vince, Paper Trades)',
+    role: 'SIZING', weight: 0.8,
+    evaluate: (ctx) => {
+      const history = validPaperTradeHistory(ctx);
+      return history ? optimalFFraction(history, ctx.config.kellyCap) : null;
+    },
+  },
+  {
+    id: 'probabilistic_sharpe_ratio_risk_filter', name: 'Probabilistic Sharpe Ratio (Strategy EQ)',
+    role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => probabilisticSharpe(ctx),
+  },
+];
+
+export const BATCH23_FORMULA_IDS: readonly string[] = BATCH23_FORMULAS.map((formula) => formula.id);
+
+export function registerBatch23Formulas(engine: QuantFormulaEngine): void {
+  for (const formula of BATCH23_FORMULAS) {
+    engine.registerFormula({
+      id: formula.id,
+      name: formula.name,
+      category: 'simulation_greeks_risk',
+      role: formula.role,
       weight: formula.weight,
       evaluate: formula.evaluate,
     });

@@ -63,6 +63,11 @@ const BATCH20_IDS = [
 ];
 const BATCH21_IDS = ['order_flow_imbalance_signal', 'depth_to_slippage_curve_risk_filter'];
 const BATCH22_IDS = ['paper_profit_factor_risk_filter', 'paper_expectancy_risk_filter', 'paper_risk_of_ruin_risk_filter'];
+const BATCH23_IDS = [
+  'hierarchical_risk_parity_sizing', 'beta_adjusted_exposure_sizing',
+  'discrete_kelly_sizing', 'optimal_f_sizing',
+  'probabilistic_sharpe_ratio_risk_filter',
+];
 const BATCH19_IDS = [
   'cumulative_volume_delta_signal', 'trade_count_imbalance_signal',
   'vpin_risk_filter', 'kyle_lambda_risk_filter',
@@ -169,7 +174,7 @@ test('batch 1 registers exactly 33 formulas with the correct roles', async () =>
   }
 
   const defaults = quant.createDefaultEngine().listFormulas().map((item) => item.id);
-  assert.equal(defaults.length, 154);
+  assert.equal(defaults.length, 159);
   for (const id of BATCH2_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   for (const id of BATCH_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   assert.equal(new Set(defaults).size, defaults.length);
@@ -1132,6 +1137,142 @@ test('batch 22 uses only recent closed paper trades and a real strategy equity b
   assert.ok(engine.evaluateAll(input({ paperTradeHistory: stale, equityCurve, now })).formulas.every((item) => item.raw === null));
 });
 
+test('batch 23 registers HRP, beta exposure, Kelly, optimal-f and PSR with isolated roles', async () => {
+  const quant = await loadEngine();
+  assert.deepEqual([...quant.BATCH23_FORMULA_IDS], BATCH23_IDS);
+  const isolated = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch23Formulas(isolated);
+  const definitions = isolated.listFormulas();
+  assert.equal(definitions.length, 5);
+  assert.deepEqual(definitions.map((item) => item.id), BATCH23_IDS);
+  assert.deepEqual(definitions.map((item) => item.role), [
+    'SIZING', 'SIZING', 'SIZING', 'SIZING', 'RISK_FILTER',
+  ]);
+});
+
+test('batch 23 HRP matches the two-asset inverse-variance reference', async () => {
+  const quant = await loadEngine();
+  const engine = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch23Formulas(engine);
+  const own = candles(120, 100, 0, 0.001);
+  const peer = candles(120, 60, 0, 0.003);
+  const snapshot = engine.evaluateAll(input({
+    candles: own, benchmarkCandles: peer, peerCandles: { ETHUSDT: peer },
+  }));
+  const hrp = snapshot.formulas.find((item) => item.id === 'hierarchical_risk_parity_sizing');
+  assert.ok(hrp && hrp.raw !== null && hrp.role === 'SIZING');
+  const variance = (rows) => {
+    const returns = rows.slice(1).map((row, index) => (
+      Math.log(row.close / (rows[index]?.close ?? row.close))
+    ));
+    const mean = returns.reduce((sum, value) => sum + value, 0) / returns.length;
+    return returns.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (returns.length - 1);
+  };
+  const ownVariance = variance(own), peerVariance = variance(peer);
+  const expected = peerVariance / (ownVariance + peerVariance);
+  assert.ok(Math.abs(hrp.raw - expected) < 1e-9, `HRP ${hrp.raw} vs ${expected}`);
+
+  const missing = engine.evaluateAll(input({ candles: own, peerCandles: {}, benchmarkCandles: peer }));
+  assert.equal(missing.formulas.find((item) => item.id === 'hierarchical_risk_parity_sizing').raw, null);
+});
+
+test('batch 23 beta exposure falls with beta and sizing never leaks into alpha', async () => {
+  const quant = await loadEngine();
+  const engine = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch1Formulas(engine);
+  quant.registerBatch23Formulas(engine);
+  const read = (wobble) => {
+    const sample = input({
+      candles: candles(120, 100, 0.0004, wobble),
+      benchmarkCandles: candles(120, 100, 0.0004, 0.004),
+      peerCandles: { ETHUSDT: candles(120, 60, 0.0002, 0.002) },
+    });
+    const snapshot = engine.evaluateAll(sample);
+    const result = snapshot.formulas.find((item) => item.id === 'beta_adjusted_exposure_sizing');
+    assert.ok(result && result.raw !== null);
+    assert.ok(result.raw >= 0 && result.raw <= 1);
+    assert.ok(result.raw <= engine.getConfig().kellyCap);
+    return { result, snapshot };
+  };
+  const high = read(0.02).result.raw;
+  const low = read(0.002).result.raw;
+  assert.ok(low >= high, 'beta lebih tinggi harus menurunkan exposure');
+  assert.equal(engine.evaluateAll(input({ benchmarkCandles: [] }))
+    .formulas.find((item) => item.id === 'beta_adjusted_exposure_sizing').raw, null);
+
+  const sample = input({
+    candles: candles(120, 100, 0.0004, 0.01),
+    benchmarkCandles: candles(120, 100, 0.0004, 0.004),
+    peerCandles: { ETHUSDT: candles(120, 60, 0.0002, 0.002) },
+  });
+  const baseline = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch1Formulas(baseline);
+  const withBatch23Engine = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch1Formulas(withBatch23Engine);
+  quant.registerBatch23Formulas(withBatch23Engine);
+  const withBatch23 = withBatch23Engine.evaluateAll(sample);
+  const withoutBatch23 = baseline.evaluateAll(sample);
+  assert.equal(withBatch23.compositeAlphaScore, withoutBatch23.compositeAlphaScore);
+  assert.equal(withBatch23.riskFilterStrength, withoutBatch23.riskFilterStrength);
+  assert.equal(withBatch23.direction, withoutBatch23.direction);
+});
+
+test('batch 23 Kelly and optimal-f use paper trades with documented cap', async () => {
+  const quant = await loadEngine();
+  const now = Date.now();
+  const paperTradeHistory = Array.from({ length: 40 }, (_, index) => {
+    const win = index % 5 < 3;
+    return {
+      pnlUsd: win ? 10 : -10,
+      pnlPctOnMargin: win ? 1 : -1,
+      marginUsd: 1000,
+      openedAt: now - (40 - index) * 3_600_000 - 60_000,
+      closedAt: now - (40 - index) * 3_600_000,
+    };
+  });
+  const read = (kellyCap) => {
+    const engine = new quant.QuantFormulaEngine({ kellyCap }, false);
+    quant.registerBatch23Formulas(engine);
+    const snapshot = engine.evaluateAll(input({ paperTradeHistory, now }));
+    return Object.fromEntries(snapshot.formulas.map((item) => [item.id, item.raw]));
+  };
+  const full = read(0.25);
+  assert.ok(Math.abs(full.discrete_kelly_sizing - 0.2) < 1e-12);
+  assert.ok(Math.abs(full.optimal_f_sizing - 0.2) < 1e-12);
+  const capped = read(0.1);
+  assert.ok(Math.abs(capped.discrete_kelly_sizing - 0.1) < 1e-12);
+  assert.ok(Math.abs(capped.optimal_f_sizing - 0.1) < 1e-12);
+  assert.equal(read(0.25).probabilistic_sharpe_ratio_risk_filter, null);
+
+  const engine = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch23Formulas(engine);
+  assert.ok(engine.evaluateAll(input({ now })).formulas
+    .filter((item) => item.id === 'discrete_kelly_sizing' || item.id === 'optimal_f_sizing')
+    .every((item) => item.raw === null));
+});
+
+test('batch 23 probabilistic Sharpe is 0.5 at zero mean and fails closed on bad EQ', async () => {
+  const quant = await loadEngine();
+  const engine = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch23Formulas(engine);
+  const now = Date.now();
+  const read = (equityCurve) => engine.evaluateAll(input({ equityCurve, now }))
+    .formulas.find((item) => item.id === 'probabilistic_sharpe_ratio_risk_filter').raw;
+  const flat = Array.from({ length: 81 }, (_, index) => ({
+    timestamp: now - (80 - index) * 86_400_000,
+    equity: index % 2 === 0 ? 100 : 101,
+  }));
+  assert.ok(Math.abs(read(flat) - 0.5) < 1e-6);
+  const growing = Array.from({ length: 81 }, (_, index) => ({
+    timestamp: now - (80 - index) * 86_400_000,
+    equity: 100 * Math.pow(1.003, index) * (index % 2 === 0 ? 0.999 : 1),
+  }));
+  assert.ok(read(growing) > 0.5);
+  assert.equal(read(flat.slice(0, 40)), null);
+  assert.equal(read(flat.map((point, index) => (index === 20 ? { ...point, equity: 0 } : point))), null);
+  assert.equal(read(flat.map((point, index) => (index === 20 ? { ...point, timestamp: flat[19].timestamp } : point))), null);
+});
+
 test('every batch-1 formula survives missing, malformed and zero-denominator data', async () => {
   const quant = await loadEngine();
   const engine = new quant.QuantFormulaEngine({}, false);
@@ -1268,8 +1409,8 @@ test('registry has no fixed formula cap and evaluates 230+ registered formulas',
   }));
   for (const definition of extra) engine.registerFormula(definition);
   const snapshot = engine.evaluateAll(input());
-  assert.equal(snapshot.formulas.length, 601);
-  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 601);
+  assert.equal(snapshot.formulas.length, 606);
+  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 606);
   assert.ok(snapshot.formulas.every((item) => Number.isFinite(item.normalized)));
 });
 

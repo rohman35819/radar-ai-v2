@@ -109,6 +109,7 @@ const batch19Results = snapshot.formulas.filter((item) => quant.BATCH19_FORMULA_
 const batch20Results = snapshot.formulas.filter((item) => quant.BATCH20_FORMULA_IDS.includes(item.id));
 const batch21Results = snapshot.formulas.filter((item) => quant.BATCH21_FORMULA_IDS.includes(item.id));
 const batch22Results = snapshot.formulas.filter((item) => quant.BATCH22_FORMULA_IDS.includes(item.id));
+const batch23Results = snapshot.formulas.filter((item) => quant.BATCH23_FORMULA_IDS.includes(item.id));
 const report = {
   schema_version: 'quant-batch1-public-check.v1',
   checksums_verified: true,
@@ -150,6 +151,7 @@ const report = {
     batch20: quant.BATCH20_FORMULA_IDS.length,
     batch21: quant.BATCH21_FORMULA_IDS.length,
     batch22: quant.BATCH22_FORMULA_IDS.length,
+    batch23: quant.BATCH23_FORMULA_IDS.length,
     active: snapshot.formulas.filter((item) => item.raw !== null).length,
     active_batch1: batchResults.filter((item) => item.raw !== null).length,
     active_batch2: batch2Results.filter((item) => item.raw !== null).length,
@@ -173,11 +175,13 @@ const report = {
     active_batch20: batch20Results.filter((item) => item.raw !== null).length,
     active_batch21: batch21Results.filter((item) => item.raw !== null).length,
     active_batch22: batch22Results.filter((item) => item.raw !== null).length,
+    active_batch23: batch23Results.filter((item) => item.raw !== null).length,
     composite_alpha_score: snapshot.compositeAlphaScore,
     role_scores: snapshot.roleScores,
   },
   batch21_formulas: batch21Results.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })),
   batch22_formulas: batch22Results.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })),
+  batch23_formulas: batch23Results.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })),
   batch20_formulas: batch20Results.map((item) => ({
     id: item.id, role: item.role, raw: item.raw, normalized: item.normalized,
   })),

@@ -5,8 +5,8 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 ## Verified count
 
 - Entries present in the pasted list: **228**, not 230. The message says 230 but two entries are not present in the pasted text. Do not invent the missing two.
-- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **130**.
-- Remaining entries not registered as distinct evaluators: **98**.
+- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **135**.
+- Remaining entries not registered as distinct evaluators: **93**.
 - Batch 1: 33/33 Trend & Momentum entries.
 - Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
 - Batch 3: 3 return-based statistical risk filters (Hurst R/S, Lo-MacKinlay Variance Ratio, Vol-of-Vol).
@@ -26,11 +26,15 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - Batch 17: 5 strategy-equity RISK_FILTER evaluators (Maximum Drawdown, Average Drawdown, Calmar Ratio, Ulcer Index, Sharpe Ratio).
 - Batch 18: 4 multi-asset SIZING evaluators (Inverse Volatility, Equal Risk Contribution/Risk Parity, Minimum Variance and Markowitz Mean-Variance).
 - Batch 19: 6 aggregate-trade evaluators; 5 match catalogue rows (CVD, VPIN, Kyle's Lambda, rolling VWAP and Volume Profile POC/VAH/VAL), while AggTrade Count Imbalance is an additional helper not in BOS's 228 rows.
+- Batch 20: 5 public derivatives evaluators (Raw Funding Rate, Funding Z-Score, OI Delta, OI/Volume, Global Long-Short Account Ratio).
+- Batch 21: 2 timestamped depth-history evaluators (Best-Quote OFI and Depth-to-Slippage Curve).
+- Batch 22: 3 closed paper-trade evaluators (Profit Factor, Expectancy, Risk-of-Ruin Survival Score).
+- Batch 23: 5 evaluators (Hierarchical Risk Parity, Beta-Adjusted Exposure, Discrete Kelly, Optimal f, Probabilistic Sharpe Ratio).
 - Batch 16: 4 explicit SIZING evaluators (Continuous Kelly/Thorp, Fractional Kelly using strategy EQ, Volatility Targeting and ATR-Based Position Sizing).
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
 - These are source-branch counts only. The browser bundle still needs regeneration; PR #235 is open/ready-for-review/unmerged; Hostless Build and LIVE are not verified.
 
-## Already registered (125 exact catalogue entries)
+## Already registered (135 exact catalogue entries)
 
 **Group 1 — all 33 installed:** SMA, EMA, WMA, DEMA, TEMA, HMA, KAMA, VWMA, MACD, PPO, ADX/DMI, Aroon, Parabolic SAR, Supertrend, Ichimoku Cloud, Donchian Channel Breakout, Keltner Channel Breakout, RSI Wilder, Stochastic, Stochastic RSI, CCI, Williams %R, ROC, TRIX, Awesome Oscillator, Vortex, Coppock Curve, KST, Linear Regression Slope, Kalman Filter Trend, TSMOM, Cross-Sectional Momentum, Heikin-Ashi Trend.
 
@@ -38,7 +42,7 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 
 **Group 3 — 12 installed:** Close-to-Close Historical Volatility, Parkinson, Garman-Klass, Rogers-Satchell, Yang-Zhang, EWMA Volatility, ATR (combined ATR/NATR evaluator), NATR (independently exposed in Batch 8), Chaikin Volatility, Bollinger Bandwidth, Historical Volatility Percentile Rank, Volatility Regime Ratio.
 
-All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators, except the seventy-seven exact Batch 3–22 rows named above. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
+All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators, except the eighty-two exact Batch 3–23 rows named above. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
 
 **Group 3 — 7 additional installed:** Vol-of-Vol (Batch 3), Volatility Cone (Batch 4), GARCH(1,1) (Batch 5), EGARCH(1,1) and GJR-GARCH(1,1) (Batch 6), Close-to-Close Historical Volatility and NATR (Batch 8).
 
@@ -77,6 +81,8 @@ Snapshot metrics do not replace durable historical OFI, effective/realized sprea
 **Group 8 — 5 additional installed:** Maximum Drawdown, Average Drawdown, Calmar Ratio, Ulcer Index and Sharpe Ratio (Batch 17). All require a validated strategy-level equity curve; no underlying market price proxy is accepted. Downside Deviation, Gain-to-Pain and Upside Potential Ratio are additional research helpers, not rows in the supplied 228-entry catalogue.
 **Group 8 — 4 additional installed:** Inverse-Volatility Portfolio Weight, Equal Risk Contribution / Risk Parity, Long-Only Minimum Variance Portfolio Weight and Long-Only Markowitz Mean-Variance Weight (Batch 18). These require a contiguous, exact timestamp-aligned multi-asset return panel and emit the current asset's research SIZING weight.
 **Group 8 — 3 additional installed (Batch 22):** Paper Strategy Profit Factor, Paper Strategy Expectancy, and Paper Strategy Risk-of-Ruin Survival Score use closed simulated-paper trades and a verified strategy equity baseline.
+
+**Group 8 — 5 additional installed (Batch 23):** Hierarchical Risk Parity and Beta-Adjusted Exposure use provenance-aligned multi-asset returns and benchmark beta; Discrete Kelly and Optimal f use closed paper trades; Probabilistic Sharpe Ratio uses the verified strategy equity curve. All remain research diagnostics/fractions with no order-path connection.
 
 ## Batch 10 implementation notes — dependence and stationarity
 - KPSS uses a level-stationarity LM statistic with Bartlett/Newey–West long-run variance; the exposed score is relative to the 5% critical reference (0.463), not a p-value.
@@ -418,6 +424,15 @@ Beta-Adjusted Exposure | SIZING | RET
 - Risk-of-Ruin additionally requires a positive starting point from the actual strategy equity curve. Missing trade history/equity or stale/malformed records returns null.
 - Trade history is memory-only and resets on process restart. The public OHLCV-only fixture has no paper trades, so Batch 22 is registered but 0/3 active there.
 - Exact catalogue coverage after Batch 22: 130/228; 98 remain pending. Registry: 154 (20 core +134 batch evaluators), with four helpers outside the catalogue. Capacity test: 601 (154 actual +447 synthetic capacity-only entries).
+
+## Batch 23 implementation notes — hierarchical allocation, beta exposure and paper EQ statistics
+- Added `hierarchical_risk_parity_sizing`, `beta_adjusted_exposure_sizing`, `discrete_kelly_sizing`, `optimal_f_sizing`, and `probabilistic_sharpe_ratio_risk_filter`.
+- HRP reuses the batch-18 exact-openTime multi-asset return panel: correlation distance, deterministic single-linkage dendrogram, then dendrogram recursive bisection with inverse-variance cluster weights. It emits the current asset's SIZING weight; it is not a global optimum and ignores fees/regime drift.
+- Beta-Adjusted Exposure uses the verified benchmark regression beta and emits `clamp(1/|beta|, 0, kellyCap)`; beta at/near zero fails closed. It is a research exposure fraction, not an executed hedge.
+- Discrete Kelly (`f = p - (1-p)/b`) and Vince Optimal f (deterministic 0.01…1.00 compound-growth grid, largest loss as normaliser) consume only closed paper trades with at least 20 valid records; both are capped by `kellyCap` (default 0.25). No loss or no win is handled explicitly rather than fabricated.
+- Probabilistic Sharpe Ratio uses at least 60 strategy-equity log returns, observed sampling interval for annualisation, and skew/kurtosis-adjusted normal CDF. It is a bounded diagnostic against a zero target Sharpe, not a p-value or calibrated edge.
+- The public OHLCV-only fixture has no paper trades or strategy EQ, so Discrete Kelly, Optimal f and PSR are correctly null there; HRP and Beta Exposure are active on the aligned BTC/ETH public history.
+- Exact catalogue coverage after Batch 23: 135/228; 93 remain pending. Registry: 159 (20 core +139 batch evaluators), with four helpers outside the catalogue. Capacity test: 606 (159 actual +447 synthetic capacity-only entries).
 
 ## Handoff instructions for AI agents
 
