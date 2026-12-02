@@ -48,6 +48,7 @@
     "batch29": 1,
     "batch30": 3,
     "batch31": 1,
+    "batch32": 1,
     "active": 132,
     "active_batch1": 33,
     "active_batch2": 15,
@@ -80,6 +81,7 @@
     "active_batch29": 1,
     "active_batch30": 0,
     "active_batch31": 0,
+    "active_batch32": 1,
     "composite_alpha_score": 0,
     "role_scores": {
       "SIGNAL": 0,
@@ -257,6 +259,14 @@
       "id": "cppi_sizing",
       "role": "SIZING",
       "raw": null,
+      "normalized": 0
+    }
+  ],
+  "batch32_formulas": [
+    {
+      "id": "transfer_entropy_directional_signal",
+      "role": "SIGNAL",
+      "raw": 1,
       "normalized": 0
     }
   ],
