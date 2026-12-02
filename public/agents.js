@@ -145,6 +145,10 @@
     $('#event-freshness').textContent = events[0]?.occurred_at ? 'Terbaru ' + dateLabel(events[0].occurred_at) : 'Belum ada event';
     $('#agent-data-note').textContent = 'Sumber: ' + text(snapshot.source, 'Agent Platform API') + ' · Snapshot ' + dateLabel(snapshot.checked_at) + '. Data event dibatasi pada metadata aman.';
     $('#canvas-empty').hidden = agents.length > 0;
+    if (!agents.length) {
+      $('#canvas-empty').querySelector('b').textContent = 'Belum ada agen terdaftar';
+      $('#canvas-empty').querySelector('span:last-child').textContent = 'Registry berhasil dibaca, tetapi belum ada agen runtime yang terdaftar. Tidak ada aktivitas simulasi.';
+    }
     renderAgents(agents);
     renderEvents(events);
     drawCanvas();
@@ -207,7 +211,7 @@
     for (const event of safeArray(snapshot.events)) {
       const occurred = Date.parse(event.occurred_at || '');
       if (!Number.isFinite(occurred) || now - occurred < 0 || now - occurred > EVENT_WINDOW_MS) continue;
-      const targetId = String(event.agent_id || event.target_agent_id || event.entity_id || '');
+      const targetId = String(event.agent_id || event.target_agent_id || (event.actor_type === 'agent' ? event.actor_id : '') || event.entity_id || '');
       const target = nodes.find((node) => node.id === targetId || node.label === targetId);
       if (!target) continue;
       const progress = ((now - occurred) % 2400) / 2400;
@@ -228,7 +232,7 @@
   function drawNode(node, radius, color, label, subtitle) {
     ctx.save();
     ctx.beginPath(); ctx.arc(node.x, node.y, radius + 8, 0, Math.PI * 2);
-    ctx.fillStyle = color.replace(')', ', .09)').replace('rgb', 'rgba'); ctx.fill();
+    ctx.globalAlpha = 0.12; ctx.fillStyle = color; ctx.fill(); ctx.globalAlpha = 1;
     ctx.beginPath(); ctx.arc(node.x, node.y, radius, 0, Math.PI * 2);
     ctx.fillStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 15; ctx.fill(); ctx.shadowBlur = 0;
     ctx.textAlign = 'center'; ctx.font = '700 10px system-ui'; ctx.fillStyle = '#edf4ff'; ctx.fillText(label, node.x, node.y + radius + 18);
