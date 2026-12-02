@@ -4541,3 +4541,15 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Added dedicated tests for synthetic peer-to-target causality, independent/absent/short peers, timestamp mismatch/gaps, future data, duplicates and flat returns. Updated default registry to target **175** (20 core +155 batch); exact catalogue coverage **151/228**, **77 remain**.
 - Generated browser bundle/public report and exact-head CI pending. No merge yet. Live trading, order submission and withdrawals remain OFF; no paid resources; production `main` and Hostless remain unchanged.
 - NEXT: run exact-head CI and validate public BTC/ETH M5 fixture activation; merge only after test/scientific/security/browser gates pass. Then Batch33 should classify remaining 77 rows by real input availability, prioritize distinct contract-backed estimators, and mark missing options/quote+trade/liquidation/multi-strategy inputs BLOCKED_INPUT.
+
+
+## 222. Quant Batch 32 merge — 3 December 2026
+
+- PR #261 merged to `develop` as **`e28581c018323dab6bfe834175f414852ca4a23a`**.
+- Exact-head `e46d9d09dfc1d8bbd070bd9601257c2d23a071d7`: **425/425 Node tests**, strict TypeScript, Python offline tests, disposable PostgreSQL integration, Quant Scientific CI, Gitleaks, Trivy, branch source policy and Quant browser bundle all PASS.
+- Added `transfer_entropy_directional_signal` from exact timestamp-aligned peer/target returns. Bidirectional conditional mutual information uses four equal-frequency bins and 24 deterministic circular-shift null surrogates. The stronger adjusted information direction plus latest leading-series return yields a bounded [-1,1] research heuristic; not a p-value, proof of causality or validated edge.
+- Strict gates require >=256 returns, exact peer timestamps, timeframe spacing, positive finite closes and no future data. Missing/flat/short/irregular/misaligned inputs fail closed.
+- Generated `public/quant-live.js` is synchronized (153,157 bytes; cache `20261203-b32`) and includes the formula. Public checksum-verified BTC/ETH M5 report: **175 registered /132 active**, Batch32 active with raw score **1.0**. Historical in-sample result is not profit/performance evidence.
+- Exact catalogue coverage **151/228**, **77 remain**. Registry **175** (20 core +155 batch), four helpers outside catalogue.
+- Production `main`, Hostless and LIVE remain unchanged/unverified. Live trading, orders, withdrawals and paid resources remain OFF.
+- NEXT: Batch33 should prioritize distinct, contract-backed multi-asset RET estimators such as Ledoit-Wolf shrinkage covariance or Copula Tail Dependence, after confirming exact data contracts and mathematical method. Continue per-row status classification; options, quote+trade, liquidation and multi-strategy inputs remain BLOCKED_INPUT until real contracts exist.
