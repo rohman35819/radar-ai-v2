@@ -1,7 +1,7 @@
 # Quant Formula Coverage Audit — BOS/Grok Formula Set
 
 **Audit date:** 3 December 2026 (Asia/Jakarta)  
-**Target branch:** `feat/quant-formula-batch32`  
+**Target branch:** `develop`  
 **Scope:** Compare the formula families supplied by BOS with code that is actually present in the repository. This document is an implementation/readiness audit, not a claim that every listed formula is active.
 
 ## Status vocabulary
@@ -595,4 +595,4 @@ The generated Batch 22 bundle is committed separately as `880104f486ffeb1c919600
 - Requires >=256 returns, exact peer timestamp equality, strictly increasing timeframe-spaced candles, positive finite closes and no future observations. Missing/irregular/flat/short/misaligned data fails closed.
 - It is a research directional heuristic, not proof of causality, p-value or validated predictive edge. Walk-forward/OOS, multiple-testing and fee/slippage validation remain required.
 - Registry: **175** (20 core +155 batch). Exact catalogue coverage: **151/228**; **77 pending**. Four helper evaluators remain outside the catalogue.
-- Dedicated synthetic causal-direction and fail-closed tests are added. Generated bundle/report and exact-head CI pending. Live trading and withdrawals remain OFF.
+- Dedicated synthetic causal-direction and fail-closed tests are added. PR #261 merged as `e28581c018323dab6bfe834175f414852ca4a23a`; exact-head CI passed (425/425 Node tests, TypeScript, Python, PostgreSQL, Quant Scientific CI, Gitleaks, Trivy and browser bundle). Generated bundle/report synchronized. Public fixture has raw score 1.0, an in-sample historical diagnostic only. Live trading and withdrawals remain OFF.
