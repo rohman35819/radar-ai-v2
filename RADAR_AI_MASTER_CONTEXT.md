@@ -4486,3 +4486,14 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Current exact catalogue coverage: **149/228**; **79 remain**. Registry: **173** (20 core +153 batch evaluators), four helpers outside the catalogue.
 - Live trading, order submission and withdrawals remain OFF. No main/LIVE release; free-only budget remains.
 - NEXT: continue remaining 79 catalogue rows by exact input contract; options, quote+trade, multi-strategy, cross-exchange and liquidation formulas require new real feed/ledger contracts and remain BLOCKED_INPUT until implemented. Do not use proxies or claim all 228 done.
+
+
+## 218. Quant Batch 31 implementation — CPPI Sizing — 3 December 2026
+
+- Branch: `feat/quant-formula-batch31`, based on Batch30 merge commit `5d4077d7202a28ff5e56064d7bd20b6f0879a9cf`.
+- Added `cppi_sizing` in `src/quant/quantFormulaBatch31.ts`; default registry through `quantEngine.ts`.
+- Uses CPPI risky allocation = multiplier × (current strategy equity − floor) / current equity, bounded by Kelly cap. Adds explicit `cppiFloorFraction` and `cppiMultiplier` config; both default to **0** and disable the formula until BOS sets deliberate values.
+- Requires >=2 positive finite strategy-equity points, strictly increasing and non-future timestamps. Invalid/missing equity or params fail closed; equity at/below floor returns zero. SIZING stays outside directional alpha; no order path.
+- Target registry: **174** (20 core +154 batch); catalogue coverage **150/228**, **78 remain**. Public OHLCV fixture leaves CPPI unavailable because it lacks strategy EQ and default params are disabled.
+- Dedicated tests, report generator, browser cache-bust, catalogue/audit and master context updated. Exact-head CI, generated browser bundle/public report and PR merge remain pending.
+- Live trading, order submission and withdrawals remain OFF. No main/LIVE release; free-only budget unchanged.
