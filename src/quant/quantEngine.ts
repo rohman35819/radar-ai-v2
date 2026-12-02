@@ -12,6 +12,7 @@
  */
 
 import { registerBatch24Formulas } from './quantFormulaBatch24.ts';
+export { BATCH24_FORMULA_IDS } from './quantFormulaBatch24.ts';
 
 // ---------------------------------------------------------------------------
 // Core types
