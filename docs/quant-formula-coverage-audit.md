@@ -1,7 +1,7 @@
 # Quant Formula Coverage Audit — BOS/Grok Formula Set
 
 **Audit date:** 3 December 2026 (Asia/Jakarta)  
-**Target branch:** `feat/quant-formula-batch33`  
+**Target branch:** `develop`  
 **Scope:** Compare the formula families supplied by BOS with code that is actually present in the repository. This document is an implementation/readiness audit, not a claim that every listed formula is active.
 
 ## Status vocabulary
@@ -604,4 +604,4 @@ The generated Batch 22 bundle is committed separately as `880104f486ffeb1c919600
 - Added empirical Copula Tail Dependence (RISK_FILTER): lower/upper 10% joint-tail probabilities with Jeffreys smoothing, aggregated as one minus worst-tail dependence. Requires >=256 returns and >=2 assets.
 - Both require strictly increasing timeframe-spaced candles, exact timestamp equality, positive finite closes and no future observations. Invalid/missing/flat/short/misaligned inputs fail closed.
 - Registry: **177** (20 core +157 batch); exact catalogue coverage **153/228**; **75 pending**. Four helper evaluators remain outside catalogue.
-- Dedicated tests cover formula roles, estimator bounds, synthetic tail-dependence contrast and fail-closed inputs. Generated bundle/report and exact-head CI pending. Live trading/withdrawals remain OFF.
+- Dedicated tests cover formula roles, estimator bounds, synthetic tail-dependence contrast and fail-closed inputs. PR #263 merged as `3c5d7ef1371c27270673d05ed878b02a0f888581`; exact-head CI passed: 429/429 Node tests, TypeScript, Python, PostgreSQL, Quant Scientific CI, Gitleaks, Trivy, browser bundle and branch policy. Generated bundle/report synchronized. Public fixture shows Copula active and Ledoit-Wolf unavailable due only two assets. Live trading/withdrawals remain OFF.

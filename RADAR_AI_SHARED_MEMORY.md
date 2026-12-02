@@ -126,3 +126,12 @@
 - Strict exact timestamps/timeframe spacing, positive finite closes, no future data; invalid/short/flat/misaligned inputs fail closed.
 - Target coverage **153/228**, **75 remaining**; registry **177**. Generated browser bundle/report and exact-head CI pending.
 - Live trading/orders/withdrawals and paid resources OFF. Merge only after full CI/security/browser pass.
+
+
+## Quant Trading handoff — Batch33 merged (3 Dec 2026)
+- PR #263 merged to `develop` as `3c5d7ef1371c27270673d05ed878b02a0f888581`.
+- Exact-head `9ab6f72d72242c72a9cc503f4eb0f4892a37f858`: 429/429 Node tests, TypeScript, Python, PostgreSQL, Quant Scientific CI, Gitleaks, Trivy, browser bundle and branch policy PASS.
+- Added Ledoit-Wolf covariance reliability and empirical Copula Tail Dependence from exact-aligned peer returns. Strict data checks; no price proxies.
+- Coverage **153/228**, **75 remain**; registry **177** (20 core +157 batch). Public fixture 177 registered/133 active; Copula active (raw0.2140), Ledoit-Wolf blocked on 2-asset fixture because it requires 3 assets.
+- Generated browser bundle/report synchronized. Main/Hostless/LIVE unchanged; live trading/orders/withdrawals and paid resources OFF.
+- Next Batch34: inspect derivatives contract and existing Batch20 formulas; only add distinct missing OI/funding/long-short metrics. No duplicate evaluators.
