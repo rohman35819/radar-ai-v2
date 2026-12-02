@@ -42,7 +42,7 @@ test('Batch 28 registers Fixed Ratio as a distinct SIZING evaluator', async () =
   const ids = engine.createDefaultEngine().listFormulas().map((item) => item.id);
   assert.ok(ids.includes('fixed_ratio_sizing'));
   assert.equal(ids.length, 175);
-  assert.equal(new Set(ids).size, 174);
+  assert.equal(new Set(ids).size, 175);
 });
 
 test('Fixed Ratio applies Ryan Jones progression with an explicitly configured Delta', async () => {
