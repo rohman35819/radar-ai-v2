@@ -4338,3 +4338,16 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Verifikasi lokal: `npm test` **387 pass, 0 fail**; strict `tsc --noEmit` exit 0; `npm run test:python` 60 tests OK (8 skipped); `git diff --check` bersih; tidak ada secret pada diff. Bundle browser diregenerasi dengan esbuild 0.25.12 pinned (`public/quant-live.js`, 135.910 byte, `node --check` PASS) dan cache-bust `?v=20261202-b23`; tes konsistensi bundle memverifikasi semua 159 ID.
 - Source commit `55c38a80dfd52f5bcbd1e734c7124b32348b449b` pada cabang `feat/quant-formula-batch23`. Exact-head CI, PR (WIP lane), merge, Hostless Build dan LIVE belum diverifikasi; jangan menyatakan PASS atau LIVE dari hasil lokal saja.
 - NEXT TASK: sinkronisasi snapshot quote dengan timestamp aggTrade untuk Effective/Realized Spread dan Lee-Ready tanpa mencampur waktu lokal bursa; setelah itu options-chain adapter terverifikasi dan basis spot/perpetual. Jangan mengarang feed historis atau menghubungkan sizing ke order.
+
+## 204. QUANT FORMULA IMPLEMENTATION — BATCH 24 — 3 DESEMBER 2026
+
+- BOS meminta implementasi rumus yang belum terpasang. Pekerjaan diteruskan pada branch `feat/quant-formula-batch24`, turunan langsung dari Batch 23; tidak menimpa branch Batch 1–23.
+- Menambahkan tiga evaluator baru pada `src/quant/quantFormulaBatch24.ts`, dihubungkan ke registrasi default `src/quant/quantEngine.ts`: `vasicek_model_signal`, `merton_jump_diffusion_risk_filter`, dan `kou_double_exponential_jump_risk_filter`.
+- Vasicek memakai fit AR(1) stabil pada log-return timestamped. Merton mengestimasi kontribusi varians normal-jump dari outlier robust MAD (minimal 3 jump). Kou mengestimasi tail eksponensial positif/negatif (minimal 6 jump dan 3 per sisi); ini estimator empirical moments, bukan full MLE.
+- Ketiganya fail-closed pada sampel pendek, return datar, timestamp tidak teratur, candle cacat, dan output non-finite. Tes khusus ditambahkan untuk role/registry, mean-reversion, jump tails, serta invalid inputs.
+- Source registry menjadi 162 evaluator (20 core +142 batch); exact catalogue coverage menjadi 138/228, tersisa 90. Empat helper di luar katalog tetap tidak dihitung.
+- Browser bundle dibangun oleh workflow Quant Browser Bundle dengan pinned esbuild 0.25.12; artifact `quant-live.js` lolos `node --check`, ketiga ID Batch 24 ada di bundle. Bundle di-commit ke branch sebagai `public/quant-live.js` (`79e97e139a331b7eed0eb777a6fb4c8e1188781a`), cache-bust `public/quant.html` menjadi `?v=20261202-b24` (`4b614c2fc14429047881489a5e7af54fce12f3aa`).
+- PR #240 dibuka ke `develop` sebagai consolidated Quant branch dan mencatat #238. PR #235 adalah proposal lama Batch 1–22; jangan merge keduanya bersamaan.
+- Exact-head CI pada SHA terakhir `4b614c2fc14429047881489a5e7af54fce12f3aa` masih berjalan/menunggu saat catatan ini ditulis. Source-head sebelumnya menjalankan test/scientific/security/browser checks; hasil exact-head terbaru harus diverifikasi terpisah.
+- Hostless Build dan LIVE belum diverifikasi. Tidak ada perubahan ke live trading, withdrawal, atau order path; semua tetap OFF.
+- NEXT TASK: tunggu exact-head CI PR #240, review diff dan hasil bundle consistency; setelah semua gate lulus, merge ke develop sesuai aturan. Kemudian siapkan release Quant terisolasi ke main, verifikasi Hostless/LIVE, dan lanjutkan Batch 25 dari 90 formula tersisa.
