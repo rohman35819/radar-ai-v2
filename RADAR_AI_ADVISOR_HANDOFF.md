@@ -425,3 +425,53 @@ Do not report offline autonomy until scheduler, durable queue/state, worker runt
 - Runtime boundary unchanged: Python job runner, durable artifacts, event stream, paper ledger, worker, scheduler, order submission, withdrawals and live execution remain OFF. Research run control remains disabled.
 - Deployment: strategy integration PR pending; current deployed dashboard commit `1bcbf41ae0630e80f1f4d2a76b3901b07e7c97fe` does not yet include this follow-up.
 - Next: run exact-head CI/security, validate Greeks API and mobile UI, then deploy to RADAR AI V2 Development. Next engineering slice is bounded Python job runner + persistent job/artifact history.
+
+
+## Direktur Operasional — siklus 2 Desember 2026, 19:35 WIB
+
+### Repository, HEAD, dan governance
+- Repository: rohman35819/radar-ai-v2. Main HEAD: b2e8bb9ce2334c454bf89dff9e7b346389dafac4 (merge PR #234, Quant Canvas rate-limit isolation). Develop HEAD: dd636da0b80cff2ea6a73859d10dd89e66b96ab1.
+- Branch compare: develop 78 commits ahead dan 31 behind main. Jangan bulk-merge develop ke main; gunakan release scope sempit setelah QA dan exact-head gate.
+- GitHub branch metadata melaporkan main dan develop protected=true. Endpoint detail branch protection/ruleset mengembalikan 403, jadi required status checks, review threshold dan bypass rules tidak dapat diverifikasi dari koneksi ini.
+- BOS decision #166 (27 Nov) menghapus fixed 3-PR cap. AGENTS kini direkonsiliasi: tidak ada batas angka; paralel hanya untuk task independen, satu writer per branch, file ownership jelas, dan review diurutkan menurut risiko/dependensi.
+
+### CI dan PR
+- Main test [#46453500916](https://github.com/rohman35819/radar-ai-v2/actions/runs/46453500916): 234/234 pass, 0 fail, 0 skipped; disposable PostgreSQL migration/smoke Agent Platform, queue dan memory lulus.
+- Main security [#46453501061](https://github.com/rohman35819/radar-ai-v2/actions/runs/46453501061): Gitleaks dan Trivy jobs success.
+- Open PR saat audit: 17 total (12 target develop, 5 target main). PR #235 exact head 7d28bce4: 382 Node tests pass, Quant Scientific CI (60 Python tests) pass, browser bundle build pass, Gitleaks/Trivy pass. PR #236 exact head 17c29eb1: test + security pass. Keduanya masih terbuka dan belum rilis.
+- Konflik Quant: #235 menyentuh src/quant/quantEngine.ts, QuantTradingView.tsx, public/quant-live.js, public/quant.html dan test/quant-workspace-ui.test.js; #231 menyentuh sebagian file Canvas yang sama; #227 menyentuh public/quant.html + test/quant-workspace-ui.test.js dan masih Draft/dirty. #236 dan #235 sama-sama mengubah RADAR_AI_MASTER_CONTEXT.md serta RADAR_AI_SHARED_MEMORY.md. Jangan mengerjakan file overlap paralel atau menganggap PR tersebut sudah LIVE.
+- Exchange PR #215 masih Draft/dirty dan menyentuh server.js, public/trading.*, lib/exchanges.js serta tes. Tahan sampai owner-auth dan QA gate tersedia.
+
+### Hostless LIVE dan DATA_DIR/EROFS
+- Monitor [#46741891283](https://github.com/rohman35819/radar-ai-v2/actions/runs/46741891283) berstatus success pada 1 Desember 2026 20:48:51 UTC / 2 Desember 03:48:51 WIB.
+- /api/ready HTTP 200 ready, storage ok; /api/snapshot HTTP 200 success, stale=false, last_ok=2026-12-01T20:45:49.729Z. News 50 (TechCrunch 20, Cointelegraph 30); Early Gems 78; Binance Futures BTCUSDT non-partial dengan funding/OI/history/taker flow; DEX Screener HTTP 200, 2 pair, same_pool_found=true. Lima health checks true.
+- Deployment metadata tetap UNKNOWN karena parser tidak mengenali respons daftar deployment. Deployed SHA/build ID tidak terverifikasi.
+- Tidak ada EROFS pada probe ini, tetapi backend storage aktif (Supabase vs filesystem), DATA_DIR runtime/mount path dan restart durability belum terbukti. Tidak ada perubahan environment, secret, volume atau deploy.
+- Dalam scheduled run history, #467418 adalah monitor Hostless terbaru sampai audit ini, meski workflow menyatakan cron tiap 5 menit. Divisi 05 perlu mendiagnosis gap schedule/trigger.
+
+### Exchange Hub security dan QA
+- Main source src/exchange-hub/routes.ts menerima GET akun Binance tanpa owner identity check; hanya rate limit per IP. Ini security blocker karena endpoint dapat mengembalikan saldo/posisi jika server credentials tersedia. Rate limit bukan autentikasi.
+- test/frontend-ui.test.js memeriksa source/markup/navigation; top5-runtime menggunakan DOM shim. test/exchange-ui.test.js dan test/exchanges.test.js memeriksa kontrak/mocks. Belum ada Chromium browser E2E, screenshot, console/network evidence, atau responsive overflow proof.
+- Main protected metadata true, detail required checks tidak dapat dibaca melalui API koneksi ini.
+
+### Agent Platform / worker
+- Scheduled GitHub worker [#46820195940](https://github.com/rohman35819/radar-ai-v2/actions/runs/46820195940) berjalan success pada 2 Desember 05:51:32 UTC, tetapi log eksplisit SKIP: no enabled provider. OPENROUTER_API_KEY dan GROQ_API_KEY kosong pada run itu; GROQ_AUTONOMOUS_ENABLED=0. Tidak ada model call, patch, PR, atau task AI yang dikerjakan.
+- Stage 2 PostgreSQL queue worker/scheduler tetap tidak diaktifkan. Tidak ada bukti divisi 01–07 dibangunkan melalui chat atau runtime.
+
+### Handoff per divisi (rencana kerja, bukan klaim agent aktif)
+- **01 Security & Reliability — P0:** tetapkan owner-auth contract untuk private Binance endpoint; audit storage backend/mount/restart; fail closed untuk endpoint akun sampai identitas owner dapat dibuktikan.
+- **02 UI/UX & Frontend — P1:** siapkan Dashboard browser acceptance: semua menu, Screener controls, Top 5 5 kartu, Action/Intel, modal, sidebar/drawer, stale/empty/error states. File ownership hanya public/index.html, public/app.js, public/style.css bila defect terkonfirmasi.
+- **03 Exchange & Trading — P0:** mock-only Binance QA; permission, timeout, rate limit, refresh clear; owner auth wajib. File ownership Exchange Hub domain files setelah kontrak Divisi 01; no order/transfer/withdraw.
+- **04 AI Intelligence & Research — P1:** tahan fitur baru sampai P0 stabil; verifikasi freshness/provenance/fallback; Quant tetap research/paper-only, tanpa profit claim.
+- **05 QA/DevOps — P0/P1:** Playwright Chromium pilot desktop 1440px/mobile 390px pada / dan /trading.html dengan mock API; periksa console/network/overflow; diagnosis monitor schedule gap; perbaiki deployment metadata parser hanya setelah fixture respons aktual tersanitasi; readiness gate harus memakai /api/ready.
+- **06 Agent Platform — rencana:** pertahankan Stage 2 worker/scheduler OFF; uji lease/fencing/idempotency/retry/kill-switch hanya di disposable PostgreSQL; tidak ada provisioning atau provider activation.
+- **07 Knowledge & Memory — rencana:** rekonsiliasi shared memory setelah PR #235/#236 yang sama-sama menyentuh file memory/master diselesaikan; simpan provenance, scope, sensitivity, approval state dan supersession, tanpa secret/data akun privat.
+
+### Perubahan dokumentasi pada branch ini
+- AGENTS.md: direkonsiliasi dengan owner decision #166 (hapus fixed 3-PR cap) dan memperbarui status branch metadata protection berdasarkan bukti 2 Desember.
+- RADAR_AI_ADVISOR_HANDOFF.md: menambahkan bukti HEAD/CI/Hostless/worker, blocker, file overlap, serta NEXT TASK per divisi.
+- RADAR_AI_MASTER_CONTEXT.md dan RADAR_AI_SHARED_MEMORY.md sengaja tidak disentuh karena PR #235/#236 sama-sama mengubah keduanya; hindari konflik. Sinkronkan setelah PR tersebut direkonsiliasi.
+- Tidak ada perubahan source runtime, secrets, Hostless settings, merge, deployment, transaksi atau withdrawal. Hasil dokumentasi menunggu review melalui PR.
+
+### NEXT TASK tunggal Direktur
+Selesaikan dua blocker P0 secara berurutan: (1) buktikan backend storage Hostless dan durability setelah restart tanpa menebak DATA_DIR; (2) tetapkan owner-auth fail-closed untuk akun Binance. Setelah itu jalankan Playwright browser QA Dashboard/Exchange Hub sebelum fitur Quant baru dipromosikan.
