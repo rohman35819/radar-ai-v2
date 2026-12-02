@@ -50,6 +50,7 @@
     "batch31": 1,
     "batch32": 1,
     "batch33": 2,
+    "batch34": 2,
     "active": 133,
     "active_batch1": 33,
     "active_batch2": 15,
@@ -84,6 +85,7 @@
     "active_batch31": 0,
     "active_batch32": 1,
     "active_batch33": 1,
+    "active_batch34": 0,
     "composite_alpha_score": 0,
     "role_scores": {
       "SIGNAL": 0,
@@ -284,6 +286,20 @@
       "role": "RISK_FILTER",
       "raw": 0.21404682274247488,
       "normalized": 0.21404682274247488
+    }
+  ],
+  "batch34_formulas": [
+    {
+      "id": "pca_market_factor_signal",
+      "role": "SIGNAL",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "marchenko_pastur_denoising_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0
     }
   ],
   "batch20_formulas": [
