@@ -5,8 +5,8 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 ## Verified count
 
 - Entries present in the pasted list: **228**, not 230. The message says 230 but two entries are not present in the pasted text. Do not invent the missing two.
-- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **138**.
-- Remaining entries not registered as distinct evaluators: **90**.
+- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **140**.
+- Remaining entries not registered as distinct evaluators: **88**.
 - Batch 1: 33/33 Trend & Momentum entries.
 - Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
 - Batch 3: 3 return-based statistical risk filters (Hurst R/S, Lo-MacKinlay Variance Ratio, Vol-of-Vol).
@@ -31,11 +31,12 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - Batch 22: 3 closed paper-trade evaluators (Profit Factor, Expectancy, Risk-of-Ruin Survival Score).
 - Batch 23: 5 evaluators (Hierarchical Risk Parity, Beta-Adjusted Exposure, Discrete Kelly, Optimal f, Probabilistic Sharpe Ratio).
 - Batch 24: 3 return-series evaluators (Vasicek mean-reverting return signal, Merton normal-jump risk filter, Kou double-exponential jump risk filter).
+- Batch 25: 2 evaluators (GBM log-drift signal and fixed-fractional equity risk-budget sizing).
 - Batch 16: 4 explicit SIZING evaluators (Continuous Kelly/Thorp, Fractional Kelly using strategy EQ, Volatility Targeting and ATR-Based Position Sizing).
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
 - These are source-branch counts only. The browser bundle still needs regeneration; PR #235 is open/ready-for-review/unmerged; Hostless Build and LIVE are not verified.
 
-## Already registered (138 exact catalogue entries)
+## Already registered (140 exact catalogue entries)
 
 **Group 1 — all 33 installed:** SMA, EMA, WMA, DEMA, TEMA, HMA, KAMA, VWMA, MACD, PPO, ADX/DMI, Aroon, Parabolic SAR, Supertrend, Ichimoku Cloud, Donchian Channel Breakout, Keltner Channel Breakout, RSI Wilder, Stochastic, Stochastic RSI, CCI, Williams %R, ROC, TRIX, Awesome Oscillator, Vortex, Coppock Curve, KST, Linear Regression Slope, Kalman Filter Trend, TSMOM, Cross-Sectional Momentum, Heikin-Ashi Trend.
 
@@ -487,4 +488,13 @@ Exact catalogue coverage after Batch 20: 125/228; 103 remain pending. Default re
 - Added `kou_double_exponential_jump_risk_filter`: estimates asymmetric positive/negative exponential jump-tail second moments from observed outliers. It requires at least six jumps and at least three on each side. It is an empirical tail-moment approximation, not a full Kou MLE.
 - All three formulas use only the existing timestamped RET/OHLCV contract; irregular timestamps, malformed candles, insufficient samples, flat returns and non-finite estimates fail closed with null. The evaluator also rejects a non-finite evaluation clock and any candle whose openTime is later than `context.now`, preventing future-dated observations from entering the fit.
 - These are research diagnostics only. Synthetic unit fixtures verify deterministic bounds and failure behavior; walk-forward/OOS calibration is still required before strategy promotion. No live orders or withdrawals are enabled.
-- Exact catalogue coverage after Batch 24: **138/228**; **90 remain pending**. Registry: **162** (20 legacy core +142 batch evaluators), with four research helpers outside the catalogue.
+- Exact catalogue coverage after Batch 25: **140/228**; **88 remain pending**. Registry: **164** (20 legacy core +144 batch evaluators), with four research helpers outside the catalogue.
+
+
+## Batch 25 implementation notes — GBM and fixed-fractional sizing — 3 December 2026
+
+- Added `geometric_brownian_motion_signal`: estimates per-bar log-return drift and sample variance from at least 60 strictly timestamped, equally spaced observations, applies the GBM log-drift correction (μ − σ²/2), and scales the forecast over the configured Monte Carlo horizon. Output is a bounded research signal, not evidence that crypto returns follow GBM.
+- Added `fixed_fractional_sizing`: exposes the configured risk-budget fraction of strategy equity, capped by the configured Kelly ceiling. This is a risk-budget fraction, not a position notional, order, or capital instruction.
+- Both reject invalid configuration; GBM also fails closed on insufficient, flat, malformed, irregular, future-dated and non-finite inputs. SIZING remains separate from directional alpha.
+- Exact catalogue coverage after Batch 25: **140/228**; **88 remain**. Default registry: **164** (20 legacy core +144 batch evaluators), with four research helpers outside the catalogue.
+- Research-only. Unit and fixture tests do not establish predictive edge; walk-forward/OOS, fee/slippage and regime validation remain required. Live trading and withdrawals remain OFF.
