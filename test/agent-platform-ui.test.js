@@ -21,7 +21,7 @@ test('Live activity uses the sanitized runtime overview endpoint and validates r
 test('Canvas animation maps actual agents and event relationships; no fake live seed', () => {
   assert.match(js, /requestAnimationFrame/);
   assert.match(js, /const agents = data\?\.agents \|\| \[\]/);
-  assert.match(js, /events\.some\(e => e\.agent_id===node\.id\)/);
+  assert.match(js, /events\.some\(e=>e\.agent_id===node\.id\)/);
   assert.match(js, /DEMO — BUKAN DATA LIVE/);
   assert.match(js, /LIVE DATA BELUM TERHUBUNG/);
 });
