@@ -15,10 +15,12 @@ import { registerBatch24Formulas } from './quantFormulaBatch24.ts';
 import { registerBatch25Formulas } from './quantFormulaBatch25.ts';
 import { registerBatch26Formulas } from './quantFormulaBatch26.ts';
 import { registerBatch27Formulas } from './quantFormulaBatch27.ts';
+import { registerBatch28Formulas } from './quantFormulaBatch28.ts';
 export { BATCH24_FORMULA_IDS } from './quantFormulaBatch24.ts';
 export { BATCH25_FORMULA_IDS } from './quantFormulaBatch25.ts';
 export { BATCH26_FORMULA_IDS } from './quantFormulaBatch26.ts';
 export { BATCH27_FORMULA_IDS } from './quantFormulaBatch27.ts';
+export { BATCH28_FORMULA_IDS } from './quantFormulaBatch28.ts';
 
 // ---------------------------------------------------------------------------
 // Core types
@@ -115,6 +117,8 @@ export interface EngineConfig {
   readonly targetAnnualVolatility: number;
   /** Risk-aversion coefficient for long-only Markowitz research sizing. */
   readonly portfolioRiskAversion: number;
+  /** Ryan Jones fixed-ratio profit increment; zero disables this sizing method until configured. */
+  readonly fixedRatioDeltaUsd: number;
   /** Fraction of equity risked at the configured ATR stop distance. */
   readonly riskBudgetFraction: number;
   /** Threshold absolut composite score untuk sinyal LONG/SHORT. */
@@ -138,6 +142,7 @@ export const DEFAULT_ENGINE_CONFIG: EngineConfig = {
   kellyCap: 0.25,
   targetAnnualVolatility: 0.2,
   portfolioRiskAversion: 3,
+  fixedRatioDeltaUsd: 0,
   riskBudgetFraction: 0.01,
   signalThreshold: 0.65,
   seed: 0x4e455855,
@@ -1176,6 +1181,7 @@ export function registerDefaultFormulas(engine: QuantFormulaEngine): void {
   registerBatch25Formulas(engine);
   registerBatch26Formulas(engine);
   registerBatch27Formulas(engine);
+  registerBatch28Formulas(engine);
 }
 
 // ---------------------------------------------------------------------------
