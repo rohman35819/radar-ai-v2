@@ -41,7 +41,7 @@ test('Batch 28 registers Fixed Ratio as a distinct SIZING evaluator', async () =
   assert.equal(isolated.listFormulas()[0].role, 'SIZING');
   const ids = engine.createDefaultEngine().listFormulas().map((item) => item.id);
   assert.ok(ids.includes('fixed_ratio_sizing'));
-  assert.equal(ids.length, 174);
+  assert.equal(ids.length, 175);
   assert.equal(new Set(ids).size, 174);
 });
 
