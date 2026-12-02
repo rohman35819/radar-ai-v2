@@ -80,4 +80,4 @@
 - Live trading and withdrawals remain OFF. Research estimators require walk-forward/OOS calibration; missing special data inputs remain blocked, never proxied silently.
 - Next: verify exact-head CI/review, then scoped develop integration and a separate Quant-only release path to main; continue implementing the remaining 90 in batches.
 
-- 3 Dec: Quant Batch24 hardening on PR #241 rejects non-finite evaluation time and future-dated candle openTime; regression test added. Commits `57dc450` + `9bf0712`. Exact-head CI pending; coverage remains 138/228 (90 pending), no merge/LIVE; trading and withdrawals OFF.
+- 3 Dec: PR #241 Batch24 rejects non-finite evaluation time/future candles; regression added. Code/tests `57dc450`/`9bf0712`; docs `000038d`/`f6a6c92`. Head `f6a6c92`; Actions checks/runs 0, merge blocked. Coverage 138/228 (90 pending); no LIVE; trading/withdrawals OFF.
