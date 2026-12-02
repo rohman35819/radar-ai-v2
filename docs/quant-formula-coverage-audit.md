@@ -1,7 +1,7 @@
 # Quant Formula Coverage Audit — BOS/Grok Formula Set
 
 **Audit date:** 2 December 2026 (Asia/Jakarta)  
-**Target branch:** `feat/quant-formula-batch1`  
+**Target branch:** `feat/quant-formula-batch24`  
 **Scope:** Compare the formula families supplied by BOS with code that is actually present in the repository. This document is an implementation/readiness audit, not a claim that every listed formula is active.
 
 ## Status vocabulary
@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The current branch registers 159 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, 13 Batch 8 OHLCV volume/liquidity evaluators, 11 Batch 9 return-distribution/tail-risk filters, 5 Batch 10 dependence/stationarity diagnostics, 6 Batch 11 downside/performance evaluators, 2 Batch 12 stationarity/heteroskedasticity diagnostics, 3 Batch 13 pair cointegration evaluators, 2 Batch 14 adaptive pair evaluators, 4 Batch 15 order-book snapshot evaluators, 4 Batch 16 SIZING evaluators, 5 Batch 17 strategy-equity risk metrics, and 4 Batch 18 multi-asset SIZING evaluators, and 6 Batch 19 aggregate-trade evaluators, and 5 Batch 20 derivatives sentiment evaluators, and 2 Batch 21 order-book history evaluators, and 3 Batch 22 paper-trade performance evaluators, and 5 Batch 23 hierarchical-allocation, beta-exposure and paper-EQ statistics evaluators. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
+The current branch registers 162 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, 13 Batch 8 OHLCV volume/liquidity evaluators, 11 Batch 9 return-distribution/tail-risk filters, 5 Batch 10 dependence/stationarity diagnostics, 6 Batch 11 downside/performance evaluators, 2 Batch 12 stationarity/heteroskedasticity diagnostics, 3 Batch 13 pair cointegration evaluators, 2 Batch 14 adaptive pair evaluators, 4 Batch 15 order-book snapshot evaluators, 4 Batch 16 SIZING evaluators, 5 Batch 17 strategy-equity risk metrics, and 4 Batch 18 multi-asset SIZING evaluators, and 6 Batch 19 aggregate-trade evaluators, and 5 Batch 20 derivatives sentiment evaluators, and 2 Batch 21 order-book history evaluators, and 3 Batch 22 paper-trade performance evaluators, and 5 Batch 23 hierarchical-allocation, beta-exposure and paper-EQ statistics evaluators, and 3 Batch 24 Vasicek and jump-diffusion evaluators. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
 
 ### 20 pre-existing core evaluators
 
@@ -499,3 +499,15 @@ The generated Batch 22 bundle is committed separately as `880104f486ffeb1c919600
 - Public BTC/ETH OHLCV fixtures have aligned multi-asset history but no paper trades or strategy EQ, so HRP and Beta Exposure are active while Kelly, Optimal f and PSR are correctly null.
 - Registry: 159 (20 core +139 batch evaluators). Exact catalogue coverage: 135/228; 93 pending. Four helpers remain outside the catalogue. Capacity test: 606 (159 actual +447 synthetic capacity-only entries).
 - Browser bundle regenerated locally with pinned esbuild 0.25.12 and cache-bust moved to `?v=20261202-b23`. Node tests pass 387/387 and strict TypeScript is clean. Exact-head CI, PR merge, Hostless Build and LIVE remain separate unverified gates. Live trading and withdrawals stay OFF.
+
+## Batch 24 — Vasicek and jump-diffusion models — 3 December 2026
+
+- Added `vasicek_model_signal`, `merton_jump_diffusion_risk_filter`, and `kou_double_exponential_jump_risk_filter` in `src/quant/quantFormulaBatch24.ts`; default registration is wired through `src/quant/quantEngine.ts`.
+- Vasicek fits a stable discrete AR(1) transition to timestamp-validated log returns and emits a bounded one-step conditional-return forecast scaled by residual volatility. It is unavailable for unstable/non-mean-reverting fits.
+- Merton estimates a normal jump component from robust MAD-detected outliers and returns the estimated diffusion share of total variance. It requires at least three jumps.
+- Kou estimates asymmetric positive/negative exponential jump-tail second moments from the same observed return stream. It requires at least six jumps and three in each tail. This is an empirical moment approximation, not a full likelihood fit.
+- All formulas require at least 60 returns and strictly increasing, equally spaced candle timestamps. Malformed, irregular, short or flat data fail closed. No external feed or synthetic proxy is introduced.
+- Test coverage added in `test/quant-formula-batch24.test.js`: role/registry, deterministic synthetic mean-reversion and jump fixtures, distinct Merton/Kou outputs, and short/flat/malformed/irregular input rejection.
+- Current source registry: **162** (20 core +142 batch evaluators). Exact catalogue coverage: **138/228**; **90 pending**. Four helper evaluators remain outside the catalogue.
+- Research-only: unit tests do not establish predictive edge. Walk-forward/OOS validation and calibration remain mandatory. No live trading, withdrawals, or order path enabled.
+- Browser bundle, exact-head CI, merge, Hostless Build and LIVE remain separate release gates until verified.
