@@ -3492,3 +3492,14 @@ BOS memberikan kewenangan tetap kepada AI untuk mengusulkan dan menetapkan tamba
 - Moved `/api/quant/binance` ahead of the global limiter and gave it a dedicated 120 req/min limiter (`QUANT_BINANCE_LOCAL_RATE_LIMITED`); reduced browser polling to ticker 30 s and klines 300 s; bundle bumped to `quant-live.js?v=3`.
 - No auth/login, live trading, withdrawal or menu change. `node --check server.js` OK and `npm test` run separately before merge.
 
+## 2026-12-03 — Agent Platform UI / Live Activity Canvas (isolated proposal)
+
+- BOS requested a separate Agent Platform page with a moving Canvas visualization driven by actual Agent Platform data.
+- Implemented on branch `feat/agent-platform-live-activity` from main HEAD `b2e8bb9ce2334c454bf89dff9e7b346389dafac4`: `public/agents.html`, `public/agents.js`, `public/agents.css`; added sidebar navigation in `public/index.html`; added UI contract `docs/architecture/agent-platform-live-activity-ui.md` and tests `test/agent-platform-ui.test.js`.
+- Canvas creates nodes only from `snapshot.agents` and moving particles only from recent `snapshot.events` that resolve to a registered agent. No demo agents/events are generated. The page displays explicit unavailable/empty states when the API or registry is missing.
+- Important limitation: `GET /api/agent-platform/snapshot` is an expected contract, not implemented on this branch. The page currently reports the data source unavailable until Divisi 06 + Divisi 01 implement an authenticated, read-only adapter to the reconciled live `nexus` schema. Do not claim live activity is connected.
+- Security rationale: the existing public dashboard shell is not sufficient authorization for private agent registry/task/audit data. The UI intentionally does not expose payloads, prompts, memory bodies, secrets, runtime controls, or action buttons. Backend access must verify BOS identity and return allowlisted metadata only.
+- No Supabase schema, Edge Function, secret, scheduler, runtime control, Hostless resource, paid service, trading permission, deployment, or production data was changed.
+- Validation: repository CI/local `npm test` has not yet been run for this branch. A focused test file was added and awaits exact-head CI. Hostless build and Live are not verified.
+- Branch work is a UI proposal only; merge/deploy is not performed. Target a narrow review and independent Divisi 05 QA before release.
+- NEXT TASK: implement the authenticated read-only `/api/agent-platform/snapshot` adapter under #243 after owner-identity/access-control design is approved; add tests for cross-owner denial, bounded event history, metadata allowlist, stale source handling, and no secret/payload leakage. Then connect the Canvas and perform desktop/mobile browser QA.
