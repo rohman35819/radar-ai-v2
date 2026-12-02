@@ -1,53 +1,19 @@
 <!doctype html>
 <html lang="id">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#071323">
-<meta name="description" content="RADAR AI Agent Platform — pusat kendali agen dan live activity">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071323"><meta name="description" content="RADAR AI Agent Platform — pusat kendali agen dan aktivitas">
 <title>Agent Platform · RADAR AI</title>
-<link rel="stylesheet" href="/agent-platform.css?v=1">
-<script src="/agent-platform.js?v=1" defer></script>
+<link rel="stylesheet" href="/agent-platform.css?v=2"><script src="/agent-platform.js?v=2" defer></script>
 </head>
-<body>
-<div class="ap-shell">
-  <header class="ap-header">
-    <div class="ap-brand"><a href="/">← RADAR AI V2</a><span class="ap-kicker">AUTONOMOUS INTELLIGENCE</span><h1>Agent <span>Platform</span></h1><p>Control room untuk seluruh agen RADAR AI</p></div>
-    <div class="ap-header-actions"><span id="connection" class="ap-connection" role="status" aria-live="polite"><i></i> Menghubungkan runtime…</span><button id="refresh" class="ap-button secondary" type="button">↻ Refresh</button></div>
-  </header>
-  <nav class="ap-nav" aria-label="Agent Platform sections">
-    <a class="active" href="#overview">Overview</a><a href="#live-activity">Live Activity</a><a href="#agents">Agents</a><a href="#tasks">Tasks</a><a href="#events">Event Log</a>
-  </nav>
-  <main class="ap-main">
-    <section id="overview" class="ap-intro">
-      <div><span class="ap-eyebrow">NEXUS SUPERVISOR / AGENT OPERATIONS</span><h2>Seluruh agen, satu pusat kendali.</h2><p>Visualisasi dan status mengikuti data runtime yang benar-benar diterima. Halaman ini bersifat read-only.</p></div>
-      <div class="ap-runtime-state"><span class="ap-state-label">RUNTIME STATE</span><strong id="runtime-state">BELUM TERHUBUNG</strong><small id="last-updated">Menunggu snapshot pertama</small></div>
-    </section>
-    <section class="ap-stats" aria-label="Agent platform metrics">
-      <article class="ap-stat"><span>REGISTERED AGENTS</span><strong id="stat-agents">—</strong><small id="stat-active">Aktif: —</small></article>
-      <article class="ap-stat"><span>RUNNING TASKS</span><strong id="stat-running">—</strong><small id="stat-queued">Antrean: —</small></article>
-      <article class="ap-stat"><span>EVENTS RECEIVED</span><strong id="stat-events">—</strong><small>Dalam snapshot terbaru</small></article>
-      <article class="ap-stat"><span>AUTONOMY STAGE</span><strong id="stat-stage">—</strong><small id="stat-controls">Kontrol runtime belum diketahui</small></article>
-    </section>
-    <section id="live-activity" class="ap-panel ap-live-panel">
-      <div class="ap-section-head"><div><span class="ap-eyebrow">REAL-TIME TOPOLOGY</span><h2>Live Activity</h2><p>Node = agen terdaftar · garis = relasi tugas · partikel = event aktual</p></div><div class="ap-live-actions"><span id="activity-mode" class="ap-mode">LIVE DATA BELUM TERHUBUNG</span><button id="demo-toggle" class="ap-button secondary" type="button">Lihat preview demo</button></div></div>
-      <div class="ap-canvas-wrap"><canvas id="activity-canvas" aria-label="Visualisasi hubungan NEXUS dengan agen berdasarkan event runtime"></canvas><div id="canvas-empty" class="ap-canvas-empty"><b>Belum ada aliran aktivitas</b><span>Visualisasi akan bergerak saat data agen dan event runtime tersedia.</span></div><div class="ap-canvas-legend"><span><i class="legend-hub"></i>NEXUS</span><span><i class="legend-agent"></i>Agent</span><span><i class="legend-flow"></i>Event / task flow</span></div></div>
-      <div class="ap-canvas-foot"><span id="canvas-source">Sumber: menunggu API Agent Platform</span><span id="canvas-count">0 agen · 0 event</span></div>
-    </section>
-    <section id="agents" class="ap-panel">
-      <div class="ap-section-head"><div><span class="ap-eyebrow">SPECIALIST DIRECTORY</span><h2>Agent Directory</h2><p>Hanya agen yang terdaftar di runtime akan ditampilkan sebagai data live.</p></div><span id="agent-count" class="ap-count">0 agen</span></div>
-      <div id="agent-grid" class="ap-agent-grid"><div class="ap-empty">Menunggu data registrasi agen…</div></div>
-    </section>
-    <section id="tasks" class="ap-panel">
-      <div class="ap-section-head"><div><span class="ap-eyebrow">WORK ORCHESTRATION</span><h2>Task Queue</h2><p>Ringkasan pekerjaan dari snapshot runtime.</p></div><span id="task-count" class="ap-count">0 tugas</span></div>
-      <div class="ap-table-wrap"><table><thead><tr><th>TASK</th><th>AGENT</th><th>TYPE</th><th>STATUS</th><th>UPDATED</th></tr></thead><tbody id="task-rows"><tr><td colspan="5" class="ap-empty">Menunggu data antrean…</td></tr></tbody></table></div>
-    </section>
-    <section id="events" class="ap-panel">
-      <div class="ap-section-head"><div><span class="ap-eyebrow">AUDITABLE ACTIVITY</span><h2>Recent Events</h2><p>Ringkasan event tanpa prompt mentah, kredensial, atau data sensitif.</p></div><span id="event-count" class="ap-count">0 event</span></div>
-      <div id="event-list" class="ap-event-list"><div class="ap-empty">Belum ada event runtime.</div></div>
-    </section>
-    <footer class="ap-footer"><span>RADAR AI V2 · AGENT PLATFORM</span><span>Read-only console · No trading or permission controls</span></footer>
-  </main>
-</div>
-</body>
-</html>
+<body><div class="ap-shell">
+<header class="ap-header"><div class="ap-brand"><a href="/">← RADAR AI V2</a><span class="ap-kicker">AUTONOMOUS INTELLIGENCE</span><h1>Agent <span>Platform</span></h1><p>Pusat kendali seluruh agen RADAR AI</p></div><div class="ap-header-actions"><span id="connection" class="ap-connection" role="status" aria-live="polite"><i></i> Menghubungkan runtime…</span><button id="refresh" class="ap-button secondary" type="button">↻ Refresh</button></div></header>
+<nav class="ap-nav" aria-label="Agent Platform sections"><a class="active" href="#overview">Overview</a><a href="#agents">Agents</a><a href="#tasks">Tasks</a><a href="#events">Activity Log</a></nav>
+<main class="ap-main">
+<section id="overview" class="ap-intro"><div><span class="ap-eyebrow">NEXUS SUPERVISOR / AGENT OPERATIONS</span><h2>Seluruh agen, satu pusat kendali.</h2><p>Memantau registrasi agen, antrean tugas, dan catatan aktivitas runtime.</p></div><div class="ap-runtime-state"><span class="ap-state-label">RUNTIME STATE</span><strong id="runtime-state">MEMUAT…</strong><small id="last-updated">Menunggu snapshot pertama</small></div></section>
+<section class="ap-stats" aria-label="Agent platform metrics"><article class="ap-stat"><span>REGISTERED AGENTS</span><strong id="stat-agents">—</strong><small id="stat-active">Aktif: —</small></article><article class="ap-stat"><span>RUNNING TASKS</span><strong id="stat-running">—</strong><small id="stat-queued">Antrean: —</small></article><article class="ap-stat"><span>RECENT EVENTS</span><strong id="stat-events">—</strong><small>Catatan audit runtime</small></article><article class="ap-stat"><span>AUTONOMY STAGE</span><strong id="stat-stage">—</strong><small id="stat-controls">Kontrol runtime</small></article></section>
+<section id="agents" class="ap-panel"><div class="ap-section-head"><div><span class="ap-eyebrow">SPECIALIST DIRECTORY</span><h2>Agent Directory</h2><p>Agen yang terdaftar pada runtime NEXUS.</p></div><span id="agent-count" class="ap-count">0 agen</span></div><div id="agent-grid" class="ap-agent-grid"><div class="ap-empty">Memuat registrasi agen…</div></div></section>
+<section id="tasks" class="ap-panel"><div class="ap-section-head"><div><span class="ap-eyebrow">WORK ORCHESTRATION</span><h2>Task Queue</h2><p>Status pekerjaan yang tercatat pada runtime.</p></div><span id="task-count" class="ap-count">0 tugas</span></div><div class="ap-table-wrap"><table><thead><tr><th>TASK</th><th>AGENT</th><th>TYPE</th><th>STATUS</th><th>UPDATED</th></tr></thead><tbody id="task-rows"><tr><td colspan="5" class="ap-empty">Memuat antrean…</td></tr></tbody></table></div></section>
+<section id="events" class="ap-panel"><div class="ap-section-head"><div><span class="ap-eyebrow">AUDITABLE ACTIVITY</span><h2>Recent Activity</h2><p>Ringkasan aktivitas tanpa prompt, payload, atau data rahasia.</p></div><span id="event-count" class="ap-count">0 event</span></div><div id="event-list" class="ap-event-list"><div class="ap-empty">Memuat aktivitas…</div></div></section>
+<footer class="ap-footer"><span>RADAR AI V2 · AGENT PLATFORM</span><span>Read-only console · No trading or task controls</span></footer>
+</main></div></body></html>
