@@ -73,9 +73,9 @@
 
 
 ## Quant Trading handoff — 3 Dec 2026
-- PR #240 / branch `feat/quant-formula-batch24` is the consolidated Batch 1–24 Quant proposal to `develop`; PR #235 is the older overlapping Batch 1–22 proposal and must not be merged alongside #240.
+- PR #241 / branch `feat/quant-formula-batch24` is the consolidated Batch 1–24 Quant proposal to `develop`; PR #235 and #240 are closed as superseded. Do not merge older overlapping PRs.
 - Exact catalogue coverage: 138/228; 90 remain. Engine registry: 162 (20 core +142 batch); four helper formulas remain outside the catalogue.
 - Batch 24 adds Vasicek AR(1) return signal, Merton normal-jump risk filter, and Kou asymmetric double-exponential jump risk filter. Strict timestamp/sample guards and dedicated tests added.
-- Browser bundle rebuilt with pinned esbuild 0.25.12, committed on PR #240; cache-bust is `?v=20261202-b24`. Exact-head CI for latest PR SHA is pending; Hostless Build/LIVE unverified.
+- Browser bundle rebuilt with pinned esbuild 0.25.12, committed on PR #240; cache-bust is `?v=20261202-b24`. Earlier CI caught stale public-report/cache-bust assertions; fixes committed at head `868ca28aeea0d5931aba798b1bc12f6ace4b3c69`. Exact-head CI for PR #241 is not yet complete; Hostless Build/LIVE unverified.
 - Live trading and withdrawals remain OFF. Research estimators require walk-forward/OOS calibration; missing special data inputs remain blocked, never proxied silently.
 - Next: verify exact-head CI/review, then scoped develop integration and a separate Quant-only release path to main; continue implementing the remaining 90 in batches.
