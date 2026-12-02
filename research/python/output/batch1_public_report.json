@@ -16,7 +16,7 @@
     "peer_checksum_sha256": "8fe9f87d2ac61492ed78069c24a37c6bedff4d0225b3f7ead348837886ecaccc"
   },
   "engine": {
-    "registered": 162,
+    "registered": 164,
     "batch1": 33,
     "batch2": 15,
     "batch3": 3,
@@ -41,7 +41,7 @@
     "batch22": 3,
     "batch23": 5,
     "batch24": 3,
-    "active": 128,
+    "active": 130,
     "active_batch1": 33,
     "active_batch2": 15,
     "active_batch3": 3,
@@ -72,7 +72,9 @@
       "RISK_FILTER": 0.5317485043413807,
       "RET": 0,
       "SIZING": 0.4596327438950666
-    }
+    },
+    "batch25": 2,
+    "active_batch25": 2
   },
   "batch21_formulas": [
     {
@@ -909,6 +911,20 @@
       "role": "SIGNAL",
       "raw": 0.29898340471408275,
       "normalized": 0
+    }
+  ],
+  "batch25_formulas": [
+    {
+      "id": "geometric_brownian_motion_signal",
+      "role": "SIGNAL",
+      "raw": -0.15995801992706504,
+      "normalized": 0
+    },
+    {
+      "id": "fixed_fractional_sizing",
+      "role": "SIZING",
+      "raw": 0.01,
+      "normalized": 0.01
     }
   ]
 }
