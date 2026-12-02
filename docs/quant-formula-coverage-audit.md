@@ -1,7 +1,7 @@
 # Quant Formula Coverage Audit — BOS/Grok Formula Set
 
 **Audit date:** 3 December 2026 (Asia/Jakarta)  
-**Target branch:** `feat/quant-formula-batch31`  
+**Target branch:** `develop`  
 **Scope:** Compare the formula families supplied by BOS with code that is actually present in the repository. This document is an implementation/readiness audit, not a claim that every listed formula is active.
 
 ## Status vocabulary
@@ -585,4 +585,4 @@ The generated Batch 22 bundle is committed separately as `880104f486ffeb1c919600
 - Added explicit `cppiFloorFraction` and `cppiMultiplier` config; both default to **0**, so CPPI remains disabled until BOS supplies parameters. No arbitrary risk floor or multiplier.
 - Requires at least two positive finite strategy-equity points with strictly increasing non-future timestamps. Missing/malformed equity or invalid parameters fail closed; at/below floor returns zero allocation.
 - Registry: **174** (20 core +154 batch). Exact catalogue coverage: **150/228**; **78 pending**. Four helper evaluators remain outside the catalogue.
-- Exact-head CI, generated browser bundle and public fixture report pending. Public OHLCV-only fixture leaves CPPI unavailable without strategy EQ/parameters. Live trading and withdrawals remain OFF.
+- PR #258 merged to `develop` as `0d2d75a5eb811e13d6d2493dbb93bfcff1f9df76`. Exact-head CI passed: 420/420 Node tests, strict TypeScript, Python offline tests, disposable PostgreSQL, Quant Scientific CI, Gitleaks, Trivy, branch policy and browser bundle. Generated bundle/report synchronized. Public OHLCV-only fixture leaves CPPI unavailable without strategy EQ/parameters. Live trading and withdrawals remain OFF.

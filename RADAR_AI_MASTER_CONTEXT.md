@@ -4519,3 +4519,14 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Test run on source commit `6efd54c18de4c36873bf20ee2ccce401726b2ce6` passed **420/420 Node tests**, strict TypeScript, Python offline tests and PostgreSQL integration. A fresh validation is now running on current branch head `a08485b053d8be80ceb2988bea067260b611e6dd`; Quant Scientific CI and security scans are also queued/running. Do not claim these are green until completed.
 - PR #251 remains OPEN / NOT MERGED. Do not merge until exact-head CI/security are successful. Hostless, main and LIVE remain unchanged/unverified. Live orders, withdrawals and paid resources remain OFF.
 - Next: verify current exact-head workflows, merge #251 only after all gates pass, then Batch32. Continue by exact input contract and maintain BLOCKED_INPUT for missing special feeds. Require fee/slippage-aware walk-forward/OOS and paper ledger; no profit guarantees.
+
+
+## 220. Quant Batch 31 merge — 3 December 2026
+
+- PR #258 (rebased from superseded PR #251) merged to `develop` as **`0d2d75a5eb811e13d6d2493dbb93bfcff1f9df76`**, based on latest develop including the Agent Platform overview commit. PR #251 closed as superseded.
+- Exact-head `04d4df0a40a30b365bf17a55fe8e88b5697d2ead`: **420/420 Node tests**; strict TypeScript, Python offline tests, disposable PostgreSQL integration, Quant Scientific CI, Gitleaks, Trivy, branch source policy and Quant browser bundle all PASS.
+- Added `cppi_sizing` (SIZING), using CPPI allocation = multiplier × (equity − floor) / equity. `cppiFloorFraction` and `cppiMultiplier` default to zero, so evaluator is disabled until BOS deliberately configures both. Requires valid strategy-level equity; no asset-price proxy. Public OHLCV fixture correctly leaves it unavailable.
+- Generated `public/quant-live.js` and checksum-verified public fixture report are synchronized and included in the merged change. CI now regenerates both before `npm test` and the Quant bundle workflow synchronizes them on feature branches.
+- Current exact catalogue coverage: **150/228**, **78 remain**. Registry: **174** (20 core +154 batch evaluators), four helpers outside catalogue. This is evaluator coverage, not proof of profitability or out-of-sample validation.
+- No merge to production `main`, no Hostless deployment claim, and no LIVE verification. Live trading, order submission, withdrawals and paid resources remain OFF. Free-only development policy unchanged.
+- NEXT: Batch32 should prioritize contract-backed remaining RET/PAIR formulae (candidate: Transfer Entropy using exact timestamp-aligned `peerCandles`, with finite-sample correction and synthetic causal-direction tests). Before coding, confirm no duplicate evaluator and preserve strict no-lookahead alignment. Options, quote+trade history, liquidation feeds, multi-strategy ledgers and user-specific inputs remain BLOCKED_INPUT until real contracts exist.
