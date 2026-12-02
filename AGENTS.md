@@ -235,3 +235,17 @@ The develop integration lane accepts not only feature/fix/validated experiment b
 - Follow all existing branch/PR, exact-head CI, security, documentation, cost, and production-safety policies. Grok does not receive authority to enable paid services, expose secrets, change repository permissions, perform destructive production actions, enable live trading/withdrawals, or replace LIVE without the required BOS authorization.
 - This is a repository instruction, not proof that Grok automatically reads GitHub. The Grok client/project must be configured with repository access and a startup instruction to read these files; verify that configuration separately. If Grok cannot access the repository, it must disclose the limitation.
 - Grok is xAI's assistant; Groq is a separate inference provider. Do not confuse their access, credentials, or activation controls.
+
+## Repository reading scope and context efficiency
+
+These rules supplement the mandatory project-context reading above; they do not waive or shorten it.
+
+1. **Read the required rules first.** Before any repository work, follow the required reading order already defined in this file: `RADAR_AI_SHARED_MEMORY.md`, this `AGENTS.md`, and the complete `RADAR_AI_MASTER_CONTEXT.md`. For strategic/advisor work, also read the complete `RADAR_AI_ADVISOR_HANDOFF.md`. Do not skip mandatory documents because of context or token concerns.
+2. **Do not scan the whole repository by default.** Reading mandatory governance/context documents is different from recursively reading every source file, directory, commit, branch, or PR. Do not perform repository-wide file dumps, broad recursive scans, or indiscriminate history review unless the task explicitly requires it.
+3. **Scope code reading to the task.** After understanding the rules and current task, identify the smallest relevant set of source files, tests, configuration, callers, and interfaces. Expand the scope only when dependencies, data flow, security, compatibility, or test failures require it. Record why any broader inspection is necessary.
+4. **Verify state without bulk-reading.** Check current `main` HEAD, relevant branch/PR status, and applicable CI summaries using metadata/targeted queries. Fetch diffs and file contents only for the task under review. Do not read every open PR or every commit body unless needed to decide the task.
+5. **Manage context deliberately.** Avoid repeating unchanged file contents or pasting large files into chat. Prefer targeted line ranges, search excerpts, concise summaries, and exact file/commit references. Reuse verified findings from the current task/session, but re-fetch state when branch contents may have changed.
+6. **If context is running low, stop expanding scope.** Finish the smallest safe unit of work, record exact progress, changed files, commit/PR, tests and results, blockers, and one next action in the project handoff. Do not start a second large investigation. Never omit mandatory rules or invent that unreviewed rules were read.
+7. **No shortcut around safety.** Context efficiency does not waive required code review, security checks, tests, approvals, branch protection, or truthful reporting. Never claim a file, feature, test, deployment, or live behavior was verified unless it was actually checked.
+
+**Operating principle:** read all mandatory project rules; read only the code and history needed to perform the assigned task safely and correctly.
