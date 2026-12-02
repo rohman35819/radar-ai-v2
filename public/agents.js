@@ -47,6 +47,8 @@
     $('#agent-list').replaceChildren(makeEmpty('Registry runtime belum dapat dibaca.'));
     $('#activity-feed').replaceChildren(makeEmpty('Belum ada event runtime yang dapat dibaca.'));
     $('#canvas-empty').hidden = false;
+    $('#canvas-empty').querySelector('b').textContent = 'Sumber aktivitas belum tersambung';
+    $('#canvas-empty').querySelector('span:last-child').textContent = 'Canvas akan menampilkan agen dan aliran event setelah API Agent Platform tersedia.';
     drawCanvas();
   }
 
@@ -136,7 +138,7 @@
     $('#metric-running-note').textContent = 'Claimed + running';
     $('#metric-queued-note').textContent = 'Menunggu dispatch';
     $('#metric-failed-note').textContent = 'Failed + dead letter';
-    $('#runtime-state').textContent = controls.kill_switch === true ? 'KILL SWITCH ON' : controls.paused === true ? 'PAUSED' : 'CONTROL ACTIVE';
+    $('#runtime-state').textContent = controls.kill_switch === true ? 'KILL SWITCH ON' : controls.paused === true ? 'PAUSED' : 'UNPAUSED · WORKER UNKNOWN';
     $('#autonomy-stage').textContent = text(controls.autonomy_stage, '—');
     $('#max-concurrency').textContent = text(controls.max_concurrency, '—');
     $('#daily-budget').textContent = controls.daily_budget_usd === undefined ? '—' : '$' + Number(controls.daily_budget_usd).toFixed(2);
