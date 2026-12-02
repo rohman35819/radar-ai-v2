@@ -4357,7 +4357,7 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 
 - On the active Quant branch `feat/quant-formula-batch24`, Batch 24 return validation now rejects non-finite evaluation clocks and any candle with `openTime > context.now`. This closes a future-dated input/look-ahead gap in the new Vasicek/Merton/Kou evaluators.
 - Added regression test for future-dated candles, NaN clock and infinite clock.
-- Commits: source `57dc450b55f878a552d7e212549624a26c9d764a`; test `9bf07120302a739fb1cbacc22c943f31b13ac4ac`.
-- Exact-head GitHub Actions, full Node suite, strict TypeScript, scientific CI, security scan and regenerated browser bundle are pending verification on the resulting PR head. No merge, main release, Hostless Build or LIVE deployment is claimed.
+- Commits: source `57dc450b55f878a552d7e212549624a26c9d764a`; test `9bf07120302a739fb1cbacc22c943f31b13ac4ac`. Catalogue `661c13cfd1face1451cb7986f68f46ec20c72031`; coverage audit timestamp guard `6d97ee6d287a4229e45b517fcc8abe56007de843`; input-contract reconciliation `000038d7b102c42faa4af31a883543962f42e56d`.
+- Latest observed PR state after the input-contract audit commit: head `000038d7b102c42faa4af31a883543962f42e56d`, raw GitHub API `mergeable=true` / `mergeable_state=blocked`; exact-head check-runs and workflow-runs both report zero. Full Node suite, strict TypeScript, scientific CI, security scan and regenerated browser bundle remain unverified. No merge, main release, Hostless Build or LIVE deployment is claimed.
 - Formula coverage remains 138/228 (90 pending). This is a validation hardening fix, not an increase in formula count. Research-only; live trading and withdrawals remain OFF.
 - NEXT TASK: verify exact-head checks for PR #241; then continue the remaining catalogue in bounded data-contract batches and validate strategy edge out-of-sample before any capital deployment.
