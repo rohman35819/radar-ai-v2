@@ -4361,3 +4361,15 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Latest observed PR state after the input-contract audit commit: head `000038d7b102c42faa4af31a883543962f42e56d`, raw GitHub API `mergeable=true` / `mergeable_state=blocked`; exact-head check-runs and workflow-runs both report zero. Full Node suite, strict TypeScript, scientific CI, security scan and regenerated browser bundle remain unverified. No merge, main release, Hostless Build or LIVE deployment is claimed.
 - Formula coverage remains 138/228 (90 pending). This is a validation hardening fix, not an increase in formula count. Research-only; live trading and withdrawals remain OFF.
 - NEXT TASK: verify exact-head checks for PR #241; then continue the remaining catalogue in bounded data-contract batches and validate strategy edge out-of-sample before any capital deployment.
+
+
+## 206. Quant Batch 24 merge + Batch 25 implementation — 3 December 2026
+
+- Consolidated Quant PR #241 merged to `develop` via squash commit `9bbeb3fa44711facd2c314c05d15934148e752fc`. Exact head before merge: `facf0f51e0f9d73892517d5fde248da316c81b5f`.
+- Exact-head GitHub Actions for PR #241 passed after fixing a test scoping bug in `test/quant-batch1-public-data.test.js`: RADAR AI tests, Quant Scientific CI, security scans and Quant browser bundle all PASS. The bug was a `batch24` local variable referenced in a different test scope; fixed in commit `facf0f51e0f9d73892517d5fde248da316c81b5f`.
+- Batch 25 is being developed on `feat/quant-formula-batch25`, based on the merged develop commit. Added `geometric_brownian_motion_signal` and `fixed_fractional_sizing`; source module `src/quant/quantFormulaBatch25.ts`, registration through `quantEngine.ts`, dedicated tests and registry/report/cache tests are in progress.
+- Current branch source count: 164 registered engine evaluators (20 legacy core +144 batch); exact catalogue coverage 140/228, 88 remain. Four research helpers remain outside the 228 catalogue rows.
+- GBM is a bounded constant-drift/volatility diagnostic from at least 60 equally spaced log returns, including Ito log-drift correction. Fixed Fractional returns the configured equity-risk budget fraction capped by Kelly ceiling; it is not notional exposure or an order. SIZING remains separate from alpha.
+- Batch25 exact-head CI, regenerated public fixture report and browser bundle are NOT yet verified. Do not merge or claim active until tests and generated artifacts pass.
+- PR #241 merge only advances `develop`. No release to `main`, no Hostless Build/LIVE verification. Live trading, order submission and withdrawals remain OFF; no paid resources are enabled.
+- NEXT: finish Batch25 test/report/bundle regeneration and exact-head CI; create a consolidated Quant PR to develop only if the current branch requires it (otherwise PR #241 is already merged); then prepare a narrow, isolated Quant release from main after review. Continue remaining 88 formulas in input-contract-aware batches; mark options/trades/OB/EQ/multi-strategy-dependent rows BLOCKED_INPUT until real feed/ledger contracts exist.
