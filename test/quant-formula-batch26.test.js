@@ -64,10 +64,10 @@ test('Batch 26 registers three distinct trade-level RISK_FILTER evaluators', asy
 });
 
 test('trade-level realized variance, semivariance and bipower variation return bounded scores', async () => {
-  const { engine } = await loadModules();
+  const { engine, batch } = await loadModules();
   const trades = tradeSeries();
   const snapshot = engine.createDefaultEngine().evaluateAll(input(trades, trades.at(-1).timestamp + 1000));
-  const results = snapshot.formulas.filter((item) => item.id.startsWith('realized_') || item.id.startsWith('bipower_'));
+  const results = snapshot.formulas.filter((item) => batch.BATCH26_FORMULA_IDS.includes(item.id));
   assert.equal(results.length, 3);
   for (const result of results) {
     assert.equal(result.role, 'RISK_FILTER');
