@@ -98,15 +98,19 @@ function fitStableAr1(values: readonly number[]): Ar1Fit | null {
 }
 
 /** Robust jump threshold based on MAD; does not classify ordinary Gaussian noise as a jump. */
-function detectedJumps(returns: readonly number[]): { jumps: number[]; totalVariance: number } | null {
+function detectedJumps(returns: readonly number[]): { jumps: number[]; diffusion: number[] } | null {
   if (returns.length < 60 || returns.some((value) => !Number.isFinite(value))) return null;
   const center = median(returns);
   const mad = median(returns.map((value) => Math.abs(value - center)));
   const threshold = Math.max(4.5 * 1.4826 * mad, 1e-6);
-  const jumps = returns.filter((value) => Math.abs(value - center) > threshold).map((value) => value - center);
-  const totalVariance = sampleStdDev(returns) ** 2;
-  if (!(totalVariance > 1e-16) || !Number.isFinite(totalVariance)) return null;
-  return { jumps, totalVariance };
+  const jumps: number[] = [];
+  const diffusion: number[] = [];
+  for (const value of returns) {
+    if (Math.abs(value - center) > threshold) jumps.push(value - center);
+    else diffusion.push(value);
+  }
+  if (jumps.length < 3 || diffusion.length < 3) return null;
+  return { jumps, diffusion };
 }
 
 /** Merton normal-jump variance share, estimated from robustly detected return outliers. */
@@ -117,8 +121,10 @@ function mertonJumpSafety(returns: readonly number[]): number | null {
   const jumpVariance = sampleStdDev(sample.jumps) ** 2;
   const intensity = sample.jumps.length / returns.length;
   const compoundJumpVariance = intensity * (jumpVariance + jumpMean ** 2);
-  if (!Number.isFinite(compoundJumpVariance) || compoundJumpVariance < 0) return null;
-  return Math.max(0, Math.min(1, 1 - compoundJumpVariance / sample.totalVariance));
+  const diffusionVariance = sampleStdDev(sample.diffusion) ** 2;
+  const modeledVariance = diffusionVariance + compoundJumpVariance;
+  if (!(diffusionVariance > 1e-16) || !Number.isFinite(modeledVariance) || !(modeledVariance > 0)) return null;
+  return diffusionVariance / modeledVariance;
 }
 
 /** Kou double-exponential tail variance share; empirical tail means, not a full MLE. */
@@ -136,8 +142,10 @@ function kouJumpSafety(returns: readonly number[]): number | null {
   const jumpSecondMoment = 2 * (upProbability * upMean ** 2 + (1 - upProbability) * downMean ** 2);
   const intensity = sample.jumps.length / returns.length;
   const compoundJumpVariance = intensity * jumpSecondMoment;
-  if (!Number.isFinite(compoundJumpVariance) || compoundJumpVariance < 0) return null;
-  return Math.max(0, Math.min(1, 1 - compoundJumpVariance / sample.totalVariance));
+  const diffusionVariance = sampleStdDev(sample.diffusion) ** 2;
+  const modeledVariance = diffusionVariance + compoundJumpVariance;
+  if (!(diffusionVariance > 1e-16) || !Number.isFinite(modeledVariance) || !(modeledVariance > 0)) return null;
+  return diffusionVariance / modeledVariance;
 }
 
 const BATCH24_FORMULAS: readonly BatchFormula[] = [
