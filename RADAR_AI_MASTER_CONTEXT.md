@@ -4476,3 +4476,13 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Target registry: **173** (20 core +153 batch); exact catalogue coverage **149/228**, **79 remain**. Public OHLCV-only fixture should leave Batch30 unavailable without trades.
 - Dedicated tests, public report generator, browser cache-bust, catalogue/audit and master context updated. Exact-head CI, generated browser bundle/public report and PR merge remain pending.
 - Live trading, order submission and withdrawals remain OFF. No main/LIVE release; free-only budget unchanged.
+
+
+## 217. Quant Batch 30 merge — 3 December 2026
+
+- PR #250 merged to `develop` as `5d4077d7202a28ff5e56064d7bd20b6f0879a9cf`. Exact-head `53460425f36b9b015c1c51ca7826530fff15974a`: RADAR AI tests PASS (412/412 Node tests, strict TypeScript, Python offline tests and disposable PostgreSQL integration), Quant Scientific CI PASS, security scans PASS, Quant browser bundle PASS.
+- Added `two_scale_realized_variance_risk_filter`, `realized_kernel_risk_filter`, and `bns_jump_test_risk_filter` in `src/quant/quantFormulaBatch30.ts`. Inputs are actual aggTrade prints; require >=121 prints, strict IDs/timestamps/prices/quantities and freshness <=180s. No OHLCV proxy.
+- Public fixture report: **173 registered, 131 active** on BTC/ETH M5; Batch30 correctly inactive on OHLCV-only fixture because trades are absent. Bundle generated with pinned esbuild 0.25.12 and committed.
+- Current exact catalogue coverage: **149/228**; **79 remain**. Registry: **173** (20 core +153 batch evaluators), four helpers outside the catalogue.
+- Live trading, order submission and withdrawals remain OFF. No main/LIVE release; free-only budget remains.
+- NEXT: continue remaining 79 catalogue rows by exact input contract; options, quote+trade, multi-strategy, cross-exchange and liquidation formulas require new real feed/ledger contracts and remain BLOCKED_INPUT until implemented. Do not use proxies or claim all 228 done.
