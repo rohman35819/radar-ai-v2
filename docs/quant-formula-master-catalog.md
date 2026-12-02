@@ -40,7 +40,7 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - Batch 31: 1 strategy-equity sizing evaluator (CPPI with explicit floor and multiplier parameters).
 - Batch 16: 4 explicit SIZING evaluators (Continuous Kelly/Thorp, Fractional Kelly using strategy EQ, Volatility Targeting and ATR-Based Position Sizing).
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
-- These are source-branch counts for Batch31 branch `feat/quant-formula-batch31`. The generated browser bundle and public fixture report are synchronized on this branch; PR #251 remains open/unmerged. Hostless Build, production `main`, and LIVE are not verified.
+- These are source-branch counts for Batch31 branch `feat/quant-formula-batch31`. The generated browser bundle and public fixture report are synchronized on `develop`; PR #258 merged as `0d2d75a5eb811e13d6d2493dbb93bfcff1f9df76`. Hostless Build, production `main`, and LIVE are not verified.
 
 ## Already registered (150 exact catalogue entries)
 
