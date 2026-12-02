@@ -7,16 +7,21 @@ on:
       - "src/quant/**"
       - "public/quant-live.js"
       - ".github/workflows/quant-browser-bundle.yml"
+  push:
+    branches: ['feat/**']
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-browser-bundle:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout PR source
+      - name: Checkout source branch
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
+          persist-credentials: true
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
@@ -49,3 +54,18 @@ jobs:
           path: research/python/output/batch1_public_report.json
           if-no-files-found: error
           retention-days: 7
+      - name: Synchronize generated Quant artifacts to the source branch
+        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          TARGET_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        run: |
+          cp /tmp/quant-live.js public/quant-live.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/quant-live.js research/python/output/batch1_public_report.json
+          if git diff --cached --quiet; then
+            echo "Generated Quant artifacts are already synchronized."
+          else
+            git commit -m "build(quant): synchronize generated browser bundle and public report"
+            git push origin "HEAD:${TARGET_BRANCH}"
+          fi
