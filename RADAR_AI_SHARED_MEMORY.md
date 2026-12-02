@@ -72,12 +72,10 @@
 - 30 Nov 2026 — `feat/quant-formula-batch1` from `origin/develop` dd636da (PR #229 untouched): 33 technical formulas via `registerBatch1Formulas()` with SIGNAL/RISK_FILTER/RET roles; ADX/DMI only gates strength, cross-sectional momentum falls back safely. Engine total 53; registry/counter have no fixed slot cap; canvas still shows one crossfading snippet. Bundle `quant-live.js?v=2`. Real public M5 BTC/ETH fixtures (299 candles each, provenance+checksum) verified offline: 53/53 active, 33/33 batch-1 active; ADX min 0.208 over 44 windows, gate 0.2 retained. Local `npm test` 329/329, Python 60 OK, strict tsc clean. Draft PR #235 exact-head checks all green on head `fb8f152` (test 46459691717, Gitleaks/Trivy 46459691933, scientific-stack 46459691508, branch policy success); no merge/Hostless/LIVE claim. Next: owner review/merge to develop, then Hostless verification.
 
 
-## Quant Trading handoff — 2 Dec 2026
-- PR #235 / branch `feat/quant-formula-batch1`: engine registry 159 (20 core +139 batch); exact catalogue 135/228, 93 pending. Four research helpers are outside the catalogue (3 Batch11 + AggTrade Count Imbalance).
-- Batches 1–23 cover technical, volatility, statistical, tail-risk, pair, orderbook, paper EQ, SIZING, multi-asset, aggTrades, derivatives sentiment, depth history and hierarchical/paper-trade statistics. See `docs/quant-formula-master-catalog.md` and `docs/quant-formula-coverage-audit.md`.
-- SIZING is separate from alpha/risk; HUD SIZING AVG is not a single allocation and is not wired to orders. Live trading/withdrawals OFF.
-- PaperExecutionEngine keeps 1,000-point mark-to-market strategy EQ. Sortino/Omega/Fractional Kelly/Batch17 require real paper EQ, never OHLCV proxies.
-- AggTrades and derivatives funding/OI/long-short are in-memory only (2,000 trades; derivative freshness 5m). Historical OFI/effective spread/liquidation/basis/options remain blocked until durable provenance-checked feeds exist.
-- Multi-asset weights require exact timestamp-aligned peer candles. No peers/insufficient overlap means null.
-- PR #235 unmerged. Browser bundle `public/quant-live.js` regenerated with pinned esbuild 0.25.12 through Batch 23 (`?v=20261202-b23`); a test asserts every registry formula ID exists in the bundle. Hostless Build/LIVE remain separate and unverified.
-- Batch 23 adds HRP and beta exposure (aligned multi-asset/benchmark data) plus Discrete Kelly, Optimal f and Probabilistic Sharpe (closed paper trades/strategy EQ). These research fractions never reach the order path; EQ/trade-dependent rows are null on OHLCV-only fixtures.
+## Quant Trading handoff — 3 Dec 2026
+- PR #240 / branch `feat/quant-formula-batch24` is the consolidated Batch 1–24 Quant proposal to `develop`; PR #235 is the older overlapping Batch 1–22 proposal and must not be merged alongside #240.
+- Exact catalogue coverage: 138/228; 90 remain. Engine registry: 162 (20 core +142 batch); four helper formulas remain outside the catalogue.
+- Batch 24 adds Vasicek AR(1) return signal, Merton normal-jump risk filter, and Kou asymmetric double-exponential jump risk filter. Strict timestamp/sample guards and dedicated tests added.
+- Browser bundle rebuilt with pinned esbuild 0.25.12, committed on PR #240; cache-bust is `?v=20261202-b24`. Exact-head CI for latest PR SHA is pending; Hostless Build/LIVE unverified.
+- Live trading and withdrawals remain OFF. Research estimators require walk-forward/OOS calibration; missing special data inputs remain blocked, never proxied silently.
+- Next: verify exact-head CI/review, then scoped develop integration and a separate Quant-only release path to main; continue implementing the remaining 90 in batches.
