@@ -117,3 +117,12 @@
 - Coverage **151/228**, **77 remain**; registry **175** (20 core +155 batch). Public fixture report 175 registered/132 active; Batch32 active with raw score 1.0 on historical BTC/ETH M5 sample (not performance evidence).
 - Generated browser bundle/report synchronized. Main/Hostless/LIVE unchanged; live trading/orders/withdrawals and paid resources OFF.
 - Next Batch33 candidate: Ledoit-Wolf shrinkage covariance or Copula Tail Dependence using exact aligned peer returns; audit method/input contracts before implementing.
+
+
+## Quant Trading handoff — Batch33 in progress (3 Dec 2026)
+- Branch `feat/quant-formula-batch33`, based on develop after Batch32. Adds `ledoit_wolf_covariance_reliability_filter` and `copula_tail_dependence_risk_filter` (both RISK_FILTER).
+- Ledoit-Wolf uses exact aligned multi-asset returns, centered covariance and fourth cross-moments; emits 1 - shrinkage. Requires >=256 returns and >=3 assets.
+- Copula tail filter uses smoothed lower/upper 10% joint-tail dependence and emits 1 - worst-tail dependence. Requires >=256 returns and >=2 assets.
+- Strict exact timestamps/timeframe spacing, positive finite closes, no future data; invalid/short/flat/misaligned inputs fail closed.
+- Target coverage **153/228**, **75 remaining**; registry **177**. Generated browser bundle/report and exact-head CI pending.
+- Live trading/orders/withdrawals and paid resources OFF. Merge only after full CI/security/browser pass.
