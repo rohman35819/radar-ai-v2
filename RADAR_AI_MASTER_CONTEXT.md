@@ -4465,3 +4465,14 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Current exact catalogue coverage: **146/228**; **82 remain**. Registry: **170** (20 core +150 batch evaluators), four helpers outside the catalogue.
 - Live trading, order submission and withdrawals remain OFF. No main/LIVE release; free-only budget remains.
 - NEXT: Audit remaining 82 catalogue rows by input dependency and classify implementable vs BLOCKED_INPUT. Continue only with mathematically distinct, contract-backed evaluators; do not inflate coverage by duplicate formulas or proxy data.
+
+
+## 216. Quant Batch 30 implementation — TSRV, Realized Kernel and BNS — 3 December 2026
+
+- Branch: `feat/quant-formula-batch30`, based on Batch29 merge commit `cac362bf2f751224f98abcf8303e0239383f3b32`.
+- Added `two_scale_realized_variance_risk_filter`, `realized_kernel_risk_filter`, and `bns_jump_test_risk_filter` in `src/quant/quantFormulaBatch30.ts`; default registration through `quantEngine.ts`.
+- Methods: K-grid Two-Scale RV with finite-sample correction; Bartlett realized kernel with bounded sqrt(n) bandwidth; BNS Jump Test using RV/BV and tripower quarticity. BNS output is a bounded no-jump safety score, not a p-value.
+- Requires >=121 recent aggTrade prints /120 returns, increasing trade IDs, nondecreasing timestamps, positive finite prices/quantities, latest print age <=180s and future tolerance <=5s. No candle proxy. Missing/stale/malformed input fails closed.
+- Target registry: **173** (20 core +153 batch); exact catalogue coverage **149/228**, **79 remain**. Public OHLCV-only fixture should leave Batch30 unavailable without trades.
+- Dedicated tests, public report generator, browser cache-bust, catalogue/audit and master context updated. Exact-head CI, generated browser bundle/public report and PR merge remain pending.
+- Live trading, order submission and withdrawals remain OFF. No main/LIVE release; free-only budget unchanged.
