@@ -93,19 +93,33 @@ These are useful existing components and should be reused rather than duplicated
 | Z-Score, PCA, correlation, volatility, momentum, pairs, OU, Hawkes, Kelly, options, risk-neutral density | `lib/quant-models.js` | RESEARCH_OR_CALCULATOR endpoint; separate from the TS signal registry |
 | Black–Scholes–Merton price/Greeks (Delta, Gamma, Vega, Theta, Rho) | `lib/options-greeks.js` | RESEARCH_OR_CALCULATOR; theoretical European-option model only |
 
-## Input readiness boundary
+## Input readiness boundary — reconciled with Batch 15–24 contracts
 
-The current TS market context contains OHLCV candles, benchmark candles, peer candles, a current book ticker, and a current order-book depth snapshot. It does **not** contain historical trade prints, options chains/quotes, futures basis history, funding/OI time series, account long/short ratios, liquidation feeds, equity curves, or multi-strategy return panels.
+The current TS market context now contains:
+- OHLCV candles, benchmark candles and peer candles aligned by candle open time.
+- Current book ticker and current order-book depth snapshot.
+- Optional sampled timestamped order-book history (`orderBookHistory`), currently memory-only and low-frequency.
+- Optional recent Binance aggregate trades (`trades`), with aggressor-side flag and bounded in-memory retention.
+- Optional public USD-M derivatives history (`derivatives`): funding rates, sampled open interest and global long/short account ratios; bounded and memory-only.
+- Optional strategy-level equity curve (`equityCurve`) and closed simulated-paper outcomes (`paperTradeHistory`). These are not inferred from asset prices and are not populated from live exchange fills.
 
-Therefore, formulas requiring `TRADES`, `OPT`, `DERIV`, `EQ`, historical `OB`, or portfolio/multi-strategy datasets must remain blocked or research-only until a provenance-checked input adapter and schema exist. A current order-book snapshot is not a historical order-flow feed.
+The contract still does **not** contain:
+- Options chain/quote surfaces, implied-volatility term structures, or timestamped option Greeks.
+- Quote snapshots synchronized to each trade for effective/realized spread and Lee–Ready classification.
+- Liquidation/force-order event history and account margin/position state for liquidation clusters or liquidation distance.
+- Timestamp-aligned spot/perpetual basis history.
+- Durable full-session trade/depth history, or a multi-strategy return panel for CSCV / backtest-overfitting probability.
+- A user-defined TWAP execution schedule, anchored-VWAP start timestamp, or portfolio-level target/constraint/view contract for Black–Litterman.
+
+Therefore, only formulas whose exact inputs are present may be promoted to `TS_ENGINE_ACTIVE`. Formulas requiring the missing contracts above remain `BLOCKED_INPUT` or research-only; no OHLCV proxy may silently replace them. A sampled current order book is not a high-frequency historical quote feed, and paper-trade history is not live execution history.
 
 ## Important implementation gaps to resolve before promotion
 
-1. The TS `FormulaRole` currently supports `SIGNAL`, `RISK_FILTER`, and `RET`; BOS's catalogue also uses `SIZING`. Add sizing as a separate non-directional output path before registering sizing models.
-2. Do not feed raw beta, volatility, option Greeks, test statistics, or position sizes directly into the directional alpha average. Each model needs a documented output transform and a role-specific aggregator.
+1. The TS `FormulaRole` supports `SIGNAL`, `RISK_FILTER`, `RET`, and `SIZING`. SIZING has a separate non-directional aggregation path; keep it separate from `compositeAlphaScore` and never interpret an aggregate sizing average as a portfolio allocation.
+2. Do not feed raw beta, volatility, option Greeks, test statistics, or position sizes directly into directional alpha. Each model needs a documented output transform and a role-specific aggregator.
 3. Statistical tests must expose statistic, p-value/critical values, sample size, specification, and limitations; a t-statistic-only proxy must not be labelled a full ADF/KPSS/PP/cointegration test.
 4. Every formula needs a canonical ID, source-data contract, minimum samples/warm-up, finite-output tests, edge-case tests, and causal/lagging policy.
-5. The 500-capacity regression test uses synthetic plugin definitions solely to verify registry capacity; it is not 500 market formulas and does not satisfy BOS's catalogue.
+5. The registry-capacity regression test uses synthetic plugin definitions solely to verify registry capacity; it is not 500 market formulas and does not satisfy BOS's catalogue.
 
 ## Release boundary
 
