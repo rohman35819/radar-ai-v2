@@ -12,11 +12,15 @@ const {
 
 const params = (values) => new URLSearchParams(values);
 
-test('public futures proxy only allows the three documented read-only endpoints', () => {
+test('public futures proxy only allows the documented read-only endpoints', () => {
   assert.deepEqual([...ENDPOINTS], [
     '/fapi/v1/klines',
     '/fapi/v1/ticker/bookTicker',
-    '/fapi/v1/depth'
+    '/fapi/v1/depth',
+    '/fapi/v1/aggTrades',
+    '/fapi/v1/fundingRate',
+    '/fapi/v1/openInterest',
+    '/futures/data/globalLongShortAccountRatio'
   ]);
   assert.throws(() => buildPublicFuturesRequest(params({ path: '/fapi/v1/account' })), /INVALID_QUANT_BINANCE_PATH/);
   assert.throws(() => buildPublicFuturesRequest(params({ path: 'https://evil.example/fapi/v1/klines' })), /INVALID_QUANT_BINANCE_PATH/);
@@ -34,7 +38,7 @@ test('klines request is built from allowlisted symbol, interval and bounded limi
   assert.throws(() => buildPublicFuturesRequest(params({ path: '/fapi/v1/klines', symbol: 'BTCUSDT', interval: '5m', limit: '5000' })), /INVALID_QUANT_BINANCE_LIMIT/);
   assert.throws(() => buildPublicFuturesRequest(params({ path: '/fapi/v1/klines', symbol: 'BTCUSDT', interval: '5m', limit: '1.5' })), /INVALID_QUANT_BINANCE_LIMIT/);
   assert.equal(SYMBOLS.length, 5);
-  assert.equal(INTERVALS.length, 6);
+  assert.equal(INTERVALS.length, 9);
 });
 
 test('bookTicker and depth requests never forward credentials or extra parameters', () => {
@@ -48,3 +52,30 @@ test('bookTicker and depth requests never forward credentials or extra parameter
   assert.throws(() => buildPublicFuturesRequest(params({ path: '/fapi/v1/depth', symbol: 'SOLUSDT', limit: '500' })), /INVALID_QUANT_BINANCE_LIMIT/);
   assert.doesNotMatch(ticker.url + depth.url, /LEAK_ME|apiKey|recvWindow/i);
 });
+
+
+test('aggregate trades, funding, open interest and long-short history stay read-only and bounded', () => {
+  const trades = buildPublicFuturesRequest(params({
+    path: '/fapi/v1/aggTrades', symbol: 'BTCUSDT', limit: '1000', apiKey: 'DO_NOT_FORWARD'
+  }));
+  assert.equal(trades.url, `${BASE_URL}/fapi/v1/aggTrades?symbol=BTCUSDT&limit=1000`);
+  assert.equal(trades.cacheSeconds, 1);
+  assert.throws(() => buildPublicFuturesRequest(params({
+    path: '/fapi/v1/aggTrades', symbol: 'BTCUSDT', limit: '1001'
+  })), /INVALID_QUANT_BINANCE_LIMIT/);
+  const funding = buildPublicFuturesRequest(params({
+    path: '/fapi/v1/fundingRate', symbol: 'ETHUSDT', limit: '100'
+  }));
+  assert.equal(funding.url, `${BASE_URL}/fapi/v1/fundingRate?symbol=ETHUSDT&limit=100`);
+  const oi = buildPublicFuturesRequest(params({ path: '/fapi/v1/openInterest', symbol: 'SOLUSDT' }));
+  assert.equal(oi.url, `${BASE_URL}/fapi/v1/openInterest?symbol=SOLUSDT`);
+  const ratio = buildPublicFuturesRequest(params({
+    path: '/futures/data/globalLongShortAccountRatio', symbol: 'BNBUSDT', period: '5m', limit: '100'
+  }));
+  assert.equal(ratio.url, `${BASE_URL}/futures/data/globalLongShortAccountRatio?symbol=BNBUSDT&period=5m&limit=100`);
+  assert.throws(() => buildPublicFuturesRequest(params({
+    path: '/futures/data/globalLongShortAccountRatio', symbol: 'BNBUSDT', period: '3s'
+  })), /INVALID_QUANT_BINANCE_INTERVAL/);
+  assert.doesNotMatch(trades.url + funding.url + oi.url + ratio.url, /DO_NOT_FORWARD|apiKey/i);
+});
+

@@ -16,11 +16,18 @@ import {
   computeMicrostructure,
   type BookTicker,
   type Candle,
+  type EquityPoint,
   type MicrostructureConfig,
   type OrderBook,
   type OrderBookLevel,
+  type OrderBookHistoryPoint,
   type QuantSnapshot,
   type TimeframeId,
+  type TradePrint,
+  type DerivativesSnapshot,
+  type FundingRatePoint,
+  type OpenInterestPoint,
+  type LongShortRatioPoint,
 } from './quantEngine.ts';
 
 // ---------------------------------------------------------------------------
@@ -39,6 +46,9 @@ export interface FeederConfig {
   readonly klineLimit: number;
   readonly klineRefreshMs: number;
   readonly tickerRefreshMs: number;
+  readonly tradeRefreshMs: number;
+  readonly tradeLimit: number;
+  readonly derivativesRefreshMs: number;
   readonly requestTimeoutMs: number;
   readonly maxRetries: number;
   readonly maxConcurrency: number;
@@ -52,6 +62,9 @@ export const DEFAULT_FEEDER_CONFIG: FeederConfig = {
   klineLimit: 120,
   klineRefreshMs: 120_000,
   tickerRefreshMs: 20_000,
+  tradeRefreshMs: 60_000,
+  tradeLimit: 1000,
+  derivativesRefreshMs: 60_000,
   requestTimeoutMs: 8_000,
   maxRetries: 0,
   maxConcurrency: 5,
@@ -61,6 +74,9 @@ export interface SymbolMarketData {
   readonly symbol: string;
   readonly ticker: BookTicker | null;
   readonly orderBook: OrderBook | null;
+  readonly orderBookHistory: readonly OrderBookHistoryPoint[];
+  readonly trades: readonly TradePrint[];
+  readonly derivatives: DerivativesSnapshot;
   readonly candlesByTimeframe: Readonly<Record<TimeframeId, readonly Candle[]>>;
   readonly lastPrice: number;
   readonly updatedAt: number;
@@ -115,6 +131,63 @@ function parseCandles(payload: unknown): Candle[] {
   return candles;
 }
 
+
+export function parseAggTrades(payload: unknown): TradePrint[] {
+  if (!Array.isArray(payload)) return [];
+  const trades: TradePrint[] = [];
+  const seen = new Set<number>();
+  for (const row of payload) {
+    if (!isRecord(row)) continue;
+    const id = numeric(row.a ?? row.id);
+    const timestamp = numeric(row.T ?? row.timestamp);
+    const price = numeric(row.p ?? row.price);
+    const quantity = numeric(row.q ?? row.qty);
+    const isBuyerMaker = typeof row.m === 'boolean' ? row.m
+      : typeof row.isBuyerMaker === 'boolean' ? row.isBuyerMaker : null;
+    if (id === null || timestamp === null || price === null || quantity === null ||
+        isBuyerMaker === null || !(price > 0) || !(quantity > 0) || seen.has(id)) continue;
+    seen.add(id);
+    trades.push({ id, timestamp, price, quantity, isBuyerMaker });
+  }
+  return trades.sort((a, b) => a.timestamp - b.timestamp || a.id - b.id);
+}
+
+
+
+export function parseFundingRates(payload: unknown): FundingRatePoint[] {
+  if (!Array.isArray(payload)) return [];
+  const points: FundingRatePoint[] = [];
+  for (const row of payload) {
+    if (!isRecord(row)) continue;
+    const timestamp = numeric(row.fundingTime ?? row.timestamp);
+    const rate = numeric(row.fundingRate ?? row.rate);
+    if (timestamp === null || rate === null) continue;
+    points.push({ timestamp, rate });
+  }
+  return points.sort((a, b) => a.timestamp - b.timestamp);
+}
+
+export function parseOpenInterest(payload: unknown): OpenInterestPoint | null {
+  if (!isRecord(payload)) return null;
+  const timestamp = numeric(payload.time ?? payload.timestamp);
+  const value = numeric(payload.openInterest ?? payload.value);
+  return timestamp !== null && value !== null && value > 0 ? { timestamp, value } : null;
+}
+
+export function parseLongShortRatios(payload: unknown): LongShortRatioPoint[] {
+  if (!Array.isArray(payload)) return [];
+  const points: LongShortRatioPoint[] = [];
+  for (const row of payload) {
+    if (!isRecord(row)) continue;
+    const timestamp = numeric(row.timestamp ?? row.time);
+    const ratio = numeric(row.longShortRatio ?? row.ratio);
+    if (timestamp === null || ratio === null || !(ratio > 0)) continue;
+    points.push({ timestamp, ratio });
+  }
+  return points.sort((a, b) => a.timestamp - b.timestamp);
+}
+
+
 function parseBookTicker(payload: unknown, fallbackSymbol: string): BookTicker | null {
   if (!isRecord(payload)) return null;
   const bidPrice = numeric(payload.bidPrice);
@@ -150,6 +223,9 @@ function emptySymbol(symbol: string): SymbolMarketData {
     symbol,
     ticker: null,
     orderBook: null,
+    orderBookHistory: [],
+    trades: [],
+    derivatives: { fundingRates: [], openInterest: [], longShortRatios: [], updatedAt: 0 },
     candlesByTimeframe: emptyCandles(),
     lastPrice: 0,
     updatedAt: 0,
@@ -172,7 +248,7 @@ function deriveLastPrice(data: SymbolMarketData): number {
 export function buildFetchUrls(path: string, config: FeederConfig): string[] {
   try {
     const parsed = new URL(path, 'https://fapi.binance.com');
-    if (!parsed.pathname.startsWith('/fapi/v1/')) return [];
+    if (!parsed.pathname.startsWith('/fapi/v1/') && !parsed.pathname.startsWith('/futures/data/')) return [];
     const urls = config.baseUrls.map(
       (base) => `${base.replace(/\/$/, '')}${parsed.pathname}${parsed.search}`,
     );
@@ -202,6 +278,8 @@ export class BinanceFuturesFeeder {
   private started = false;
   private klineRefreshing = false;
   private tickerRefreshing = false;
+  private tradeRefreshing = false;
+  private derivativesRefreshing = false;
   private lastUpdated = 0;
 
   public constructor(config: Partial<FeederConfig> = {}) {
@@ -241,6 +319,8 @@ export class BinanceFuturesFeeder {
     void this.refreshAll();
     this.timers.push(setInterval(() => { void this.refreshKlines(); }, this.config.klineRefreshMs));
     this.timers.push(setInterval(() => { void this.refreshTickers(); }, this.config.tickerRefreshMs));
+    this.timers.push(setInterval(() => { void this.refreshTrades(); }, this.config.tradeRefreshMs));
+    this.timers.push(setInterval(() => { void this.refreshDerivatives(); }, this.config.derivativesRefreshMs));
   }
 
   public stop(): void {
@@ -255,7 +335,7 @@ export class BinanceFuturesFeeder {
 
   public async refreshAll(): Promise<void> {
     if (!this.started) return;
-    await Promise.all([this.refreshKlines(), this.refreshTickers()]);
+    await Promise.all([this.refreshKlines(), this.refreshTickers(), this.refreshTrades(), this.refreshDerivatives()]);
   }
 
   private async fetchJson(path: string): Promise<unknown> {
@@ -377,15 +457,98 @@ export class BinanceFuturesFeeder {
         this.pushError(`depth:${symbol}`, error);
       }
       const previous = this.symbols.get(symbol) ?? emptySymbol(symbol);
+      const updatedAt = Date.now();
+      const orderBookHistory: readonly OrderBookHistoryPoint[] = orderBook
+        ? [...previous.orderBookHistory, { timestamp: updatedAt, orderBook }].slice(-120)
+        : previous.orderBookHistory;
       this.symbols.set(symbol, {
         ...previous,
         ticker: ticker ?? previous.ticker,
         orderBook: orderBook ?? previous.orderBook,
+        orderBookHistory,
         lastPrice: deriveLastPrice({ ...previous, ticker: ticker ?? previous.ticker }),
-        updatedAt: Date.now(),
+        updatedAt,
       });
     });
     this.tickerRefreshing = false;
+    this.finishCycle(successes, failures);
+  }
+
+
+  private async refreshTrades(): Promise<void> {
+    if (this.tradeRefreshing || !this.started) return;
+    this.tradeRefreshing = true;
+    let successes = 0;
+    let failures = 0;
+    await this.mapWithConcurrency(this.config.symbols, this.config.maxConcurrency, async (symbol) => {
+      try {
+        const fetched = parseAggTrades(await this.fetchJson(
+          `/fapi/v1/aggTrades?symbol=${encodeURIComponent(symbol)}&limit=${Math.floor(this.config.tradeLimit)}`,
+        ));
+        if (fetched.length === 0) throw new Error('EMPTY_AGG_TRADES');
+        const previous = this.symbols.get(symbol) ?? emptySymbol(symbol);
+        const byId = new Map<number, TradePrint>();
+        for (const trade of previous.trades) byId.set(trade.id, trade);
+        for (const trade of fetched) byId.set(trade.id, trade);
+        const trades = [...byId.values()]
+          .sort((a, b) => a.timestamp - b.timestamp || a.id - b.id)
+          .slice(-Math.max(100, Math.min(5000, this.config.tradeLimit * 2)));
+        this.symbols.set(symbol, { ...previous, trades, updatedAt: Date.now() });
+        successes += 1;
+      } catch (error) {
+        failures += 1;
+        this.pushError(`aggTrades:${symbol}`, error);
+      }
+    });
+    this.tradeRefreshing = false;
+    this.finishCycle(successes, failures);
+  }
+
+
+  private async refreshDerivatives(): Promise<void> {
+    if (this.derivativesRefreshing || !this.started) return;
+    this.derivativesRefreshing = true;
+    let successes = 0;
+    let failures = 0;
+    await this.mapWithConcurrency(this.config.symbols, this.config.maxConcurrency, async (symbol) => {
+      const requests = await Promise.allSettled([
+        this.fetchJson(`/fapi/v1/fundingRate?symbol=${encodeURIComponent(symbol)}&limit=100`),
+        this.fetchJson(`/fapi/v1/openInterest?symbol=${encodeURIComponent(symbol)}`),
+        this.fetchJson(`/futures/data/globalLongShortAccountRatio?symbol=${encodeURIComponent(symbol)}&period=5m&limit=100`),
+      ]);
+      const previous = this.symbols.get(symbol) ?? emptySymbol(symbol);
+      const funding = requests[0]?.status === 'fulfilled' ? parseFundingRates(requests[0].value) : [];
+      const openInterest = requests[1]?.status === 'fulfilled' ? parseOpenInterest(requests[1].value) : null;
+      const ratios = requests[2]?.status === 'fulfilled' ? parseLongShortRatios(requests[2].value) : [];
+      if (funding.length === 0 && openInterest === null && ratios.length === 0) {
+        failures += 1;
+        for (const result of requests) if (result.status === 'rejected') this.pushError(`derivatives:${symbol}`, result.reason);
+        return;
+      }
+      const mergeByTime = <T extends { timestamp: number }>(oldValues: readonly T[], newValues: readonly T[], limit = 1000): T[] => {
+        const map = new Map<number, T>();
+        for (const point of oldValues) map.set(point.timestamp, point);
+        for (const point of newValues) map.set(point.timestamp, point);
+        return [...map.values()].sort((a, b) => a.timestamp - b.timestamp).slice(-limit);
+      };
+      const openInterestValues = mergeByTime(
+        previous.derivatives.openInterest,
+        openInterest ? [openInterest] : [],
+      );
+      this.symbols.set(symbol, {
+        ...previous,
+        derivatives: {
+          fundingRates: mergeByTime(previous.derivatives.fundingRates, funding),
+          openInterest: openInterestValues,
+          longShortRatios: mergeByTime(previous.derivatives.longShortRatios, ratios),
+          updatedAt: Date.now(),
+        },
+        updatedAt: Date.now(),
+      });
+      successes += 1;
+      for (const result of requests) if (result.status === 'rejected') this.pushError(`derivatives-partial:${symbol}`, result.reason);
+    });
+    this.derivativesRefreshing = false;
     this.finishCycle(successes, failures);
   }
 
@@ -510,6 +673,7 @@ export interface PaperState {
   readonly realisedPnlUsd: number;
   readonly openPositions: readonly PaperPosition[];
   readonly log: readonly PaperTradeLog[];
+  readonly equityCurve: readonly EquityPoint[];
   readonly lastEvaluatedAt: number;
   readonly paperOnly: true;
   readonly liveTrading: false;
@@ -520,6 +684,8 @@ export class PaperExecutionEngine {
   private positions: PaperPosition[] = [];
   private log: PaperTradeLog[] = [];
   private realisedPnlUsd = 0;
+  private readonly latestPrices = new Map<string, number>();
+  private readonly equityCurve: EquityPoint[] = [];
   private readonly cooldownUntil = new Map<string, number>();
   private readonly listeners = new Set<(event: ExecutionEvent) => void>();
   private status: 'SCANNING' | 'SIGNAL_CONFIRMED' = 'SCANNING';
@@ -547,14 +713,25 @@ export class PaperExecutionEngine {
   public getState(): PaperState {
     return {
       status: this.status,
-      equityUsd: this.config.startingEquityUsd + this.realisedPnlUsd,
+      equityUsd: this.calculateEquity(),
       realisedPnlUsd: this.realisedPnlUsd,
       openPositions: [...this.positions],
       log: [...this.log],
+      equityCurve: this.getEquityCurve(),
       lastEvaluatedAt: Date.now(),
       paperOnly: true,
       liveTrading: false,
     };
+  }
+
+  /** Strategy-level mark-to-market history for EQ-only quant formulas. */
+  public getEquityCurve(): readonly EquityPoint[] {
+    return this.equityCurve.map((point) => ({ ...point }));
+  }
+
+  /** Closed paper-only trade outcomes for strategy diagnostics; memory-only and capped at 200. */
+  public getTradeHistory(): readonly PaperTradeLog[] {
+    return this.log.map((trade) => ({ ...trade }));
   }
 
   /** Satu tick evaluasi: cek exit dulu, lalu evaluasi entry sinyal. */
@@ -562,6 +739,7 @@ export class PaperExecutionEngine {
     const emitted: ExecutionEvent[] = [];
     const now = snapshot.evaluatedAt;
     const price = market.lastPrice > 0 ? market.lastPrice : 0;
+    if (price > 0 && Number.isFinite(price)) this.latestPrices.set(snapshot.symbol, price);
     const emit = (event: Omit<ExecutionEvent, 'id' | 'timestamp'>): void => {
       const complete: ExecutionEvent = {
         ...event,
@@ -626,6 +804,7 @@ export class PaperExecutionEngine {
       });
     }
     this.positions = remaining;
+    this.recordEquityPoint(now);
 
     // 2) SCANNING: tanpa skor >= threshold + filter lolos, tidak ada petir/posisi.
     const score = Math.abs(snapshot.compositeAlphaScore);
@@ -646,6 +825,24 @@ export class PaperExecutionEngine {
           tradeId: null,
         });
       }
+      return emitted;
+    }
+
+    // RISK_FILTER (ADX/DMI) hanya mengatur ambang kekuatan tren, bukan arah.
+    const riskStrength = Number.isFinite(snapshot.riskFilterStrength)
+      ? clamp(snapshot.riskFilterStrength, 0, 1)
+      : 1;
+    if (riskStrength < 0.2) {
+      emit({
+        type: 'SIGNAL_REJECTED',
+        symbol: snapshot.symbol,
+        timeframe: snapshot.timeframe,
+        side: snapshot.direction,
+        price,
+        score: snapshot.compositeAlphaScore,
+        message: 'SIGNAL DITOLAK - TREND_FILTER_LEMAH',
+        tradeId: null,
+      });
       return emitted;
     }
 
@@ -718,7 +915,7 @@ export class PaperExecutionEngine {
       0,
       this.config.maxMarginFractionPerTrade,
     );
-    const equity = this.config.startingEquityUsd + this.realisedPnlUsd;
+    const equity = this.calculateEquity();
     const marginUsd = Math.max(this.config.minMarginUsd, equity * fraction);
     if (marginUsd > equity) {
       emit({
@@ -756,6 +953,7 @@ export class PaperExecutionEngine {
       marginMode: 'ISOLATED',
     };
     this.positions.push(position);
+    this.recordEquityPoint(now);
     emit({
       type: 'ENTRY',
       symbol: snapshot.symbol,
@@ -776,4 +974,30 @@ export class PaperExecutionEngine {
     const feeRate = (this.config.feeBpsPerSide * 2) / 10_000;
     return position.notionalUsd * priceMove - position.notionalUsd * feeRate;
   }
+
+  private calculateEquity(): number {
+    let equity = this.config.startingEquityUsd + this.realisedPnlUsd;
+    for (const position of this.positions) {
+      const mark = this.latestPrices.get(position.symbol);
+      if (mark === undefined || !(mark > 0)) continue;
+      const priceMove = position.side === 'LONG'
+        ? (mark - position.entryPrice) / position.entryPrice
+        : (position.entryPrice - mark) / position.entryPrice;
+      const entryFee = position.notionalUsd * (this.config.feeBpsPerSide / 10_000);
+      equity += position.notionalUsd * priceMove - entryFee;
+    }
+    return Number.isFinite(equity) ? Math.max(0, equity) : this.config.startingEquityUsd;
+  }
+
+  private recordEquityPoint(timestamp: number): void {
+    if (!Number.isFinite(timestamp)) return;
+    const equity = this.calculateEquity();
+    const last = this.equityCurve[this.equityCurve.length - 1];
+    if (last && timestamp < last.timestamp) return;
+    const point: EquityPoint = { timestamp, equity };
+    if (last && timestamp === last.timestamp) this.equityCurve[this.equityCurve.length - 1] = point;
+    else this.equityCurve.push(point);
+    if (this.equityCurve.length > 1000) this.equityCurve.splice(0, this.equityCurve.length - 1000);
+  }
+
 }

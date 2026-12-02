@@ -1,0 +1,51 @@
+name: Quant browser bundle
+
+on:
+  pull_request:
+    branches: [develop]
+    paths:
+      - "src/quant/**"
+      - "public/quant-live.js"
+      - ".github/workflows/quant-browser-bundle.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-browser-bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR source
+        uses: actions/checkout@v7
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Build browser bundle with pinned esbuild
+        run: |
+          npx --yes --package=esbuild@0.25.12 esbuild src/quant/browser-entry.ts \
+            --bundle --format=esm --target=es2022 --minify \
+            --outfile=/tmp/quant-live.js
+          node --check /tmp/quant-live.js
+          wc -c /tmp/quant-live.js
+      - name: Regenerate checksum-verified public fixture report
+        run: node scripts/quant-batch1-public-check.mjs
+      - name: Export generated bundle for API synchronization
+        run: |
+          echo "QUANT_BUNDLE_BEGIN"
+          fold -w 4000 /tmp/quant-live.js
+          echo "QUANT_BUNDLE_END"
+      - name: Upload generated bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: quant-live-bundle
+          path: /tmp/quant-live.js
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload regenerated public fixture report
+        uses: actions/upload-artifact@v4
+        with:
+          name: quant-public-data-report
+          path: research/python/output/batch1_public_report.json
+          if-no-files-found: error
+          retention-days: 7

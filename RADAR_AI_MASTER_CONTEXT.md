@@ -4017,3 +4017,347 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Follow-up core/registry refinement on the same branch: `CanvasPainter.drawCore` no longer paints all formula labels inside the sphere. It renders one featured formula per 2.6 s cycle with smooth crossfade plus an `${active}/${total} FORMULA AKTIF` counter; rotation, aura and lightning remain driven by realised volatility, composite score and paper-execution events. All registered formulas are still evaluated by `QuantFormulaEngine` and aggregated into `compositeAlphaScore`. A separate Formula Registry panel on the same `/quant.html` page lists every formula with live score, weight and category, and offers a safe plugin form (pick an existing metric + weight → `engine.registerFormula(...)`) that requires no user-code evaluation, so adding formulas does not clutter the 3D core.
 - Review artifacts added at BOS request without changing PR scope: `docs/quant-realtime-canvas-review.md` (PR summary, browser checklist with real Binance data, code review focus table with exact symbols/locations, exact-head evidence, rollback) and `docs/quant-realtime-canvas-hostless-checklist.md` (post-merge Hostless checks with deliberately unfilled evidence fields). PR #229 receives a comment pointing to both notes. No auth/login, permission, live-trading or withdrawal change; live_trading and withdrawal remain OFF.
 - NEXT: after owner review, rebase/update onto current develop if needed, rerun exact-head checks on the final head, verify the canvas with real public data in a browser, then merge and verify Hostless Build/LIVE separately using the dedicated checklist. Keep live trading and withdrawals OFF.
+
+## 172. QUANT FORMULA BATCH 1 — 33 RUMUS TEKNIKAL — 30 NOVEMBER 2026
+- Branch `feat/quant-formula-batch1` dibuat dari `origin/develop` `dd636da` (merge PR #229). Branch PR #229 (`feat/quant-realtime-canvas`) tidak disentuh; tidak ada PR baru, push, deploy, atau perubahan `main`.
+- `src/quant/quantEngine.ts`: menambah `FormulaRole` (`SIGNAL`/`RISK_FILTER`/`RET`), `role` pada definisi/hasil, `roleScores` dan `riskFilterStrength` pada snapshot. Engine mengecualikan RISK_FILTER dari penjumlahan arah dan memakainya sebagai gate kekuatan tren `0.5 + 0.5 * strength`, sehingga ADX/DMI tidak memicu arah buta.
+- `registerBatch1Formulas()` mendaftarkan tepat 33 rumus: SMA, EMA, WMA, DEMA, TEMA, HMA, KAMA, VWMA, MACD, PPO, ADX/DMI (RISK_FILTER), Aroon, Parabolic SAR, Supertrend, Ichimoku, Donchian, Keltner, RSI Wilder, Stochastic, Stochastic RSI, CCI, Williams %R, ROC, TRIX, Awesome Oscillator, Vortex, Coppock, KST, Linear Regression Slope, Kalman Filter, TSMOM (RET), Cross-Sectional Momentum (RET multi-aset dengan fallback momentum aset sendiri), Heikin-Ashi. Tidak ada rumus lain yang ditambahkan pada batch ini.
+- Guardrail tiap rumus: minimum sampel, pembuangan candle NaN/Infinity, `guardedDivide()` untuk setiap pembagian, dan skor dibatasi `[-1,+1]` (`[0,1]` untuk RISK_FILTER). Tetap paper-only: `live_trading=false`, tanpa `fetch`/auth/login/order path.
+- `src/quant/QuantTradingView.tsx`: registry/counter dinamis (`registryScoreNodes` Map + `Math.max(engine, snapshot)`), viewport registry `min(38vh,340px)` dengan scroll, label kapasitas dinamis. Bola 3D tetap menampilkan satu cuplikan rumus berganti tiap 2,6 detik + counter `aktif/total`; semua rumus tetap diagregasi ke `compositeAlphaScore`. `src/quant/quantFeeder.ts` menolak entry bila `riskFilterStrength < 0.2` (`TREND_FILTER_LEMAH`), sehingga tidak ada petir pada tren lemah.
+- Bundle browser `public/quant-live.js` diregenerasi (esbuild ESM/minify) dan `/quant.html` memakai `quant-live.js?v=2`. Menu, tab, Formula Lab, Greeks, status API, dan `/quant.js?v=2` tidak diubah.
+- Verifikasi lokal pada commit kode `2bdba4c95be5f0b883ec02a8c6b9e03ba61bbd0f`: `npm test` **327 pass, 0 fail** (321 baseline + 6 tes baru), strict `tsc --noEmit` exit 0, `git diff --check` bersih, tidak ada secret pada diff. Jumlah rumus terdaftar **53** (20 lama + 33 batch 1); jumlah aktif per snapshot dinamis, contoh **52/53** pada data uji sintetik 80 candle. Tidak ada exact-head GitHub Actions/PR yang dijalankan pada sesi ini; Hostless Build dan LIVE tidak diverifikasi.
+- Risiko terbuka: bobot/ambang RISK_FILTER baru belum divalidasi out-of-sample; ini bukan bukti edge atau profit. Data Binance nyata dan QA browser belum diuji. Tetap Rp0, worker/scheduler, live trading, dan withdrawal OFF.
+- NEXT TASK: minta review exact-head CI/security bila PR dibuka, uji 33 rumus pada data publik M5 berprovenance, lalu evaluasi apakah gate ADX perlu kalibrasi sebelum batch berikutnya. Perluas kapasitas registry hanya lewat `registerFormula()` — tidak ada batas slot tetap.
+
+## 173. VALIDASI DATA PUBLIK M5 & EXACT-HEAD PR #235 — 30 NOVEMBER 2026
+- Data publik Binance `data-api.binance.vision` berhasil diambil (tanpa API key, Rp0): 299 candle M5 BTCUSDT (`2026-11-29T15:15:00Z`→`2026-11-30T16:05:00Z`, checksum `981aa2f0fe45365e3abf873b3241668bfa9c535b55b410c304e11230fa6b9d3c`, diambil `2026-11-30T16:10:20Z`) dan 299 candle ETHUSDT (`8fe9f87d2ac61492ed78069c24a37c6bedff4d0225b3f7ead348837886ecaccc`, `16:10:21Z`). Keduanya disimpan di `research/python/fixtures/` dengan sidecar provenance melalui `fetch_ohlcv.py` yang sudah ada.
+- Skrip offline `scripts/quant-batch1-public-check.mjs` memverifikasi checksum, menolak `data_kind` bukan `public_api`, lalu mengevaluasi engine tanpa jaringan. Artefak `research/python/output/batch1_public_report.json` (skema `quant-batch1-public-check.v1`) berisi ringkasan 53 rumus, 33 rumus batch 1, dan statistik gate ADX. Tes `test/quant-batch1-public-data.test.js` mereproduksi hasil secara deterministik dari fixture.
+- Hasil pada data publik: **53/53 rumus aktif**, **33/33 rumus batch 1 aktif**, semua skor finite dan terikat; `live_trading=false`. Statistik deskriptif 44 jendela 80 candle (step 5): kekuatan ADX min `0,208`, p10 `0,299`, median `0,529`, p90 `0,980`, maks `1,000`; **0/44 jendela** berada di bawah ambang `0,2`. Ambang tidak diubah — berada di bawah minimum teramati dan berfungsi sebagai failsafe tren lemah, bukan hasil optimasi strategi; bukan bukti edge/profit.
+- Verifikasi lokal pada head `9134f551d8916728f9c37c4e1dc9b9032c002066`: `npm test` **329 pass, 0 fail**, `npm run test:python` **60 tests OK (8 skipped)**, strict `tsc --noEmit` exit 0, `git diff --check` bersih.
+- PR draft **#235** (`feat/quant-formula-batch1` → `develop`) dibuka untuk exact-head CI/security; PR sengaja draft karena antrean 15 PR terbuka (3 non-draft ke `develop`); tidak ada merge otomatis. Exact-head pada head kode `fb8f1526ba54440fe919f7f6d0734f1399e044e8` (`mergeable=true`) **semua sukses**: `test` run `46459691717`, `Branch source policy` run `46459691717`, `scientific-stack` run `46459691508`, Gitleaks + Trivy run `46459691933`. Komentar PR `7284406277` memuat bukti final tanpa mengubah head. Check pada head dokumentasi berikutnya diverifikasi ulang sebelum merge.
+- Status produksi tidak berubah: tidak ada deploy Hostless, LIVE, worker, scheduler, paper ledger aktif, live trading, atau withdrawal. Rollback = revert branch/PR ini.
+- NEXT TASK: konfirmasi hasil final exact-head CI/security PR #235, tangani kegagalan bila ada, lalu minta review/merge ke `develop`; setelah itu verifikasi Hostless Build/LIVE terpisah. Kalibrasi ambang ADX tidak dilakukan tanpa data out-of-sample tambahan.
+
+
+## 174. QUANT FORMULA REGISTRY — UNBOUNDED CAPACITY CHECK — 2 DESEMBER 2026
+- Audit repository: PR #235 branch `feat/quant-formula-batch1` already replaces fixed-slot assumptions with `QuantFormulaEngine` backed by a `Map<string, FormulaDefinition>`; `registerFormula()` enforces unique non-empty IDs, positive finite weights and callable evaluators, with no numeric formula-count cap. `QuantTradingView` renders the full registry dynamically and does not slice to a fixed number of slots.
+- Registry on this branch: 20 existing formulas + 33 Batch 1 formulas = 53 registered formulas. The user-referenced 230-formula source manifest was not present in the inspected repository context, so no claim is made that all 230 formula definitions have been identified or implemented. The numeric gap to a 230 target is 177 registrations, pending reconciliation against BOS/Grok's canonical list.
+- Extended `test/quant-formula-batch1.test.js` capacity regression: default 53 + 447 uniquely named plugin formulas = 500 evaluated formulas, replacing the prior 100-formula fixture. This is a test assertion only; it does not invent or register 447 trading formulas in production.
+- This commit updates the existing PR #235 branch only. It does not merge to develop/main, deploy Hostless, enable workers, submit orders, or change trading/withdrawal permissions. Live trading and withdrawal remain OFF.
+- Validation: not run in this ChatGPT session (no repository working tree/runtime available). Existing PR description reports earlier local checks, but those results do not cover this new commit. Exact-head CI/security must run against the updated head before merge.
+- NEXT TASK: reconcile BOS/Grok's exact 230 formula manifest; classify each item by formula ID, inputs, role, warm-up/minimum samples, output scale, category, tests and UI visibility; implement missing formulas in safe batches and verify no duplicate IDs or silent placeholders. Then run exact-head CI/security and separately verify Hostless Build and LIVE.
+
+
+## 175. BOS/GROK FORMULA CATALOGUE RECONCILIATION — 2 DESEMBER 2026
+- BOS supplied the full formula-family list in the conversation. A code-backed audit was added at `docs/quant-formula-coverage-audit.md`.
+- Verified on this branch: 53 TypeScript engine registrations (20 core + 33 Batch 1). These are the only formulas counted as registered TS-engine evaluators in the audit.
+- Reused rather than duplicated: research/calculator code exists in `research/python/quant_factors.py`, `quant_advanced.py`, `pair_trading.py`, `pca_factors.py`, `volatility_regime.py`, plus `lib/quant-models.js` and `lib/options-greeks.js`. These modules are classified as research/calculator availability, not active TS-engine signal registrations.
+- Confirmed architectural gaps: TS FormulaRole has no SIZING role; current TS inputs do not include historical TRADES, option-chain quotes, DERIV time series, equity curves or multi-strategy panels. Current OB is a snapshot only, not historical order flow. These items must not be registered as active until contracts/adapters and tests exist.
+- No fake/stub evaluators were added to inflate formula counts. Existing modules are documented for reuse. Full item-by-item reconciliation and implementation remain open; this audit does not claim all BOS-supplied formulas are implemented.
+- No merge/deploy, no production data changes, no private exchange access, no worker/scheduler activation. Live trading and withdrawals remain OFF.
+- NEXT TASK: create a canonical machine-readable formula manifest from BOS's list, map each exact item to existing code/ID, then implement missing OHLCV/RET formulas in tested batches. Extend data contracts only for verified TRADES/OPT/DERIV/historical-OB/EQ sources, and add SIZING as a separate non-directional path before enabling any sizing formula.
+
+
+## 176. QUANT FORMULA AUDIT — EXACT-HEAD CI EVIDENCE — 2 DESEMBER 2026
+- Branch `feat/quant-formula-batch1` is 10 commits ahead of `develop`, 0 behind at the time of verification; PR #235 remains OPEN + DRAFT + NOT MERGED.
+- Exact audit commit: `58b6f6018ef8e0bc94e54344d4bcef821de07ae9`.
+- GitHub Actions exact-commit checks: RADAR AI tests #2258 PASS; RADAR AI security scans #977 PASS (Gitleaks + Trivy); Quant Scientific CI #56 PASS (complete offline Python suite).
+- These checks validate that commit's workflows only. They do not establish implementation of all BOS-supplied formulas and do not verify Hostless Build or LIVE.
+- No production deployment, merge, live trading, or withdrawal permission change.
+- NEXT TASK: continue the formula-by-formula implementation from `docs/quant-formula-coverage-audit.md`; prioritize missing OHLCV/RET evaluators, then add verified data contracts for other input classes. Re-run exact-head checks after source changes. Keep PR draft until the catalogue coverage and review gates are complete.
+
+
+## 177. QUANT FORMULA BATCH 2 — OHLCV/RET — 2 DESEMBER 2026
+- Added 15 real formula evaluators to `src/quant/quantEngine.ts`: Rolling Z-Score Reversion, Bollinger Bands, Bollinger %B, Connors RSI, Percentile Rank Reversion, Parkinson, Garman–Klass, Rogers–Satchell, Yang–Zhang, EWMA Volatility, Historical Volatility Percentile, Volatility Regime Ratio, Bollinger Bandwidth, ATR/NATR and Chaikin Volatility.
+- Default TS registry target on this branch is now 68 actual evaluators: 20 core + 33 Batch 1 + 15 Batch 2. No placeholder evaluators were added.
+- Added Batch 2 role, finite/bounded output, flat/missing data tests; capacity regression now checks 515 outputs (68 real + 447 synthetic capacity-only plugins).
+- Source fix commit: `a27e8361446c223c7adf6143c58a76ee5e948fc1`. Audit documentation commit: `a415da0015711122797ffd2425037268e4eb90fc`.
+- Exact-head CI for these latest commits is pending; previous PASS results do not cover the new source. PR #235 remains Draft and unmerged. Hostless Build/LIVE has not been verified.
+- Batch 2 risk scores are research gates, not calibrated risk limits; require walk-forward/OOS calibration before promotion. All execution remains paper-only; live trading and withdrawals remain OFF.
+- NEXT TASK: inspect exact-head CI and fix any failures; continue with missing OHLCV/RET formulas, then introduce verified data contracts for TRADES/OPT/DERIV/historical OB/EQ and a separate SIZING role.
+
+
+## 178. BATCH 2 QA RESULT + BROWSER BUNDLE RELEASE GATE — 2 DESEMBER 2026
+- Latest validated source/test/report commit: `6406786011bb3bfa07aafd03863e29139c6b2975`.
+- Exact-head GitHub Actions: RADAR AI tests #2280 PASS (npm tests, strict TypeScript typecheck, Python offline tests and disposable PostgreSQL smoke tests); RADAR AI security #987 PASS (Gitleaks + Trivy); Quant Scientific CI #66 PASS.
+- A previous run failed on stale 53-formula expectations in two tests. Updated them and the public-data report/script to the 68-formula registry; later exact-head run passed.
+- Important: `public/quant-live.js` is still the old generated bundle. Source Batch 2 has not yet been built into the browser bundle, merged, or deployed. Regenerate via the documented esbuild command in `src/quant/browser-entry.ts` before treating the Quant page as updated.
+- PR #235 remains OPEN + DRAFT + NOT MERGED. No Hostless Build/LIVE verification. Live trading and withdrawals remain OFF.
+- NEXT TASK: regenerate and test `public/quant-live.js`; continue formula catalogue reconciliation/implementation for remaining categories; add SIZING and missing data contracts in isolated batches.
+
+
+## 179. BOS MASTER QUANT FORMULA CATALOGUE — 2 DESEMBER 2026
+- Added the complete catalogue supplied by BOS to `docs/quant-formula-master-catalog.md`, preserving formula names, roles and required input data across all eight groups.
+- Recounted the pasted message: it contains 228 entries, not 230 (group counts: 33 + 19 + 25 + 22 + 29 + 30 + 31 + 39). Two entries are not present in the supplied text; do not fabricate them.
+- Verified exact source registry coverage: 48 catalogue entries are registered as distinct evaluators (33 Batch 1 + 15 Batch 2); 180 catalogue entries remain pending as distinct evaluators. Batch 2 includes a combined ATR/NATR evaluator; only ATR is counted as a separate catalogue row, NATR remains pending as an independently exposed output.
+- The 20 legacy core engine evaluators are not automatically counted as catalogue coverage; match them only when exact formula, role, input contract and tests align.
+- Other AI/developer agents must read the master catalogue before work, implement PENDING rows only, and update the same checklist with formula IDs, source files, data adapters, tests and release status.
+- These counts are TypeScript source-branch registration only. Browser bundle regeneration is still outstanding; PR #235 remains open/ready-for-review/unmerged; Hostless Build/LIVE are not verified.
+- NEXT TASK: regenerate and verify `public/quant-live.js`, then continue pending formula implementation by dependency/data-contract batches. Preserve paper-only operation; live trading and withdrawals stay OFF.
+
+
+## 180. QUANT FORMULA IMPLEMENTATION — BATCH 3 — 2 DESEMBER 2026
+- Melanjutkan dari NEXT TASK §179 tanpa mengubah arsitektur utama dan tetap paper/research-only.
+- Menambahkan 3 evaluator RET pada `src/quant/quantEngine.ts`: Hurst Exponent (R/S), Lo-MacKinlay Variance Ratio (descriptive q=5 score), dan Vol-of-Vol.
+- Ketiganya terdaftar sebagai `RISK_FILTER`, hasil dibatasi [0,1], dan tidak menjadi pemicu arah. Lo-MacKinlay belum mengeluarkan heteroskedasticity-robust Z-statistic/p-value; implementasi tidak mengklaim uji signifikansi penuh.
+- Default registry menjadi 71 evaluator (20 core + 33 Batch 1 + 15 Batch 2 + 3 Batch 3). Cakupan exact catalogue menjadi 51/228; tersisa 177. Dua puluh core tetap tidak dihitung sebagai baris katalog sampai pemetaan formula/role/data/test diverifikasi.
+- Test `test/quant-formula-batch1.test.js` diperluas untuk registrasi, role, finite/bounded output, data kurang, flat/malformed data, serta kapasitas registry 518 (71 nyata + 447 sintetis untuk uji kapasitas saja).
+- Dokumen katalog dan audit cakupan diperbarui. Browser bundle `public/quant-live.js` belum diregenerasi; PR #235 open/ready-for-review/unmerged; Hostless Build dan LIVE belum diverifikasi.
+- Exact-head CI pada commit `4278ebc8dca3baa58e5ac52112b61de54f8b6969` PASS: RADAR AI tests #2307 (npm test, strict TypeScript, Python offline tests, PostgreSQL smoke tests), security scans #1000 (Gitleaks + Trivy), Quant Scientific CI #79. Ini memvalidasi commit tersebut; tidak memvalidasi Hostless Build/LIVE.
+- NEXT TASK: lanjutkan batch OHLCV/RET berikutnya, lalu bangun pemetaan yang ketat untuk 20 core legacy. Regenerasi browser bundle tetap wajib sebelum rilis. Jangan mengaktifkan live trading atau withdrawal.
+
+
+## 182. QUANT FORMULA IMPLEMENTATION — BATCH 4 — 2 DESEMBER 2026
+- Melanjutkan implementasi rumus yang masih PENDING dengan input contract RET/benchmark yang tersedia.
+- Menambahkan `dfa_exponent_risk_filter` (Detrended Fluctuation Analysis), `volatility_cone_risk_filter` (empirical multi-horizon volatility percentile), dan `rolling_correlation_risk_filter` (rolling correlation 60 observasi yang dipetakan menjadi skor diversifikasi).
+- Ketiganya terdaftar sebagai `RISK_FILTER`, output finite dan dibatasi [0,1]. Rolling Correlation bukan hedge ratio; Volatility Cone bukan VaR terkalibrasi.
+- Default registry menjadi 74 evaluator (20 core + 33 Batch 1 + 15 Batch 2 + 3 Batch 3 + 3 Batch 4). Exact catalogue coverage 54/228; tersisa 174. Dua puluh evaluator core tetap tidak dihitung sebagai baris katalog sampai pemetaan exact formula/role/input/test selesai.
+- Tes diperluas untuk Batch 4, public BTC/ETH M5 fixture, realtime canvas, dan kapasitas 521 (74 evaluator aktual + 447 evaluator sintetis hanya untuk uji kapasitas).
+- Exact-head CI pada source/test commit `c47a5a7fd61d3f533e36d780d9d16bdaedfcd1bf` PASS: RADAR AI tests #2324 (npm test, strict TypeScript, Python offline, PostgreSQL smoke tests), security scans #1007 (Gitleaks + Trivy), Quant Scientific CI #86.
+- PR #235 open/ready-for-review/unmerged. Browser bundle `public/quant-live.js` belum diregenerasi; Hostless Build dan LIVE belum diverifikasi. Tetap paper-only, live trading dan withdrawal OFF.
+- NEXT TASK: lanjutkan formula RET/OHLCV yang dapat dihitung dengan data tersedia (prioritas GARCH(1,1), DFA refinements, Volatility Cone calibration), lalu siapkan adapter TRADES/OPT/DERIV/OB/EQ tanpa substitusi data palsu. Regenerasi browser bundle dan QA UI sebelum rilis.
+
+
+## 183. QUANT FORMULA IMPLEMENTATION — BATCH 5 — 2 DESEMBER 2026
+- Menambahkan `garch_11_qmle_risk_filter` (GARCH(1,1)) dengan deterministic constrained profile Gaussian QMLE grid untuk alpha/beta; omega diturunkan dari unconditional sample variance dan conditional variance terakhir diannualisasi sesuai timeframe.
+- Output merupakan `RISK_FILTER` [0,1]. Ini coarse-grid estimator, bukan continuous MLE optimizer penuh; tidak diklaim sebagai parameter GARCH produksi atau risk limit terkalibrasi. Walk-forward/OOS calibration tetap wajib.
+- Default registry menjadi 75 evaluator (20 core + 33 Batch 1 + 15 Batch 2 + 3 Batch 3 + 3 Batch 4 + 1 Batch 5). Exact catalogue coverage 55/228; tersisa 173.
+- Test mencakup determinisme/registrasi, finite bounded output, data kurang/flat, public BTC/ETH M5 fixture, realtime canvas, dan kapasitas 522 (75 aktual + 447 sintetis khusus uji kapasitas).
+- Exact-head CI pada source/test commit `eae7f78fe38dfbbb88c70cd22ff81cc6dbd8207f` PASS: RADAR AI tests #2339 (npm test, strict TypeScript, Python offline, PostgreSQL smoke), security scans #1013 (Gitleaks + Trivy), Quant Scientific CI #92.
+- PR #235 open/ready-for-review/unmerged. Browser bundle `public/quant-live.js` belum diregenerasi; Hostless Build dan LIVE belum diverifikasi. Live trading dan withdrawal tetap OFF.
+- NEXT TASK: lanjutkan formula RET/OHLCV berikutnya (prioritas EGARCH/GJR-GARCH dan Volatility Cone/realised-volatility calibration), kemudian bangun adapter provenance-checked untuk TRADES/OPT/DERIV/OB/EQ tanpa substitusi data palsu.
+
+
+## 184. QUANT FORMULA IMPLEMENTATION — BATCH 6 — 2 DESEMBER 2026
+- Menambahkan `egarch_11_risk_filter` (EGARCH(1,1)) dengan deterministic profile-QMLE grid alpha/beta/gamma, Gaussian innovations dan log-variance recursion.
+- Menambahkan `gjr_garch_11_risk_filter` (GJR-GARCH(1,1)) dengan deterministic profile-QMLE grid alpha/beta/asymmetry gamma dan stationarity constraint.
+- Keduanya adalah `RISK_FILTER` [0,1] dengan minimum-sample, finite-value dan flat-variance guards. Keduanya coarse-grid estimator, bukan continuous optimizer penuh atau risk limit terkalibrasi; walk-forward/OOS validation wajib.
+- Default registry menjadi 77 evaluator (20 core + 33 Batch 1 + 15 Batch 2 + 3 Batch 3 + 3 Batch 4 + 1 Batch 5 + 2 Batch 6). Exact catalogue coverage 57/228; tersisa 171.
+- Test mencakup registrasi/role, finite bounded output, insufficient/flat data, public BTC/ETH M5 fixture, realtime canvas, dan kapasitas 524 (77 aktual + 447 sintetis khusus uji kapasitas).
+- Exact-head CI pada source/test commit `ef5ebfef772680f0342f8791e187d97a77761211` PASS: RADAR AI tests #2354 (npm test, strict TypeScript, Python offline, PostgreSQL smoke), security scans #1019 (Gitleaks + Trivy), Quant Scientific CI #98.
+- PR #235 open/ready-for-review/unmerged. Browser bundle `public/quant-live.js` belum diregenerasi; Hostless Build dan LIVE belum diverifikasi. Live trading dan withdrawal tetap OFF.
+- NEXT TASK: lanjutkan formula statistik RET (mis. HAR-RV, volatility cone/realised-volatility calibration) dengan data contract yang valid; setelah itu audit formula PAIR/DERIV dan buat adapter provenance-checked untuk TRADES/OPT/DERIV/OB/EQ. Jangan klaim formula aktif tanpa input sesuai.
+
+
+## 185. QUANT FORMULA IMPLEMENTATION — BATCH 7 — 2 DESEMBER 2026
+- Menambahkan `spearman_rank_correlation_risk_filter` dengan average ranks (termasuk tie ranks) lalu Pearson correlation atas ranks.
+- Menambahkan `kendall_tau_correlation_risk_filter` memakai Kendall Tau-b, tie-pair counts terpisah dan denominator guard.
+- Keduanya memakai 60 observasi return aset/benchmark yang sudah aligned; absolute dependence dipetakan menjadi diversification score [0,1]. Bukan hedge ratio atau estimasi kausal.
+- Default registry menjadi 79 evaluator (20 core + 33 Batch 1 + 15 Batch 2 + 3 Batch 3 + 3 Batch 4 + 1 Batch 5 + 2 Batch 6 + 2 Batch 7). Exact catalogue coverage 59/228; tersisa 169.
+- Tes mencakup ties, malformed/short samples, public BTC/ETH M5 fixture, realtime canvas, dan kapasitas 526 (79 aktual + 447 sintetis khusus uji kapasitas).
+- Exact-head CI pada source/test commit `6806a7d996e252e516524b47c93880b12b78d07b` PASS: RADAR AI tests #2366 (npm test, strict TypeScript, Python offline, PostgreSQL smoke), security scans #1022 (Gitleaks + Trivy), Quant Scientific CI #101.
+- PR #235 open/ready-for-review/unmerged. Browser bundle `public/quant-live.js` belum diregenerasi; Hostless Build dan LIVE belum diverifikasi. Live trading dan withdrawal tetap OFF.
+- NEXT TASK: lanjutkan rumus RET yang memerlukan horizon lebih panjang (HAR-RV/Volatility Cone calibration) hanya setelah histori cukup; audit formula PAIR/DERIV berikutnya dan rancang adapter provenance-checked untuk TRADES/OPT/DERIV/OB/EQ.
+
+
+## 186. QUANT FORMULA IMPLEMENTATION — BATCH 8 — 2 DESEMBER 2026
+- Menambahkan 13 evaluator OHLCV: Close-to-Close Historical Volatility, NATR terpisah, OBV, Accumulation/Distribution Line, Chaikin Money Flow, Chaikin Oscillator, MFI, Force Index, Ease of Movement, Volume Oscillator, Amihud Illiquidity, Roll Spread Estimator, dan Corwin–Schultz Spread.
+- Formula IDs dan metode rinci dicatat di `docs/quant-formula-coverage-audit.md` dan `docs/quant-formula-master-catalog.md`.
+- Data hanya memakai OHLCV yang tersedia; tidak mengklaim VWAP/CVD/VPIN/order flow/historical orderbook. Roll Spread mengembalikan unavailable bila covariance non-negatif, bukan mengasumsikan spread nol.
+- Default registry 92 evaluator (20 core + 72 catalogue). Exact catalogue coverage 72/228; tersisa 156. Batch 8 berisi 5 RISK_FILTER dan 8 SIGNAL.
+- Tes mencakup role/ID, finite bounded output, determinisme, data kurang/cacat/flat, numerical reference untuk OBV/A-D/CMF/MFI/Force Index/Volume Oscillator, fixture publik BTC/ETH M5, realtime canvas dan kapasitas 539 (92 aktual + 447 sintetis khusus kapasitas).
+- Source commit `082a63fa6fe77db13dd0ca31ea690a854495391e`; test/report fixes menyusul. CI awal menemukan kesalahan sintaks pada public-data test dan TS strict null guard pada A/D terminal value; keduanya telah diperbaiki, validasi exact-head terbaru sedang berjalan. Jangan menyatakan PASS sampai workflow selesai.
+- PR #235 tetap pada develop lane; belum merge. Browser bundle belum diregenerasi dan Hostless Build/LIVE belum diverifikasi. Paper-only, live trading dan withdrawal OFF.
+- NEXT TASK: lanjutkan statistik RET/risk yang bisa dihitung dari returns (VaR/Expected Shortfall, Ljung-Box, Jarque-Bera, bootstrap) sebelum menambah adapter data TRADES/OPT/DERIV/OB/EQ. SIZING tetap dipisahkan dari arah alpha.
+
+
+## 187. QUANT FORMULA IMPLEMENTATION — BATCH 9 — 2 DESEMBER 2026
+- Menambahkan 11 evaluator RET/risk: Parametric VaR, Historical VaR, Cornish–Fisher VaR, Monte Carlo VaR, CVaR/Expected Shortfall, EVT-POT GPD, Tail Ratio, Ljung–Box, Jarque–Bera, Block Bootstrap, dan Filtered Historical Simulation.
+- Seluruh evaluator berperan `RISK_FILTER`. VaR/ES/EVT mengeluarkan bounded relative safety score terhadap heuristic 3-sigma budget, bukan nilai nominal VaR atau risk limit portofolio terkalibrasi. Ljung–Box/Jarque–Bera mengeluarkan diagnostic score terhadap critical reference, bukan p-value. EVT-POT menggunakan method-of-moments approximation, bukan MLE.
+- Monte Carlo VaR dan Block Bootstrap deterministic berdasarkan seed; bootstrap memakai block 5 return untuk horizon 24 bar.
+- Default registry 103 evaluator (20 core + 83 catalogue). Exact catalogue coverage 83/228; tersisa 145.
+- Tes mencakup role/ID, determinisme, finite bounded score, data kurang/flat, public BTC/ETH M5 fixture, realtime canvas, dan kapasitas 550 (103 aktual + 447 sintetis khusus kapasitas).
+- Source commit `861ab21e978f7a2945a5c9a80a67d2a2bd4d51bf`; exact-head CI belum dinyatakan PASS sampai semua workflow selesai.
+- PR #235 belum merge. Browser bundle belum diregenerasi; Hostless Build/LIVE belum diverifikasi. Live trading/withdrawal tetap OFF.
+- NEXT TASK: audit metode statistik dan implementasikan ADF/KPSS/Phillips-Perron secara valid; setelah itu lanjutkan PAIR/cointegration dan SIZING dengan role/data contract terpisah. Jangan mengubah score heuristik menjadi p-value atau nilai nominal risiko tanpa output contract yang tepat.
+
+
+## 188. QUANT FORMULA IMPLEMENTATION — BATCH 10 — 2 DESEMBER 2026
+- Menambahkan KPSS Level-Stationarity, Distance Correlation, Histogram Mutual Information, one-lag Granger Causality, dan Lead-Lag Cross-Correlation.
+- KPSS memakai Bartlett/Newey-West long-run variance dan critical reference 5% (0.463); Granger memakai one-lag nested OLS F statistic dan fixed reference 3.84. Output keduanya diagnostic score, bukan p-value atau bukti kausalitas. Mutual Information sensitif terhadap binning; Distance Correlation memakai maksimal 100 aligned returns; lead-lag scan lag -5 sampai +5.
+- Kelima formula adalah RISK_FILTER bounded [0,1]. Source commit `a830a44bf9992c907b51b1e4d4aa2cf2f958b79e`.
+
+## 189. QUANT FORMULA IMPLEMENTATION — BATCH 11 — 2 DESEMBER 2026
+- Menambahkan Downside Deviation, Sortino Ratio, Omega Ratio, Gain-to-Pain Ratio, Upside Potential Ratio, dan Chandelier Exit distance risk filter.
+- Downside metrics menggunakan target return 0. Chandelier Exit memakai high/low 22 bar dan trailing 3×ATR, output bounded distance-to-stop score, bukan order price. Tidak ada klaim edge atau sizing.
+- Default registry 114 evaluator (20 core + 94 catalogue). Exact catalogue coverage 94/228; tersisa 134.
+- Tes mencakup registrasi/peran, determinisme, bounded values, symmetric-return reference, fixture BTC/ETH M5, realtime canvas, dan kapasitas 561 (114 aktual + 447 sintetis).
+- Source commit `51fcf2f28366742aa9592d727b087968e2687372`. Exact-head CI masih berjalan; jangan klaim PASS sampai selesai.
+- PR #235 belum merge; browser bundle dan Hostless Build/LIVE belum diverifikasi. Trading live/withdrawal OFF.
+- NEXT TASK: audit dan port formula ADF/Phillips-Perron yang valid, lanjutkan PAIR/cointegration dan SIZING setelah kontrak input tersedia; prioritaskan adapter historis TRADES/OPT/DERIV/OB/EQ tanpa proxy palsu.
+
+
+## 190. QUANT FORMULA IMPLEMENTATION — BATCH 12 — 2 DESEMBER 2026
+- Menambahkan Augmented Dickey-Fuller (constant + 1 lagged difference) dengan t-stat koefisien lagged level melalui partial regression, serta Engle ARCH-LM (5 lag squared returns).
+- ADF memakai approximate large-sample critical reference -2.86; tidak mengeluarkan MacKinnon p-value atau deterministic-trend variants. ARCH-LM memakai n×R² dan critical reference chi-square(5) 11.07; bukan p-value.
+- Keduanya RISK_FILTER [0,1], fail-closed untuk data kurang/flat; lag/critical reference masih perlu sensitivity dan OOS calibration.
+- Default registry 116 evaluator (20 core + 96 catalogue); exact catalogue coverage 96/228; tersisa 132.
+- Source commit `450d1933cc353feb7e5c8d90a363de6b1af40b21`; exact-head CI belum dinyatakan PASS sampai selesai.
+- NEXT TASK: lanjutkan risk/performance metrics RET yang tersedia; kemudian siapkan adapter provenance-checked untuk TRADES/OPT/DERIV/OB/EQ. SIZING tetap role terpisah dan tidak boleh dipalsukan dengan SIGNAL.
+
+
+## 191. QUANT FORMULA IMPLEMENTATION — BATCH 13 — 2 DESEMBER 2026
+- Menambahkan Engle–Granger Cointegration, Cointegrated Pair Spread Z-Score, dan OU Pair Spread Half-Life.
+- Pair candles wajib di-align berdasarkan openTime persis; duplikat, missing matches dan history kurang akan fail-closed.
+- Engle–Granger memakai log-price OLS lalu one-lag ADF residual t-stat dengan approximate two-series critical reference -3.34; bukan MacKinnon p-value. Spread signal hanya aktif jika melewati threshold itu. OU half-life memakai AR(1) decay residual dan hanya valid saat 0<phi<1.
+- Default registry 119 evaluator (20 core + 99 catalogue); exact coverage 99/228; tersisa 129.
+- Tes mencakup timestamp alignment, synthetic stationary pair, unaligned rejection, roles/IDs, public BTC/ETH, realtime canvas, kapasitas 566 (119 aktual +447 sintetis). Pair activation pada BTC/ETH tidak diasumsikan; formula boleh null jika syarat statistik tidak terpenuhi.
+- Source commit `93c4fdbe7c3b2a4c5475eaffac424895615d320d`; exact-head CI pending.
+- NEXT TASK: lanjutkan risk-adjusted performance dan mean-reversion formula yang punya data valid; siapkan adapter historis untuk TRADES/OPT/DERIV/OB/EQ sebelum formula yang membutuhkan data tersebut.
+
+
+## 192. QUANT FORMULA IMPLEMENTATION — BATCH 14 — 2 DESEMBER 2026
+- Menambahkan Kalman Adaptive Pair Spread Signal dan Rolling OLS Hedge-Ratio Stability.
+- Kalman menginisialisasi alpha/beta via OLS 40 observasi log-price yang timestamp-aligned, lalu update two-state linear Kalman filter dengan process noise kecil dan observation variance dari residual. Output bounded SIGNAL, bukan hedge ratio yang dipublikasikan.
+- Rolling OLS menghitung empat slope window 60 observasi dan mengubah dispersi beta menjadi bounded RISK_FILTER, bukan multiplier sizing.
+- Keduanya memerlukan openTime exact alignment dan histori pair cukup; tidak menjamin cointegration atau hedge executable.
+- Default registry 121 evaluator (20 core + 101 catalogue); exact coverage 101/228; tersisa 127.
+- Source commit `d8880ccbdfeca0eba69ded8eda7ba970fab5533e`; exact-head CI pending.
+- NEXT TASK: lanjutkan mean-reversion/stat-arb yang memakai data pair valid; lalu audit adapter TRADES/OPT/DERIV/OB/EQ. Jangan menyamakan stability score dengan position size.
+
+
+## 193. QUANT FORMULA IMPLEMENTATION — BATCH 15 — 2 DESEMBER 2026
+- Menambahkan Order Book Imbalance (top-10 notional), Microprice Deviation (best bid/ask + top qty), Bid-Ask Spread Risk Filter, dan Order Book Depth Liquidity Score.
+- Semua hanya menggunakan current order-book/ticker snapshot; tidak mengklaim historical OFI, CVD, VPIN, effective spread, Lee-Ready, atau market impact dari trade stream.
+- Missing/crossed/zero-qty/malformed books fail-closed. Role: 2 SIGNAL + 2 RISK_FILTER.
+- Default registry 125 evaluator (20 core + 105 catalogue); exact coverage 105/228; tersisa 123.
+- Source commit `8d906a4b93a4601de164f0e4399eb385fa86bd11`; exact-head CI pending.
+- NEXT TASK: lanjutkan formula yang memakai current OB snapshot; setelah itu buat historical TRADES/OB/DERIV/OPT/EQ adapters dengan provenance sebelum mengimplementasikan formula yang membutuhkan histori tersebut.
+
+
+## 194. QUANT COVERAGE RECONCILIATION — 2 DESEMBER 2026
+- Source registry saat ini 125 evaluator (20 core + 105 evaluator Batch 1–15). Angka katalog exact adalah 102/228; tersisa 126. Tiga helper Batch 11 (Downside Deviation, Gain-to-Pain, Upside Potential) bukan baris di katalog BOS dan tidak dihitung.
+- Sortino Ratio dan Omega Ratio adalah baris katalog dengan kebutuhan input EQ. Sebelumnya keduanya memakai market OHLCV returns; ini dikoreksi: sekarang hanya membaca optional `equityCurve` strategy-level, dengan timestamp strictly increasing dan equity positif. Tanpa EQ, keduanya return null. Tidak boleh memakai underlying asset returns sebagai proxy equity strategy.
+- Chandelier Exit adalah satu lagi Batch 11 row yang exact. Coverage audit/catalogue telah dikoreksi menjadi 102/228; registry total tidak berubah.
+- Browser bundle masih perlu diregenerasi setelah semua perubahan; Hostless Build/LIVE belum diverifikasi. Live trading/withdrawals OFF.
+- NEXT TASK: implementasikan SIZING role terpisah dan data contract untuk strategy equity/trade history, kemudian formula yang butuh TRADES/DERIV/OPT/OB history tanpa substitusi data.
+
+
+## 195. QUANT FORMULA IMPLEMENTATION — BATCH 16 — 2 DESEMBER 2026
+- Menambahkan role terpisah `SIZING` pada FormulaRole. Hasil dinormalisasi [0,1], diagregasi ke `QuantSnapshot.sizingScore`, dan tidak masuk composite alpha, direction, maupun risk gate.
+- Menambahkan Continuous Kelly (Thorp) dari RET, Fractional Kelly (half-Kelly) dari strategy-level EQ, Volatility Targeting (target annual vol default 20%), dan ATR-Based Position Sizing (risk budget default 1%, stop ATR×multiplier).
+- Kelly dibatasi `kellyCap` default 0.25. Fractional Kelly tanpa `equityCurve` return null. SIZING belum digunakan PaperExecutionEngine atau order path; hanya riset fraksi posisi, live trading tetap OFF.
+- Default registry 129 evaluator (20 core +109 batch). Exact catalogue coverage 106/228; tersisa 122. Tiga helper Batch11 bukan baris katalog dan tidak dihitung.
+- Source commit `b602c65d33e65c5b1bbcb53682c2d8e73ffa91cd`; tests/report/canvas follow. Exact-head CI pending.
+- NEXT TASK: hubungkan paper execution equity curve yang nyata dan terukur ke FormulaInput, lalu tambahkan SIZING lain hanya setelah input EQ/RET valid; jangan menghubungkan sizing ke live orders.
+
+
+## 196. PAPER STRATEGY EQUITY CURVE — 2 DESEMBER 2026
+- `PaperExecutionEngine` mencatat mark-to-market strategy equity curve dari starting equity + realized PnL + unrealized PnL posisi terbuka - entry fee. Timestamp harus meningkat; multi-symbol tick dengan timestamp sama mengganti titik sebelumnya; history maksimum 1.000 titik.
+- `QuantTradingView` mengirim `executor.getEquityCurve()` ke `FormulaInput.equityCurve` sebelum engine evaluate. Sortino, Omega dan Fractional Kelly memakai strategi paper EQ nyata, bukan underlying asset OHLCV. Formula akan null sampai histori cukup.
+- HUD menampilkan `PAPER SIZING` terpisah. SIZING score belum dipakai untuk mengubah PaperExecutionEngine margin atau order path; live trading/withdrawal tetap OFF.
+- Tes ditambahkan untuk timestamp, mark-to-market, equity provenance, EQ-only formulas dan HUD binding. CI exact-head pending.
+- NEXT TASK: audit apakah equity curve mencakup seluruh posisi multi-symbol dan fee/mark-to-market dengan benar; kemudian tambah trade-history contract untuk Profit Factor/Expectancy/Risk of Ruin. Jangan menganggap paper EQ sebagai akun live.
+
+
+## 197. QUANT FORMULA IMPLEMENTATION — BATCH 17 — 2 DESEMBER 2026
+- Menambahkan `maximum_drawdown_risk_filter`, `average_drawdown_risk_filter`, `calmar_ratio_risk_filter`, `ulcer_index_risk_filter`, dan `equity_sharpe_ratio_risk_filter`.
+- Semua memakai strategy-level `equityCurve` yang memiliki minimal 31 titik, timestamp strictly increasing, equity positif. Tidak ada substitusi dari underlying OHLCV.
+- Average Drawdown adalah mean dari observasi underwater; Ulcer Index adalah RMS percentage drawdown; Calmar menggunakan CAGR/max drawdown dan baru tersedia setelah 30 hari; Sharpe memakai log return equity dan interval sampling aktual.
+- Output bounded [0,1] RISK_FILTER, bukan risk limit terkalibrasi. Fixture BTC/ETH OHLCV tidak memuat strategy EQ sehingga lima formula ini memang null/tidak aktif pada fixture tersebut.
+- Registry 134 (20 core +114 batch evaluators); exact catalogue coverage 111/228; tersisa 117. Tiga helper Batch 11 di luar daftar BOS tidak dihitung.
+- Source commit `33f0f9566b7fa2d34ca2fc067fb307b2ed1b8f00`; tests dan report diperbarui di commit `d82771693e74c5cbc7adb1bd710f8491f47d5f6a`, `740e3fe56c8b0e4752554da22a2e0ddb51201e77`, `3ed0faaf89956d129943a178f65503ce3ad7f94e`, `b13422ac4af99891acb26f06b878891a810b61d8`, `f3e08e2af3c8fb50c4be1e498b649117cd3058c9`.
+- Exact-head CI masih harus diverifikasi; browser bundle, merge, Hostless Build dan LIVE belum diverifikasi. Live trading/withdrawal OFF.
+- NEXT TASK: lanjutkan input contract multi-asset yang provenance-checked untuk inverse-volatility weights, risk parity, Markowitz/minimum variance; kemudian bangun trade-history contract untuk Profit Factor/Expectancy/Risk of Ruin. TRADES/OPT/DERIV/historical OB tetap blocked sampai feed historis tersedia.
+
+
+## 198. QUANT FORMULA IMPLEMENTATION — BATCH 18 — 2 DESEMBER 2026
+- Menambahkan Inverse-Volatility Weight, Equal Risk Contribution/Risk Parity, Long-Only Minimum Variance, dan Long-Only Markowitz Mean-Variance.
+- Input current asset + peerCandles harus di-intersect berdasarkan exact openTime; duplikat, histori overlap kurang dari 61 harga, atau lebih dari 10 aset fail-closed. Current asset dipertahankan index 0.
+- Inverse vol memakai reciprocal sample volatility; risk parity memakai iterative equal-risk-contribution approximation; minimum variance dan Markowitz memakai long-only simplex-projected gradient; risk aversion Markowitz default3.
+- Semua output bounded SIZING weight, bukan order instruction, tidak short-enabled dan bukan jaminan optimum global. Covariance conditioning, fee, regime drift dan OOS validation tetap wajib.
+- Default registry 138 evaluator (20 core +118 batch). Exact catalogue coverage 115/228; tersisa 113. Tiga helper Batch11 tetap di luar daftar BOS.
+- `sizingScore` adalah weighted model-average lintas metode berbeda, bukan capital allocation tunggal. HUD dilabeli `SIZING AVG`; cek output tiap formula secara terpisah. Tidak ada sizing yang tersambung ke order execution.
+- Source commit `1780e91afdc205ed41537d32860b32fee5261321`; test/public/canvas follow; exact-head CI pending.
+- NEXT TASK: bangun adapter historical TRADES/DERIV/OPT/OB/EQ dan lanjutkan formula yang membutuhkan data tersebut; jangan mengarang feed historis dari candle.
+
+
+## 199. QUANT FORMULA IMPLEMENTATION — BATCH 19 — 2 DESEMBER 2026
+- Menambahkan Cumulative Volume Delta, AggTrade Count Imbalance, VPIN, Kyle's Lambda, Rolling Aggregate-Trade VWAP Deviation, dan Rolling Trade Volume Profile POC.
+- `BinanceFuturesFeeder` mengambil public USDM Futures `/fapi/v1/aggTrades` setiap 60 detik, 1.000 trades per fetch, validasi id/timestamp/price/qty/buyer-maker, dedup ID, menyimpan maksimum 2.000 trade per symbol dalam memory.
+- `m=true` berarti buyer maker, sehingga taker/aggressor adalah seller. VPIN menggunakan 50 volume buckets. Kyle's Lambda adalah normalized regression dari aggregate-trade price changes dan signed qty, bukan full event-by-event microstructure. VWAP/POC adalah rolling recent aggTrade, bukan full-session historical.
+- Trade data belum persistent; tidak ada feed/stale/malformed -> formula null. Tidak aktif pada fixture OHLCV-only.
+- Default registry 149 evaluator (20 core +129 batch). Exact catalogue coverage 125/228; tersisa 103. Empat helper berada di luar katalog: tiga Batch11 dan AggTrade Count Imbalance Batch19.
+- Source commit `148175d48582955bee9dfa76c964f8fae08e5652`; feeder adapter `30f51a413b735008a9605f55b846fa1736a3cfc4`; exact-head CI pending.
+- NEXT TASK: buat durable historical trade/orderbook storage (retention, provenance, dedup/checkpoint) sebelum formula OFI, effective spread, trade-level slippage, VPIN historis dan market impact lengkap.
+
+
+## 200. QUANT FORMULA IMPLEMENTATION — BATCH 20 — 2 DESEMBER 2026
+- Menambahkan `funding_rate_raw_signal`, `funding_rate_zscore_signal`, `open_interest_delta_signal`, `oi_volume_ratio_signal`, dan `long_short_account_ratio_signal`.
+- Feeder read-only mengakses public USD-M Futures endpoints `/fapi/v1/fundingRate`, `/fapi/v1/openInterest`, dan `/futures/data/globalLongShortAccountRatio`; tidak memakai API key atau credential private.
+- Funding history maksimal 100 titik; OI disampling 60 detik; global long/short ratio memakai periode 5m, maksimal 100 titik. Snapshot lebih tua dari 5 menit fail closed. Penyimpanan masih in-memory.
+- Raw funding dan z-score adalah contrarian signals; OI delta membutuhkan dua sampel dan price confirmation; OI/volume memakai rolling base-volume tersedia (bukan asumsi 24h); long/short account ratio adalah crowding contrarian signal.
+- Kelima evaluator adalah exact catalogue rows. Registry 149 (20 core +129 batch); exact catalogue coverage 125/228; tersisa 103. Empat helper tetap di luar katalog.
+- Fixture publik OHLCV-only tidak memiliki derivative history, sehingga Batch20 0/5 active pada fixture tersebut. Tidak ada private positions, order atau live trading.
+- NEXT TASK: durable historical order-book depth snapshots untuk OFI/effective spread/slippage; spot-price and derivatives history adapters for perp-spot basis/cash-and-carry; durable trade history and option-chain ingestion. Jangan mengarang input yang tidak tersedia.
+
+
+## 200. QUANT FORMULA IMPLEMENTATION — BATCH 20 — 2 DESEMBER 2026
+- Menambahkan Funding Rate Raw, Funding Rate Z-Score, Open Interest Delta, OI-to-Rolling-Volume Ratio, dan Global Long-Short Account Ratio.
+- Read-only Binance proxy allowlist menambah `/fapi/v1/fundingRate`, `/fapi/v1/openInterest`, dan `/futures/data/globalLongShortAccountRatio`; symbol/period/limit dibatasi, tanpa credential forwarding.
+- Feeder mengambil funding history (hingga100), current OI setiap60s, dan long-short ratio period5m (hingga100); dedup timestamp, disimpan in-memory. Snapshot lebih tua5 menit fail-closed.
+- OI delta perlu 2 sampel + konfirmasi arah harga; OI/Volume menggunakan 120 candle volume terakhir (rolling ratio, bukan klaim full24h). Funding dan long-short ratio bersifat contrarian.
+- Derivative history belum persistent. Perp-spot basis/cash-carry menunggu spot feed timestamp-aligned; liquidation cluster/margin distance menunggu force-order/account data.
+- Default registry149 evaluator (20 core +129 batch); exact catalogue coverage125/228; tersisa103. Empat helper non-katalog: 3 Batch11 + AggTrade Count Imbalance.
+- Source commit `3fb52cb23921088bc2e066c258d0837730eb5284`; feeder `5313b45363503ac6407ebceccace711aee9bc549`; proxy `f639737cb38ca3fe86e1023931156a1bc1959803`; exact-head CI pending.
+- NEXT TASK: durable derivatives/trade/depth storage, lalu opsi/spot feed dengan provenance sebelum formula OPT/DERIV/OB lengkap.
+
+
+## 201. QUANT FORMULA IMPLEMENTATION — BATCH 21 — 2 DESEMBER 2026
+- Menambahkan `order_flow_imbalance_signal` memakai best-bid/best-ask OFI dari snapshot depth berurutan.
+- Menambahkan `depth_to_slippage_curve_risk_filter` yang mensimulasikan marketable buy/sell untuk notional USD 1k/5k/10k dengan berjalan di 10 level order book; jika salah satu sisi/ukuran tidak dapat dipenuhi, hasil null.
+- Binance public feeder menyimpan maksimal 120 snapshot timestamped per simbol di memory, refresh 20 detik. Formula mensyaratkan minimal20 snapshot, timestamp strictly increasing, gap maksimal60 detik, latest age maksimal60 detik dan future tolerance5 detik.
+- OFI ini sampled low-frequency, bukan HFT event stream. Depth-to-slippage merupakan fixed-notional diagnostic, bukan jaminan eksekusi. History reset saat process restart.
+- Fixture OHLCV-only tidak memiliki depth history sehingga Batch21 0/2 active di fixture itu. Effective/realized spread dan Lee-Ready masih menunggu quote snapshot tersinkronisasi dengan setiap trade.
+- Registry 151 (20 core +131 batch evaluators); exact catalogue coverage 127/228; tersisa101. Empat helper di luar katalog.
+- Source commits `9294c4bc39994c9cf48e10c6efde61cbd3b6c5996`, `301f0eaec36653cc44e284763b6330a313269ab6`, `bc9cd2c6446adca703bed092c7b4b05eb24e7171`. Tests `ed61587c20d3abc99762fce745d866adb8a4a3b7`, `6e59654c4ff06507b08f3396fe775d90d5687f4c`, `cd19ca314f354f08a591c111ab27002387ae6062`, `dba2f7ab1d106f5d0ba05d9aa039e273efdf170f`.
+- Browser bundle generated with pinned esbuild 0.25.12 and committed: `70c1ee812442f159e232e32b2d3dcd7a32a3305d` (129,030 bytes; `node --check` PASS). Cache-bust `public/quant.html` updated in `baf5f71ac26051701fd4fa38003e28d7929c0e7b`. Bundle consistency test added in `b5ef244e11c665362624c32b70b9c68670a861ad`. Hostless Build and LIVE still unverified.
+- NEXT TASK: sinkronisasi quote history dengan timestamp aggTrades untuk Effective/Realized Spread dan Lee-Ready; setelah itu options-chain adapter dan spot/perpetual basis. Semua harus tetap fail-closed jika feed tidak tersedia.
+
+
+## 202. QUANT FORMULA IMPLEMENTATION — BATCH 22 — 2 DESEMBER 2026
+- Menambahkan `paper_profit_factor_risk_filter`, `paper_expectancy_risk_filter`, dan `paper_risk_of_ruin_risk_filter`.
+- PaperExecutionEngine menyediakan closed-trade log hasil simulasi (maksimal 200) melalui cloned getter ke QuantFormulaEngine. Tidak mengambil private exchange fills atau live account history.
+- Minimal20 closed trades valid. Profit Factor = gross profit/gross loss yang dipetakan ke quality score [0,1]. Expectancy memakai mean PnL percent on margin yang dipetakan ke score [0,1].
+- Risk-of-Ruin memakai deterministic empirical bootstrap 1.000 paths × 100-trade horizon dengan 50% starting-equity threshold. Output adalah survival probability, bukan raw ruin probability terkalibrasi; membutuhkan initial point dari strategy equity curve.
+- Trade log in-memory only dan reset saat process restart. Fixture OHLCV-only tidak memiliki paper trades sehingga Batch22 0/3 active di fixture tersebut. Missing/malformed/stale history fail closed.
+- Browser bundle diperbarui melalui esbuild 0.25.12 dan committed `public/quant-live.js` (`880104f486ffeb1c919600e24734f0091ebef947`, 131,042 bytes; node --check PASS). Cache-bust `public/quant.html` menjadi `?v=20261202-b22` (`bf07a0c86f6c1e308b0b030809f9cd41114ac74e`).
+- Exact-head CI PR head `99c3285c63eeee090d7bacd4ca349daeb3a1c351` PASS: RADAR AI tests #2831 (382/382, strict TS, Python, PostgreSQL smoke), security #1230 (Gitleaks+Trivy), Quant Scientific CI #306, browser bundle #71. Hostless Build/LIVE belum diverifikasi.
+- Registry 154 (20 core +134 batch); exact catalogue coverage 130/228; tersisa98. Empat helper di luar katalog.
+- NEXT TASK: durable paper trade/equity ledger; synchronized quote-at-trade-time for effective/realized spread and Lee-Ready; then verified options-chain and spot/perpetual basis adapters. Keep live trading OFF.
+
+
+## 203. QUANT FORMULA IMPLEMENTATION — BATCH 23 — 2 DESEMBER 2026
+- Dilanjutkan dari NEXT TASK §202 dengan memeriksa HEAD terbaru: cabang `feat/quant-formula-batch1` di `origin` telah bergerak dari `71d222a` ke `7d28bce` (Batch 18–22 serta bundle browser sudah masuk). Pekerjaan Batch 23 dibuat sebagai cabang terpisah `feat/quant-formula-batch23` dari `7d28bce` agar satu penulis per cabang; tidak menimpa pekerjaan Batch 18–22.
+- Menambahkan lima baris katalog yang sebelumnya PENDING: `hierarchical_risk_parity_sizing`, `beta_adjusted_exposure_sizing`, `discrete_kelly_sizing`, `optimal_f_sizing` (SIZING) dan `probabilistic_sharpe_ratio_risk_filter` (RISK_FILTER). Tidak ada formula lama yang diubah atau dihapus.
+- HRP memakai ulang panel return multi-aset Batch 18 (openTime exact, interval kontinu, maksimal 10 aset): correlation distance, dendrogram single-linkage deterministik, recursive bisection dengan bobot intra-cluster inverse-variance. Referensi numerik dua aset: bobot aset sendiri = σ_peer²/(σ_self²+σ_peer²), terverifikasi dalam tes.
+- Beta-Adjusted Exposure memakai `hedgeBeta` result regresi benchmark yang sah dan menghasilkan `clamp(1/|beta|, 0, kellyCap)`; beta nol/tiada benchmark fail-closed. Bukan hedge ratio atau order.
+- Discrete Kelly (`p-(1-p)/b`) dan Vince Optimal f (grid deterministik 0,01…1,00, normalisasi largest loss) hanya membaca minimal 20 paper trade tertutup dari PaperExecutionEngine, dibatasi `kellyCap` (default 0,25). Tanpa loss/win ditangani eksplisit, bukan data palsu.
+- PSR memakai minimal 60 log return strategy EQ dengan timestamp strictly increasing dan equity positif; annualisasi dari interval teramati, koreksi skew/kurtosis terhadap target Sharpe nol, CDF normal deterministik. Bukan p-value atau bukti edge.
+- Registry default 159 evaluator (20 core +139 batch). Exact catalogue coverage 135/228; tersisa 93. Empat helper di luar katalog tetap tidak dihitung. Capacity test 606 (159 aktual +447 plugin sintetis khusus uji kapasitas). Semua output SIZING tetap terpisah dari alpha dan risk gate; live trading/withdrawal OFF.
+- Verifikasi lokal: `npm test` **387 pass, 0 fail**; strict `tsc --noEmit` exit 0; `npm run test:python` 60 tests OK (8 skipped); `git diff --check` bersih; tidak ada secret pada diff. Bundle browser diregenerasi dengan esbuild 0.25.12 pinned (`public/quant-live.js`, 135.910 byte, `node --check` PASS) dan cache-bust `?v=20261202-b23`; tes konsistensi bundle memverifikasi semua 159 ID.
+- Source commit `55c38a80dfd52f5bcbd1e734c7124b32348b449b` pada cabang `feat/quant-formula-batch23`. Exact-head CI, PR (WIP lane), merge, Hostless Build dan LIVE belum diverifikasi; jangan menyatakan PASS atau LIVE dari hasil lokal saja.
+- NEXT TASK: sinkronisasi snapshot quote dengan timestamp aggTrade untuk Effective/Realized Spread dan Lee-Ready tanpa mencampur waktu lokal bursa; setelah itu options-chain adapter terverifikasi dan basis spot/perpetual. Jangan mengarang feed historis atau menghubungkan sizing ke order.
+
+## 204. QUANT FORMULA IMPLEMENTATION — BATCH 24 — 3 DESEMBER 2026
+
+- BOS meminta implementasi rumus yang belum terpasang. Pekerjaan diteruskan pada branch `feat/quant-formula-batch24`, turunan langsung dari Batch 23; tidak menimpa branch Batch 1–23.
+- Menambahkan tiga evaluator baru pada `src/quant/quantFormulaBatch24.ts`, dihubungkan ke registrasi default `src/quant/quantEngine.ts`: `vasicek_model_signal`, `merton_jump_diffusion_risk_filter`, dan `kou_double_exponential_jump_risk_filter`.
+- Vasicek memakai fit AR(1) stabil pada log-return timestamped. Merton mengestimasi kontribusi varians normal-jump dari outlier robust MAD (minimal 3 jump). Kou mengestimasi tail eksponensial positif/negatif (minimal 6 jump dan 3 per sisi); ini estimator empirical moments, bukan full MLE.
+- Ketiganya fail-closed pada sampel pendek, return datar, timestamp tidak teratur, candle cacat, dan output non-finite. Tes khusus ditambahkan untuk role/registry, mean-reversion, jump tails, serta invalid inputs.
+- Source registry menjadi 162 evaluator (20 core +142 batch); exact catalogue coverage menjadi 138/228, tersisa 90. Empat helper di luar katalog tetap tidak dihitung.
+- Browser bundle dibangun oleh workflow Quant Browser Bundle dengan pinned esbuild 0.25.12; artifact `quant-live.js` lolos `node --check`, ketiga ID Batch 24 ada di bundle. Bundle di-commit ke branch sebagai `public/quant-live.js` (`79e97e139a331b7eed0eb777a6fb4c8e1188781a`), cache-bust `public/quant.html` menjadi `?v=20261202-b24` (`4b614c2fc14429047881489a5e7af54fce12f3aa`).
+- PR #241 dibuka ke `develop` sebagai consolidated Quant branch dan mencatat #238. PR #235 dan #240 ditutup sebagai proposal yang superseded; hanya PR #241 yang menjadi jalur review aktif.
+- CI pada head sebelumnya menemukan dua ekspektasi usang (report publik dan cache-bust test); keduanya telah diperbaiki pada head `868ca28aeea0d5931aba798b1bc12f6ace4b3c69`. Exact-head CI untuk PR #241 belum menghasilkan hasil lengkap; merge tetap diblokir sampai checks terverifikasi.
+- Hostless Build dan LIVE belum diverifikasi. Tidak ada perubahan ke live trading, withdrawal, atau order path; semua tetap OFF.
+- NEXT TASK: tunggu exact-head CI PR #241, review diff dan hasil bundle consistency; setelah semua gate lulus, merge ke develop sesuai aturan. Kemudian siapkan release Quant terisolasi ke main, verifikasi Hostless/LIVE, dan lanjutkan Batch 25 dari 90 formula tersisa.
+
+
+## 205. Quant Batch 24 timestamp look-ahead hardening — 3 December 2026
+
+- On the active Quant branch `feat/quant-formula-batch24`, Batch 24 return validation now rejects non-finite evaluation clocks and any candle with `openTime > context.now`. This closes a future-dated input/look-ahead gap in the new Vasicek/Merton/Kou evaluators.
+- Added regression test for future-dated candles, NaN clock and infinite clock.
+- Commits: source `57dc450b55f878a552d7e212549624a26c9d764a`; test `9bf07120302a739fb1cbacc22c943f31b13ac4ac`. Catalogue `661c13cfd1face1451cb7986f68f46ec20c72031`; coverage audit timestamp guard `6d97ee6d287a4229e45b517fcc8abe56007de843`; input-contract reconciliation `000038d7b102c42faa4af31a883543962f42e56d`.
+- Latest observed PR state after the input-contract audit commit: head `000038d7b102c42faa4af31a883543962f42e56d`, raw GitHub API `mergeable=true` / `mergeable_state=blocked`; exact-head check-runs and workflow-runs both report zero. Full Node suite, strict TypeScript, scientific CI, security scan and regenerated browser bundle remain unverified. No merge, main release, Hostless Build or LIVE deployment is claimed.
+- Formula coverage remains 138/228 (90 pending). This is a validation hardening fix, not an increase in formula count. Research-only; live trading and withdrawals remain OFF.
+- NEXT TASK: verify exact-head checks for PR #241; then continue the remaining catalogue in bounded data-contract batches and validate strategy edge out-of-sample before any capital deployment.

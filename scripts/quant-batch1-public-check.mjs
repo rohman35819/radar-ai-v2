@@ -1,0 +1,263 @@
+/**
+ * quant-batch1-public-check.mjs — pemeriksaan OFFLINE untuk 33 rumus batch 1.
+ *
+ * Membaca fixture OHLCV publik (BTCUSDT + ETHUSDT M5) beserta sidecar
+ * provenance/checksum, memverifikasi checksum, lalu mengevaluasi engine tanpa
+ * jaringan. Tidak ada order, kredensial, worker, atau live trading.
+ *
+ *   node scripts/quant-batch1-public-check.mjs
+ */
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const ROOT = new URL('..', import.meta.url).pathname;
+const FIXTURES = join(ROOT, 'research', 'python', 'fixtures');
+const OUTPUT = join(
+  ROOT, 'research', 'python', 'output', 'batch1_public_report.json',
+);
+const WINDOW = 80;
+const STEP = 5;
+const RISK_GATE = 0.2;
+
+function loadFixture(name) {
+  const csvPath = join(FIXTURES, `${name}_5m_public.csv`);
+  const sidecarPath = join(FIXTURES, `${name}_5m_public.provenance.json`);
+  const csv = readFileSync(csvPath, 'utf8');
+  const provenance = JSON.parse(readFileSync(sidecarPath, 'utf8'));
+  const checksum = createHash('sha256').update(csv).digest('hex');
+  if (checksum !== provenance.checksum_sha256) throw new Error(`CHECKSUM_MISMATCH:${name}`);
+  if (provenance.data_kind !== 'public_api') throw new Error(`DATA_KIND_INVALID:${name}`);
+  if (provenance.symbol !== name.toUpperCase() || provenance.interval !== '5m') {
+    throw new Error(`PROVENANCE_MISMATCH:${name}`);
+  }
+  const lines = csv.trim().split('\n');
+  if (lines.shift() !== 'timestamp,open,high,low,close,volume') throw new Error(`CSV_HEADER:${name}`);
+  const candles = lines.map((line) => {
+    const [timestamp, open, high, low, close, volume] = line.split(',');
+    return {
+      openTime: Date.parse(timestamp),
+      open: Number(open), high: Number(high), low: Number(low),
+      close: Number(close), volume: Number(volume),
+    };
+  }).filter((candle) => Number.isFinite(candle.openTime) && candle.close > 0);
+  if (candles.length !== provenance.rows) throw new Error(`ROW_COUNT_MISMATCH:${name}`);
+  return { candles, provenance };
+}
+
+function percentile(sorted, fraction) {
+  if (sorted.length === 0) return null;
+  const index = Math.min(sorted.length - 1, Math.max(0, Math.round((sorted.length - 1) * fraction)));
+  return sorted[index];
+}
+
+const quant = await import('../src/quant/quantEngine.ts');
+const btc = loadFixture('btcusdt');
+const eth = loadFixture('ethusdt');
+const engine = quant.createDefaultEngine();
+const now = Date.parse(btc.provenance.end);
+const input = {
+  symbol: 'BTCUSDT',
+  timeframe: 'M5',
+  candles: btc.candles,
+  benchmarkCandles: eth.candles,
+  ticker: null,
+  orderBook: null,
+  peerCandles: { ETHUSDT: eth.candles },
+  now,
+};
+const snapshot = engine.evaluateAll(input);
+
+// Kalibrasi hanya statistik deskriptif pada jendela historis yang sama; bukan
+// bukti edge dan bukan optimasi strategi. Engine risiko dibuat per jendela agar
+// history Z-Score tidak membawa informasi antar-jendela.
+const allDefinitions = engine.listFormulas();
+const adxDefinition = allDefinitions.find((item) => item.id === 'adx_dmi_risk_filter');
+if (!adxDefinition) throw new Error('ADX_DEFINITION_MISSING');
+const strengths = [];
+for (let end = WINDOW; end <= btc.candles.length; end += STEP) {
+  const windowInput = {
+    ...input,
+    candles: btc.candles.slice(end - WINDOW, end),
+    benchmarkCandles: eth.candles.slice(end - WINDOW, end),
+    peerCandles: { ETHUSDT: eth.candles.slice(end - WINDOW, end) },
+  };
+  const riskOnly = new quant.QuantFormulaEngine({}, false);
+  riskOnly.registerFormula(adxDefinition);
+  strengths.push(riskOnly.evaluateAll(windowInput).riskFilterStrength);
+}
+const sorted = [...strengths].sort((left, right) => left - right);
+const batchResults = snapshot.formulas.filter((item) => quant.BATCH1_FORMULA_IDS.includes(item.id));
+const batch2Results = snapshot.formulas.filter((item) => quant.BATCH2_FORMULA_IDS.includes(item.id));
+const batch3Results = snapshot.formulas.filter((item) => quant.BATCH3_FORMULA_IDS.includes(item.id));
+const batch4Results = snapshot.formulas.filter((item) => quant.BATCH4_FORMULA_IDS.includes(item.id));
+const batch5Results = snapshot.formulas.filter((item) => quant.BATCH5_FORMULA_IDS.includes(item.id));
+const batch6Results = snapshot.formulas.filter((item) => quant.BATCH6_FORMULA_IDS.includes(item.id));
+const batch7Results = snapshot.formulas.filter((item) => quant.BATCH7_FORMULA_IDS.includes(item.id));
+const batch8Results = snapshot.formulas.filter((item) => quant.BATCH8_FORMULA_IDS.includes(item.id));
+const batch9Results = snapshot.formulas.filter((item) => quant.BATCH9_FORMULA_IDS.includes(item.id));
+const batch10Results = snapshot.formulas.filter((item) => quant.BATCH10_FORMULA_IDS.includes(item.id));
+const batch11Results = snapshot.formulas.filter((item) => quant.BATCH11_FORMULA_IDS.includes(item.id));
+const batch12Results = snapshot.formulas.filter((item) => quant.BATCH12_FORMULA_IDS.includes(item.id));
+const batch13Results = snapshot.formulas.filter((item) => quant.BATCH13_FORMULA_IDS.includes(item.id));
+const batch14Results = snapshot.formulas.filter((item) => quant.BATCH14_FORMULA_IDS.includes(item.id));
+const batch15Results = snapshot.formulas.filter((item) => quant.BATCH15_FORMULA_IDS.includes(item.id));
+const batch16Results = snapshot.formulas.filter((item) => quant.BATCH16_FORMULA_IDS.includes(item.id));
+const batch17Results = snapshot.formulas.filter((item) => quant.BATCH17_FORMULA_IDS.includes(item.id));
+const batch18Results = snapshot.formulas.filter((item) => quant.BATCH18_FORMULA_IDS.includes(item.id));
+const batch19Results = snapshot.formulas.filter((item) => quant.BATCH19_FORMULA_IDS.includes(item.id));
+const batch20Results = snapshot.formulas.filter((item) => quant.BATCH20_FORMULA_IDS.includes(item.id));
+const batch21Results = snapshot.formulas.filter((item) => quant.BATCH21_FORMULA_IDS.includes(item.id));
+const batch22Results = snapshot.formulas.filter((item) => quant.BATCH22_FORMULA_IDS.includes(item.id));
+const batch23Results = snapshot.formulas.filter((item) => quant.BATCH23_FORMULA_IDS.includes(item.id));
+const batch24Results = snapshot.formulas.filter((item) => quant.BATCH24_FORMULA_IDS.includes(item.id));
+const report = {
+  schema_version: 'quant-batch1-public-check.v1',
+  checksums_verified: true,
+  paper_only: snapshot.paperOnly,
+  live_trading: snapshot.liveTrading,
+  source: {
+    symbol: btc.provenance.symbol,
+    interval: btc.provenance.interval,
+    start: btc.provenance.start,
+    end: btc.provenance.end,
+    retrieved_at: btc.provenance.retrieved_at,
+    rows: btc.provenance.rows,
+    peer_symbol: eth.provenance.symbol,
+    peer_rows: eth.provenance.rows,
+    checksum_sha256: btc.provenance.checksum_sha256,
+    peer_checksum_sha256: eth.provenance.checksum_sha256,
+  },
+  engine: {
+    registered: allDefinitions.length,
+    batch1: quant.BATCH1_FORMULA_IDS.length,
+    batch2: quant.BATCH2_FORMULA_IDS.length,
+    batch3: quant.BATCH3_FORMULA_IDS.length,
+    batch4: quant.BATCH4_FORMULA_IDS.length,
+    batch5: quant.BATCH5_FORMULA_IDS.length,
+    batch6: quant.BATCH6_FORMULA_IDS.length,
+    batch7: quant.BATCH7_FORMULA_IDS.length,
+    batch8: quant.BATCH8_FORMULA_IDS.length,
+    batch9: quant.BATCH9_FORMULA_IDS.length,
+    batch10: quant.BATCH10_FORMULA_IDS.length,
+    batch11: quant.BATCH11_FORMULA_IDS.length,
+    batch12: quant.BATCH12_FORMULA_IDS.length,
+    batch13: quant.BATCH13_FORMULA_IDS.length,
+    batch14: quant.BATCH14_FORMULA_IDS.length,
+    batch15: quant.BATCH15_FORMULA_IDS.length,
+    batch16: quant.BATCH16_FORMULA_IDS.length,
+    batch17: quant.BATCH17_FORMULA_IDS.length,
+    batch18: quant.BATCH18_FORMULA_IDS.length,
+    batch19: quant.BATCH19_FORMULA_IDS.length,
+    batch20: quant.BATCH20_FORMULA_IDS.length,
+    batch21: quant.BATCH21_FORMULA_IDS.length,
+    batch22: quant.BATCH22_FORMULA_IDS.length,
+    batch23: quant.BATCH23_FORMULA_IDS.length,
+    batch24: quant.BATCH24_FORMULA_IDS.length,
+    active: snapshot.formulas.filter((item) => item.raw !== null).length,
+    active_batch1: batchResults.filter((item) => item.raw !== null).length,
+    active_batch2: batch2Results.filter((item) => item.raw !== null).length,
+    active_batch3: batch3Results.filter((item) => item.raw !== null).length,
+    active_batch4: batch4Results.filter((item) => item.raw !== null).length,
+    active_batch5: batch5Results.filter((item) => item.raw !== null).length,
+    active_batch6: batch6Results.filter((item) => item.raw !== null).length,
+    active_batch7: batch7Results.filter((item) => item.raw !== null).length,
+    active_batch8: batch8Results.filter((item) => item.raw !== null).length,
+    active_batch9: batch9Results.filter((item) => item.raw !== null).length,
+    active_batch10: batch10Results.filter((item) => item.raw !== null).length,
+    active_batch11: batch11Results.filter((item) => item.raw !== null).length,
+    active_batch12: batch12Results.filter((item) => item.raw !== null).length,
+    active_batch13: batch13Results.filter((item) => item.raw !== null).length,
+    active_batch14: batch14Results.filter((item) => item.raw !== null).length,
+    active_batch15: batch15Results.filter((item) => item.raw !== null).length,
+    active_batch16: batch16Results.filter((item) => item.raw !== null).length,
+    active_batch17: batch17Results.filter((item) => item.raw !== null).length,
+    active_batch18: batch18Results.filter((item) => item.raw !== null).length,
+    active_batch19: batch19Results.filter((item) => item.raw !== null).length,
+    active_batch20: batch20Results.filter((item) => item.raw !== null).length,
+    active_batch21: batch21Results.filter((item) => item.raw !== null).length,
+    active_batch22: batch22Results.filter((item) => item.raw !== null).length,
+    active_batch23: batch23Results.filter((item) => item.raw !== null).length,
+    active_batch24: batch24Results.filter((item) => item.raw !== null).length,
+    composite_alpha_score: snapshot.compositeAlphaScore,
+    role_scores: snapshot.roleScores,
+  },
+  batch21_formulas: batch21Results.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })),
+  batch22_formulas: batch22Results.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })),
+  batch23_formulas: batch23Results.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })),
+  batch24_formulas: batch24Results.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })),
+  batch20_formulas: batch20Results.map((item) => ({
+    id: item.id, role: item.role, raw: item.raw, normalized: item.normalized,
+  })),
+  batch19_formulas: batch19Results.map((item) => ({
+    id: item.id, role: item.role, raw: item.raw, normalized: item.normalized,
+  })),
+  batch18_formulas: batch18Results.map((item) => ({
+    id: item.id, role: item.role, raw: item.raw, normalized: item.normalized,
+  })),
+  batch17_formulas: batch17Results.map((item) => ({
+    id: item.id, role: item.role, raw: item.raw, normalized: item.normalized,
+  })),
+  batch16_formulas: batch16Results.map((item) => ({
+    id: item.id, role: item.role, raw: item.raw, normalized: item.normalized,
+  })),
+  batch15_formulas: batch15Results.map((item) => ({
+    id: item.id, role: item.role, raw: item.raw, normalized: item.normalized,
+  })),
+  batch14_formulas: batch14Results.map((item) => ({
+    id: item.id, role: item.role, raw: item.raw, normalized: item.normalized,
+  })),
+  batch13_formulas: batch13Results.map((item) => ({
+    id: item.id, role: item.role, raw: item.raw, normalized: item.normalized,
+  })),
+  batch12_formulas: batch12Results.map((item) => ({
+    id: item.id, role: item.role, raw: item.raw, normalized: item.normalized,
+  })),
+  batch11_formulas: batch11Results.map((item) => ({
+    id: item.id, role: item.role, raw: item.raw, normalized: item.normalized,
+  })),
+  batch10_formulas: batch10Results.map((item) => ({
+    id: item.id, role: item.role, raw: item.raw, normalized: item.normalized,
+  })),
+  batch9_formulas: batch9Results.map((item) => ({
+    id: item.id, role: item.role, raw: item.raw, normalized: item.normalized,
+  })),
+  batch8_formulas: batch8Results.map((item) => ({
+    id: item.id, role: item.role, raw: item.raw, normalized: item.normalized,
+  })),
+  batch2_formulas: batch2Results.map((item) => ({
+    id: item.id, role: item.role, raw: item.raw, normalized: item.normalized,
+  })),
+  risk_filter: {
+    full_window_strength: snapshot.riskFilterStrength,
+    rolling_window_size: WINDOW,
+    rolling_step: STEP,
+    windows: strengths.length,
+    min: sorted[0] ?? null,
+    p10: percentile(sorted, 0.1),
+    median: percentile(sorted, 0.5),
+    p90: percentile(sorted, 0.9),
+    max: sorted[sorted.length - 1] ?? null,
+    below_gate_fraction: strengths.filter((value) => value < RISK_GATE).length / strengths.length,
+    gate_threshold: RISK_GATE,
+  },
+  formulas: batchResults.map((item) => ({
+    id: item.id, role: item.role, raw: item.raw, normalized: item.normalized,
+  })),
+};
+
+writeFileSync(OUTPUT, `${JSON.stringify(report, null, 2, sortKeys())}\n`, 'utf8');
+function sortKeys() {
+  return (key, value) => (
+    value && typeof value === 'object' && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
+      : value
+  );
+}
+console.log(JSON.stringify({
+  report: OUTPUT,
+  registered: report.engine.registered,
+  active: report.engine.active,
+  active_batch1: report.engine.active_batch1,
+  risk: report.risk_filter,
+}, null, 2));

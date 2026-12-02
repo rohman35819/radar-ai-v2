@@ -1,0 +1,214 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+
+const ROOT = join(__dirname, '..');
+const FIXTURES = join(ROOT, 'research', 'python', 'fixtures');
+const REPORT_PATH = join(ROOT, 'research', 'python', 'output', 'batch1_public_report.json');
+
+function fixture(name) {
+  const csv = readFileSync(join(FIXTURES, `${name}_5m_public.csv`), 'utf8');
+  const provenance = JSON.parse(readFileSync(
+    join(FIXTURES, `${name}_5m_public.provenance.json`), 'utf8',
+  ));
+  assert.equal(createHash('sha256').update(csv).digest('hex'), provenance.checksum_sha256);
+  assert.equal(provenance.data_kind, 'public_api');
+  assert.equal(provenance.interval, '5m');
+  assert.equal(provenance.symbol, name.toUpperCase());
+  const lines = csv.trim().split('\n');
+  assert.equal(lines.shift(), 'timestamp,open,high,low,close,volume');
+  const candles = lines.map((line) => {
+    const [timestamp, open, high, low, close, volume] = line.split(',');
+    return {
+      openTime: Date.parse(timestamp),
+      open: Number(open), high: Number(high), low: Number(low),
+      close: Number(close), volume: Number(volume),
+    };
+  });
+  assert.equal(candles.length, provenance.rows);
+  assert.ok(candles.every((item) => Number.isFinite(item.openTime) && item.close > 0));
+  return { candles, provenance };
+}
+
+async function evaluate() {
+  const quant = await import('../src/quant/quantEngine.ts');
+  const btc = fixture('btcusdt');
+  const eth = fixture('ethusdt');
+  const engine = quant.createDefaultEngine();
+  const snapshot = engine.evaluateAll({
+    symbol: 'BTCUSDT',
+    timeframe: 'M5',
+    candles: btc.candles,
+    benchmarkCandles: eth.candles,
+    ticker: null,
+    orderBook: null,
+    peerCandles: { ETHUSDT: eth.candles },
+    now: Date.parse(btc.provenance.end),
+  });
+  return { quant, engine, snapshot, btc, eth };
+}
+
+test('162 formulas including batches 1–24 evaluate on checksum-verified public M5 candles', async () => {
+  const { quant, engine, snapshot, btc, eth } = await evaluate();
+  assert.equal(engine.listFormulas().length, 162);
+  assert.ok(btc.candles.length >= 100 && eth.candles.length >= 100);
+  assert.equal(snapshot.formulas.length, 162);
+  assert.ok(snapshot.formulas.filter((item) => item.raw !== null).length >= 116);
+  const batch = snapshot.formulas.filter((item) => quant.BATCH1_FORMULA_IDS.includes(item.id));
+  const batch2 = snapshot.formulas.filter((item) => quant.BATCH2_FORMULA_IDS.includes(item.id));
+  const batch3 = snapshot.formulas.filter((item) => quant.BATCH3_FORMULA_IDS.includes(item.id));
+  const batch4 = snapshot.formulas.filter((item) => quant.BATCH4_FORMULA_IDS.includes(item.id));
+  const batch5 = snapshot.formulas.filter((item) => quant.BATCH5_FORMULA_IDS.includes(item.id));
+  const batch6 = snapshot.formulas.filter((item) => quant.BATCH6_FORMULA_IDS.includes(item.id));
+  const batch7 = snapshot.formulas.filter((item) => quant.BATCH7_FORMULA_IDS.includes(item.id));
+  const batch8 = snapshot.formulas.filter((item) => quant.BATCH8_FORMULA_IDS.includes(item.id));
+  const batch9 = snapshot.formulas.filter((item) => quant.BATCH9_FORMULA_IDS.includes(item.id));
+  const batch10 = snapshot.formulas.filter((item) => quant.BATCH10_FORMULA_IDS.includes(item.id));
+  const batch11 = snapshot.formulas.filter((item) => quant.BATCH11_FORMULA_IDS.includes(item.id));
+  const batch12 = snapshot.formulas.filter((item) => quant.BATCH12_FORMULA_IDS.includes(item.id));
+  const batch13 = snapshot.formulas.filter((item) => quant.BATCH13_FORMULA_IDS.includes(item.id));
+  const batch14 = snapshot.formulas.filter((item) => quant.BATCH14_FORMULA_IDS.includes(item.id));
+  const batch15 = snapshot.formulas.filter((item) => quant.BATCH15_FORMULA_IDS.includes(item.id));
+  const batch16 = snapshot.formulas.filter((item) => quant.BATCH16_FORMULA_IDS.includes(item.id));
+  const batch17 = snapshot.formulas.filter((item) => quant.BATCH17_FORMULA_IDS.includes(item.id));
+  const batch18 = snapshot.formulas.filter((item) => quant.BATCH18_FORMULA_IDS.includes(item.id));
+  const batch19 = snapshot.formulas.filter((item) => quant.BATCH19_FORMULA_IDS.includes(item.id));
+  const batch20 = snapshot.formulas.filter((item) => quant.BATCH20_FORMULA_IDS.includes(item.id));
+  const batch21 = snapshot.formulas.filter((item) => quant.BATCH21_FORMULA_IDS.includes(item.id));
+  const batch22 = snapshot.formulas.filter((item) => quant.BATCH22_FORMULA_IDS.includes(item.id));
+  const batch23 = snapshot.formulas.filter((item) => quant.BATCH23_FORMULA_IDS.includes(item.id));
+  const batch24 = snapshot.formulas.filter((item) => quant.BATCH24_FORMULA_IDS.includes(item.id));
+  assert.equal(batch.length, 33);
+  assert.equal(batch2.length, 15);
+  assert.equal(batch3.length, 3);
+  assert.equal(batch4.length, 3);
+  assert.equal(batch5.length, 1);
+  assert.equal(batch6.length, 2);
+  assert.equal(batch7.length, 2);
+  assert.equal(batch8.length, 13);
+  assert.equal(batch9.length, 11);
+  assert.equal(batch10.length, 5);
+  assert.equal(batch11.length, 6);
+  assert.equal(batch12.length, 2);
+  assert.equal(batch13.length, 3);
+  assert.equal(batch14.length, 2);
+  assert.equal(batch15.length, 4);
+  assert.equal(batch16.length, 4);
+  assert.equal(batch17.length, 5);
+  assert.equal(batch18.length, 4);
+  assert.equal(batch19.length, 6);
+  assert.equal(batch20.length, 5);
+  assert.equal(batch21.length, 2);
+  assert.equal(batch22.length, 3);
+  assert.equal(batch23.length, 5);
+  assert.equal(batch24.length, 3);
+  assert.ok(batch24.every((item) => item.raw === null || Number.isFinite(item.raw)));
+  assert.ok(batch24.every((item) => item.role === (item.id === 'vasicek_model_signal' ? 'SIGNAL' : 'RISK_FILTER')));
+  assert.ok(batch23.every((item) => item.raw === null || Number.isFinite(item.raw)));
+  assert.ok(batch23.filter((item) => ['hierarchical_risk_parity_sizing', 'beta_adjusted_exposure_sizing'].includes(item.id))
+    .every((item) => item.raw !== null), 'multi-asset sizing activates on aligned BTC/ETH public history');
+  assert.ok(batch23.filter((item) => !['hierarchical_risk_parity_sizing', 'beta_adjusted_exposure_sizing'].includes(item.id))
+    .every((item) => item.raw === null), 'paper trade and strategy EQ inputs are absent from the OHLCV fixture');
+  assert.ok(batch22.every((item) => item.raw === null), 'public OHLCV fixture has no paper trade history');
+  assert.ok(batch21.every((item) => item.raw === null), 'public OHLCV fixture has no historical depth snapshots');
+  assert.ok(batch20.every((item) => item.raw === null), 'OHLCV-only public fixture has no derivatives snapshot');
+  assert.ok(batch19.every((item) => item.raw === null), 'public OHLCV fixture has no aggTrade stream');
+  assert.ok(batch18.every((item) => item.raw !== null && Number.isFinite(item.raw)), 'all multi-asset sizing formulas should activate on aligned BTC/ETH public history');
+  assert.ok(batch17.every((item) => item.role === 'RISK_FILTER' && item.raw === null), 'EQ risk metrics stay unavailable without strategy equity');
+  assert.ok(batch16.every((item) => item.role === 'SIZING' && (item.raw === null || Number.isFinite(item.raw))));
+  assert.equal(batch16.find((item) => item.id === 'fractional_kelly_equity_sizing')?.raw, null);
+  assert.ok(batch13.some((item) => item.raw !== null), 'pair diagnostics require aligned history and may fail closed individually');
+  assert.ok(batch14.every((item) => item.raw === null || Number.isFinite(item.raw)));
+  assert.ok(batch15.every((item) => item.raw === null || Number.isFinite(item.raw)));
+  assert.ok(batch.every((item) => item.raw !== null), 'semua rumus batch 1 aktif pada data publik');
+  assert.ok(batch2.every((item) => item.raw !== null), 'semua rumus batch 2 aktif pada data publik');
+  assert.ok(batch3.every((item) => item.raw !== null), 'semua rumus batch 3 aktif pada data publik');
+  assert.ok(batch4.every((item) => item.raw !== null), 'semua rumus batch 4 aktif pada data publik');
+  assert.ok(batch5.every((item) => item.raw !== null), 'GARCH(1,1) aktif pada data publik');
+  assert.ok(batch6.every((item) => item.raw !== null), 'EGARCH/GJR-GARCH aktif pada data publik');
+  assert.ok(batch7.every((item) => item.raw !== null), 'Spearman/Kendall aktif pada data publik');
+  assert.ok(batch8.every((item) => item.raw !== null), 'seluruh faktor OHLCV Batch 8 aktif pada data publik');
+  assert.ok(batch9.every((item) => item.raw !== null), 'seluruh faktor tail-risk Batch 9 aktif pada data publik');
+  assert.ok(batch10.every((item) => item.raw !== null), 'seluruh faktor dependensi/stasioneritas Batch 10 aktif pada data publik');
+  assert.ok(batch11.filter((item) => !['sortino_ratio_signal', 'omega_ratio_signal'].includes(item.id)).every((item) => item.raw !== null), 'market-return research helpers and Chandelier active');
+  assert.ok(batch11.filter((item) => ['sortino_ratio_signal', 'omega_ratio_signal'].includes(item.id)).every((item) => item.raw === null), 'EQ-required metrics do not substitute underlying OHLCV returns');
+  
+  for (const result of snapshot.formulas) {
+    assert.ok(Number.isFinite(result.normalized), result.id);
+    if (result.role === 'RISK_FILTER') {
+      assert.ok(result.normalized >= 0 && result.normalized <= 1, result.id);
+    } else {
+      assert.ok(result.normalized >= -1 && result.normalized <= 1, result.id);
+    }
+  }
+  assert.equal(snapshot.paperOnly, true);
+  assert.equal(snapshot.liveTrading, false);
+  assert.ok(snapshot.riskFilterStrength >= 0 && snapshot.riskFilterStrength <= 1);
+});
+
+test('public-data report matches the reproducible offline check', async () => {
+  const { quant, snapshot, btc, eth } = await evaluate();
+  const batch24 = snapshot.formulas.filter((item) => quant.BATCH24_FORMULA_IDS.includes(item.id));
+  const report = JSON.parse(readFileSync(REPORT_PATH, 'utf8'));
+  assert.equal(report.schema_version, 'quant-batch1-public-check.v1');
+  assert.equal(report.checksums_verified, true);
+  assert.equal(report.paper_only, true);
+  assert.equal(report.live_trading, false);
+  assert.equal(report.source.checksum_sha256, btc.provenance.checksum_sha256);
+  assert.equal(report.source.peer_checksum_sha256, eth.provenance.checksum_sha256);
+  assert.equal(report.engine.registered, 162);
+  assert.equal(report.engine.batch24, 3);
+  assert.equal(report.engine.active_batch24, batch24.filter((item) => item.raw !== null).length);
+  assert.deepEqual(report.batch24_formulas, batch24.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })));
+  assert.equal(report.engine.batch1, 33);
+  assert.equal(report.engine.batch2, 15);
+  assert.equal(report.engine.batch3, 3);
+  assert.equal(report.engine.batch4, 3);
+  assert.equal(report.engine.batch5, 1);
+  assert.equal(report.engine.batch6, 2);
+  assert.equal(report.engine.batch7, 2);
+  assert.equal(report.engine.batch8, 13);
+  assert.equal(report.engine.batch9, 11);
+  assert.equal(report.engine.batch10, 5);
+  assert.equal(report.engine.batch11, 6);
+  assert.equal(report.engine.batch12, 2);
+  assert.equal(report.engine.batch13, 3);
+  assert.equal(report.engine.batch14, 2);
+  assert.equal(report.engine.batch15, 4);
+  assert.equal(report.engine.batch16, 4);
+  assert.equal(report.engine.batch17, 5);
+  assert.equal(report.engine.batch18, 4);
+  assert.equal(report.engine.batch19, 6);
+  assert.equal(report.engine.batch20, 5);
+  assert.equal(report.engine.batch21, 2);
+  assert.equal(report.engine.batch22, 3);
+  assert.equal(report.engine.batch23, 5);
+  assert.equal(report.engine.active_batch23, 2);
+  assert.equal(report.engine.active_batch22, 0);
+  assert.equal(report.engine.active_batch21, 0);
+  assert.equal(report.engine.active_batch18, 4);
+  assert.equal(report.engine.active_batch17, 0);
+  assert.equal(report.engine.active, snapshot.formulas.filter((item) => item.raw !== null).length);
+  assert.equal(report.engine.active_batch1, 33);
+  assert.equal(report.engine.active_batch2, 15);
+  assert.equal(report.engine.active_batch3, 3);
+  assert.equal(report.engine.active_batch4, 3);
+  assert.equal(report.engine.active_batch5, 1);
+  assert.equal(report.engine.active_batch6, 2);
+  assert.equal(report.engine.active_batch7, 2);
+  assert.equal(report.engine.active_batch8, 13);
+  assert.equal(report.engine.active_batch9, 11);
+  assert.equal(report.engine.active_batch10, 5);
+  assert.equal(report.engine.active_batch11, 4);
+  assert.equal(report.engine.active_batch12, 2);
+  assert.deepEqual(report.formulas.map((item) => item.id), [...quant.BATCH1_FORMULA_IDS]);
+  assert.ok(report.formulas.every((item) => Number.isFinite(item.normalized)));
+  assert.ok(report.risk_filter.windows > 0);
+  assert.ok(report.risk_filter.min > report.risk_filter.gate_threshold,
+    'ambang 0,2 berada di bawah kekuatan tren minimum yang diamati');
+  assert.equal(report.risk_filter.below_gate_fraction, 0);
+});

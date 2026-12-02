@@ -179,7 +179,7 @@ const CSS = `
 .nq-log-row b{color:var(--nq-text)}
 .nq-log-row.win b{color:var(--nq-green)}.nq-log-row.loss b{color:var(--nq-red)}
 .nq-log-empty{font-size:9px;color:var(--nq-muted);line-height:1.6}
-.nq-registry{display:grid;gap:3px;max-height:212px;overflow:auto}
+.nq-registry{display:grid;gap:3px;max-height:min(38vh,340px);overflow:auto;overscroll-behavior:contain}
 .nq-registry-row{display:grid;grid-template-columns:1fr 48px 44px;gap:6px;align-items:center;font-size:9px;border-bottom:1px dashed var(--nq-line);padding:5px 0;color:var(--nq-muted)}
 .nq-registry-row b{color:var(--nq-text);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nq-registry-row em{font-style:normal;color:var(--nq-gold);text-align:right}
@@ -190,6 +190,7 @@ const CSS = `
 .nq-plugin-form button{border:1px solid var(--nq-accent);background:transparent;color:var(--nq-accent);border-radius:6px;padding:6px 8px;font:inherit;font-size:9px;cursor:pointer}
 .nq-registry-hint{font-size:8px;color:var(--nq-muted);line-height:1.6;margin-top:7px}
 .nq-registry-hint code{color:var(--nq-accent)}
+.nq-registry-capacity{font-size:8px;color:var(--nq-gold);line-height:1.6;margin-top:6px}
 @media(max-width:900px){.nq-root{grid-template-columns:1fr}.nq-stage{min-height:460px}.nq-panel{max-height:none}}
 `;
 
@@ -471,12 +472,14 @@ export class QuantTradingView {
   private readonly hudScore: HTMLElement;
   private readonly hudDirection: HTMLElement;
   private readonly hudVolatility: HTMLElement;
+  private readonly hudSizing: HTMLElement;
   private readonly hudFeed: HTMLElement;
   private readonly fallbackNotice: HTMLElement;
   private readonly timeframesHost: HTMLElement;
   private readonly coinsHost: HTMLElement;
   private readonly barsHost: HTMLElement;
   private readonly registryHost: HTMLElement;
+  private readonly registryScoreNodes = new Map<string, HTMLElement>();
   private readonly registryCount: HTMLElement;
   private readonly pluginMetric: HTMLSelectElement;
   private readonly pluginWeight: HTMLInputElement;
@@ -539,11 +542,15 @@ export class QuantTradingView {
     volatilityCard.appendChild(element('small', undefined, 'RV TAHUNAN'));
     this.hudVolatility = element('b', undefined, '0.0%');
     volatilityCard.appendChild(this.hudVolatility);
+    const sizingCard = element('div', 'nq-hud-card');
+    sizingCard.appendChild(element('small', undefined, 'SIZING AVG'));
+    this.hudSizing = element('b', undefined, '—');
+    sizingCard.appendChild(this.hudSizing);
     const feedCard = element('div', 'nq-hud-card');
     feedCard.appendChild(element('small', undefined, 'DATA FEED'));
     this.hudFeed = element('b', undefined, 'IDLE');
     feedCard.appendChild(this.hudFeed);
-    hud.append(scoreCard, directionCard, volatilityCard, feedCard);
+    hud.append(scoreCard, directionCard, volatilityCard, sizingCard, feedCard);
     this.stage.appendChild(hud);
 
     this.fallbackNotice = element('div', 'nq-fallback');
@@ -606,8 +613,13 @@ export class QuantTradingView {
     formulaBlock.appendChild(pluginForm);
     const hint = element('div', 'nq-registry-hint');
     hint.appendChild(document.createTextNode('Tambah rumus tanpa menyentuh bola: '));
-    hint.appendChild(element('code', undefined, 'engine.registerFormula({ id, name, category, weight, evaluate })'));
+    hint.appendChild(element('code', undefined, 'engine.registerFormula({ id, name, category, role, weight, evaluate })'));
     formulaBlock.appendChild(hint);
+    formulaBlock.appendChild(element(
+      'div',
+      'nq-registry-capacity',
+      'Kapasitas dinamis · semua rumus terdaftar dihitung, tanpa batas slot tetap.',
+    ));
 
     const logBlock = element('section', 'nq-block');
     const logHead = element('div', 'nq-head');
@@ -717,16 +729,22 @@ export class QuantTradingView {
 
   private buildRegistry(): void {
     this.registryHost.replaceChildren();
-    this.formulaTotal = this.options.engine.listFormulas().length;
-    for (const definition of this.options.engine.listFormulas()) {
+    this.registryScoreNodes.clear();
+    const definitions = this.options.engine.listFormulas();
+    this.formulaTotal = definitions.length;
+    for (const definition of definitions) {
       const row = element('div', 'nq-registry-row');
+      const score = element('span', undefined, '—');
       row.append(
         element('b', undefined, definition.name),
         element('em', undefined, definition.weight.toFixed(1)),
-        element('span', undefined, '—'),
+        score,
       );
-      row.title = `${definition.category} · weight ${definition.weight.toFixed(2)}`;
+      const role = definition.role ?? 'SIGNAL';
+      row.title = `${role} · ${definition.category} · weight ${definition.weight.toFixed(2)}`;
       row.dataset.quantFormula = definition.id;
+      row.dataset.quantRole = role;
+      this.registryScoreNodes.set(definition.id, score);
       this.registryHost.appendChild(row);
     }
     this.registryCount.textContent = `0/${this.formulaTotal} AKTIF`;
@@ -779,7 +797,12 @@ export class QuantTradingView {
         benchmarkCandles,
         ticker: data.ticker,
         orderBook: data.orderBook,
+        orderBookHistory: data.orderBookHistory,
         peerCandles,
+        equityCurve: this.options.executor.getEquityCurve(),
+        paperTradeHistory: this.options.executor.getTradeHistory(),
+        trades: data.trades,
+        derivatives: data.derivatives,
         now,
       });
       this.snapshots.set(symbol, snapshot);
@@ -796,6 +819,7 @@ export class QuantTradingView {
           ? this.theme.red
           : this.theme.muted;
       this.hudVolatility.textContent = `${(active.diagnostics.annualisedVolatility * 100).toFixed(1)}%`;
+      this.hudSizing.textContent = active.sizingScore > 0 ? `${(active.sizingScore * 100).toFixed(1)}%` : '—';
       this.updateBars(active);
       this.updateRegistry(active);
     }
@@ -831,11 +855,16 @@ export class QuantTradingView {
   }
 
   private updateRegistry(snapshot: QuantSnapshot): void {
-    this.formulaTotal = this.options.engine.listFormulas().length;
-    const active = snapshot.formulas.filter((result) => result.raw !== null).length;
+    const total = Math.max(this.options.engine.listFormulas().length, snapshot.formulas.length);
+    if (this.registryScoreNodes.size !== total) this.buildRegistry();
+    this.formulaTotal = total;
+    const active = snapshot.formulas.reduce(
+      (count, result) => count + (result.raw === null ? 0 : 1),
+      0,
+    );
     this.registryCount.textContent = `${active}/${this.formulaTotal} AKTIF`;
     for (const result of snapshot.formulas) {
-      const cell = this.registryHost.querySelector<HTMLElement>(`[data-quant-formula="${result.id}"] span`);
+      const cell = this.registryScoreNodes.get(result.id);
       if (cell) cell.textContent = result.raw === null ? '—' : formatScore(result.normalized);
     }
   }
