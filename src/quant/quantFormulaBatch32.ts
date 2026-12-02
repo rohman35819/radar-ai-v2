@@ -140,9 +140,10 @@ function evaluateTransferEntropySignal(context: FormulaContext): number | null {
   if (!target) return null;
   const targetReturns = logReturns(target.closes);
   if (!targetReturns) return null;
-  const targetPast = discretize(targetReturns.slice(0, -1));
-  const targetNow = discretize(targetReturns.slice(1));
-  if (!targetPast || !targetNow) return null;
+  const targetStates = discretize(targetReturns);
+  if (!targetStates) return null;
+  const targetPast = targetStates.slice(0, -1);
+  const targetNow = targetStates.slice(1);
 
   let weightedDirection = 0;
   let totalInformationLead = 0;
@@ -153,9 +154,10 @@ function evaluateTransferEntropySignal(context: FormulaContext): number | null {
         peer.timestamps.some((timestamp, index) => timestamp !== target.timestamps[index])) continue;
     const peerReturns = logReturns(peer.closes);
     if (!peerReturns || peerReturns.length !== targetReturns.length) continue;
-    const peerPast = discretize(peerReturns.slice(0, -1));
-    const peerNow = discretize(peerReturns.slice(1));
-    if (!peerPast || !peerNow) continue;
+    const peerStates = discretize(peerReturns);
+    if (!peerStates) continue;
+    const peerPast = peerStates.slice(0, -1);
+    const peerNow = peerStates.slice(1);
 
     const peerToTarget = biasAdjustedTransferEntropy(targetNow, targetPast, peerPast);
     const targetToPeer = biasAdjustedTransferEntropy(peerNow, peerPast, targetPast);
