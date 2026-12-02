@@ -1,7 +1,7 @@
 # Quant Formula Coverage Audit — BOS/Grok Formula Set
 
 **Audit date:** 3 December 2026 (Asia/Jakarta)  
-**Target branch:** `develop`  
+**Target branch:** `feat/quant-formula-batch33`  
 **Scope:** Compare the formula families supplied by BOS with code that is actually present in the repository. This document is an implementation/readiness audit, not a claim that every listed formula is active.
 
 ## Status vocabulary
@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The Batch32 source branch registers 175 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, 13 Batch 8 OHLCV volume/liquidity evaluators, 11 Batch 9 return-distribution/tail-risk filters, 5 Batch 10 dependence/stationarity diagnostics, 6 Batch 11 downside/performance evaluators, 2 Batch 12 stationarity/heteroskedasticity diagnostics, 3 Batch 13 pair cointegration evaluators, 2 Batch 14 adaptive pair evaluators, 4 Batch 15 order-book snapshot evaluators, 4 Batch 16 SIZING evaluators, 5 Batch 17 strategy-equity risk metrics, and 4 Batch 18 multi-asset SIZING evaluators, and 6 Batch 19 aggregate-trade evaluators, and 5 Batch 20 derivatives sentiment evaluators, and 2 Batch 21 order-book history evaluators, and 3 Batch 22 paper-trade performance evaluators, and 5 Batch 23 hierarchical-allocation, beta-exposure and paper-EQ statistics evaluators, and 3 Batch 24 Vasicek and jump-diffusion evaluators, and 2 Batch 25 GBM and fixed-fractional sizing evaluators, and 3 Batch 26 trade-level realized-volatility evaluators, and 1 Batch 27 Information Ratio evaluator, and 1 Batch 28 Fixed Ratio SIZING evaluator, and 1 Batch 29 Variance Gamma risk evaluator, and 3 Batch 30 trade-level realized-volatility evaluators, and 1 Batch 31 CPPI SIZING evaluator. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
+The Batch33 source branch registers 177 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, 13 Batch 8 OHLCV volume/liquidity evaluators, 11 Batch 9 return-distribution/tail-risk filters, 5 Batch 10 dependence/stationarity diagnostics, 6 Batch 11 downside/performance evaluators, 2 Batch 12 stationarity/heteroskedasticity diagnostics, 3 Batch 13 pair cointegration evaluators, 2 Batch 14 adaptive pair evaluators, 4 Batch 15 order-book snapshot evaluators, 4 Batch 16 SIZING evaluators, 5 Batch 17 strategy-equity risk metrics, and 4 Batch 18 multi-asset SIZING evaluators, and 6 Batch 19 aggregate-trade evaluators, and 5 Batch 20 derivatives sentiment evaluators, and 2 Batch 21 order-book history evaluators, and 3 Batch 22 paper-trade performance evaluators, and 5 Batch 23 hierarchical-allocation, beta-exposure and paper-EQ statistics evaluators, and 3 Batch 24 Vasicek and jump-diffusion evaluators, and 2 Batch 25 GBM and fixed-fractional sizing evaluators, and 3 Batch 26 trade-level realized-volatility evaluators, and 1 Batch 27 Information Ratio evaluator, and 1 Batch 28 Fixed Ratio SIZING evaluator, and 1 Batch 29 Variance Gamma risk evaluator, and 3 Batch 30 trade-level realized-volatility evaluators, and 1 Batch 31 CPPI SIZING evaluator. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
 
 ### 20 pre-existing core evaluators
 
@@ -596,3 +596,12 @@ The generated Batch 22 bundle is committed separately as `880104f486ffeb1c919600
 - It is a research directional heuristic, not proof of causality, p-value or validated predictive edge. Walk-forward/OOS, multiple-testing and fee/slippage validation remain required.
 - Registry: **175** (20 core +155 batch). Exact catalogue coverage: **151/228**; **77 pending**. Four helper evaluators remain outside the catalogue.
 - Dedicated synthetic causal-direction and fail-closed tests are added. PR #261 merged as `e28581c018323dab6bfe834175f414852ca4a23a`; exact-head CI passed (425/425 Node tests, TypeScript, Python, PostgreSQL, Quant Scientific CI, Gitleaks, Trivy and browser bundle). Generated bundle/report synchronized. Public fixture has raw score 1.0, an in-sample historical diagnostic only. Live trading and withdrawals remain OFF.
+
+
+## Batch 33 — Ledoit-Wolf and Copula Tail Dependence — 3 December 2026
+
+- Added Ledoit-Wolf covariance reliability (RISK_FILTER): shrinkage intensity toward scaled identity using centered exact-aligned multi-asset returns, sample covariance and fourth cross-moments. Emits bounded 1 - shrinkage. Requires >=256 returns and >=3 assets.
+- Added empirical Copula Tail Dependence (RISK_FILTER): lower/upper 10% joint-tail probabilities with Jeffreys smoothing, aggregated as one minus worst-tail dependence. Requires >=256 returns and >=2 assets.
+- Both require strictly increasing timeframe-spaced candles, exact timestamp equality, positive finite closes and no future observations. Invalid/missing/flat/short/misaligned inputs fail closed.
+- Registry: **177** (20 core +157 batch); exact catalogue coverage **153/228**; **75 pending**. Four helper evaluators remain outside catalogue.
+- Dedicated tests cover formula roles, estimator bounds, synthetic tail-dependence contrast and fail-closed inputs. Generated bundle/report and exact-head CI pending. Live trading/withdrawals remain OFF.
