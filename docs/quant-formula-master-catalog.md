@@ -40,7 +40,7 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - Batch 31: 1 strategy-equity sizing evaluator (CPPI with explicit floor and multiplier parameters).
 - Batch 16: 4 explicit SIZING evaluators (Continuous Kelly/Thorp, Fractional Kelly using strategy EQ, Volatility Targeting and ATR-Based Position Sizing).
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
-- These are source-branch counts only. The browser bundle still needs regeneration; PR #235 is open/ready-for-review/unmerged; Hostless Build and LIVE are not verified.
+- These are source-branch counts for Batch31 branch `feat/quant-formula-batch31`. The generated browser bundle and public fixture report are synchronized on this branch; PR #251 remains open/unmerged. Hostless Build, production `main`, and LIVE are not verified.
 
 ## Already registered (150 exact catalogue entries)
 
@@ -50,7 +50,7 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 
 **Group 3 — 12 installed:** Close-to-Close Historical Volatility, Parkinson, Garman-Klass, Rogers-Satchell, Yang-Zhang, EWMA Volatility, ATR (combined ATR/NATR evaluator), NATR (independently exposed in Batch 8), Chaikin Volatility, Bollinger Bandwidth, Historical Volatility Percentile Rank, Volatility Regime Ratio.
 
-All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators, except the eighty-five exact Batch 3–24 rows named above. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
+Of the 228 supplied catalogue entries, **150** currently have distinct registered TypeScript evaluators through Batch31 and **78** remain pending or blocked by missing input contracts. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
 
 **Group 3 — 7 additional installed:** Vol-of-Vol (Batch 3), Volatility Cone (Batch 4), GARCH(1,1) (Batch 5), EGARCH(1,1) and GJR-GARCH(1,1) (Batch 6), Close-to-Close Historical Volatility and NATR (Batch 8).
 
