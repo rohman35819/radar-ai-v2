@@ -5,8 +5,8 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 ## Verified count
 
 - Entries present in the pasted list: **228**, not 230. The message says 230 but two entries are not present in the pasted text. Do not invent the missing two.
-- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **149**.
-- Remaining entries not registered as distinct evaluators: **79**.
+- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **150**.
+- Remaining entries not registered as distinct evaluators: **78**.
 - Batch 1: 33/33 Trend & Momentum entries.
 - Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
 - Batch 3: 3 return-based statistical risk filters (Hurst R/S, Lo-MacKinlay Variance Ratio, Vol-of-Vol).
@@ -37,11 +37,12 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - Batch 28: 1 strategy-equity sizing evaluator (Ryan Jones Fixed Ratio, with explicit Delta configuration).
 - Batch 29: 1 return-series risk evaluator (Variance Gamma method-of-moments tail-risk filter).
 - Batch 30: 3 aggTrade risk evaluators (Two-Scale Realized Variance, Bartlett Realized Kernel, and BNS Jump Test).
+- Batch 31: 1 strategy-equity sizing evaluator (CPPI with explicit floor and multiplier parameters).
 - Batch 16: 4 explicit SIZING evaluators (Continuous Kelly/Thorp, Fractional Kelly using strategy EQ, Volatility Targeting and ATR-Based Position Sizing).
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
-- These are source-branch counts only. The browser bundle still needs regeneration; PR #235 is open/ready-for-review/unmerged; Hostless Build and LIVE are not verified.
+- These are source-branch counts for Batch31 branch `feat/quant-formula-batch31`. The generated browser bundle and public fixture report are synchronized on this branch; PR #251 remains open/unmerged. Hostless Build, production `main`, and LIVE are not verified.
 
-## Already registered (149 exact catalogue entries)
+## Already registered (150 exact catalogue entries)
 
 **Group 1 — all 33 installed:** SMA, EMA, WMA, DEMA, TEMA, HMA, KAMA, VWMA, MACD, PPO, ADX/DMI, Aroon, Parabolic SAR, Supertrend, Ichimoku Cloud, Donchian Channel Breakout, Keltner Channel Breakout, RSI Wilder, Stochastic, Stochastic RSI, CCI, Williams %R, ROC, TRIX, Awesome Oscillator, Vortex, Coppock Curve, KST, Linear Regression Slope, Kalman Filter Trend, TSMOM, Cross-Sectional Momentum, Heikin-Ashi Trend.
 
@@ -49,7 +50,7 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 
 **Group 3 — 12 installed:** Close-to-Close Historical Volatility, Parkinson, Garman-Klass, Rogers-Satchell, Yang-Zhang, EWMA Volatility, ATR (combined ATR/NATR evaluator), NATR (independently exposed in Batch 8), Chaikin Volatility, Bollinger Bandwidth, Historical Volatility Percentile Rank, Volatility Regime Ratio.
 
-All other entries in the catalogue below are **PENDING** as distinct TypeScript evaluators, except the eighty-five exact Batch 3–24 rows named above. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
+Of the 228 supplied catalogue entries, **150** currently have distinct registered TypeScript evaluators through Batch31 and **78** remain pending or blocked by missing input contracts. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
 
 **Group 3 — 7 additional installed:** Vol-of-Vol (Batch 3), Volatility Cone (Batch 4), GARCH(1,1) (Batch 5), EGARCH(1,1) and GJR-GARCH(1,1) (Batch 6), Close-to-Close Historical Volatility and NATR (Batch 8).
 
@@ -493,7 +494,7 @@ Exact catalogue coverage after Batch 20: 125/228; 103 remain pending. Default re
 - Added `kou_double_exponential_jump_risk_filter`: estimates asymmetric positive/negative exponential jump-tail second moments from observed outliers. It requires at least six jumps and at least three on each side. It is an empirical tail-moment approximation, not a full Kou MLE.
 - All three formulas use only the existing timestamped RET/OHLCV contract; irregular timestamps, malformed candles, insufficient samples, flat returns and non-finite estimates fail closed with null. The evaluator also rejects a non-finite evaluation clock and any candle whose openTime is later than `context.now`, preventing future-dated observations from entering the fit.
 - These are research diagnostics only. Synthetic unit fixtures verify deterministic bounds and failure behavior; walk-forward/OOS calibration is still required before strategy promotion. No live orders or withdrawals are enabled.
-- Exact catalogue coverage after Batch 30: **149/228**; **79 remain pending**. Registry: **173** (20 legacy core +153 batch evaluators), with four research helpers outside the catalogue.
+- Exact catalogue coverage after Batch 31: **150/228**; **78 remain pending**. Registry: **174** (20 legacy core +154 batch evaluators), with four research helpers outside the catalogue.
 
 
 ## Batch 25 implementation notes — GBM and fixed-fractional sizing — 3 December 2026
@@ -549,3 +550,12 @@ Exact catalogue coverage after Batch 20: 125/228; 103 remain pending. Default re
 - All require at least 121 prints / 120 returns, strictly increasing aggTrade IDs, nondecreasing timestamps, positive finite prices/quantities, and latest print age <=180 seconds (5-second future tolerance). Missing/stale/malformed trade history fails closed; no OHLCV proxy.
 - Exact catalogue coverage after Batch 30: **149/228**; **79 remain**. Default registry: **173** (20 legacy core +153 batch evaluators), with four research helpers outside the catalogue.
 - Public OHLCV-only fixture must leave all Batch30 formulas unavailable because it has no aggregate trades. Research-only; live trading and withdrawals remain OFF.
+
+
+## Batch 31 implementation notes — CPPI Sizing — 3 December 2026
+
+- Added `cppi_sizing` (SIZING) using Constant Proportion Portfolio Insurance: risky allocation = multiplier × (current equity − floor) / current equity, bounded by the Kelly cap.
+- Added explicit `cppiFloorFraction` and `cppiMultiplier` engine configuration. Both default to **0**, intentionally disabling CPPI until BOS sets deliberate parameters; no arbitrary floor or multiplier is invented.
+- Requires at least two positive finite strategy-equity points with strictly increasing, non-future timestamps. Missing/malformed EQ or invalid parameters fail closed; equity at/below floor yields zero allocation.
+- Exact catalogue coverage after Batch 31: **150/228**; **78 remain**. Default registry: **174** (20 legacy core +154 batch evaluators), with four research helpers outside the catalogue.
+- Output is a research allocation fraction, not notional or an order. Live trading and withdrawals remain OFF.

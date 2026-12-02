@@ -1,7 +1,7 @@
 # Quant Formula Coverage Audit — BOS/Grok Formula Set
 
-**Audit date:** 2 December 2026 (Asia/Jakarta)  
-**Target branch:** `feat/quant-formula-batch24`  
+**Audit date:** 3 December 2026 (Asia/Jakarta)  
+**Target branch:** `feat/quant-formula-batch31`  
 **Scope:** Compare the formula families supplied by BOS with code that is actually present in the repository. This document is an implementation/readiness audit, not a claim that every listed formula is active.
 
 ## Status vocabulary
@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The current branch registers 173 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, 13 Batch 8 OHLCV volume/liquidity evaluators, 11 Batch 9 return-distribution/tail-risk filters, 5 Batch 10 dependence/stationarity diagnostics, 6 Batch 11 downside/performance evaluators, 2 Batch 12 stationarity/heteroskedasticity diagnostics, 3 Batch 13 pair cointegration evaluators, 2 Batch 14 adaptive pair evaluators, 4 Batch 15 order-book snapshot evaluators, 4 Batch 16 SIZING evaluators, 5 Batch 17 strategy-equity risk metrics, and 4 Batch 18 multi-asset SIZING evaluators, and 6 Batch 19 aggregate-trade evaluators, and 5 Batch 20 derivatives sentiment evaluators, and 2 Batch 21 order-book history evaluators, and 3 Batch 22 paper-trade performance evaluators, and 5 Batch 23 hierarchical-allocation, beta-exposure and paper-EQ statistics evaluators, and 3 Batch 24 Vasicek and jump-diffusion evaluators, and 2 Batch 25 GBM and fixed-fractional sizing evaluators, and 3 Batch 26 trade-level realized-volatility evaluators, and 1 Batch 27 Information Ratio evaluator, and 1 Batch 28 Fixed Ratio SIZING evaluator, and 1 Batch 29 Variance Gamma risk evaluator, and 3 Batch 30 trade-level realized-volatility evaluators. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
+The Batch31 source branch registers 174 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, 13 Batch 8 OHLCV volume/liquidity evaluators, 11 Batch 9 return-distribution/tail-risk filters, 5 Batch 10 dependence/stationarity diagnostics, 6 Batch 11 downside/performance evaluators, 2 Batch 12 stationarity/heteroskedasticity diagnostics, 3 Batch 13 pair cointegration evaluators, 2 Batch 14 adaptive pair evaluators, 4 Batch 15 order-book snapshot evaluators, 4 Batch 16 SIZING evaluators, 5 Batch 17 strategy-equity risk metrics, and 4 Batch 18 multi-asset SIZING evaluators, and 6 Batch 19 aggregate-trade evaluators, and 5 Batch 20 derivatives sentiment evaluators, and 2 Batch 21 order-book history evaluators, and 3 Batch 22 paper-trade performance evaluators, and 5 Batch 23 hierarchical-allocation, beta-exposure and paper-EQ statistics evaluators, and 3 Batch 24 Vasicek and jump-diffusion evaluators, and 2 Batch 25 GBM and fixed-fractional sizing evaluators, and 3 Batch 26 trade-level realized-volatility evaluators, and 1 Batch 27 Information Ratio evaluator, and 1 Batch 28 Fixed Ratio SIZING evaluator, and 1 Batch 29 Variance Gamma risk evaluator, and 3 Batch 30 trade-level realized-volatility evaluators, and 1 Batch 31 CPPI SIZING evaluator. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
 
 ### 20 pre-existing core evaluators
 
@@ -522,7 +522,7 @@ The generated Batch 22 bundle is committed separately as `880104f486ffeb1c919600
 - Kou estimates asymmetric positive/negative exponential jump-tail second moments from the same observed return stream. It requires at least six jumps and three in each tail. This is an empirical moment approximation, not a full likelihood fit.
 - All formulas require at least 60 returns and strictly increasing, equally spaced candle timestamps. Malformed, irregular, short or flat data fail closed. No external feed or synthetic proxy is introduced. A follow-up hardening commit also rejects non-finite evaluation time and any future-dated candle (`openTime > context.now`); regression coverage added.
 - Test coverage added in `test/quant-formula-batch24.test.js`: role/registry, deterministic synthetic mean-reversion and jump fixtures, distinct Merton/Kou outputs, and short/flat/malformed/irregular input rejection.
-- Current source registry after Batch 30: **173** (20 core +153 batch evaluators). Exact catalogue coverage: **149/228**; **79 pending**. Four helper evaluators remain outside the catalogue.
+- Current source registry after Batch 31: **174** (20 core +154 batch evaluators). Exact catalogue coverage: **150/228**; **78 pending**. Four helper evaluators remain outside the catalogue.
 - Research-only: unit tests do not establish predictive edge. Walk-forward/OOS validation and calibration remain mandatory. No live trading, withdrawals, or order path enabled.
 - Browser bundle, exact-head CI, merge, Hostless Build and LIVE remain separate release gates until verified.
 
@@ -577,3 +577,12 @@ The generated Batch 22 bundle is committed separately as `880104f486ffeb1c919600
 - Outputs are bounded relative safety scores; BNS is not a p-value. All are research diagnostics, not execution guarantees.
 - Registry: **173** (20 core +153 batch). Exact catalogue coverage: **149/228**; **79 pending**. Four helper evaluators remain outside the catalogue.
 - Exact-head tests, generated browser bundle and public fixture report pending. Public OHLCV-only fixture correctly leaves Batch30 unavailable. Live trading and withdrawals remain OFF.
+
+
+## Batch 31 — CPPI strategy-equity sizing — 3 December 2026
+
+- Added `cppi_sizing` (SIZING): risky allocation = multiplier × equity cushion / current equity, capped by `kellyCap`.
+- Added explicit `cppiFloorFraction` and `cppiMultiplier` config; both default to **0**, so CPPI remains disabled until BOS supplies parameters. No arbitrary risk floor or multiplier.
+- Requires at least two positive finite strategy-equity points with strictly increasing non-future timestamps. Missing/malformed equity or invalid parameters fail closed; at/below floor returns zero allocation.
+- Registry: **174** (20 core +154 batch). Exact catalogue coverage: **150/228**; **78 pending**. Four helper evaluators remain outside the catalogue.
+- Exact-head CI, generated browser bundle and public fixture report pending. Public OHLCV-only fixture leaves CPPI unavailable without strategy EQ/parameters. Live trading and withdrawals remain OFF.

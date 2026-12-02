@@ -16,7 +16,7 @@
     "peer_checksum_sha256": "8fe9f87d2ac61492ed78069c24a37c6bedff4d0225b3f7ead348837886ecaccc"
   },
   "engine": {
-    "registered": 173,
+    "registered": 174,
     "batch1": 33,
     "batch2": 15,
     "batch3": 3,
@@ -41,6 +41,13 @@
     "batch22": 3,
     "batch23": 5,
     "batch24": 3,
+    "batch25": 2,
+    "batch26": 3,
+    "batch27": 1,
+    "batch28": 1,
+    "batch29": 1,
+    "batch30": 3,
+    "batch31": 1,
     "active": 131,
     "active_batch1": 33,
     "active_batch2": 15,
@@ -66,25 +73,20 @@
     "active_batch22": 0,
     "active_batch23": 2,
     "active_batch24": 1,
+    "active_batch25": 2,
+    "active_batch26": 0,
+    "active_batch27": 0,
+    "active_batch28": 0,
+    "active_batch29": 1,
+    "active_batch30": 0,
+    "active_batch31": 0,
     "composite_alpha_score": 0,
     "role_scores": {
       "SIGNAL": 0,
-      "RISK_FILTER": 0.5317485043413807,
+      "RISK_FILTER": 0.5306743726851068,
       "RET": 0,
-      "SIZING": 0.4596327438950666
-    },
-    "batch25": 2,
-    "active_batch25": 2,
-    "batch26": 3,
-    "active_batch26": 0,
-    "batch27": 1,
-    "active_batch27": 0,
-    "batch28": 1,
-    "active_batch28": 0,
-    "batch29": 1,
-    "active_batch29": 1,
-    "batch30": 3,
-    "active_batch30": 0
+      "SIZING": 0.4146694695055599
+    }
   },
   "batch21_formulas": [
     {
@@ -168,6 +170,92 @@
     {
       "id": "kou_double_exponential_jump_risk_filter",
       "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0
+    }
+  ],
+  "batch25_formulas": [
+    {
+      "id": "geometric_brownian_motion_signal",
+      "role": "SIGNAL",
+      "raw": -0.15995801992706504,
+      "normalized": 0
+    },
+    {
+      "id": "fixed_fractional_sizing",
+      "role": "SIZING",
+      "raw": 0.01,
+      "normalized": 0.01
+    }
+  ],
+  "batch26_formulas": [
+    {
+      "id": "realized_variance_trade_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "realized_semivariance_trade_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "bipower_variation_trade_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0
+    }
+  ],
+  "batch27_formulas": [
+    {
+      "id": "information_ratio_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0
+    }
+  ],
+  "batch28_formulas": [
+    {
+      "id": "fixed_ratio_sizing",
+      "role": "SIZING",
+      "raw": null,
+      "normalized": 0
+    }
+  ],
+  "batch29_formulas": [
+    {
+      "id": "variance_gamma_process_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.4758936582151353,
+      "normalized": 0.4758936582151353
+    }
+  ],
+  "batch30_formulas": [
+    {
+      "id": "two_scale_realized_variance_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "realized_kernel_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "bns_jump_test_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0
+    }
+  ],
+  "batch31_formulas": [
+    {
+      "id": "cppi_sizing",
+      "role": "SIZING",
       "raw": null,
       "normalized": 0
     }
@@ -711,7 +799,7 @@
     }
   ],
   "risk_filter": {
-    "full_window_strength": 0.5350925296945463,
+    "full_window_strength": 0.533951346629883,
     "rolling_window_size": 80,
     "rolling_step": 5,
     "windows": 44,
@@ -920,84 +1008,6 @@
       "id": "heikin_ashi_trend_signal",
       "role": "SIGNAL",
       "raw": 0.29898340471408275,
-      "normalized": 0
-    }
-  ],
-  "batch25_formulas": [
-    {
-      "id": "geometric_brownian_motion_signal",
-      "role": "SIGNAL",
-      "raw": -0.15995801992706504,
-      "normalized": 0
-    },
-    {
-      "id": "fixed_fractional_sizing",
-      "role": "SIZING",
-      "raw": 0.01,
-      "normalized": 0.01
-    }
-  ],
-  "batch26_formulas": [
-    {
-      "id": "realized_variance_trade_risk_filter",
-      "role": "RISK_FILTER",
-      "raw": null,
-      "normalized": 0
-    },
-    {
-      "id": "realized_semivariance_trade_risk_filter",
-      "role": "RISK_FILTER",
-      "raw": null,
-      "normalized": 0
-    },
-    {
-      "id": "bipower_variation_trade_risk_filter",
-      "role": "RISK_FILTER",
-      "raw": null,
-      "normalized": 0
-    }
-  ],
-  "batch27_formulas": [
-    {
-      "id": "information_ratio_risk_filter",
-      "role": "RISK_FILTER",
-      "raw": null,
-      "normalized": 0
-    }
-  ],
-  "batch28_formulas": [
-    {
-      "id": "fixed_ratio_sizing",
-      "role": "SIZING",
-      "raw": null,
-      "normalized": 0
-    }
-  ],
-  "batch29_formulas": [
-    {
-      "id": "variance_gamma_process_risk_filter",
-      "role": "RISK_FILTER",
-      "raw": 0.4758936582151353,
-      "normalized": 0.4758936582151353
-    }
-  ],
-  "batch30_formulas": [
-    {
-      "id": "two_scale_realized_variance_risk_filter",
-      "role": "RISK_FILTER",
-      "raw": null,
-      "normalized": 0
-    },
-    {
-      "id": "realized_kernel_risk_filter",
-      "role": "RISK_FILTER",
-      "raw": null,
-      "normalized": 0
-    },
-    {
-      "id": "bns_jump_test_risk_filter",
-      "role": "RISK_FILTER",
-      "raw": null,
       "normalized": 0
     }
   ]

@@ -18,6 +18,7 @@ import { registerBatch27Formulas } from './quantFormulaBatch27.ts';
 import { registerBatch28Formulas } from './quantFormulaBatch28.ts';
 import { registerBatch29Formulas } from './quantFormulaBatch29.ts';
 import { registerBatch30Formulas } from './quantFormulaBatch30.ts';
+import { registerBatch31Formulas } from './quantFormulaBatch31.ts';
 export { BATCH24_FORMULA_IDS } from './quantFormulaBatch24.ts';
 export { BATCH25_FORMULA_IDS } from './quantFormulaBatch25.ts';
 export { BATCH26_FORMULA_IDS } from './quantFormulaBatch26.ts';
@@ -25,6 +26,7 @@ export { BATCH27_FORMULA_IDS } from './quantFormulaBatch27.ts';
 export { BATCH28_FORMULA_IDS } from './quantFormulaBatch28.ts';
 export { BATCH29_FORMULA_IDS } from './quantFormulaBatch29.ts';
 export { BATCH30_FORMULA_IDS } from './quantFormulaBatch30.ts';
+export { BATCH31_FORMULA_IDS } from './quantFormulaBatch31.ts';
 
 // ---------------------------------------------------------------------------
 // Core types
@@ -123,6 +125,10 @@ export interface EngineConfig {
   readonly portfolioRiskAversion: number;
   /** Ryan Jones fixed-ratio profit increment; zero disables this sizing method until configured. */
   readonly fixedRatioDeltaUsd: number;
+  /** CPPI floor as a fraction of initial strategy equity; zero disables CPPI sizing. */
+  readonly cppiFloorFraction: number;
+  /** CPPI multiplier; zero disables CPPI sizing. */
+  readonly cppiMultiplier: number;
   /** Fraction of equity risked at the configured ATR stop distance. */
   readonly riskBudgetFraction: number;
   /** Threshold absolut composite score untuk sinyal LONG/SHORT. */
@@ -147,6 +153,8 @@ export const DEFAULT_ENGINE_CONFIG: EngineConfig = {
   targetAnnualVolatility: 0.2,
   portfolioRiskAversion: 3,
   fixedRatioDeltaUsd: 0,
+  cppiFloorFraction: 0,
+  cppiMultiplier: 0,
   riskBudgetFraction: 0.01,
   signalThreshold: 0.65,
   seed: 0x4e455855,
@@ -1188,6 +1196,7 @@ export function registerDefaultFormulas(engine: QuantFormulaEngine): void {
   registerBatch28Formulas(engine);
   registerBatch29Formulas(engine);
   registerBatch30Formulas(engine);
+  registerBatch31Formulas(engine);
 }
 
 // ---------------------------------------------------------------------------
