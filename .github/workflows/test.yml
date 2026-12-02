@@ -55,6 +55,13 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+      - name: Regenerate Quant browser bundle and public fixture report before tests
+        run: |
+          npx --yes --package=esbuild@0.25.12 esbuild src/quant/browser-entry.ts \
+            --bundle --format=esm --target=es2022 --minify \
+            --outfile=public/quant-live.js
+          node --check public/quant-live.js
+          node scripts/quant-batch1-public-check.mjs
       - run: npm test
       - name: Set up Python for offline research tests
         uses: actions/setup-python@v6
