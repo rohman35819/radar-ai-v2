@@ -91,3 +91,12 @@
 - `npm test` passed 420/420 plus strict TypeScript, Python offline tests and disposable PostgreSQL integration on prior source commit `6efd54c18de4c36873bf20ee2ccce401726b2ce6`. Exact-head validation on `3dd415a...` is pending; security run on that SHA is `action_required` (no jobs). Do not merge until exact-head checks/security verified.
 - Issue #238 title now tracks 78 remaining. Live trading, order submission, withdrawals and paid resources remain OFF. No Hostless/main/LIVE deployment claim.
 - Next: verify fresh checks on latest branch head, resolve action-required security workflow if needed, merge #251 only after green gates, then Batch32. Validate strategies with fees/slippage and walk-forward/OOS; no profit guarantees.
+
+
+## Quant Trading handoff — Batch31 merged (3 Dec 2026)
+- PR #258 merged to `develop` as `0d2d75a5eb811e13d6d2493dbb93bfcff1f9df76`; PR #251 closed as superseded after rebasing on latest develop.
+- Exact-head `04d4df0a40a30b365bf17a55fe8e88b5697d2ead`: 420/420 Node tests, TypeScript, Python offline tests, disposable PostgreSQL, Quant Scientific CI, Gitleaks, Trivy, branch policy and browser bundle PASS.
+- CPPI `cppi_sizing` added. `cppiFloorFraction`/`cppiMultiplier` default 0; it stays disabled until BOS configures parameters. Requires strategy EQ; no price proxy.
+- Coverage **150/228**, **78 remaining**; registry **174** (20 core +154 batch), four helper evaluators excluded from catalogue count.
+- Generated browser bundle and report synchronized. Main/Hostless/LIVE unchanged; live trading/orders/withdrawals and paid resources OFF.
+- Next Batch32 candidate: Transfer Entropy on exact aligned `peerCandles`; use finite-sample/null correction and synthetic causality tests. Re-audit pending rows and inputs before implementing.
