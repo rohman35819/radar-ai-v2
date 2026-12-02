@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071323">
+<meta name="description" content="RADAR AI Agent Platform — observability and live activity">
+<title>Agent Platform · RADAR AI V2</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css?v=v2.3.1">
+<link rel="stylesheet" href="/agents.css?v=20261203a">
+</head>
+<body class="agent-page">
+<div class="agent-shell">
+  <header class="agent-topbar">
+    <a class="agent-brand" href="/" aria-label="Kembali ke RADAR AI"><span class="agent-mark">R</span><span><b>RADAR<span>AI</span></b><small>AGENT PLATFORM</small></span></a>
+    <div class="agent-top-actions">
+      <span id="agent-connection" class="agent-connection state-unknown"><i></i><span>Memeriksa sumber data</span></span>
+      <a class="agent-back" href="/">← Dashboard utama</a>
+    </div>
+  </header>
+
+  <main class="agent-main">
+    <section class="agent-hero">
+      <div>
+        <div class="agent-eyebrow">AUTONOMY · ORCHESTRATION · OBSERVABILITY</div>
+        <h1>Agent Platform</h1>
+        <p>Pusat pengelolaan agen RADAR AI. Pantau registry, antrean tugas, koordinasi NEXUS, dan jejak aktivitas dari sumber runtime yang terverifikasi.</p>
+      </div>
+      <div class="agent-hero-state">
+        <span class="agent-state-orb"></span>
+        <div><b id="platform-mode">OBSERVABILITY MODE</b><small id="platform-updated">Data belum tersedia</small></div>
+      </div>
+    </section>
+
+    <section class="agent-trust-note" role="status">
+      <b>STATUS BERDASARKAN DATA</b>
+      <span>Visualisasi hanya bergerak mengikuti event yang diterima dari Agent Platform. Tidak ada agen atau aktivitas demo yang dibuat-buat.</span>
+    </section>
+
+    <section class="agent-metrics" aria-label="Ringkasan agen">
+      <article><small>REGISTERED AGENTS</small><b id="metric-agents">—</b><span id="metric-agents-note">Registry belum terhubung</span></article>
+      <article><small>RUNNING TASKS</small><b id="metric-running">—</b><span id="metric-running-note">Menunggu data antrean</span></article>
+      <article><small>QUEUED TASKS</small><b id="metric-queued">—</b><span id="metric-queued-note">Menunggu data antrean</span></article>
+      <article><small>FAILED / DEAD LETTER</small><b id="metric-failed">—</b><span id="metric-failed-note">Menunggu data antrean</span></article>
+    </section>
+
+    <section class="agent-live-panel">
+      <div class="agent-section-head">
+        <div><small>LIVE ACTIVITY · EVENT-DRIVEN CANVAS</small><h2>Agent Network</h2><p>Aliran tugas dan hasil antar NEXUS dan agen berdasarkan event runtime terbaru.</p></div>
+        <div class="agent-live-meta"><span class="agent-live-dot"></span><span id="event-count">0 event</span><span id="event-freshness">Belum tersambung</span></div>
+      </div>
+      <div class="agent-canvas-wrap">
+        <canvas id="agent-network-canvas" aria-label="Visualisasi hubungan NEXUS dan agen berdasarkan event aktual"></canvas>
+        <div id="canvas-empty" class="agent-canvas-empty">
+          <span class="empty-orbit"><i></i><i></i><i></i></span>
+          <b>Sumber aktivitas belum tersambung</b>
+          <span>Canvas akan menampilkan agen dan aliran event setelah API Agent Platform tersedia.</span>
+        </div>
+        <div class="agent-canvas-legend"><span><i class="legend-nexus"></i>NEXUS / Control Plane</span><span><i class="legend-agent"></i>Registered Agent</span><span><i class="legend-flow"></i>Event Flow</span></div>
+      </div>
+      <div class="agent-control-strip">
+        <div><small>RUNTIME CONTROL</small><b id="runtime-state">BELUM TERHUBUNG</b></div>
+        <div><small>AUTONOMY STAGE</small><b id="autonomy-stage">—</b></div>
+        <div><small>MAX CONCURRENCY</small><b id="max-concurrency">—</b></div>
+        <div><small>DAILY BUDGET</small><b id="daily-budget">—</b></div>
+        <div><small>KILL SWITCH</small><b id="kill-switch">—</b></div>
+      </div>
+    </section>
+
+    <div class="agent-columns">
+      <section class="agent-panel">
+        <div class="agent-section-head"><div><small>REGISTRY</small><h2>Daftar Agen</h2><p>Hanya agen yang tercatat di registry runtime.</p></div><span id="agent-registry-count" class="agent-count">0 agen</span></div>
+        <div id="agent-list" class="agent-list"><div class="agent-empty">Belum ada data registry Agent Platform.</div></div>
+      </section>
+      <section class="agent-panel">
+        <div class="agent-section-head"><div><small>QUEUE & AUDIT</small><h2>Live Activity Feed</h2><p>Peristiwa terbaru tanpa payload sensitif.</p></div><span id="activity-feed-count" class="agent-count">0 event</span></div>
+        <div id="activity-feed" class="activity-feed"><div class="agent-empty">Belum ada event yang diterima.</div></div>
+      </section>
+    </div>
+    <p id="agent-data-note" class="agent-data-note">Menghubungkan endpoint Agent Platform…</p>
+  </main>
+  <footer class="agent-footer"><span>RADAR AI V2 · AGENT PLATFORM</span><span>Read-only observability · Live execution tidak dikendalikan dari halaman ini</span></footer>
+</div>
+<script src="/agents.js?v=20261203a"></script>
+</body>
+</html>

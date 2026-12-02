@@ -28,6 +28,7 @@ test('Dashboard keeps all existing primary navigation destinations',()=>{
   assert.match(html,/href="\/market\.html"/);
   assert.match(html,/href="\/solscan\.html"/);
   assert.match(html,/href="\/command\.html"/);
+  assert.match(html,/href="\/agents\.html"/);
 });
 
 const membershipHtml=fs.readFileSync(require.resolve('../public/membership.html'),'utf8');
@@ -41,7 +42,10 @@ test('Dashboard assets are versioned so a stale CDN/edge response cannot pair ne
   assert.doesNotMatch(html,/src="\/top5\.js"/);
   const sw=require('node:fs').readFileSync(require.resolve('../public/sw.js'),'utf8');
   assert.match(sw,/ASSET_VERSION = 'v2\.3\.1'/);
-  assert.match(sw,/radar-shell-v19/);
+  assert.match(sw,/radar-shell-v20/);
+  assert.match(sw,/\/agents\.html/);
+  assert.match(sw,/\/agents\.js\?v=20261203a/);
+  assert.match(sw,/\/agents\.css\?v=20261203a/);
   assert.match(sw,/\/app\.js\?v=' \+ ASSET_VERSION/);
   assert.match(sw,/\/top5\.js\?v=' \+ ASSET_VERSION/);
 });
