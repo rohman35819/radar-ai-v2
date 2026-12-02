@@ -60,8 +60,8 @@ test('Batch 27 registers Information Ratio as a distinct RISK_FILTER', async () 
   assert.equal(isolated.listFormulas()[0].role, 'RISK_FILTER');
   const ids = engine.createDefaultEngine().listFormulas().map((item) => item.id);
   assert.ok(ids.includes('information_ratio_risk_filter'));
-  assert.equal(ids.length, 170);
-  assert.equal(new Set(ids).size, 170);
+  assert.equal(ids.length, 173);
+  assert.equal(new Set(ids).size, 173);
 });
 
 test('Information Ratio uses exact-aligned strategy equity and benchmark returns', async () => {
