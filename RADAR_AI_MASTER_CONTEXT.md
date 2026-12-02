@@ -4445,3 +4445,13 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Current exact catalogue coverage: **145/228**; **83 remain**. Registry: **169** (20 core +149 batch evaluators), four helpers outside catalogue. Bundle/report regenerated and committed; public OHLCV fixture correctly leaves this formula unavailable without strategy EQ and Delta.
 - Live trading, order submission and withdrawals remain OFF. No main/LIVE release; free-only budget remains.
 - NEXT: Batch29 should continue with remaining formulas whose exact inputs exist (e.g. return-series fractal/variance-ratio diagnostics) only after checking catalog status and avoiding overlap. Options, quote+trade, liquidation, cross-exchange and multi-strategy inputs remain BLOCKED_INPUT until a real data contract exists.
+
+
+## 214. Quant Batch 29 implementation — Variance Gamma Process — 3 December 2026
+
+- Branch: `feat/quant-formula-batch29`, based on Batch28 merge commit `0343de6ff3b41bb9fcb72d1d5bbc102ba11f15e3`.
+- Added `variance_gamma_process_risk_filter` in `src/quant/quantFormulaBatch29.ts`; uses a method-of-moments fit from >=120 equally spaced log returns. Excess kurtosis estimates nu; a bisection solver fits the VG standardized skew shape; sigma/theta/drift are checked finite.
+- Output is a bounded tail-risk quality score based on fitted VG tail burden. It is not MLE, p-value, probability or price forecast. Requires positive variance, excess kurtosis >0.05, feasible standardized skew, valid non-future equally spaced candles and finite parameters; otherwise null.
+- Batch29 dedicated tests cover registration/role, synthetic heavy tails, insufficient samples, flat/light-tail, irregular and future input. Target registry: 170 (20 core +150 batch); catalogue coverage 146/228, 82 remain.
+- Public fixture activation, generated bundle/report and exact-head CI are NOT yet verified. Do not claim active or merge until all gates pass.
+- Live trading, order submission and withdrawals remain OFF. No main/LIVE release; free-only budget unchanged.
