@@ -4425,3 +4425,14 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Current exact catalogue coverage: **144/228**; **84 remain**. Registry: **168** (20 core +148 batch evaluators), four helpers outside the catalogue. Browser bundle/report regenerated and committed.
 - Live trading, order submission and withdrawals remain OFF. No main/LIVE release. Free-only budget remains in force.
 - NEXT: Batch28 should prioritize data-ready strategy-equity/paper-ledger formulas such as Omega Ratio and Fixed Ratio Sizing. Fixed Ratio requires an explicit delta parameter; do not invent a default. Other rows requiring options, quote+trade, liquidation, cross-exchange or multi-strategy data remain BLOCKED_INPUT until a real contract exists.
+
+
+## 212. Quant Batch 28 implementation — Fixed Ratio Sizing — 3 December 2026
+
+- Branch: `feat/quant-formula-batch28`, PR #248 (draft), based on Batch27 merge commit `492d1abfee90c2e1f4e9790ad5aa7531bca5a4c0`.
+- Added `fixed_ratio_sizing` in `src/quant/quantFormulaBatch28.ts`, registered in default engine. It uses Ryan Jones progression `N = floor((sqrt(1 + 8 * profit / Delta) - 1) / 2)` and translates progression into a bounded equity-risk budget fraction, capped by Kelly ceiling.
+- Added `fixedRatioDeltaUsd` to EngineConfig; default is **0**, intentionally disabling the evaluator until BOS configures an explicit Delta. No arbitrary Delta or capital threshold is invented.
+- Requires positive finite strategy-equity points with strictly increasing non-future timestamps. Invalid/missing EQ, invalid Delta/config fail closed; non-positive profit returns zero. It is not notional, a literal exchange contract count, or an order instruction.
+- Target registry: **169** (20 core +149 batch); catalogue coverage **145/228**, **83 remain**. Public OHLCV fixture leaves it unavailable because it has no strategy EQ and Delta is disabled.
+- Batch28 tests, report/browser synchronization and exact-head CI remain pending. Do not merge or claim active until all checks pass.
+- Live trading, order submission and withdrawals remain OFF. No main/LIVE release; free-only budget unchanged.
