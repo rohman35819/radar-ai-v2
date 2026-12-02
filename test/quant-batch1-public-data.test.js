@@ -152,6 +152,7 @@ test('162 formulas including batches 1–24 evaluate on checksum-verified public
 
 test('public-data report matches the reproducible offline check', async () => {
   const { quant, snapshot, btc, eth } = await evaluate();
+  const batch24 = snapshot.formulas.filter((item) => quant.BATCH24_FORMULA_IDS.includes(item.id));
   const report = JSON.parse(readFileSync(REPORT_PATH, 'utf8'));
   assert.equal(report.schema_version, 'quant-batch1-public-check.v1');
   assert.equal(report.checksums_verified, true);
