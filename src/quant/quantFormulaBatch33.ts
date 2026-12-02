@@ -49,6 +49,13 @@ function toLogReturns(closes: readonly number[]): number[] | null {
   return result.length >= MIN_RETURNS ? result : null;
 }
 
+function hasNonZeroVariance(values: readonly number[]): boolean {
+  if (values.length < 2) return false;
+  const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+  const variance = values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / values.length;
+  return Number.isFinite(variance) && variance > EPSILON;
+}
+
 /** Exact timestamp panel; invalid peers are excluded, never index-joined. */
 function alignedReturnPanel(context: FormulaContext, minimumAssets: number): ReturnPanel | null {
   const intervalMs = TIMEFRAME_MS[context.timeframe];
@@ -56,7 +63,7 @@ function alignedReturnPanel(context: FormulaContext, minimumAssets: number): Ret
   const target = strictSeries(context.candles, context.now, intervalMs);
   if (!target) return null;
   const targetReturns = toLogReturns(target.closes);
-  if (!targetReturns) return null;
+  if (!targetReturns || !hasNonZeroVariance(targetReturns)) return null;
 
   const assets: number[][] = [targetReturns];
   for (const candles of Object.values(context.peerCandles)) {
@@ -64,7 +71,7 @@ function alignedReturnPanel(context: FormulaContext, minimumAssets: number): Ret
     if (!peer || peer.timestamps.length !== target.timestamps.length ||
         peer.timestamps.some((timestamp, index) => timestamp !== target.timestamps[index])) continue;
     const returns = toLogReturns(peer.closes);
-    if (returns && returns.length === targetReturns.length) assets.push(returns);
+    if (returns && returns.length === targetReturns.length && hasNonZeroVariance(returns)) assets.push(returns);
   }
   return assets.length >= minimumAssets
     ? { timestamps: target.timestamps, assets }
