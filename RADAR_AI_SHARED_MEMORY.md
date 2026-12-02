@@ -79,3 +79,5 @@
 - Browser bundle rebuilt with pinned esbuild 0.25.12, committed on PR #240; cache-bust is `?v=20261202-b24`. Earlier CI caught stale public-report/cache-bust assertions; fixes committed at head `868ca28aeea0d5931aba798b1bc12f6ace4b3c69`. Exact-head CI for PR #241 is not yet complete; Hostless Build/LIVE unverified.
 - Live trading and withdrawals remain OFF. Research estimators require walk-forward/OOS calibration; missing special data inputs remain blocked, never proxied silently.
 - Next: verify exact-head CI/review, then scoped develop integration and a separate Quant-only release path to main; continue implementing the remaining 90 in batches.
+
+- 3 Dec: Quant Batch24 hardening on PR #241 rejects non-finite evaluation time and future-dated candle openTime; regression test added. Commits `57dc450` + `9bf0712`. Exact-head CI pending; coverage remains 138/228 (90 pending), no merge/LIVE; trading and withdrawals OFF.
