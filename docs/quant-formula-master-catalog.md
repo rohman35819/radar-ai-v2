@@ -5,8 +5,8 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 ## Verified count
 
 - Entries present in the pasted list: **228**, not 230. The message says 230 but two entries are not present in the pasted text. Do not invent the missing two.
-- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **145**.
-- Remaining entries not registered as distinct evaluators: **83**.
+- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **146**.
+- Remaining entries not registered as distinct evaluators: **82**.
 - Batch 1: 33/33 Trend & Momentum entries.
 - Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
 - Batch 3: 3 return-based statistical risk filters (Hurst R/S, Lo-MacKinlay Variance Ratio, Vol-of-Vol).
@@ -35,11 +35,12 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - Batch 26: 3 aggTrade evaluators (realized variance, downside semivariance, and bipower-variation diffusion share).
 - Batch 27: 1 strategy-equity evaluator (Information Ratio vs exact-aligned benchmark returns).
 - Batch 28: 1 strategy-equity sizing evaluator (Ryan Jones Fixed Ratio, with explicit Delta configuration).
+- Batch 29: 1 return-series risk evaluator (Variance Gamma method-of-moments tail-risk filter).
 - Batch 16: 4 explicit SIZING evaluators (Continuous Kelly/Thorp, Fractional Kelly using strategy EQ, Volatility Targeting and ATR-Based Position Sizing).
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
 - These are source-branch counts only. The browser bundle still needs regeneration; PR #235 is open/ready-for-review/unmerged; Hostless Build and LIVE are not verified.
 
-## Already registered (145 exact catalogue entries)
+## Already registered (146 exact catalogue entries)
 
 **Group 1 — all 33 installed:** SMA, EMA, WMA, DEMA, TEMA, HMA, KAMA, VWMA, MACD, PPO, ADX/DMI, Aroon, Parabolic SAR, Supertrend, Ichimoku Cloud, Donchian Channel Breakout, Keltner Channel Breakout, RSI Wilder, Stochastic, Stochastic RSI, CCI, Williams %R, ROC, TRIX, Awesome Oscillator, Vortex, Coppock Curve, KST, Linear Regression Slope, Kalman Filter Trend, TSMOM, Cross-Sectional Momentum, Heikin-Ashi Trend.
 
@@ -491,7 +492,7 @@ Exact catalogue coverage after Batch 20: 125/228; 103 remain pending. Default re
 - Added `kou_double_exponential_jump_risk_filter`: estimates asymmetric positive/negative exponential jump-tail second moments from observed outliers. It requires at least six jumps and at least three on each side. It is an empirical tail-moment approximation, not a full Kou MLE.
 - All three formulas use only the existing timestamped RET/OHLCV contract; irregular timestamps, malformed candles, insufficient samples, flat returns and non-finite estimates fail closed with null. The evaluator also rejects a non-finite evaluation clock and any candle whose openTime is later than `context.now`, preventing future-dated observations from entering the fit.
 - These are research diagnostics only. Synthetic unit fixtures verify deterministic bounds and failure behavior; walk-forward/OOS calibration is still required before strategy promotion. No live orders or withdrawals are enabled.
-- Exact catalogue coverage after Batch 28: **145/228**; **83 remain pending**. Registry: **169** (20 legacy core +149 batch evaluators), with four research helpers outside the catalogue.
+- Exact catalogue coverage after Batch 29: **146/228**; **82 remain pending**. Registry: **170** (20 legacy core +150 batch evaluators), with four research helpers outside the catalogue.
 
 
 ## Batch 25 implementation notes — GBM and fixed-fractional sizing — 3 December 2026
@@ -529,3 +530,12 @@ Exact catalogue coverage after Batch 20: 125/228; 103 remain pending. Default re
 - Requires at least two positive, finite, strictly timestamp-increasing, non-future strategy-equity points. Missing equity, invalid Delta/config or malformed timestamps fail closed; non-positive cumulative profit returns zero sizing.
 - Exact catalogue coverage after Batch 28: **145/228**; **83 remain**. Default registry: **169** (20 legacy core +149 batch evaluators), with four research helpers outside the catalogue.
 - Research-only sizing diagnostic. It is not an executable contract count or capital instruction. Live trading and withdrawals remain OFF.
+
+
+## Batch 29 implementation notes — Variance Gamma Process — 3 December 2026
+
+- Added `variance_gamma_process_risk_filter` using a method-of-moments fit to at least 120 equally spaced log returns. The estimator uses excess kurtosis to infer `nu = excessKurtosis / 3`, solves the standardized skew relation for the shape parameter, then checks finite `sigma`, `theta` and drift estimates.
+- The output is a bounded tail-risk quality score based on fitted VG tail burden (nu plus half the absolute sample skew). It is explicitly not a maximum-likelihood fit, p-value, probability, or price forecast.
+- Requires positive variance, positive excess kurtosis above 0.05, feasible standardized skew, finite fitted parameters, strictly increasing equally spaced non-future candles, and at least 120 returns. Invalid/insufficient/light-tail/non-finite data fails closed.
+- Exact catalogue coverage after Batch 29: **146/228**; **82 remain**. Default registry: **170** (20 legacy core +150 batch evaluators), with four research helpers outside the catalogue.
+- Public fixture activation must be determined by the generated checksum-verified report; no active status is assumed. Live trading and withdrawals remain OFF.
