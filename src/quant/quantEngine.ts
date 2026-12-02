@@ -115,6 +115,8 @@ export interface EngineConfig {
   readonly targetAnnualVolatility: number;
   /** Risk-aversion coefficient for long-only Markowitz research sizing. */
   readonly portfolioRiskAversion: number;
+  /** Ryan Jones fixed-ratio profit increment; zero disables this sizing method until configured. */
+  readonly fixedRatioDeltaUsd: number;
   /** Fraction of equity risked at the configured ATR stop distance. */
   readonly riskBudgetFraction: number;
   /** Threshold absolut composite score untuk sinyal LONG/SHORT. */
@@ -138,6 +140,7 @@ export const DEFAULT_ENGINE_CONFIG: EngineConfig = {
   kellyCap: 0.25,
   targetAnnualVolatility: 0.2,
   portfolioRiskAversion: 3,
+  fixedRatioDeltaUsd: 0,
   riskBudgetFraction: 0.01,
   signalThreshold: 0.65,
   seed: 0x4e455855,
