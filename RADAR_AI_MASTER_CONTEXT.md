@@ -4553,3 +4553,14 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Exact catalogue coverage **151/228**, **77 remain**. Registry **175** (20 core +155 batch), four helpers outside catalogue.
 - Production `main`, Hostless and LIVE remain unchanged/unverified. Live trading, orders, withdrawals and paid resources remain OFF.
 - NEXT: Batch33 should prioritize distinct, contract-backed multi-asset RET estimators such as Ledoit-Wolf shrinkage covariance or Copula Tail Dependence, after confirming exact data contracts and mathematical method. Continue per-row status classification; options, quote+trade, liquidation and multi-strategy inputs remain BLOCKED_INPUT until real contracts exist.
+
+
+## 223. Quant Batch 33 implementation — Ledoit-Wolf and Copula Tail Dependence — 3 December 2026
+
+- Branch: `feat/quant-formula-batch33`, based on develop after Batch32 and docs handoff PR #262.
+- Added `ledoit_wolf_covariance_reliability_filter` (RISK_FILTER): computes the Ledoit-Wolf beta/delta shrinkage intensity toward scaled identity from centered sample covariance and fourth cross-moments, then emits bounded `1 - shrinkage`. Requires >=256 returns and at least three exact-aligned assets; zero-variance assets fail closed.
+- Added `copula_tail_dependence_risk_filter` (RISK_FILTER): estimates empirical lower and upper 10% tail-dependence coefficients using Jeffreys-smoothed joint probabilities; emits one minus mean worst-tail dependence across peers. Requires >=256 returns and at least one valid peer.
+- Both require exact timestamp equality, timeframe-spaced increasing candles, positive finite closes and no future data. Invalid/missing/flat/short/misaligned inputs fail closed. No index joins or price proxies.
+- Target registry **177** (20 core +157 batch); exact catalogue coverage **153/228**, **75 remain**. Dedicated tests cover registration, Ledoit-Wolf bounds/minimum assets, correlated-vs-independent copula tails and invalid inputs.
+- Generated browser bundle/report and exact-head CI pending. No merge yet. Live trading/orders/withdrawals remain OFF; no paid resources; production `main`/Hostless unchanged.
+- NEXT: validate Batch33 with exact-head CI and public multi-asset fixture; merge only after tests, scientific, security and browser gates pass. Then Batch34 should prioritize contract-backed RET/PAIR estimators; options, quote+trade, liquidation and multi-strategy rows remain BLOCKED_INPUT until real data contracts exist.
