@@ -270,3 +270,19 @@ Snapshot yang diverifikasi pada 22 November 2026:
 - Included modules: scientific stack, public Binance OHLCV + provenance, M5 research runner, pair qualification, M5 factors/volatility/PCA, advanced quant formulas and tests. Monte Carlo GBM remains separate pending calibration/OOS; no duplicated module.
 - Release branch exact-head CI/security pending. After checks, open/merge the P0 selected-scope release PR to main, then manually dispatch BTCUSDT/ETHUSDT M5 workflow and inspect artifacts.
 - Manual workflow is not scheduled. No worker, paper ledger, live trading, private API, paid resource, or Hostless deployment is active/verified.
+
+
+## 16. BOS decision — Autonomous Multi-Coin Quant Trading (3 December 2026)
+
+Canonical product/architecture specification: `docs/autonomous-multi-coin-quant-trading-spec.md`.
+
+- NEXUS supervises and executes opportunity-driven multi-coin trading; multiple symbols can open independently/concurrently if each passes signal and shared portfolio-risk checks.
+- Direction: LONG and supported SHORT. SHORT only through a supported margin/futures instrument with explicit enablement, tested margin/borrow/funding/liquidation/reduce-only behavior.
+- Discovery stages: eligible universe → Top 100 → Top 50 → Top 25 → Top 15 active watchlist → per-symbol LONG/SHORT/NO TRADE. Stage counts are targets/upper bounds; safety/data gates can yield fewer or zero.
+- Evaluation target: every minute; M5/M15 signals only after candle close; execute at next valid tradable quote. No quota and no forced trade.
+- A coin leaving Top 15 becomes ineligible for new entries; existing positions remain under their own TP/SL/trailing/time/risk exit manager.
+- Capital allocation is adaptive but constrained by one portfolio Risk Manager, exposure/correlation caps, liquidity, fees, funding, venue limits and infrastructure capacity.
+- No guarantee of a trade or positive PnL each minute/hour/day. Optimize net risk-adjusted performance after fees, spread, slippage and funding.
+- This is a product decision and proposal, not an active feature. Quant remains research/manual/paper-only in the latest recorded main context; Binance private account access is read-only; no live order execution, always-on NEXUS worker, or full CEX/DEX scanner is claimed.
+- Production live execution remains OFF until testnet, idempotency, reconciliation, audit, kill switch, risk limits, independent QA/security and explicit BOS authorization. Withdrawal remains prohibited; paid infrastructure remains unapproved.
+- NEXT: Direktur asks Divisi 03/06/01/05 for a code-level implementation map and gates; Divisi 07 defines provenance-aware memory records. Keep main/develop release isolated; no bulk develop merge.
