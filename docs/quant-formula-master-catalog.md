@@ -5,8 +5,8 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 ## Verified count
 
 - Entries present in the pasted list: **228**, not 230. The message says 230 but two entries are not present in the pasted text. Do not invent the missing two.
-- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **151**.
-- Remaining entries not registered as distinct evaluators: **77**.
+- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **153**.
+- Remaining entries not registered as distinct evaluators: **75**.
 - Batch 1: 33/33 Trend & Momentum entries.
 - Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
 - Batch 3: 3 return-based statistical risk filters (Hurst R/S, Lo-MacKinlay Variance Ratio, Vol-of-Vol).
@@ -39,11 +39,12 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - Batch 30: 3 aggTrade risk evaluators (Two-Scale Realized Variance, Bartlett Realized Kernel, and BNS Jump Test).
 - Batch 31: 1 strategy-equity sizing evaluator (CPPI with explicit floor and multiplier parameters).
 - Batch 32: 1 timestamp-aligned peer-return Transfer Entropy directional signal with circular-shift null correction.
+- Batch 33: 2 multi-asset risk filters (Ledoit-Wolf covariance reliability and empirical Copula Tail Dependence).
 - Batch 16: 4 explicit SIZING evaluators (Continuous Kelly/Thorp, Fractional Kelly using strategy EQ, Volatility Targeting and ATR-Based Position Sizing).
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
-- These are current source counts on `develop` after Batch32 PR #261 merged as `e28581c018323dab6bfe834175f414852ca4a23a`. Generated browser bundle/report are synchronized; exact-head CI passed. Hostless, production `main` and LIVE are not verified. Hostless Build, production `main`, and LIVE are not verified.
+- These are source-branch counts for Batch33 branch `feat/quant-formula-batch33`, based on `develop` after Batch32. Batch33 is not merged yet; generated browser bundle/report and exact-head CI remain pending. Hostless, production `main` and LIVE are not verified.
 
-## Already registered (151 exact catalogue entries)
+## Already registered (153 exact catalogue entries)
 
 **Group 1 — all 33 installed:** SMA, EMA, WMA, DEMA, TEMA, HMA, KAMA, VWMA, MACD, PPO, ADX/DMI, Aroon, Parabolic SAR, Supertrend, Ichimoku Cloud, Donchian Channel Breakout, Keltner Channel Breakout, RSI Wilder, Stochastic, Stochastic RSI, CCI, Williams %R, ROC, TRIX, Awesome Oscillator, Vortex, Coppock Curve, KST, Linear Regression Slope, Kalman Filter Trend, TSMOM, Cross-Sectional Momentum, Heikin-Ashi Trend.
 
@@ -51,7 +52,7 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 
 **Group 3 — 12 installed:** Close-to-Close Historical Volatility, Parkinson, Garman-Klass, Rogers-Satchell, Yang-Zhang, EWMA Volatility, ATR (combined ATR/NATR evaluator), NATR (independently exposed in Batch 8), Chaikin Volatility, Bollinger Bandwidth, Historical Volatility Percentile Rank, Volatility Regime Ratio.
 
-Of the 228 supplied catalogue entries, **151** currently have distinct registered TypeScript evaluators through Batch32 and **77** remain pending or blocked by missing input contracts. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
+Of the 228 supplied catalogue entries, **153** currently have distinct registered TypeScript evaluators through Batch33 and **75** remain pending or blocked by missing input contracts. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
 
 **Group 3 — 7 additional installed:** Vol-of-Vol (Batch 3), Volatility Cone (Batch 4), GARCH(1,1) (Batch 5), EGARCH(1,1) and GJR-GARCH(1,1) (Batch 6), Close-to-Close Historical Volatility and NATR (Batch 8).
 
@@ -570,3 +571,12 @@ Exact catalogue coverage after Batch 20: 125/228; 103 remain pending. Default re
 - This is a research signal, not proof of causality, p-value, or predictive edge. Requires real peer return history. Missing/misaligned/irregular/flat/short/future data fails closed. OOS, multiple-testing and transaction-cost validation remain required.
 - Target registry: **175** (20 legacy core +155 batch evaluators); exact catalogue coverage **151/228**, **77 remain**. Four research helpers remain outside the catalogue.
 - Dedicated tests cover registration, synthetic peer-to-target information lead, independent/absent/short peer history, timestamp mismatch/gaps, future data, duplicate timestamps and flat series. Generated browser bundle/report and exact-head CI pending.
+
+
+## Batch 33 implementation notes — Ledoit-Wolf and Copula Tail Dependence — 3 December 2026
+
+- Added `ledoit_wolf_covariance_reliability_filter` (RISK_FILTER), a Ledoit-Wolf shrinkage-intensity estimator toward the scaled-identity target. It uses demeaned sample covariance, fourth cross-moments and the finite-sample beta/delta ratio; emits bounded `1 - shrinkage` as covariance reliability. Requires >=256 returns and at least three exactly aligned assets (target + two peers); zero-variance/missing/misaligned assets fail closed.
+- Added `copula_tail_dependence_risk_filter` (RISK_FILTER), an empirical lower/upper 10% tail-dependence estimate with Jeffreys-smoothed joint probabilities. It emits one minus the mean worst-tail dependence across exactly aligned peers. Requires >=256 returns and at least one valid peer.
+- Both use strictly increasing timeframe-spaced candles, positive finite closes, exact timestamp equality and no future observations. No index-based joins, price proxies or hidden feed assumptions.
+- Target registry: **177** (20 legacy core +157 batch evaluators); exact catalogue coverage **153/228**, **75 remain**. Four helpers remain outside the catalogue.
+- Dedicated tests cover role/registration, Ledoit-Wolf bounds and minimum assets, correlated-vs-independent copula tails, missing/short/flat/future/misaligned input. Generated browser bundle/report and exact-head CI pending.
