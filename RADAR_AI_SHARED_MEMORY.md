@@ -63,3 +63,11 @@
 - LIVE follow-up: merge `0795ad4` deployed (`6683a4ca`) and status/HTML verified new, but account looked disconnected because Cloudflare served stale `/trading.js` (`cf-cache-status HIT`, max-age 14400). Fix versions trading.js/css `?v=v2.4.0` + SW shell v17 on `hotfix/exchange-hub-cache-bust`; 221/221 tests pass. Pending merge/deploy, then hard refresh.
 - BOS then requested Exchange Hub source in TypeScript only, rebuilt from scratch, priority Binance account connects. Built `src/exchange-hub/{exchanges,routes,trading}.ts` → committed JS artifacts via dependency-free `npm run build:exchange` (Node 24 type erasure); Bybit adapter removed and routes reject it; assets `?v=v2.4.2`, SW v19; npm test 223/223 in 33 files. Branch `hotfix/exchange-hub-ts-rebuild` from main; exact-head CI/deploy pending.
 - UI polish in same branch: better back-to-dashboard link, primary balance hero at top, live dot + manual refresh, auto-refresh account 60s / ticker 30s while visible. No fabricated USD value for non-USDT spot assets.
+
+
+## 3 Dec 2026 — Autonomous Quant Trading decision
+- Canonical requirements: `docs/autonomous-multi-coin-quant-trading-spec.md`. NEXUS is intended as supervisor/executor for opportunity-driven concurrent multi-coin positions, LONG and supported SHORT, ranked universe Top 100→50→25→15, adaptive allocation under shared portfolio risk.
+- Scan/evaluate target: about every minute; M5/M15 signals require closed-candle confirmation. Execute only valid opportunities; no fixed order quota or forced trading. If a coin drops outside Top 15, block new entries but keep managing its open position to its own exit/risk rules.
+- This is a target specification, not active functionality. Quant is still research/manual/paper-only in recorded main status; Binance private account path is read-only; no live order engine, full-market CEX/DEX scanner or always-on NEXUS worker is verified.
+- Live trading requires testnet, portfolio caps, idempotency/reconciliation, audit, kill switch, independent security/QA and explicit BOS authorization. No withdrawals or paid resource activation.
+- Next: Director coordinates Divisi 03/06/01/05 code-level implementation map; Divisi 07 designs provenance-aware decision/position memory. Main/develop are divergent; no bulk merge.
