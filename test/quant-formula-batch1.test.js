@@ -68,6 +68,10 @@ const BATCH23_IDS = [
   'discrete_kelly_sizing', 'optimal_f_sizing',
   'probabilistic_sharpe_ratio_risk_filter',
 ];
+const BATCH24_IDS = [
+  'vasicek_model_signal', 'merton_jump_diffusion_risk_filter',
+  'kou_double_exponential_jump_risk_filter',
+];
 const BATCH19_IDS = [
   'cumulative_volume_delta_signal', 'trade_count_imbalance_signal',
   'vpin_risk_filter', 'kyle_lambda_risk_filter',
@@ -174,7 +178,7 @@ test('batch 1 registers exactly 33 formulas with the correct roles', async () =>
   }
 
   const defaults = quant.createDefaultEngine().listFormulas().map((item) => item.id);
-  assert.equal(defaults.length, 159);
+  assert.equal(defaults.length, 162);
   for (const id of BATCH2_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   for (const id of BATCH_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   assert.equal(new Set(defaults).size, defaults.length);
