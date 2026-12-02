@@ -11,6 +11,8 @@
  * must never be used to size real capital.
  */
 
+import { registerBatch24Formulas } from './quantFormulaBatch24.ts';
+
 // ---------------------------------------------------------------------------
 // Core types
 // ---------------------------------------------------------------------------
@@ -1163,6 +1165,7 @@ export function registerDefaultFormulas(engine: QuantFormulaEngine): void {
   registerBatch21Formulas(engine);
   registerBatch22Formulas(engine);
   registerBatch23Formulas(engine);
+  registerBatch24Formulas(engine);
 }
 
 // ---------------------------------------------------------------------------
