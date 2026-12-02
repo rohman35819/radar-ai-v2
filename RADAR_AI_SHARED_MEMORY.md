@@ -81,3 +81,13 @@
 - Next: verify exact-head CI/review, then scoped develop integration and a separate Quant-only release path to main; continue implementing the remaining 90 in batches.
 
 - 3 Dec: PR #241 Batch24 rejects non-finite evaluation time/future candles; regression added. Code/tests `57dc450`/`9bf0712`; docs `000038d`/`f6a6c92`. Head `f6a6c92`; Actions checks/runs 0, merge blocked. Coverage 138/228 (90 pending); no LIVE; trading/withdrawals OFF.
+
+
+## Quant Trading handoff — 3 Dec 2026 (Batch31)
+- Current `develop` HEAD at last verification: `21ecc30350b90c5ebcc7d1802aad120fffa020f5`; production `main` remains `b2e8bb9ce2334c454bf89dff9e7b346389dafac4`.
+- PR #241 and #245–#250 merged through Batch30; coverage **149/228**, 79 remain before Batch31. PR #251 / `feat/quant-formula-batch31` adds `cppi_sizing`; target coverage **150/228**, 78 remain; PR is open, not merged.
+- CPPI requires strategy equity and explicit `cppiFloorFraction` + `cppiMultiplier`; both default 0, so evaluator is disabled until BOS supplies parameters. No live order path.
+- CI workflows regenerate Quant bundle/report before tests and synchronize generated artifacts. Current branch head after artifact sync: `3dd415aea5da7cd94eebba72bd89938ab585bab0`; bundle 150,209 bytes includes `cppi_sizing`.
+- `npm test` passed 420/420 plus strict TypeScript, Python offline tests and disposable PostgreSQL integration on prior source commit `6efd54c18de4c36873bf20ee2ccce401726b2ce6`. Exact-head validation on `3dd415a...` is pending; security run on that SHA is `action_required` (no jobs). Do not merge until exact-head checks/security verified.
+- Issue #238 title now tracks 78 remaining. Live trading, order submission, withdrawals and paid resources remain OFF. No Hostless/main/LIVE deployment claim.
+- Next: verify fresh checks on latest branch head, resolve action-required security workflow if needed, merge #251 only after green gates, then Batch32. Validate strategies with fees/slippage and walk-forward/OOS; no profit guarantees.
