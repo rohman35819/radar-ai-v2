@@ -87,7 +87,11 @@ test('fixed fractional sizing returns configured equity-risk budget, capped and 
   const isolated = new engine.QuantFormulaEngine({ riskBudgetFraction: 0.02, kellyCap: 0.25 }, false);
   const batch = await import('../src/quant/quantFormulaBatch25.ts');
   batch.registerBatch25Formulas(isolated);
-  const snapshot = isolated.evaluateAll(input(candlesFromReturns(seededReturns())));
+  const sizingDefinition = isolated.listFormulas().find((item) => item.id === 'fixed_fractional_sizing');
+  assert.ok(sizingDefinition);
+  const sizingOnly = new engine.QuantFormulaEngine({ riskBudgetFraction: 0.02, kellyCap: 0.25 }, false);
+  sizingOnly.registerFormula(sizingDefinition);
+  const snapshot = sizingOnly.evaluateAll(input(candlesFromReturns(seededReturns())));
   const result = snapshot.formulas.find((item) => item.id === 'fixed_fractional_sizing');
   assert.ok(result);
   assert.equal(result.role, 'SIZING');
