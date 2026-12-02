@@ -4476,3 +4476,46 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Target registry: **173** (20 core +153 batch); exact catalogue coverage **149/228**, **79 remain**. Public OHLCV-only fixture should leave Batch30 unavailable without trades.
 - Dedicated tests, public report generator, browser cache-bust, catalogue/audit and master context updated. Exact-head CI, generated browser bundle/public report and PR merge remain pending.
 - Live trading, order submission and withdrawals remain OFF. No main/LIVE release; free-only budget unchanged.
+
+
+## 217. Quant Batch 30 merge — 3 December 2026
+
+- PR #250 merged to `develop` as `5d4077d7202a28ff5e56064d7bd20b6f0879a9cf`. Exact-head `53460425f36b9b015c1c51ca7826530fff15974a`: RADAR AI tests PASS (412/412 Node tests, strict TypeScript, Python offline tests and disposable PostgreSQL integration), Quant Scientific CI PASS, security scans PASS, Quant browser bundle PASS.
+- Added `two_scale_realized_variance_risk_filter`, `realized_kernel_risk_filter`, and `bns_jump_test_risk_filter` in `src/quant/quantFormulaBatch30.ts`. Inputs are actual aggTrade prints; require >=121 prints, strict IDs/timestamps/prices/quantities and freshness <=180s. No OHLCV proxy.
+- Public fixture report: **173 registered, 131 active** on BTC/ETH M5; Batch30 correctly inactive on OHLCV-only fixture because trades are absent. Bundle generated with pinned esbuild 0.25.12 and committed.
+- Current exact catalogue coverage: **149/228**; **79 remain**. Registry: **173** (20 core +153 batch evaluators), four helpers outside the catalogue.
+- Live trading, order submission and withdrawals remain OFF. No main/LIVE release; free-only budget remains.
+- NEXT: continue remaining 79 catalogue rows by exact input contract; options, quote+trade, multi-strategy, cross-exchange and liquidation formulas require new real feed/ledger contracts and remain BLOCKED_INPUT until implemented. Do not use proxies or claim all 228 done.
+
+
+## 218. Quant Batch 31 implementation — CPPI Sizing — 3 December 2026
+
+- Branch: `feat/quant-formula-batch31`, based on Batch30 merge commit `5d4077d7202a28ff5e56064d7bd20b6f0879a9cf`.
+- Added `cppi_sizing` in `src/quant/quantFormulaBatch31.ts`; default registry through `quantEngine.ts`.
+- Uses CPPI risky allocation = multiplier × (current strategy equity − floor) / current equity, bounded by Kelly cap. Adds explicit `cppiFloorFraction` and `cppiMultiplier` config; both default to **0** and disable the formula until BOS sets deliberate values.
+- Requires >=2 positive finite strategy-equity points, strictly increasing and non-future timestamps. Invalid/missing equity or params fail closed; equity at/below floor returns zero. SIZING stays outside directional alpha; no order path.
+- Target registry: **174** (20 core +154 batch); catalogue coverage **150/228**, **78 remain**. Public OHLCV fixture leaves CPPI unavailable because it lacks strategy EQ and default params are disabled.
+- Dedicated tests, report generator, browser cache-bust, catalogue/audit and master context updated. Exact-head CI, generated browser bundle/public report and PR merge remain pending.
+- Live trading, order submission and withdrawals remain OFF. No main/LIVE release; free-only budget unchanged.
+
+
+## 219. Quant Batch 31 CI and generated-artifact synchronization — 3 December 2026
+
+- Current work branch: `feat/quant-formula-batch31`; PR #251 to `develop`. CPPI evaluator is implemented and registered as `cppi_sizing`, with explicit `cppiFloorFraction` and `cppiMultiplier` defaulting to zero (disabled until configured).
+- Exact catalogue coverage target on this branch: **150/228**, **78 pending**. Registry: **174** (20 core +154 batch). CPPI requires real strategy-equity history; OHLCV-only public fixture correctly reports it unavailable.
+- Initial PR test failures were caused by stale checked-in generated artifacts, not the CPPI unit tests: CI's generated bundle/report had the new ID/174 registry while the committed `public/quant-live.js` and public report were one batch behind.
+- CI improvement committed: `.github/workflows/test.yml` now regenerates the pinned esbuild bundle and checksum-verified public fixture report before `npm test`; `.github/workflows/quant-browser-bundle.yml` now also runs on `feat/**` pushes and synchronizes generated bundle/report back to the branch. The two concurrent initial runs raced to push; one generated-artifact commit succeeded, the other was rejected as non-fast-forward. Current branch head **3dd415aea5da7cd94eebba72bd89938ab585bab0** contains the generated bundle and report; verified bundle size **150,209 bytes** and it includes `cppi_sizing`.
+- Test workflow run on source commit `6efd54c18de4c36873bf20ee2ccce401726b2ce6` passed **420/420 Node tests**, strict TypeScript, Python offline tests and PostgreSQL integration. This run regenerated the bundle/report before testing. Exact-head validation for generated-artifact head `3dd415a...` is pending a fresh push-triggered run. The PR security workflow on `3dd415a...` returned `action_required` with no jobs; do not claim exact-head security checks passed.
+- PR #251 remains OPEN / NOT MERGED. Do not merge until the latest head has successful required CI and security evidence. Hostless, main and LIVE remain unchanged/unverified. Live orders, withdrawals and paid resources remain OFF.
+- Next: verify fresh checks on the latest branch head; fix any residual CI issues; then merge only to `develop`. Continue Batch32 using exact input contracts, update per-formula statuses, and maintain BLOCKED_INPUT for unavailable special feeds. No promise of profitability; require fee/slippage-aware walk-forward/OOS and paper ledger before any live-trading proposal.
+
+
+## 219. Quant Batch 31 CI and generated-artifact synchronization — 3 December 2026
+
+- Current work branch: `feat/quant-formula-batch31`; PR #251 to `develop`. CPPI evaluator `cppi_sizing` is implemented and registered; explicit `cppiFloorFraction` and `cppiMultiplier` default to zero, disabling it until configured.
+- Exact catalogue coverage target: **150/228**, **78 pending**. Registry: **174** (20 core +154 batch). CPPI requires real strategy equity; OHLCV-only fixture correctly reports it unavailable.
+- Initial PR tests failed only because checked-in generated bundle/report were one batch behind. CI was improved: `.github/workflows/test.yml` regenerates the pinned esbuild bundle and checksum-verified public report before `npm test`; `.github/workflows/quant-browser-bundle.yml` also runs on `feat/**` pushes and syncs generated artifacts to the branch.
+- Generated artifacts were committed at `3dd415aea5da7cd94eebba72bd89938ab585bab0`; bundle size **150,209 bytes**, includes `cppi_sizing`. A parallel first sync raced and failed non-fast-forward; subsequent syncs succeeded.
+- Test run on source commit `6efd54c18de4c36873bf20ee2ccce401726b2ce6` passed **420/420 Node tests**, strict TypeScript, Python offline tests and PostgreSQL integration. A fresh validation is now running on current branch head `a08485b053d8be80ceb2988bea067260b611e6dd`; Quant Scientific CI and security scans are also queued/running. Do not claim these are green until completed.
+- PR #251 remains OPEN / NOT MERGED. Do not merge until exact-head CI/security are successful. Hostless, main and LIVE remain unchanged/unverified. Live orders, withdrawals and paid resources remain OFF.
+- Next: verify current exact-head workflows, merge #251 only after all gates pass, then Batch32. Continue by exact input contract and maintain BLOCKED_INPUT for missing special feeds. Require fee/slippage-aware walk-forward/OOS and paper ledger; no profit guarantees.
