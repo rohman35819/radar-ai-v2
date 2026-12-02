@@ -16,7 +16,7 @@
     "peer_checksum_sha256": "8fe9f87d2ac61492ed78069c24a37c6bedff4d0225b3f7ead348837886ecaccc"
   },
   "engine": {
-    "registered": 170,
+    "registered": 173,
     "batch1": 33,
     "batch2": 15,
     "batch3": 3,
@@ -82,7 +82,9 @@
     "batch28": 1,
     "active_batch28": 0,
     "batch29": 1,
-    "active_batch29": 1
+    "active_batch29": 1,
+    "batch30": 3,
+    "active_batch30": 0
   },
   "batch21_formulas": [
     {
@@ -977,6 +979,26 @@
       "role": "RISK_FILTER",
       "raw": 0.4758936582151353,
       "normalized": 0.4758936582151353
+    }
+  ],
+  "batch30_formulas": [
+    {
+      "id": "two_scale_realized_variance_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "realized_kernel_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "bns_jump_test_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0
     }
   ]
 }
