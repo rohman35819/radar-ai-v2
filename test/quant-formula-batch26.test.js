@@ -60,7 +60,7 @@ test('Batch 26 registers three distinct trade-level RISK_FILTER evaluators', asy
   const ids = engine.createDefaultEngine().listFormulas().map((item) => item.id);
   for (const id of batch.BATCH26_FORMULA_IDS) assert.ok(ids.includes(id), id);
   assert.equal(ids.length, 175);
-  assert.equal(new Set(ids).size, 174);
+  assert.equal(new Set(ids).size, 175);
 });
 
 test('trade-level realized variance, semivariance and bipower variation return bounded scores', async () => {
