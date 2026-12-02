@@ -13,8 +13,10 @@
 
 import { registerBatch24Formulas } from './quantFormulaBatch24.ts';
 import { registerBatch25Formulas } from './quantFormulaBatch25.ts';
+import { registerBatch26Formulas } from './quantFormulaBatch26.ts';
 export { BATCH24_FORMULA_IDS } from './quantFormulaBatch24.ts';
 export { BATCH25_FORMULA_IDS } from './quantFormulaBatch25.ts';
+export { BATCH26_FORMULA_IDS } from './quantFormulaBatch26.ts';
 
 // ---------------------------------------------------------------------------
 // Core types
@@ -1170,6 +1172,7 @@ export function registerDefaultFormulas(engine: QuantFormulaEngine): void {
   registerBatch23Formulas(engine);
   registerBatch24Formulas(engine);
   registerBatch25Formulas(engine);
+  registerBatch26Formulas(engine);
 }
 
 // ---------------------------------------------------------------------------

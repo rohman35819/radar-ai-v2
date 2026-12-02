@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The current branch registers 164 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, 13 Batch 8 OHLCV volume/liquidity evaluators, 11 Batch 9 return-distribution/tail-risk filters, 5 Batch 10 dependence/stationarity diagnostics, 6 Batch 11 downside/performance evaluators, 2 Batch 12 stationarity/heteroskedasticity diagnostics, 3 Batch 13 pair cointegration evaluators, 2 Batch 14 adaptive pair evaluators, 4 Batch 15 order-book snapshot evaluators, 4 Batch 16 SIZING evaluators, 5 Batch 17 strategy-equity risk metrics, and 4 Batch 18 multi-asset SIZING evaluators, and 6 Batch 19 aggregate-trade evaluators, and 5 Batch 20 derivatives sentiment evaluators, and 2 Batch 21 order-book history evaluators, and 3 Batch 22 paper-trade performance evaluators, and 5 Batch 23 hierarchical-allocation, beta-exposure and paper-EQ statistics evaluators, and 3 Batch 24 Vasicek and jump-diffusion evaluators, and 2 Batch 25 GBM and fixed-fractional sizing evaluators. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
+The current branch registers 167 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, 13 Batch 8 OHLCV volume/liquidity evaluators, 11 Batch 9 return-distribution/tail-risk filters, 5 Batch 10 dependence/stationarity diagnostics, 6 Batch 11 downside/performance evaluators, 2 Batch 12 stationarity/heteroskedasticity diagnostics, 3 Batch 13 pair cointegration evaluators, 2 Batch 14 adaptive pair evaluators, 4 Batch 15 order-book snapshot evaluators, 4 Batch 16 SIZING evaluators, 5 Batch 17 strategy-equity risk metrics, and 4 Batch 18 multi-asset SIZING evaluators, and 6 Batch 19 aggregate-trade evaluators, and 5 Batch 20 derivatives sentiment evaluators, and 2 Batch 21 order-book history evaluators, and 3 Batch 22 paper-trade performance evaluators, and 5 Batch 23 hierarchical-allocation, beta-exposure and paper-EQ statistics evaluators, and 3 Batch 24 Vasicek and jump-diffusion evaluators, and 2 Batch 25 GBM and fixed-fractional sizing evaluators, and 3 Batch 26 trade-level realized-volatility evaluators. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
 
 ### 20 pre-existing core evaluators
 
@@ -522,7 +522,7 @@ The generated Batch 22 bundle is committed separately as `880104f486ffeb1c919600
 - Kou estimates asymmetric positive/negative exponential jump-tail second moments from the same observed return stream. It requires at least six jumps and three in each tail. This is an empirical moment approximation, not a full likelihood fit.
 - All formulas require at least 60 returns and strictly increasing, equally spaced candle timestamps. Malformed, irregular, short or flat data fail closed. No external feed or synthetic proxy is introduced. A follow-up hardening commit also rejects non-finite evaluation time and any future-dated candle (`openTime > context.now`); regression coverage added.
 - Test coverage added in `test/quant-formula-batch24.test.js`: role/registry, deterministic synthetic mean-reversion and jump fixtures, distinct Merton/Kou outputs, and short/flat/malformed/irregular input rejection.
-- Current source registry after Batch 25: **164** (20 core +144 batch evaluators). Exact catalogue coverage: **140/228**; **88 pending**. Four helper evaluators remain outside the catalogue.
+- Current source registry after Batch 26: **167** (20 core +147 batch evaluators). Exact catalogue coverage: **143/228**; **85 pending**. Four helper evaluators remain outside the catalogue.
 - Research-only: unit tests do not establish predictive edge. Walk-forward/OOS validation and calibration remain mandatory. No live trading, withdrawals, or order path enabled.
 - Browser bundle, exact-head CI, merge, Hostless Build and LIVE remain separate release gates until verified.
 
@@ -534,3 +534,12 @@ The generated Batch 22 bundle is committed separately as `880104f486ffeb1c919600
 - Dedicated Batch 25 tests cover role/registration, deterministic GBM output, risk-budget output and fail-closed malformed/short/flat/irregular/future inputs.
 - Registry: **164** (20 core +144 batch). Exact catalogue coverage: **140/228**; **88 pending**. Four helper evaluators remain outside the catalogue.
 - Browser bundle, public fixture report, exact-head CI and release are pending for this batch. Live trading and withdrawals remain OFF.
+
+
+## Batch 26 — trade-level realized volatility — 3 December 2026
+
+- Added three `RISK_FILTER` evaluators over the actual timestamped Binance aggregate-trade input: realized variance, downside realized semivariance, and Barndorff-Nielsen/Shephard bipower variation diffusion share.
+- Requires at least 61 prints / 60 log returns, increasing aggTrade IDs, nondecreasing timestamps, positive finite prices and quantities, latest print age <=180 seconds and future tolerance <=5 seconds. Missing/stale/malformed data fails closed; no candle proxy.
+- Realized variance safety score decreases monotonically as observed realized variance increases. Semivariance safety score is one minus downside-variance share. Bipower score is the bounded BV/RV diffusion share. These are sample-window risk diagnostics, not calibrated forecasts or execution controls.
+- Registry: **167** (20 core +147 batch). Exact catalogue coverage: **143/228**; **85 pending**. Four helper evaluators remain outside the catalogue.
+- Batch26 tests, public-data report and generated browser bundle are pending exact-head CI and must not be counted as released before checks pass. Live trading and withdrawals remain OFF.

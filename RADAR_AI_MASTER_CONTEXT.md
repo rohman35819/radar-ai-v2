@@ -4373,3 +4373,24 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Batch25 exact-head CI, regenerated public fixture report and browser bundle are NOT yet verified. Do not merge or claim active until tests and generated artifacts pass.
 - PR #241 merge only advances `develop`. No release to `main`, no Hostless Build/LIVE verification. Live trading, order submission and withdrawals remain OFF; no paid resources are enabled.
 - NEXT: finish Batch25 test/report/bundle regeneration and exact-head CI; create a consolidated Quant PR to develop only if the current branch requires it (otherwise PR #241 is already merged); then prepare a narrow, isolated Quant release from main after review. Continue remaining 88 formulas in input-contract-aware batches; mark options/trades/OB/EQ/multi-strategy-dependent rows BLOCKED_INPUT until real feed/ledger contracts exist.
+
+
+## 207. Quant Batch 25 merge — 3 December 2026
+
+- PR #245 merged to `develop` as `e0d5c963f7071a3b9b51381ebcda3d8f1402079c`. Exact-head checks on `4d802749f44eb6251a78f69fd33e49e8503bbeaa`: RADAR AI tests PASS, Quant Scientific CI PASS, security scans PASS, Quant browser bundle PASS.
+- Added `geometric_brownian_motion_signal` and `fixed_fractional_sizing` in `src/quant/quantFormulaBatch25.ts`, with dedicated deterministic tests, public-fixture report and generated browser bundle.
+- Current exact catalogue coverage: **140/228**; **88 remain**. Registry: **164** (20 core +144 batch evaluators), four helpers outside the catalogue.
+- Generated browser bundle `public/quant-live.js` is 140,662 bytes and contains both Batch25 IDs. Public fixture report records 164 registered, 130 active on BTC/ETH M5, and two active Batch25 evaluators. Cache-bust is `?v=20261203-b25`.
+- Live trading, order submission and withdrawals remain OFF. No release to main or Hostless/LIVE verification. Free-only budget policy remains unchanged.
+- NEXT: Batch26 should add real aggTrade-based realized variance / semivariance / bipower variation with strict timestamp, ID, price and quantity validation. Then proceed to other data-ready rows; options, quote+trade, multi-strategy EQ and cross-exchange formulas remain BLOCKED_INPUT until actual contracts exist.
+
+
+## 208. Quant Batch 26 implementation — trade-level realized volatility — 3 December 2026
+
+- Branch: `feat/quant-formula-batch26`, based on Batch25 merge commit `e0d5c963f7071a3b9b51381ebcda3d8f1402079c`.
+- Added `realized_variance_trade_risk_filter`, `realized_semivariance_trade_risk_filter`, and `bipower_variation_trade_risk_filter` in `src/quant/quantFormulaBatch26.ts`; default registration is wired through `quantEngine.ts`.
+- Inputs use only the existing timestamped Binance aggregate-trade contract. Require >=61 prints / 60 returns, increasing trade IDs, nondecreasing timestamps, positive finite price/quantity, latest print age <=180s and future tolerance <=5s. Missing/stale/malformed trades fail closed; no OHLCV proxy.
+- Batch26 has dedicated tests for registration/roles, bounded outputs, missing/short/stale/malformed/duplicate/future data. Registry target: 167 (20 core +147 batch); catalogue coverage 143/228, 85 remain.
+- Batch26 exact-head CI, browser bundle, public fixture report and release are NOT yet verified. Do not merge or claim active until all checks pass and generated artifacts are committed.
+- Public OHLCV-only fixture intentionally has no trade prints, so Batch26 should be registered but unavailable there. Real aggTrade feed is required to activate these risk filters.
+- Live trading, order submission and withdrawals remain OFF. No main/LIVE release. Free-only budget remains in force.
