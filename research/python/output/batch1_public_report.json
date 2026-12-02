@@ -16,7 +16,7 @@
     "peer_checksum_sha256": "8fe9f87d2ac61492ed78069c24a37c6bedff4d0225b3f7ead348837886ecaccc"
   },
   "engine": {
-    "registered": 167,
+    "registered": 168,
     "batch1": 33,
     "batch2": 15,
     "batch3": 3,
@@ -76,7 +76,9 @@
     "batch25": 2,
     "active_batch25": 2,
     "batch26": 3,
-    "active_batch26": 0
+    "active_batch26": 0,
+    "batch27": 1,
+    "active_batch27": 0
   },
   "batch21_formulas": [
     {
@@ -944,6 +946,14 @@
     },
     {
       "id": "bipower_variation_trade_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0
+    }
+  ],
+  "batch27_formulas": [
+    {
+      "id": "information_ratio_risk_filter",
       "role": "RISK_FILTER",
       "raw": null,
       "normalized": 0
