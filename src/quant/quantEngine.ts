@@ -123,6 +123,10 @@ export interface EngineConfig {
   readonly portfolioRiskAversion: number;
   /** Ryan Jones fixed-ratio profit increment; zero disables this sizing method until configured. */
   readonly fixedRatioDeltaUsd: number;
+  /** CPPI floor as a fraction of initial strategy equity; zero disables CPPI sizing. */
+  readonly cppiFloorFraction: number;
+  /** CPPI multiplier; zero disables CPPI sizing. */
+  readonly cppiMultiplier: number;
   /** Fraction of equity risked at the configured ATR stop distance. */
   readonly riskBudgetFraction: number;
   /** Threshold absolut composite score untuk sinyal LONG/SHORT. */
@@ -147,6 +151,8 @@ export const DEFAULT_ENGINE_CONFIG: EngineConfig = {
   targetAnnualVolatility: 0.2,
   portfolioRiskAversion: 3,
   fixedRatioDeltaUsd: 0,
+  cppiFloorFraction: 0,
+  cppiMultiplier: 0,
   riskBudgetFraction: 0.01,
   signalThreshold: 0.65,
   seed: 0x4e455855,
