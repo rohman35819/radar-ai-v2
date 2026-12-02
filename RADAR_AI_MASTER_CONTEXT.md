@@ -4564,3 +4564,14 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Target registry **177** (20 core +157 batch); exact catalogue coverage **153/228**, **75 remain**. Dedicated tests cover registration, Ledoit-Wolf bounds/minimum assets, correlated-vs-independent copula tails and invalid inputs.
 - Generated browser bundle/report and exact-head CI pending. No merge yet. Live trading/orders/withdrawals remain OFF; no paid resources; production `main`/Hostless unchanged.
 - NEXT: validate Batch33 with exact-head CI and public multi-asset fixture; merge only after tests, scientific, security and browser gates pass. Then Batch34 should prioritize contract-backed RET/PAIR estimators; options, quote+trade, liquidation and multi-strategy rows remain BLOCKED_INPUT until real data contracts exist.
+
+
+## 224. Quant Batch 33 merge — 3 December 2026
+
+- PR #263 merged to `develop` as **`3c5d7ef1371c27270673d05ed878b02a0f888581`**.
+- Exact-head `9ab6f72d72242c72a9cc503f4eb0f4892a37f858`: **429/429 Node tests**, strict TypeScript, Python offline tests, disposable PostgreSQL integration, Quant Scientific CI, Gitleaks, Trivy, branch source policy and Quant browser bundle all PASS.
+- Added `ledoit_wolf_covariance_reliability_filter` and `copula_tail_dependence_risk_filter` from exact-aligned multi-asset returns. Ledoit-Wolf uses beta/delta shrinkage intensity toward scaled identity; Copula estimates smoothed lower/upper 10% joint-tail dependence. Both fail closed for missing/short/flat/irregular/misaligned/future data.
+- Generated browser bundle `public/quant-live.js` synchronized (156,602 bytes; cache `20261203-b33`). Public BTC/ETH M5 report: **177 registered /133 active**; Copula active (raw 0.2140), Ledoit-Wolf unavailable because fixture has only two aligned assets and requires three. This is data availability, not performance evidence.
+- Exact catalogue coverage **153/228**, **75 remain**. Registry **177** (20 core +157 batch), four helpers outside catalogue.
+- Production `main`, Hostless and LIVE remain unchanged/unverified. Live trading/orders/withdrawals and paid resources remain OFF.
+- NEXT: Batch34 should first inspect the derivatives input contract and existing Batch20 coverage; add only distinct missing formulae among Open Interest Delta, OI/Volume Ratio, Long/Short Account Ratio and Funding Rate Raw. Do not duplicate existing funding/OI evaluators or infer unsupported liquidation data.
