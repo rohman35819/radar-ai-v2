@@ -4415,3 +4415,13 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Target registry: 168 (20 core +148 batch); catalogue coverage 144/228, 84 remain. Public OHLCV fixture intentionally leaves Batch27 inactive because no strategy equity ledger is present.
 - Exact-head CI, generated browser bundle/public report and PR merge are NOT yet verified. Do not claim active or merge until all gates pass.
 - Live trading, order submission and withdrawals remain OFF. No main/LIVE release; free-only budget unchanged.
+
+
+## 211. Quant Batch 27 merge — 3 December 2026
+
+- PR #247 merged to `develop` as `492d1abfee90c2e1f4e9790ad5aa7531bca5a4c0`. Exact-head `efa83d05e67154789b17beb8edabd8deb0d99da2`: RADAR AI tests PASS (402/402 Node tests, strict TypeScript, Python offline tests and disposable PostgreSQL integration), Quant Scientific CI PASS, security scans PASS, Quant browser bundle PASS.
+- Added `information_ratio_risk_filter` in `src/quant/quantFormulaBatch27.ts`. It consumes strategy-level equity and exact-timestamp aligned benchmark closes, computes annualized active-return / tracking-error ratio, and maps it to a bounded RISK_FILTER quality score.
+- Requires >=61 equity points / 60 active returns, timeframe-spaced timestamps, exact benchmark matches, no future observations and nonzero tracking error. No asset-price proxy. Public OHLCV-only fixture leaves it unavailable because strategy EQ is absent.
+- Current exact catalogue coverage: **144/228**; **84 remain**. Registry: **168** (20 core +148 batch evaluators), four helpers outside the catalogue. Browser bundle/report regenerated and committed.
+- Live trading, order submission and withdrawals remain OFF. No main/LIVE release. Free-only budget remains in force.
+- NEXT: Batch28 should prioritize data-ready strategy-equity/paper-ledger formulas such as Omega Ratio and Fixed Ratio Sizing. Fixed Ratio requires an explicit delta parameter; do not invent a default. Other rows requiring options, quote+trade, liquidation, cross-exchange or multi-strategy data remain BLOCKED_INPUT until a real contract exists.
