@@ -4351,3 +4351,13 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - CI pada head sebelumnya menemukan dua ekspektasi usang (report publik dan cache-bust test); keduanya telah diperbaiki pada head `868ca28aeea0d5931aba798b1bc12f6ace4b3c69`. Exact-head CI untuk PR #241 belum menghasilkan hasil lengkap; merge tetap diblokir sampai checks terverifikasi.
 - Hostless Build dan LIVE belum diverifikasi. Tidak ada perubahan ke live trading, withdrawal, atau order path; semua tetap OFF.
 - NEXT TASK: tunggu exact-head CI PR #241, review diff dan hasil bundle consistency; setelah semua gate lulus, merge ke develop sesuai aturan. Kemudian siapkan release Quant terisolasi ke main, verifikasi Hostless/LIVE, dan lanjutkan Batch 25 dari 90 formula tersisa.
+
+
+## 205. Quant Batch 24 timestamp look-ahead hardening — 3 December 2026
+
+- On the active Quant branch `feat/quant-formula-batch24`, Batch 24 return validation now rejects non-finite evaluation clocks and any candle with `openTime > context.now`. This closes a future-dated input/look-ahead gap in the new Vasicek/Merton/Kou evaluators.
+- Added regression test for future-dated candles, NaN clock and infinite clock.
+- Commits: source `57dc450b55f878a552d7e212549624a26c9d764a`; test `9bf07120302a739fb1cbacc22c943f31b13ac4ac`.
+- Exact-head GitHub Actions, full Node suite, strict TypeScript, scientific CI, security scan and regenerated browser bundle are pending verification on the resulting PR head. No merge, main release, Hostless Build or LIVE deployment is claimed.
+- Formula coverage remains 138/228 (90 pending). This is a validation hardening fix, not an increase in formula count. Research-only; live trading and withdrawals remain OFF.
+- NEXT TASK: verify exact-head checks for PR #241; then continue the remaining catalogue in bounded data-contract batches and validate strategy edge out-of-sample before any capital deployment.
