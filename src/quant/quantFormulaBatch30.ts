@@ -104,7 +104,14 @@ function bnsJumpRiskFilter(context: FormulaContext): number | null {
     const current = returns[index];
     if (previous === undefined || current === undefined) return null;
     bipower += Math.abs(previous) * Math.abs(current);
-    quarticitySum += Math.pow(Math.abs(previous), 4 / 3) * Math.pow(Math.abs(current), 4 / 3);
+  }
+  for (let index = 2; index < n; index += 1) {
+    const lagTwo = returns[index - 2];
+    const lagOne = returns[index - 1];
+    const current = returns[index];
+    if (lagTwo === undefined || lagOne === undefined || current === undefined) return null;
+    quarticitySum += Math.pow(Math.abs(lagTwo), 4 / 3) *
+      Math.pow(Math.abs(lagOne), 4 / 3) * Math.pow(Math.abs(current), 4 / 3);
   }
   bipower *= Math.PI / 2;
   if (!(bipower > 1e-16) || !Number.isFinite(bipower)) return null;
