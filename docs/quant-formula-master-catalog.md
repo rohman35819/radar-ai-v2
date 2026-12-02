@@ -5,8 +5,8 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 ## Verified count
 
 - Entries present in the pasted list: **228**, not 230. The message says 230 but two entries are not present in the pasted text. Do not invent the missing two.
-- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **150**.
-- Remaining entries not registered as distinct evaluators: **78**.
+- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **151**.
+- Remaining entries not registered as distinct evaluators: **77**.
 - Batch 1: 33/33 Trend & Momentum entries.
 - Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
 - Batch 3: 3 return-based statistical risk filters (Hurst R/S, Lo-MacKinlay Variance Ratio, Vol-of-Vol).
@@ -38,11 +38,12 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - Batch 29: 1 return-series risk evaluator (Variance Gamma method-of-moments tail-risk filter).
 - Batch 30: 3 aggTrade risk evaluators (Two-Scale Realized Variance, Bartlett Realized Kernel, and BNS Jump Test).
 - Batch 31: 1 strategy-equity sizing evaluator (CPPI with explicit floor and multiplier parameters).
+- Batch 32: 1 timestamp-aligned peer-return Transfer Entropy directional signal with circular-shift null correction.
 - Batch 16: 4 explicit SIZING evaluators (Continuous Kelly/Thorp, Fractional Kelly using strategy EQ, Volatility Targeting and ATR-Based Position Sizing).
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
-- These are source-branch counts for Batch31 branch `feat/quant-formula-batch31`. The generated browser bundle and public fixture report are synchronized on `develop`; PR #258 merged as `0d2d75a5eb811e13d6d2493dbb93bfcff1f9df76`. Hostless Build, production `main`, and LIVE are not verified.
+- These are source-branch counts for Batch32 branch `feat/quant-formula-batch32`, based on `develop` after Batch31. Batch32 is not merged yet; generated browser bundle/report and exact-head CI remain pending. Hostless Build, production `main`, and LIVE are not verified.
 
-## Already registered (150 exact catalogue entries)
+## Already registered (151 exact catalogue entries)
 
 **Group 1 — all 33 installed:** SMA, EMA, WMA, DEMA, TEMA, HMA, KAMA, VWMA, MACD, PPO, ADX/DMI, Aroon, Parabolic SAR, Supertrend, Ichimoku Cloud, Donchian Channel Breakout, Keltner Channel Breakout, RSI Wilder, Stochastic, Stochastic RSI, CCI, Williams %R, ROC, TRIX, Awesome Oscillator, Vortex, Coppock Curve, KST, Linear Regression Slope, Kalman Filter Trend, TSMOM, Cross-Sectional Momentum, Heikin-Ashi Trend.
 
@@ -50,7 +51,7 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 
 **Group 3 — 12 installed:** Close-to-Close Historical Volatility, Parkinson, Garman-Klass, Rogers-Satchell, Yang-Zhang, EWMA Volatility, ATR (combined ATR/NATR evaluator), NATR (independently exposed in Batch 8), Chaikin Volatility, Bollinger Bandwidth, Historical Volatility Percentile Rank, Volatility Regime Ratio.
 
-Of the 228 supplied catalogue entries, **150** currently have distinct registered TypeScript evaluators through Batch31 and **78** remain pending or blocked by missing input contracts. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
+Of the 228 supplied catalogue entries, **151** currently have distinct registered TypeScript evaluators through Batch32 and **77** remain pending or blocked by missing input contracts. ATR and NATR currently share one combined evaluator; NATR is not independently exposed as a separate output.
 
 **Group 3 — 7 additional installed:** Vol-of-Vol (Batch 3), Volatility Cone (Batch 4), GARCH(1,1) (Batch 5), EGARCH(1,1) and GJR-GARCH(1,1) (Batch 6), Close-to-Close Historical Volatility and NATR (Batch 8).
 
@@ -559,3 +560,13 @@ Exact catalogue coverage after Batch 20: 125/228; 103 remain pending. Default re
 - Requires at least two positive finite strategy-equity points with strictly increasing, non-future timestamps. Missing/malformed EQ or invalid parameters fail closed; equity at/below floor yields zero allocation.
 - Exact catalogue coverage after Batch 31: **150/228**; **78 remain**. Default registry: **174** (20 legacy core +154 batch evaluators), with four research helpers outside the catalogue.
 - Output is a research allocation fraction, not notional or an order. Live trading and withdrawals remain OFF.
+
+
+## Batch 32 implementation notes — Transfer Entropy — 3 December 2026
+
+- Added `transfer_entropy_directional_signal` (SIGNAL) using exact timestamp-aligned target and peer candle closes, converted to log returns. Requires at least 256 returns, strict increasing timestamps, exact timeframe spacing, positive finite closes and no future candles. No index-based joins or price proxies.
+- Discretizes the complete return series into four equal-frequency bins with tied quantile edges collapsed; lagged and current states reuse the same thresholds.
+- Estimates (TE(X\rightarrow Y)=I(Y_t;X_{t-1}\mid Y_{t-1})) in bits, then subtracts the mean of 24 deterministic circular-shift surrogates to reduce plug-in finite-sample bias. The bidirectional TE difference identifies the leading series; the latest return of that leader supplies a bounded [-1,1] directional heuristic.
+- This is a research signal, not proof of causality, p-value, or predictive edge. Requires real peer return history. Missing/misaligned/irregular/flat/short/future data fails closed. OOS, multiple-testing and transaction-cost validation remain required.
+- Target registry: **175** (20 legacy core +155 batch evaluators); exact catalogue coverage **151/228**, **77 remain**. Four research helpers remain outside the catalogue.
+- Dedicated tests cover registration, synthetic peer-to-target information lead, independent/absent/short peer history, timestamp mismatch/gaps, future data, duplicate timestamps and flat series. Generated browser bundle/report and exact-head CI pending.

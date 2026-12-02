@@ -4530,3 +4530,14 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Current exact catalogue coverage: **150/228**, **78 remain**. Registry: **174** (20 core +154 batch evaluators), four helpers outside catalogue. This is evaluator coverage, not proof of profitability or out-of-sample validation.
 - No merge to production `main`, no Hostless deployment claim, and no LIVE verification. Live trading, order submission, withdrawals and paid resources remain OFF. Free-only development policy unchanged.
 - NEXT: Batch32 should prioritize contract-backed remaining RET/PAIR formulae (candidate: Transfer Entropy using exact timestamp-aligned `peerCandles`, with finite-sample correction and synthetic causal-direction tests). Before coding, confirm no duplicate evaluator and preserve strict no-lookahead alignment. Options, quote+trade history, liquidation feeds, multi-strategy ledgers and user-specific inputs remain BLOCKED_INPUT until real contracts exist.
+
+
+## 221. Quant Batch 32 implementation — Transfer Entropy — 3 December 2026
+
+- Branch: `feat/quant-formula-batch32`, based on develop after Batch31 and documentation handoff PR #259 merge `5d7bbb2cd1b28b808efacd2601d4c23b3f54032b`.
+- Added `transfer_entropy_directional_signal` in `src/quant/quantFormulaBatch32.ts`; exact timestamp-aligned peer/target candles are converted to log returns. It computes bidirectional (I(Y_t;X_{t-1}\mid Y_{t-1})) with four equal-frequency bins, then subtracts the mean of 24 deterministic circular-shift surrogates to reduce plug-in finite-sample bias.
+- Directional heuristic: stronger adjusted TE identifies the leading series; sign of the leader's latest return produces a bounded [-1,1] SIGNAL. This is not proof of causality, a p-value, or a validated predictive edge.
+- Strict input gates: >=256 returns, exact timestamp equality across peer/target, timeframe-spaced strictly increasing candles, positive finite closes, no future observations. Missing/misaligned/irregular/flat/short input fails closed; no proxy.
+- Added dedicated tests for synthetic peer-to-target causality, independent/absent/short peers, timestamp mismatch/gaps, future data, duplicates and flat returns. Updated default registry to target **175** (20 core +155 batch); exact catalogue coverage **151/228**, **77 remain**.
+- Generated browser bundle/public report and exact-head CI pending. No merge yet. Live trading, order submission and withdrawals remain OFF; no paid resources; production `main` and Hostless remain unchanged.
+- NEXT: run exact-head CI and validate public BTC/ETH M5 fixture activation; merge only after test/scientific/security/browser gates pass. Then Batch33 should classify remaining 77 rows by real input availability, prioritize distinct contract-backed estimators, and mark missing options/quote+trade/liquidation/multi-strategy inputs BLOCKED_INPUT.
