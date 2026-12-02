@@ -34,13 +34,13 @@ function median(values: readonly number[]): number {
 /** Strict, equally-spaced candle contract; no silently skipped bars or future data. */
 function validatedReturns(context: FormulaContext): number[] | null {
   const candles = context.candles;
-  if (candles.length < 61) return null;
+  if (!Number.isFinite(context.now) || candles.length < 61) return null;
   const closes: number[] = [];
   let previousTime = Number.NEGATIVE_INFINITY;
   let interval: number | null = null;
   for (const candle of candles) {
     if (!Number.isFinite(candle.openTime) || candle.openTime <= previousTime ||
-        !Number.isFinite(candle.close) || candle.close <= 0) return null;
+        candle.openTime > context.now || !Number.isFinite(candle.close) || candle.close <= 0) return null;
     if (previousTime !== Number.NEGATIVE_INFINITY) {
       const currentInterval = candle.openTime - previousTime;
       if (!(currentInterval > 0)) return null;
