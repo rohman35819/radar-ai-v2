@@ -51,13 +51,20 @@ function logReturns(closes: readonly number[]): number[] | null {
   return result.length >= MIN_RETURNS ? result : null;
 }
 
+function hasVariance(values: readonly number[]): boolean {
+  if (values.length < 2) return false;
+  const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+  const variance = values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / values.length;
+  return Number.isFinite(variance) && variance > EPSILON;
+}
+
 function buildStandardizedPanel(context: FormulaContext): StandardizedPanel | null {
   const intervalMs = TIMEFRAME_MS[context.timeframe];
   if (!Number.isFinite(context.now) || !Number.isFinite(intervalMs)) return null;
   const target = strictSeries(context.candles, context.now, intervalMs);
   if (!target) return null;
   const targetReturns = logReturns(target.closes);
-  if (!targetReturns) return null;
+  if (!targetReturns || !hasVariance(targetReturns)) return null;
   const series: number[][] = [targetReturns];
 
   for (const candles of Object.values(context.peerCandles)) {
@@ -65,7 +72,7 @@ function buildStandardizedPanel(context: FormulaContext): StandardizedPanel | nu
     if (!peer || peer.timestamps.length !== target.timestamps.length ||
         peer.timestamps.some((timestamp, index) => timestamp !== target.timestamps[index])) continue;
     const returns = logReturns(peer.closes);
-    if (returns && returns.length === targetReturns.length) series.push(returns);
+    if (returns && returns.length === targetReturns.length && hasVariance(returns)) series.push(returns);
   }
   const p = series.length;
   const n = targetReturns.length;
