@@ -50,8 +50,11 @@ function input(candles) {
 function vasicekReturns(count = 160) {
   const values = [];
   let state = 0;
+  let seed = 42;
   for (let index = 0; index < count; index += 1) {
-    state = 0.00005 + 0.65 * (state - 0.00005) + Math.sin(index * 1.73) * 0.001;
+    seed = (1664525 * seed + 1013904223) % 4_294_967_296;
+    const noise = (seed / 4_294_967_296 - 0.5) * 0.002;
+    state = 0.00005 + 0.65 * (state - 0.00005) + noise;
     values.push(state);
   }
   return values;
