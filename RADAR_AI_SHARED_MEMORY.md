@@ -108,3 +108,12 @@
 - Requires >=256 returns, exact timestamp equality, timeframe spacing, positive finite closes, no future data. Missing/misaligned/irregular/flat/short data fails closed. Not proof of causality/predictive edge.
 - Target coverage **151/228**, **77 remaining**; registry **175** (20 core +155 batch). Generated bundle/report and exact-head CI pending.
 - Live trading/orders/withdrawals and paid resources OFF. Next: run all CI/security/browser gates; merge only if exact-head green.
+
+
+## Quant Trading handoff — Batch32 merged (3 Dec 2026)
+- PR #261 merged to `develop` as `e28581c018323dab6bfe834175f414852ca4a23a`.
+- Exact-head `e46d9d09dfc1d8bbd070bd9601257c2d23a071d7`: 425/425 Node tests, TypeScript, Python, disposable PostgreSQL, Quant Scientific CI, Gitleaks, Trivy, branch policy and browser bundle PASS.
+- Added `transfer_entropy_directional_signal`: exact-aligned peer/target returns, bidirectional conditional mutual information, 24 circular-shift null surrogates, bounded directional heuristic; not p-value/causal proof.
+- Coverage **151/228**, **77 remain**; registry **175** (20 core +155 batch). Public fixture report 175 registered/132 active; Batch32 active with raw score 1.0 on historical BTC/ETH M5 sample (not performance evidence).
+- Generated browser bundle/report synchronized. Main/Hostless/LIVE unchanged; live trading/orders/withdrawals and paid resources OFF.
+- Next Batch33 candidate: Ledoit-Wolf shrinkage covariance or Copula Tail Dependence using exact aligned peer returns; audit method/input contracts before implementing.
