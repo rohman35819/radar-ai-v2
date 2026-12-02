@@ -28,6 +28,8 @@ jobs:
             --outfile=/tmp/quant-live.js
           node --check /tmp/quant-live.js
           wc -c /tmp/quant-live.js
+      - name: Regenerate checksum-verified public fixture report
+        run: node scripts/quant-batch1-public-check.mjs
       - name: Export generated bundle for API synchronization
         run: |
           echo "QUANT_BUNDLE_BEGIN"
@@ -38,5 +40,12 @@ jobs:
         with:
           name: quant-live-bundle
           path: /tmp/quant-live.js
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload regenerated public fixture report
+        uses: actions/upload-artifact@v4
+        with:
+          name: quant-public-data-report
+          path: research/python/output/batch1_public_report.json
           if-no-files-found: error
           retention-days: 7
