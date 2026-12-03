@@ -74,6 +74,20 @@ test('S14: testnet adapter has no withdrawal path and live venue is blocked', as
     assert.ok(/\/(fapi\/v2\/positionRisk|fapi\/v1\/openOrders|fapi\/v1\/exchangeInfo|fapi\/v1\/order)\?/.test(url));
   }
 
+  const flatAdapter = new lib.BinanceFuturesTestnetAdapter({
+    baseUrl: 'https://testnet.binancefuture.com', environment: 'testnet',
+    apiKey: 'test-key-placeholder', apiSecret: 'test-secret-placeholder',
+    fetchImpl: async () => new Response(JSON.stringify([{
+      symbol: 'BTCUSDT', positionAmt: '0', entryPrice: '0', markPrice: '100',
+      liquidationPrice: '0', marginType: 'isolated', positionSide: 'BOTH', time: fx.NOW_MS,
+    }]), { status: 200, headers: { 'content-type': 'application/json' } }),
+  });
+  const flat = await flatAdapter.readPosition('BTCUSDT', 'LONG');
+  assert.equal(flat.quantity, 0);
+  assert.equal(flat.entry_price, 0);
+  assert.equal(lib.isPositionSnapshot(flat), true);
+  assert.equal((await flatAdapter.listOpenPositions()).length, 0);
+
   const hedgeAdapter = new lib.BinanceFuturesTestnetAdapter({
     baseUrl: 'https://testnet.binancefuture.com', environment: 'testnet',
     apiKey: 'test-key-placeholder', apiSecret: 'test-secret-placeholder',
@@ -130,6 +144,8 @@ test('contracts, provenance, redaction and fail-closed validation', async () => 
   assert.equal(lib.isExitPolicyV1(pol), true);
   assert.equal(lib.isExitPolicyV1({ ...pol, initial_risk: -1 }), false);
   assert.equal(lib.isPositionSnapshot(snap), true);
+  assert.equal(lib.isPositionSnapshot({ ...snap, quantity: 0, entry_price: 0 }), true);
+  assert.equal(lib.isPositionSnapshot({ ...snap, quantity: 0, entry_price: -1 }), false);
   assert.equal(lib.isPositionSnapshot({ ...snap, mark_price: 0 }), false);
   assert.equal(lib.redact({ api_key: 'DO-NOT-LEAK', secret: 'DO-NOT-LEAK', note: 'ok' }).includes('DO-NOT-LEAK'), false);
 
