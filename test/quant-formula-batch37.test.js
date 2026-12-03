@@ -61,7 +61,7 @@ test('Batch 37 registers a two-state Gaussian HMM as a RISK_FILTER', async () =>
   const ids = engine.createDefaultEngine().listFormulas().map((item) => item.id);
   assert.ok(ids.includes('hidden_markov_regime_risk_filter'));
   assert.equal(ids.length, 184);
-  assert.equal(new Set(ids).size, 183);
+  assert.equal(new Set(ids).size, 184);
 });
 
 test('HMM forward posterior assigns greater next-period risk after a high-volatility terminal regime', async () => {
