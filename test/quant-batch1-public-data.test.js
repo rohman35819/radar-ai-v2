@@ -130,7 +130,7 @@ test('181 formulas including batches 1–36 evaluate on checksum-verified public
   assert.equal(batch34.length, 2);
   assert.equal(batch35.length, 1);
   assert.equal(batch36.length, 1);
-  assert.ok(batch36.every((item) => item.role === 'RISK_FILTER' && (item.raw === null || Number.isFinite(item.raw)), 'HMM may fail closed if the public sample does not support two distinct volatility states');
+  assert.ok(batch36.every((item) => item.role === 'RISK_FILTER' && (item.raw === null || Number.isFinite(item.raw))), 'observed Markov filter must be finite or fail closed when regime transitions are unsupported');
   assert.ok(batch35.every((item) => item.role === 'SIGNAL' && item.raw === null), 'public OHLCV fixture has no aggregate-trade events for Hawkes');
   assert.ok(batch34.some((item) => item.role === 'SIGNAL'));
   assert.ok(batch34.some((item) => item.role === 'RISK_FILTER'));
