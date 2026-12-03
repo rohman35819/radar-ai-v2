@@ -176,7 +176,6 @@ const report = {
     batch33: quant.BATCH33_FORMULA_IDS.length,
     batch34: quant.BATCH34_FORMULA_IDS.length,
     batch35: quant.BATCH35_FORMULA_IDS.length,
-    batch35: quant.BATCH35_FORMULA_IDS.length,
     active: snapshot.formulas.filter((item) => item.raw !== null).length,
     active_batch1: batchResults.filter((item) => item.raw !== null).length,
     active_batch2: batch2Results.filter((item) => item.raw !== null).length,
@@ -213,7 +212,6 @@ const report = {
     active_batch33: batch33Results.filter((item) => item.raw !== null).length,
     active_batch34: batch34Results.filter((item) => item.raw !== null).length,
     active_batch35: batch35Results.filter((item) => item.raw !== null).length,
-    active_batch35: batch35Results.filter((item) => item.raw !== null).length,
     composite_alpha_score: snapshot.compositeAlphaScore,
     role_scores: snapshot.roleScores,
   },
@@ -231,7 +229,6 @@ const report = {
   batch32_formulas: batch32Results.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })),
   batch33_formulas: batch33Results.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })),
   batch34_formulas: batch34Results.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })),
-  batch35_formulas: batch35Results.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })),
   batch35_formulas: batch35Results.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })),
   batch20_formulas: batch20Results.map((item) => ({
     id: item.id, role: item.role, raw: item.raw, normalized: item.normalized,
