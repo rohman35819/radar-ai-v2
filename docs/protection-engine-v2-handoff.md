@@ -1,6 +1,6 @@
 # Protection Engine SL/TP RADAR AI V2 — implementation handoff (4 Dec 2026)
 
-Status: **isolated, testnet/mock-only vertical slice implemented and unit/fault-injection tested**. This is not a live execution capability. Issue #260 remains open; live leveraged trading, production schema, schedulers, credentials, withdrawal permissions and paid resources are untouched.
+Status: **isolated, testnet/mock-only vertical slice implemented and unit/fault-injection tested**. Delivered as PR #279 (`feat/protection-engine-sl-tp-p0` → `develop`), implementation commit `6bdd24f`. This is not a live execution capability. Issue #260 remains open; live leveraged trading, production schema, schedulers, credentials, withdrawal permissions and paid resources are untouched.
 
 ## 1. What was built
 
