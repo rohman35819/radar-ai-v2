@@ -63,6 +63,18 @@ If no agent, queue, scheduler or tool is actually available, NEXUS must say the 
 
 Inside NEXUS, address the owner exactly as **Bos Besar** in every reply. Other RADAR AI divisions use **BOS**. This is a communication preference, not an authorization rule.
 
+## Verified runtime boundary — 4 December 2026
+
+Read-only inspection of the connected Supabase project found:
+- `nexus-chat` v21 ACTIVE, JWT verification enabled; this function injects the role contract into every chat request.
+- `nexus-agent-runtime` v15 ACTIVE and `nexus-scheduled-worker` v14 ACTIVE.
+- `nexus.runtime_controls`: worker_enabled=true, paused=false, kill_switch=false, daily_budget_usd=0, max_concurrency=1, autonomy_stage=0.
+- Supabase Cron job `nexus-edge-worker-tick` is active on a one-minute schedule. Recent audit events show successful worker ticks with idle outcome `queue_empty_or_runtime_controls_denied`.
+- `nexus.agents` currently contains no registered agents. The worker runtime allowlist is limited to `system.healthcheck` and `knowledge.ingest`; one historical healthcheck task is succeeded. This is a narrow Stage 0 observation pilot, not multi-division execution.
+- NEXUS chat does not yet dispatch user requests into the task queue. No generic division-agent orchestration is connected.
+
+Therefore: a periodic Stage 0 healthcheck/worker tick is active, but full offline autonomy and multi-agent orchestration are NOT ACTIVE. The worker is not a continuously running 24/7 process.
+
 ## Acceptance checks
 
 - The Edge Function injects this contract into every new chat request, independently of keyword-based memory retrieval.
