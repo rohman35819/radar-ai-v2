@@ -4575,3 +4575,14 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Exact catalogue coverage **153/228**, **75 remain**. Registry **177** (20 core +157 batch), four helpers outside catalogue.
 - Production `main`, Hostless and LIVE remain unchanged/unverified. Live trading/orders/withdrawals and paid resources remain OFF.
 - NEXT: Batch34 should first inspect the derivatives input contract and existing Batch20 coverage; add only distinct missing formulae among Open Interest Delta, OI/Volume Ratio, Long/Short Account Ratio and Funding Rate Raw. Do not duplicate existing funding/OI evaluators or infer unsupported liquidation data.
+
+
+## 225. Quant Batch 34 implementation — PCA and Marchenko-Pastur — 3 December 2026
+
+- Branch: `feat/quant-formula-batch34`, based on develop after Batch33 and docs handoff PR #264.
+- Added `pca_market_factor_signal` (SIGNAL): exact-aligned multi-asset returns, standardized correlation matrix, symmetric Jacobi eigen decomposition, leading PC loading orientation anchored to target asset, latest PC shock normalized to [-1,1]. Requires >=256 returns and >=3 assets.
+- Added `marchenko_pastur_denoising_risk_filter` (RISK_FILTER): fraction of correlation eigenvariance above the MP upper noise edge (1+sqrt(p/n))². Requires >=256 returns and >=3 assets.
+- Both require exact timestamp equality, timeframe-spaced strictly increasing candles, positive finite closes and no future data; flat peers excluded, insufficient assets fail closed.
+- Target registry **179** (20 core +159 batch); exact catalogue coverage **155/228**, **73 remain**. Dedicated tests cover registration/roles, synthetic common-factor direction, common-vs-independent eigenvariance and invalid inputs.
+- Generated browser bundle/report and exact-head CI pending. No merge yet. Live trading/orders/withdrawals remain OFF; no paid resources; production `main`/Hostless unchanged.
+- NEXT: validate Batch34 with exact-head tests/scientific/security/browser gates and public fixture; merge only if all green. Batch35 should review remaining single-asset RET tests and trade-print inputs; preserve BLOCKED_INPUT for options/quote+trade/liquidation/multi-strategy rows.
