@@ -1413,8 +1413,8 @@ test('registry has no fixed formula cap and evaluates 230+ registered formulas',
   }));
   for (const definition of extra) engine.registerFormula(definition);
   const snapshot = engine.evaluateAll(input());
-  assert.equal(snapshot.formulas.length, 631);
-  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 631);
+  assert.equal(snapshot.formulas.length, 632);
+  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 632);
   assert.ok(snapshot.formulas.every((item) => Number.isFinite(item.normalized)));
 });
 
