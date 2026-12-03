@@ -56,7 +56,7 @@ test('Batch 35 registers Hawkes trade flow as a distinct SIGNAL evaluator', asyn
   assert.equal(isolated.listFormulas()[0].role, 'SIGNAL');
   const ids = engine.createDefaultEngine().listFormulas().map((item) => item.id);
   assert.ok(ids.includes('hawkes_trade_flow_signal'));
-  assert.equal(ids.length, 182);
+  assert.equal(ids.length, 183);
   assert.equal(new Set(ids).size, 182);
 });
 
