@@ -1,7 +1,7 @@
 # Quant Formula Coverage Audit — BOS/Grok Formula Set
 
 **Audit date:** 3 December 2026 (Asia/Jakarta)  
-**Target branch:** `develop`  
+**Target branch:** `feat/quant-formula-batch37` (compared against `develop` baseline)  
 **Scope:** Compare the formula families supplied by BOS with code that is actually present in the repository. This document is an implementation/readiness audit, not a claim that every listed formula is active.
 
 ## Status vocabulary
@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The current develop branch after Batch36 registers 181 evaluators: 20 pre-existing core evaluators, 33 Batch 1 technical indicators, 15 Batch 2 OHLCV/return-based factors, 3 Batch 3 return-based statistical risk filters, 3 Batch 4 empirical risk filters, 1 Batch 5 GARCH estimator, 2 Batch 6 asymmetric GARCH estimators, 2 Batch 7 rank-correlation filters, 13 Batch 8 OHLCV volume/liquidity evaluators, 11 Batch 9 return-distribution/tail-risk filters, 5 Batch 10 dependence/stationarity diagnostics, 6 Batch 11 downside/performance evaluators, 2 Batch 12 stationarity/heteroskedasticity diagnostics, 3 Batch 13 pair cointegration evaluators, 2 Batch 14 adaptive pair evaluators, 4 Batch 15 order-book snapshot evaluators, 4 Batch 16 SIZING evaluators, 5 Batch 17 strategy-equity risk metrics, and 4 Batch 18 multi-asset SIZING evaluators, and 6 Batch 19 aggregate-trade evaluators, and 5 Batch 20 derivatives sentiment evaluators, and 2 Batch 21 order-book history evaluators, and 3 Batch 22 paper-trade performance evaluators, and 5 Batch 23 hierarchical-allocation, beta-exposure and paper-EQ statistics evaluators, and 3 Batch 24 Vasicek and jump-diffusion evaluators, and 2 Batch 25 GBM and fixed-fractional sizing evaluators, and 3 Batch 26 trade-level realized-volatility evaluators, and 1 Batch 27 Information Ratio evaluator, and 1 Batch 28 Fixed Ratio SIZING evaluator, and 1 Batch 29 Variance Gamma risk evaluator, and 3 Batch 30 trade-level realized-volatility evaluators, and 1 Batch 31 CPPI SIZING evaluator. The registry is a dynamic `Map`, has unique-ID validation, and has no fixed formula-count cap.
+The current Batch37 PR branch registers **182 evaluators**: 20 pre-existing core evaluators plus 162 batch evaluators across Batches 1–37. The registry is a dynamic `Map`, has unique-ID validation, and no fixed formula-count cap. Exact catalogue coverage on this PR branch is **158/228**; **70 rows remain**. Four research helpers remain outside the catalogue. The `develop` baseline before PR #271 remains 181 registered /157 exact catalogue rows (71 remaining) until the HMM PR merges.
 
 ### 20 pre-existing core evaluators
 
