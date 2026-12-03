@@ -1,7 +1,25 @@
 # DIVISION 07 — KNOWLEDGE & MEMORY SYSTEMS
 
-**Status:** Charter and staged architecture proposal; no claim of active durable NEXUS memory service.  
+**Status:** Charter plus deployed NEXUS knowledge and owner-scoped memory retrieval; adversarial QA and full lifecycle controls remain incomplete.  
 **Owner:** Executive Office / Chief AI Officer. **Lead domain:** Knowledge and memory.
+
+
+
+## Current live implementation — 3 December 2026
+
+- Supabase project radar-nexus-core is ACTIVE_HEALTHY; live schema is private `nexus`.
+- `nexus.knowledge_documents`: 7 records, all approved. `nexus.memory_records`: 5 records, all approved.
+- Deployed `nexus-chat` v19 is ACTIVE with JWT verification. It derives the owner from `auth.getUser()`, retrieves shared knowledge from a fixed namespace, and retrieves project + authenticated-owner user memory through server-side RPCs.
+- `nexus_retrieve_knowledge` and `nexus_retrieve_memory` are SECURITY DEFINER with fixed search_path and EXECUTE observed only for postgres/service_role. Memory filtering applies owner, scope/scope_id, approval, validity, retention and sensitivity before ranking.
+- User-scope confidential memory is only included for the authenticated owner's own scope; project memory excludes confidential records. This behavior still needs adversarial tests.
+- Retrieval is keyword/full-text (ILIKE + PostgreSQL simple tsvector/GIN), not embedding/vector semantic search. No paid embedding service or vector database is in use.
+- The pure helper `src/memory/retrieval.mts` still models legacy `radar_memory_records` fields and is not the live `nexus.memory_records` adapter.
+- Current test `test/nexus-chat-memory-retrieval.test.js` verifies source-string wiring only; it is not proof of database authorization or cross-owner isolation.
+- Supabase security advisors report 12 RLS-enabled nexus tables without direct policies (private schema design; all privileged RPCs still require review), pg_net in public, anonymous-access policies on cron metadata, and leaked-password protection disabled. Divisi 01 must review.
+
+**Implementation status:** D07-N0 taxonomy/architecture is documented; D07-N2 relational/full-text retrieval and the NEXUS chat retrieval path are deployed; D07-N3 is partially implemented. D07-N4 continuous curation/learning, approval workflow, source refresh, contradiction/supersession, retention/deletion/export and adversarial evaluation are not complete.
+
+Evidence and current backlog: [issue #244](https://github.com/rohman35819/radar-ai-v2/issues/244).
 
 ## Mission
 Give RADAR AI NEXUS reliable, durable, attributable knowledge across sessions and agents. Preserve decisions and validated learning without turning chat transcripts, hidden reasoning or unreviewed model output into canonical truth.
@@ -48,12 +66,12 @@ Curate approved project decisions and technical records in version-controlled Ma
 Accept when every record links to a source/revision, carries approval status and has an owner/review date.
 
 ### D07-N2 — PostgreSQL retrieval design
-Evaluate existing database/migrations first; propose relational storage + full-text retrieval before vector search. No new DB, Redis or vector service without cost/security approval.
-Accept with authorization-before-ranking tests, stale/superseded filtering, conflict tests, deletion/retention tests and restore plan.
+Relational storage and bounded PostgreSQL keyword/full-text retrieval are deployed in the existing NEXUS private schema. No new DB, Redis or vector service is authorized.
+Remaining acceptance: adversarial authorization-before-ranking, stale/superseded filtering, conflict, deletion/retention and restore tests.
 
 ### D07-N3 — Memory adapter and evaluation
-Implement read/write adapter only after schema, DB capacity and independent reviews are accepted.
-Accept with provenance-preserving round trips, role isolation, deterministic retrieval tests and benchmarked precision/recall; memory OFF until separately approved.
+Owner-scoped project/user memory retrieval is connected to deployed nexus-chat v19 through server-side RPCs. The legacy TypeScript helper remains schema-incompatible and must not be wired directly.
+Accept only after provenance-preserving round trips, role isolation, adversarial retrieval tests and benchmarked precision/recall; distinguish deployed retrieval from a fully governed memory lifecycle.
 
 ### D07-N4 — Continuous learning loop
 Capture feedback and benchmark regressions; curate skill/knowledge updates through review. No automatic model-weight changes.
@@ -66,12 +84,15 @@ Only Divisi 04-led feasibility study for licensed open-weight model fine-tuning/
 Provenance completeness 100%; unauthorized retrieval zero; stale/superseded retrieval rate; duplicate/conflict rate; retrieval precision/recall; decision recovery time; regression rate after knowledge updates; backup restore success; Rp0 operating cost.
 
 ## First backlog
-- D07-001: inventory existing shared memory, master context and existing migration/PR work; identify canonical source per fact.
-- D07-002: schema for Decision/Knowledge/Skill/TaskOutcome/Evaluation with provenance and lifecycle.
-- D07-003: curated seed set from approved project decisions; no chat archive.
-- D07-004: retrieval authorization and stale-record tests with Divisi 01/05.
-- D07-005: PostgreSQL full-text feasibility using existing infrastructure; no provisioning.
-- D07-006: fixed NEXUS capability benchmark dataset with Divisi 04/05.
+- D07-001: reconcile current deployed memory/knowledge implementation with repository docs; issue #244 tracks the live audit.
+- D07-002: verify canonical source/revision and approval metadata for the existing 7 knowledge + 5 memory records without copying private bodies into GitHub.
+- D07-003: add disposable PostgreSQL tests for owner/scope/sensitivity/approval/validity/retention filtering before ranking.
+- D07-004: add authenticated Edge Function tests for owner spoofing, cross-owner conversation IDs and confidential-scope boundaries with Divisi 01/05.
+- D07-005: align or retire the legacy TypeScript retrieval helper; do not assume it matches live nexus.memory_records.
+- D07-006: implement source refresh, supersession/conflict, curator approval, retention/export/deletion and fixed capability benchmark only after security/QA gates.
 
 ## Handoff format
 Record ID, class, claim/summary, source ref+revision, scope, sensitivity, validity, status, confidence, owner, reviewer, created/updated time, supersedes and retention class. Never store hidden reasoning.
+
+
+Current live audit and code/doc reconciliation are also tracked on branch `docs/division07-live-memory-reconcile-20261203`; branch is documentation-only and has not been merged or deployed.
