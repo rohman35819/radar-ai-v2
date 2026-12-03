@@ -81,7 +81,7 @@ test('Batch 38 registers CIR variance-state as a distinct SIGNAL evaluator', asy
   const ids = engine.createDefaultEngine().listFormulas().map((item) => item.id);
   assert.ok(ids.includes('cir_variance_state_signal'));
   assert.equal(ids.length, 184);
-  assert.equal(new Set(ids).size, 183);
+  assert.equal(new Set(ids).size, 184);
 });
 
 test('CIR conditional-moment fit scales positive and negative recent drift by forecast variance', async () => {
