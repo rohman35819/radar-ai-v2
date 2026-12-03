@@ -1,6 +1,6 @@
 # RADAR AI Shared Project Memory
 
-> Compact, curated cross-agent handoff; not a chat archive. Last verified: 3 December 2026.
+> Compact, curated cross-agent handoff; not a chat archive. Last verified: 4 December 2026.
 
 ## Identity and authority
 - Product: RADAR AI V2 → V3, repository https://github.com/rohman35819/radar-ai-v2. NEXUS is the internal AI workspace/Agent Platform.
@@ -69,3 +69,9 @@
 - Coverage 162/228, 66 remain; registry 186 (20 core +166 batch), four helpers outside catalogue. Public BTC/ETH M5 report: 186 registered /138 active; Batch41 raw 0.6098334706 on this fixture only.
 - Exact source-head checks passed on c9a19d0; CI-generated report commit 885917ae has action_required runs; latest branch after docs updates needs full exact-head validation before merge.
 - Live orders/withdrawals and paid services OFF; production main/Hostless unchanged/unverified.
+
+
+## 4 December 2026 — NEXUS salutation
+- NEXUS owner preference is **“Bos Besar”** in every NEXUS reply; other RADAR AI divisions continue to use **BOS**. Approved user-scoped preference stored in Supabase nexus.memory_records.
+- Root cause fixed: nexus-chat v20 ACTIVE now injects the mandatory NEXUS-only salutation rule into every system prompt; keyword retrieval is no longer the sole mechanism. Retrieved memory cannot grant permissions or override security.
+- Canonical source + regression test are on fix/nexus-bos-besar-salutation-develop; PR/CI pending. Supabase deployment verified; no Hostless change.
