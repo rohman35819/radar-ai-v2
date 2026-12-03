@@ -271,8 +271,9 @@ export function isPositionSnapshot(value: unknown): value is PositionSnapshot {
   if (!isObject(value) || typeof value.symbol !== 'string' || !value.symbol
     || !oneOf(value.side, ['LONG', 'SHORT']) || !oneOf(value.position_mode, ['one-way', 'hedge'])
     || !oneOf(value.margin_mode, ['isolated', 'cross']) || !finite(value.quantity)
-    || value.quantity < 0 || !positive(value.entry_price) || !positive(value.mark_price)
-    || !positive(value.last_price) || !iso(value.observed_at)
+    || value.quantity < 0
+    || (value.quantity === 0 ? !finite(value.entry_price) || value.entry_price < 0 : !positive(value.entry_price))
+    || !positive(value.mark_price) || !positive(value.last_price) || !iso(value.observed_at)
     || typeof value.source !== 'string' || !value.source) return false;
   return value.liquidation_price === null || positive(value.liquidation_price);
 }
