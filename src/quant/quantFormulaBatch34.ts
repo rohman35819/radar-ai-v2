@@ -121,7 +121,7 @@ function symmetricEigen(matrix: readonly (readonly number[])[]): {
   const n = matrix.length;
   if (n < 2 || matrix.some((row) => row.length !== n)) return null;
   const a = matrix.map((row) => [...row]);
-  const vectors = Array.from({ length: n }, (_, i) =>
+  const vectors: number[][] = Array.from({ length: n }, (_, i) =>
     Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)));
   const maxIterations = n * n * 100;
 
