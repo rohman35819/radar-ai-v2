@@ -56,6 +56,7 @@
     "batch37": 1,
     "batch38": 1,
     "batch39": 1,
+    "batch40": 1,
     "active": 137,
     "active_batch1": 33,
     "active_batch2": 15,
@@ -96,6 +97,7 @@
     "active_batch37": 1,
     "active_batch38": 0,
     "active_batch39": 1,
+    "active_batch40": 1,
     "composite_alpha_score": 0,
     "role_scores": {
       "SIGNAL": 0,
@@ -350,6 +352,14 @@
       "role": "RISK_FILTER",
       "raw": 0.2543125512835793,
       "normalized": 0.2543125512835793
+    }
+  ],
+  "batch40_formulas": [
+    {
+      "id": "antithetic_variates_drawdown_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.6060726666014369,
+      "normalized": 0.6060726666014369
     }
   ],
   "batch20_formulas": [
