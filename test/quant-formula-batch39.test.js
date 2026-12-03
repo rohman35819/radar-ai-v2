@@ -59,8 +59,8 @@ test('Batch 39 registers a distinct path-dependent Monte Carlo RISK_FILTER', asy
   assert.equal(isolated.listFormulas()[0].role, 'RISK_FILTER');
   const ids = engine.createDefaultEngine().listFormulas().map((item) => item.id);
   assert.ok(ids.includes('monte_carlo_path_risk_filter'));
-  assert.equal(ids.length, 185);
-  assert.equal(new Set(ids).size, 185);
+  assert.equal(ids.length, 186);
+  assert.equal(new Set(ids).size, 186);
 });
 
 test('Monte Carlo path risk is deterministic and responds to adverse versus favorable drift', async () => {
