@@ -53,3 +53,11 @@
 - Registry target 184 (20 core +164 batch); exact catalogue coverage 160/228, 68 remain; four helpers outside catalogue. Public BTC/ETH M5 report on source head 56fbb9b shows 184 registered /136 active; Batch39 active on that fixture only.
 - PR #278 branch was synchronized with develop via merge commit 418cd2992ca3a68fbe760f6b751e2debe88a7258; exact synchronized-head CI pending. Do not merge before all required checks pass.
 - Antithetic Variates and Sobol remain pending; do not count them as implemented by plain seeded Monte Carlo path simulation. Production main/Hostless, live orders/withdrawals and paid resources remain OFF/unverified.
+
+
+## Quant Trading status — Batch40, 4 Dec 2026
+- PR #282 merged to develop as ee554123bd755636aad7b4db4b68ecdd10e4e52a. Exact head 66eb643a1875d86a559507053c208793c3b7391e passed 453/453 Node tests, strict TypeScript, Python, PostgreSQL, Quant Scientific CI, Gitleaks, Trivy, branch policy and browser bundle.
+- Batch40 added antithetic_variates_drawdown_risk_filter: 1,024 Z/-Z pairs, 24-bar paths, expected maximum drawdown; only returns when sample paired-payoff covariance is negative, the empirical variance-reduction condition. Research-only.
+- Coverage 161/228, 67 remain; registry 185 (20 core +165 batch), four helpers outside catalogue. Public BTC/ETH M5 report: 185 registered /137 active; Batch39 raw 0.2543125513, Batch40 raw 0.6060726666 on this sample only.
+- Bundle 174,866 bytes, cache quant-live.js?v=20261204-b40. Sobol remains pending; no Batch39/40 claim covers Sobol.
+- Production main/Hostless unchanged/unverified. Live orders/withdrawals and paid resources OFF.
