@@ -73,7 +73,7 @@
 
 
 ## Quant Trading handoff — 2 Dec 2026
-- PR #235 / branch `feat/quant-formula-batch1`; active work also on `feat/quant-formula-batch23` (Batch 24/25 commit `5d88276`). Engine registry 178 (20 core +158 batch); exact catalogue 154/228, 74 pending. Four research helpers are outside the catalogue (3 Batch11 + AggTrade Count Imbalance).
+- PR #235 / branch `feat/quant-formula-batch1`; active work on `feat/quant-formula-batch23` (Batch 24/25 `5d88276`, quote-at-trade adapter `f291500`). Engine registry 178 (20 core +158 batch); exact catalogue 154/228, 74 pending. Four research helpers are outside the catalogue (3 Batch11 + AggTrade Count Imbalance).
 - Batches 1–23 cover technical, volatility, statistical, tail-risk, pair, orderbook, paper EQ, SIZING, multi-asset, aggTrades, derivatives sentiment, depth history and hierarchical/paper-trade statistics. See `docs/quant-formula-master-catalog.md` and `docs/quant-formula-coverage-audit.md`.
 - SIZING is separate from alpha/risk; HUD SIZING AVG is not a single allocation and is not wired to orders. Live trading/withdrawals OFF.
 - PaperExecutionEngine keeps 1,000-point mark-to-market strategy EQ. Sortino/Omega/Fractional Kelly/Batch17 require real paper EQ, never OHLCV proxies.
