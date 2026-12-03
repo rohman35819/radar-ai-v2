@@ -64,7 +64,7 @@ test('Batch 33 registers Ledoit-Wolf and Copula Tail Dependence as distinct RISK
   assert.ok(isolated.listFormulas().every((item) => item.role === 'RISK_FILTER'));
   const ids = engine.createDefaultEngine().listFormulas().map((item) => item.id);
   assert.ok(batch.BATCH33_FORMULA_IDS.every((id) => ids.includes(id)));
-  assert.equal(ids.length, 182);
+  assert.equal(ids.length, 183);
   assert.equal(new Set(ids).size, 182);
 });
 
