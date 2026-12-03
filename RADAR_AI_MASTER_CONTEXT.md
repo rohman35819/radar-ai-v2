@@ -4636,3 +4636,20 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Browser bundle/report are synchronized on the PR branch. Exact-head CI/security/scientific/browser gate still pending; do not merge until every required check passes.
 - Production `main` and Hostless remain unchanged/unverified. Live trading, orders, withdrawals and paid services remain OFF. No live-money automation.
 - NEXT Batch38: audit remaining RET formulas for distinct mathematically defined estimators supported by the current OHLCV contract (candidate CIR/OU variance state or Monte Carlo variance reduction). Avoid duplicates; mark unsupported options, quote+trade, liquidation, TWAP and multi-strategy rows BLOCKED_INPUT until real contracts exist.
+
+## 230. Quant Batch 37 integration correction — 3 December 2026
+
+- Batch37 is present on `develop` at commit `5e9f44bc85f6e42b97958ffa7d5f4a9933b85081`. PR #271 was closed unmerged; the feature was integrated directly by the commit above. Do not describe PR #271 as merged.
+- Exact develop push checks: 443/443 Node tests, strict TypeScript, Python offline tests, disposable PostgreSQL integration, Gitleaks and Trivy PASS. Quant Scientific CI passed on identical formula source SHA `a811a36b09e41db9ee67970dd710ba036d357925` on the PR branch. Browser bundle/report synchronized on develop.
+- Batch37 public fixture: 182 registered /135 active; HMM raw safety score 0.2557050852 on the historical BTC/ETH M5 sample only. This is not OOS performance, calibrated probability or evidence of profitability.
+- Coverage 158/228, 70 remaining; registry 182 (20 core +162 batch), four helpers outside catalogue. Production main and Hostless unchanged/unverified; live orders/withdrawals and paid services OFF.
+
+## 231. Quant Batch 38 implementation — CIR variance-state signal — 3 December 2026
+
+- Branch `feat/quant-formula-batch38`, PR #275, exact head `496fe1a144069683fc882245a9c72f2883ad0be1`. Added `cir_variance_state_signal` as the catalogue's distinct CIR SIGNAL row.
+- Uses non-overlapping five-return realized-variance states, inverse-current-variance weighted conditional-moment regression for the exact CIR conditional mean, and CIR conditional residual-variance moments to estimate variance-of-variance. This is not continuous-time MLE.
+- Forecast next variance scales the last 20-return mean into a bounded signed signal; sign represents recent price drift, while forecast-state uncertainty shrinks confidence. It is not a calibrated return forecast or validated edge.
+- Requires >=60 variance states /300 returns, exact timeframe-spaced positive finite candles, no future data, positive identifiable decay/long-run variance and finite non-degenerate residual variance; otherwise null.
+- Exact PR head checks PASS: 446/446 Node tests, strict TypeScript, Python offline tests, disposable PostgreSQL integration, Quant Scientific CI, Gitleaks, Trivy, source policy and browser bundle. Generated browser bundle 170,660 bytes; cache `20261203-b38`.
+- Public checksum-verified BTC/ETH M5 fixture: 183 registered /135 active; CIR returns null because the fit guards reject this sample. This is expected and is not a live signal. Coverage 159/228, 69 remain; registry 183 (20 core +163 batch), four helpers outside catalogue.
+- No main/Hostless release, live trading/orders/withdrawals, or paid resources. NEXT Batch39: inspect Monte Carlo Path Simulation, Antithetic Variates and Sobol rows for non-duplicative, testable methods using the existing return contract; retain blocked inputs where required.
