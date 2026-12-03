@@ -63,7 +63,7 @@ test('Batch 29 registers Variance Gamma as a distinct RISK_FILTER', async () => 
   const ids = engine.createDefaultEngine().listFormulas().map((item) => item.id);
   assert.ok(ids.includes('variance_gamma_process_risk_filter'));
   assert.equal(ids.length, 183);
-  assert.equal(new Set(ids).size, 182);
+  assert.equal(new Set(ids).size, 183);
 });
 
 test('Variance Gamma method-of-moments fit returns a bounded tail-risk score', async () => {
