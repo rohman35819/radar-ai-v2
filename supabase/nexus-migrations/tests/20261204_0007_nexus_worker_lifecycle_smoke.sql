@@ -1,0 +1,118 @@
+-- Disposable PostgreSQL tests for canonical NEXUS Edge worker lifecycle.
+begin;
+do $$
+declare
+  v_task nexus.tasks%rowtype;
+  v_again nexus.tasks%rowtype;
+  v_id uuid;
+  v_retry_id uuid;
+  v_dead_id uuid;
+  v_result boolean;
+  v_count integer;
+  v_invocation text:=gen_random_uuid()::text;
+begin
+  perform public.nexus_set_runtime_controls(true,false,false,0::smallint,1::smallint,0::numeric,'worker-lifecycle-smoke','Stage 0 lifecycle smoke');
+
+  insert into nexus.tasks(task_type,requested_by,status,priority,autonomy_stage,idempotency_key,max_attempts)
+  values('system.healthcheck','worker-lifecycle-smoke','queued',100,'observe','lease-expiry-recovery',2)
+  returning id into v_id;
+
+  select * into v_task from public.nexus_claim_task('smoke-worker-a',60);
+  if not found or v_task.id<>v_id or v_task.status<>'claimed' or v_task.attempt_count<>1 then
+    raise exception 'claim must atomically set claimed status, attempt and lease';
+  end if;
+  if not public.nexus_start_task(v_task.id,'smoke-worker-a',v_task.fencing_token,60) then
+    raise exception 'valid claimed lease did not transition to running';
+  end if;
+  if not public.nexus_heartbeat_task(v_task.id,'smoke-worker-a',v_task.fencing_token,60) then
+    raise exception 'valid running lease heartbeat failed';
+  end if;
+
+  update nexus.tasks set lease_expires_at=clock_timestamp()-interval '1 second' where id=v_id;
+  if public.nexus_finish_task(v_id,'smoke-worker-a',v_task.fencing_token,true,'must-not-finish',null) then
+    raise exception 'expired lease was allowed to finish before reclaim';
+  end if;
+
+  -- Expiry recovery is audited and backoff is applied; make it due for deterministic retry test.
+  select * into v_again from public.nexus_claim_task('smoke-worker-b',60);
+  if found then raise exception 'expired task bypassed retry backoff'; end if;
+  update nexus.tasks set available_at=clock_timestamp() where id=v_id and status='queued';
+  select * into v_again from public.nexus_claim_task('smoke-worker-b',60);
+  if not found or v_again.id<>v_id or v_again.fencing_token<=v_task.fencing_token then
+    raise exception 'expired lease was not safely reclaimed with a higher fencing token';
+  end if;
+  if public.nexus_finish_task(v_id,'smoke-worker-a',v_task.fencing_token,true,'stale-worker',null) then
+    raise exception 'stale worker finalized a reclaimed task';
+  end if;
+  if not public.nexus_start_task(v_again.id,'smoke-worker-b',v_again.fencing_token,60) then
+    raise exception 'reclaimed lease could not start';
+  end if;
+  if not public.nexus_finish_task(v_again.id,'smoke-worker-b',v_again.fencing_token,true,'healthcheck-ok',null) then
+    raise exception 'current unexpired worker could not finish';
+  end if;
+  select status into v_result from nexus.tasks where id=v_id;
+  if (select status from nexus.tasks where id=v_id)<>'succeeded' then raise exception 'successful task was not finalized'; end if;
+
+  -- Failure retries with bounded delay, then dead-letters after max attempts.
+  insert into nexus.tasks(task_type,requested_by,status,priority,autonomy_stage,idempotency_key,max_attempts)
+  values('system.healthcheck','worker-lifecycle-smoke','queued',90,'observe','bounded-retry',2)
+  returning id into v_retry_id;
+  select * into v_task from public.nexus_claim_task('smoke-retry-worker',60);
+  if not found or v_task.id<>v_retry_id then raise exception 'retry task not claimed'; end if;
+  if not public.nexus_start_task(v_task.id,'smoke-retry-worker',v_task.fencing_token,60) then raise exception 'retry task start failed'; end if;
+  if not public.nexus_finish_task(v_task.id,'smoke-retry-worker',v_task.fencing_token,false,null,'transient failure') then
+    raise exception 'first failure did not finalize';
+  end if;
+  if (select status from nexus.tasks where id=v_retry_id)<>'queued'
+     or (select available_at<=clock_timestamp() from nexus.tasks where id=v_retry_id) then
+    raise exception 'retry must be queued with future backoff';
+  end if;
+  update nexus.tasks set available_at=clock_timestamp() where id=v_retry_id;
+  select * into v_task from public.nexus_claim_task('smoke-retry-worker-2',60);
+  if not found or v_task.id<>v_retry_id then raise exception 'second attempt not claimed'; end if;
+  if not public.nexus_start_task(v_task.id,'smoke-retry-worker-2',v_task.fencing_token,60) then raise exception 'second attempt start failed'; end if;
+  if not public.nexus_finish_task(v_task.id,'smoke-retry-worker-2',v_task.fencing_token,false,null,'permanent failure') then
+    raise exception 'second failure did not finalize';
+  end if;
+  if (select status from nexus.tasks where id=v_retry_id)<>'dead_letter' then
+    raise exception 'exhausted task did not enter dead letter';
+  end if;
+
+  -- An expired lease at the attempt limit is dead-lettered on next claim, not executed again.
+  insert into nexus.tasks(task_type,requested_by,status,priority,autonomy_stage,idempotency_key,max_attempts)
+  values('system.healthcheck','worker-lifecycle-smoke','queued',80,'observe','expired-dead-letter',1)
+  returning id into v_dead_id;
+  select * into v_task from public.nexus_claim_task('smoke-dead-worker',60);
+  if not found or v_task.id<>v_dead_id then raise exception 'dead-letter candidate not claimed'; end if;
+  update nexus.tasks set lease_expires_at=clock_timestamp()-interval '1 second' where id=v_dead_id;
+  select * into v_again from public.nexus_claim_task('smoke-recovery-worker',60);
+  if found then raise exception 'exhausted expired task should not be re-claimed'; end if;
+  if (select status from nexus.tasks where id=v_dead_id)<>'dead_letter' then
+    raise exception 'exhausted expired lease was not dead-lettered';
+  end if;
+
+  perform public.nexus_record_worker_tick('smoke-scheduler',v_invocation,'idle',null,'scheduled heartbeat test');
+  select count(*) into v_count from nexus.audit_events
+   where action='worker.tick' and entity_id=v_invocation and outcome='success';
+  if v_count<>1 then raise exception 'worker tick heartbeat was not audited'; end if;
+
+  -- Runtime controls and privilege gates remain authoritative.
+  perform public.nexus_set_runtime_controls(false,true,true,0::smallint,1::smallint,0::numeric,'worker-lifecycle-smoke','restore fail-closed state');
+  insert into nexus.tasks(task_type,requested_by,status,priority,autonomy_stage,idempotency_key,max_attempts)
+  values('system.healthcheck','worker-lifecycle-smoke','queued',100,'observe','kill-switch-deny',1);
+  select * into v_task from public.nexus_claim_task('smoke-kill-switch',60);
+  if found then raise exception 'kill switch failed to deny claims'; end if;
+
+  if has_function_privilege('anon','public.nexus_start_task(uuid,text,bigint,integer)','EXECUTE')
+     or has_function_privilege('authenticated','public.nexus_heartbeat_task(uuid,text,bigint,integer)','EXECUTE')
+     or has_function_privilege('anon','public.nexus_record_worker_tick(text,text,text,uuid,text)','EXECUTE')
+     or not has_function_privilege('service_role','public.nexus_finish_task(uuid,text,bigint,boolean,text,text)','EXECUTE') then
+    raise exception 'worker lifecycle RPC grants are not least-privilege';
+  end if;
+
+  select count(*) into v_count from nexus.audit_events
+   where action in ('task.claim','task.start','task.heartbeat','task.finish','task.lease_expired','task.finish.denied');
+  if v_count<8 then raise exception 'worker lifecycle audit trail is incomplete: %',v_count; end if;
+end
+$$;
+rollback;
