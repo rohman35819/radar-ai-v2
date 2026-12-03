@@ -4586,3 +4586,17 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Target registry **179** (20 core +159 batch); exact catalogue coverage **155/228**, **73 remain**. Dedicated tests cover registration/roles, synthetic common-factor direction, common-vs-independent eigenvariance and invalid inputs.
 - Generated browser bundle/report and exact-head CI pending. No merge yet. Live trading/orders/withdrawals remain OFF; no paid resources; production `main`/Hostless unchanged.
 - NEXT: validate Batch34 with exact-head tests/scientific/security/browser gates and public fixture; merge only if all green. Batch35 should review remaining single-asset RET tests and trade-print inputs; preserve BLOCKED_INPUT for options/quote+trade/liquidation/multi-strategy rows.
+
+
+## 226. Quant Batch 34 merged — 3 December 2026
+
+- PR #265 merged to `develop` as **`7a015e6242c95abce24999949d7776b04b40e41b`**. Source head: `760cd9d228638286d28710f03dc065998a5bd53c`.
+- Added `pca_market_factor_signal` (SIGNAL) using standardized exact-aligned multi-asset returns and a symmetric Jacobi eigensolver. Leading-PC loading sign is anchored to the target asset; latest factor shock is mapped to [-1,1]. Requires >=256 returns and >=3 valid assets.
+- Added `marchenko_pastur_denoising_risk_filter` (RISK_FILTER), the fraction of correlation eigenvariance above the Marchenko-Pastur upper noise edge `(1+sqrt(p/n))²`. Same strict multi-asset data gates.
+- Exact timestamp equality, timeframe-spaced strictly increasing candles, positive finite closes, no future observations; flat peers excluded and insufficient assets fail closed. No index joins or price proxies.
+- Exact-head CI: **433/433 Node tests**, strict TypeScript, Python offline tests, disposable PostgreSQL integration, Quant Scientific CI, Gitleaks, Trivy, branch source policy and Quant browser bundle all PASS. Generated `public/quant-live.js` and public report synchronized; bundle 160,570 bytes.
+- Public checksum-verified BTC/ETH fixture: **179 registered /133 active**. Both Batch34 formulas correctly unavailable because the fixture has only two assets and they require three. This is data availability, not an implementation failure or performance result.
+- Exact catalogue coverage: **155/228**, **73 remain**. Registry: **179** (20 core +159 batch evaluators), four helpers outside catalogue.
+- Production `main` remains `b2e8bb9ce2334c454bf89dff9e7b346389dafac4`; no main release or Hostless/LIVE deployment is claimed. Live trading, orders, withdrawals and paid resources remain OFF; Rp0 policy unchanged.
+- Derivatives audit: all five data-ready Batch20 formulas already exist; do not duplicate them. Perp-Spot Basis requires timestamp-aligned spot/perpetual history; Cash-and-Carry requires dated-futures expiry/settlement; Liquidation Cluster requires force-order history plus historical OB; Liquidation Distance requires actual margin/position/liquidation-price inputs. These four remain BLOCKED_INPUT until their contracts exist.
+- NEXT Batch35: audit single-asset RET and timestamped aggTrade rows. Candidate Hawkes self-exciting event model may use actual aggTrade timestamps/aggressor flags only if MLE, stability, sample and freshness gates are defensible. Continue exact catalogue status reconciliation; options, quote+trade, liquidation, TWAP and multi-strategy inputs remain BLOCKED_INPUT. No profit guarantee; require cost-aware walk-forward/OOS and paper-ledger evidence.
