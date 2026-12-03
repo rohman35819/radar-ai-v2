@@ -270,18 +270,21 @@ revoke all on function public.nexus_claim_task(text,integer) from public,anon,au
 revoke all on function public.nexus_start_task(uuid,text,bigint,integer) from public,anon,authenticated;
 revoke all on function public.nexus_heartbeat_task(uuid,text,bigint,integer) from public,anon,authenticated;
 revoke all on function public.nexus_finish_task(uuid,text,bigint,boolean,text,text) from public,anon,authenticated;
-revoke all on function public.nexus_record_worker_tick(text,text,text,uuid,text) from public,anon,authenticated;\nrevoke all on function public.nexus_ingest_knowledge_task(uuid,text,bigint,text,text,text,text,text,jsonb,text) from public,anon,authenticated;
+revoke all on function public.nexus_record_worker_tick(text,text,text,uuid,text) from public,anon,authenticated;
+revoke all on function public.nexus_ingest_knowledge_task(uuid,text,bigint,text,text,text,text,text,jsonb,text) from public,anon,authenticated;
 grant execute on function public.nexus_claim_task(text,integer) to service_role;
 grant execute on function public.nexus_start_task(uuid,text,bigint,integer) to service_role;
 grant execute on function public.nexus_heartbeat_task(uuid,text,bigint,integer) to service_role;
 grant execute on function public.nexus_finish_task(uuid,text,bigint,boolean,text,text) to service_role;
-grant execute on function public.nexus_record_worker_tick(text,text,text,uuid,text) to service_role;\ngrant execute on function public.nexus_ingest_knowledge_task(uuid,text,bigint,text,text,text,text,text,jsonb,text) to service_role;
+grant execute on function public.nexus_record_worker_tick(text,text,text,uuid,text) to service_role;
+grant execute on function public.nexus_ingest_knowledge_task(uuid,text,bigint,text,text,text,text,text,jsonb,text) to service_role;
 
 comment on function public.nexus_claim_task(text,integer) is 'Canonical Edge worker claim: runtime controls, one concurrency, bounded lease, fencing, expiry recovery, retry and audit.';
 comment on function public.nexus_start_task(uuid,text,bigint,integer) is 'Atomically transitions a current unexpired claimed lease to running.';
 comment on function public.nexus_heartbeat_task(uuid,text,bigint,integer) is 'Renews only a current unexpired running lease owned by the same worker/fence.';
 comment on function public.nexus_finish_task(uuid,text,bigint,boolean,text,text) is 'Finalizes only a current unexpired lease; retry backoff and dead-letter are atomic with audit.';
-comment on function public.nexus_ingest_knowledge_task(uuid,text,bigint,text,text,text,text,text,jsonb,text) is 'Creates one proposal-only knowledge effect per task ID, atomically with its idempotency record.';\ncomment on function public.nexus_record_worker_tick(text,text,text,uuid,text) is 'Append-only audit evidence for every scheduled worker invocation.';
+comment on function public.nexus_ingest_knowledge_task(uuid,text,bigint,text,text,text,text,text,jsonb,text) is 'Creates one proposal-only knowledge effect per task ID, atomically with its idempotency record.';
+comment on function public.nexus_record_worker_tick(text,text,text,uuid,text) is 'Append-only audit evidence for every scheduled worker invocation.';
 
 -- Retire the competing SQL scheduler if it was installed by an older migration.
 do $scheduler$
