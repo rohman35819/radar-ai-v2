@@ -66,14 +66,8 @@ $function$;
 revoke all on function public.nexus_sql_worker_tick() from public,anon,authenticated,service_role;
 comment on function public.nexus_sql_worker_tick() is 'Cron-only deterministic worker. Processes healthcheck and proposal-only knowledge.ingest tasks; nexus_claim_task enforces runtime_controls and autonomy stage.';
 
-do $$
-begin
-  if exists(select 1 from pg_extension where extname='pg_cron') then
-    if not exists(select 1 from cron.job where jobname='nexus-sql-worker-tick') then
-      perform cron.schedule('nexus-sql-worker-tick','*/5 * * * *','select public.nexus_sql_worker_tick();');
-    end if;
-  end if;
-end
-$$;
+-- Retired scheduler candidate: do not schedule this SQL worker.
+-- The canonical scheduler is installed by 20261204_0007 and invokes the
+-- token-authenticated nexus-scheduled-worker Edge Function only.
 
 commit;

@@ -69,6 +69,12 @@ jobs:
           python-version: '3.13'
       - name: Strict TypeScript type check
         run: npm run typecheck
+      - name: Set up Deno for Supabase Edge Function checks
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check canonical NEXUS Edge worker functions
+        run: deno check --config supabase/functions/deno.json supabase/functions/nexus-scheduled-worker/index.ts supabase/functions/nexus-agent-runtime/index.ts
       - name: Python offline research unit tests
         run: npm run test:python
       - name: Prepare disposable PostgreSQL roles
@@ -117,6 +123,10 @@ jobs:
         run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/20261128_0006_nexus_sql_worker_tick.sql
       - name: Verify NEXUS SQL worker stage and approval policy
         run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261128_0006_nexus_sql_worker_tick_smoke.sql
+      - name: Apply NEXUS fenced Edge worker lifecycle and canonical scheduler
+        run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/20261204_0007_nexus_worker_lifecycle_edge_scheduler.sql
+      - name: Verify NEXUS worker leases, heartbeats, retry, dead-letter and audit
+        run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261204_0007_nexus_worker_lifecycle_smoke.sql
       - name: Apply market-data storage schema (disposable PostgreSQL only)
         run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < db/migrations/003_market_data.sql
       - name: Verify market-data provenance, idempotency, RLS and OHLCV partitions
