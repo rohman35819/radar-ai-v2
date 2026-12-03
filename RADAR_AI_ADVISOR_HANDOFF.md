@@ -96,28 +96,57 @@ BOS meminta folder penasihat baru yang berperan seperti penasihat strategis saat
 - Folder/chat AI tidak otomatis bekerja di background; harus dibuat runtime otonom di aplikasi RADAR AI.
 - Instruksi pembuka dan aturan penerus dicatat di file ini, master context, dan AGENTS.
 
-## 8. Kondisi Repository Saat Handoff
+## 8. Kondisi Repository dan Sistem Saat Ini — 3 Desember 2026
 
-Snapshot yang diverifikasi pada 22 November 2026:
-- Branch: `main`
-- HEAD: `cc6d9af9b9dd96989898db4058771211a712be7e`
-- HEAD message: `docs(qa): record CI audit and release verification blockers`
-- Master context blob saat dibaca: `f2a9dc9ecec35363453a1460b7fec473c2abe01d`
-- AGENTS blob saat dibaca: `1c4924c2e9e7114642c32aaba6cb0f1998f41f45`
-- GitHub Actions main run #307 untuk HEAD tersebut: completed / success. Ini bukti CI untuk commit HEAD, bukan bukti Hostless deployment.
-- Hostless Build dan Live SHA: belum dapat diverifikasi dari akses yang tersedia.
-- Open PR relevan: #16 AI moderator fallback; #15 Bybit API key identity/permissions; #14 Screener/membership preview rendering; #12 storage persistence health; #6 live deployment/visual verification (draft); #7 Trading Terminal foundation (draft). PR bukan fitur main sampai merge.
-- Latest main NEXT TASK dari QA Gate: verifikasi workflow dan deploy; QA Exchange Hub desktop/mobile; QA Dashboard/Command Center desktop/mobile; lanjutkan EROFS dari Hostless mount/log aktual; trace warning punycode. Baca master terbaru sebelum bertindak karena status dapat berubah.
+### Repository
+- Repo: `rohman35819/radar-ai-v2`.
+- `main` HEAD: `b2e8bb9ce2334c454bf89dff9e7b346389dafac4`.
+- `develop` HEAD: `7a015e6242c95abce24999949d7776b04b40e41b`.
+- Perbandingan `main...develop`: develop 92 commit ahead dan 31 commit behind; branch diverged. Jangan bulk-merge develop ke main. Gunakan PR scope kecil ke develop dan rilis main secara selektif.
+- Terdapat 13 PR terbuka yang menargetkan develop pada audit ini, sementara governance membatasi 3 PR aktif. Jangan membuka PR baru sampai antrean ditriase dan slot tersedia.
+- WIP docs branch:
+  - Divisi 06: `docs/divisions06-07-live-audit-20261203`, checkpoint commit `b888ef409db91de3ec594fc3e2be2eb6349cbe07` (charter + architecture).
+  - Divisi 07: `docs/divisions06-07-live-audit-20261203`, latest commit `d52bf5380804748b3cbcfd9d832438926ba99c23` (charter + architecture).
+  - Keduanya berbasis develop, belum PR/merge/deploy, dan belum memiliki CI karena belum dibuat PR.
 
-## 9. NEXT TASK Penasihat
+### NEXUS / Supabase
+- Project `radar-nexus-core` (`zhvznjcsxrtybqcpbryu`) ACTIVE_HEALTHY, Postgres 17.12, region ap-south-1.
+- Live schema adalah `nexus`; jangan gunakan asumsi schema lama `radar_agent`.
+- Runtime controls: `worker_enabled=true`, `paused=false`, `kill_switch=false`, `autonomy_stage=0`, `max_concurrency=1`, `daily_budget_usd=0`.
+- Agent registry: 0 agents. Queue: satu `system.healthcheck` masih queued sejak 28 Nov 2026, attempt 0/1.
+- `pg_cron` terpasang tetapi `cron.job` berisi 0 job. Live DB tidak memiliki `public.nexus_sql_worker_tick()`.
+- Edge Functions: `nexus-chat` v19 ACTIVE/JWT verified; `nexus-agent-runtime` v14 ACTIVE/JWT verified; `nexus-scheduled-worker` v13 ACTIVE dengan custom 64-character token validation; `agent-platform-overview` v1 ACTIVE/JWT verified.
+- Edge worker transport ter-deploy tetapi tidak dijadwalkan. Tidak ada always-on/offline worker yang terbukti aktif.
+- Develop memiliki alternatif kedua berupa migration SQL worker/pg_cron `20261128_0006_nexus_sql_worker_tick.sql`; belum diterapkan live. Divisi 06 harus memilih satu jalur worker canonical sebelum aktivasi agar tidak ada dua ticker yang bersaing.
+- Queue claim memakai Stage-0 healthcheck allowlist, SKIP LOCKED dan fencing token. Gap yang masih perlu dites/diperbaiki: lease expiry pada finish, heartbeat/running transition, audit event pada claim/finalize, retry/dead-letter dan recovery.
+- Tidak ada LLM call, GitHub write, merge/deploy, trading/order/withdrawal dalam Stage-0 healthcheck.
 
-1. Baca ulang seluruh master context dan AGENTS dari main; verifikasi HEAD/PR/CI karena snapshot di atas dapat berubah.
-2. Buat roadmap dan backlog untuk Divisi 06 dan 07 dengan milestone, acceptance criteria, permission matrix, dan resource budget.
-3. Audit arsitektur server RADAR AI untuk menentukan tempat aman bagi scheduler/worker (jangan mengasumsikan Hostless cocok untuk proses always-on sebelum memeriksa batas runtime/cron).
-4. Bandingkan opsi eksekusi: Hostless scheduled jobs/worker jika didukung, GitHub Actions untuk pekerjaan terjadwal/CI yang sesuai, atau worker service terpisah. Catat trade-off biaya, uptime, secret management, dan persistence.
-5. Mulai pilot Stage 0/1: registry + persistent task schema + audit event; belum ada worker yang dapat merge/deploy.
-6. Jangan mengalihkan fokus dari NEXT TASK stabilitas/QA yang tercatat master. Koordinasikan Direktur dan divisi pemilik.
-7. Setelah keputusan arsitektur disepakati, implementasi dilakukan melalui branch/PR, tes, QA independen, dokumentasi, dan approval sesuai risiko.
+### Divisi 07 / Memory & Knowledge
+- Live `nexus.knowledge_documents`: 7/7 approved; 2 sudah melewati `expires_at` dan retrieval mengecualikannya.
+- Live `nexus.memory_records`: 5/5 approved; seluruhnya memiliki source_ref/revision, verified_at, provenance dan approval metadata, tetapi seluruhnya `retention_until=NULL`.
+- `nexus-chat` v19 telah mengambil shared knowledge, project memory dan user memory yang terikat ke JWT owner. Confidential memory hanya diikutkan untuk scope user milik owner terautentikasi.
+- Retrieval memakai ILIKE + PostgreSQL simple full-text/GIN; bukan embedding/vector semantic search.
+- 16 public `nexus_*` RPC teramati SECURITY DEFINER, fixed search_path, EXECUTE hanya postgres/service_role pada privilege view. Divisi 01 tetap harus meninjau body/argumen seluruh fungsi.
+- Tes saat ini masih dominan source-string checks; adversarial database + authenticated Edge Function QA belum selesai. Retention policy belum diterapkan; dua knowledge records expired perlu lifecycle reconciliation.
+- Security Advisor: 12 tabel private nexus RLS tanpa policy langsung (desain private-schema, tetapi RPC trust boundary wajib ditinjau), pg_net di public, anonymous-access policies pada cron metadata, dan leaked-password protection disabled.
+
+### Guardrails
+- Rp0 only; tidak ada paid resource, card, overage atau paid fallback.
+- Live trading, order execution dan withdrawals OFF.
+- Tidak mengubah production schema, data, grants, RPC, token, runtime controls, cron atau deployment tanpa gate dan approval yang berlaku.
+- Semua token/hash/secret tidak dibaca atau dicatat.
+
+## 9. NEXT TASK Penasihat — Urutan Eksekusi Aktif
+
+1. **Divisi 06 / #243:** pilih satu canonical worker path (Edge proxy atau SQL worker), dokumentasikan alasan dan rollback; tutup lease/heartbeat/running/audit gaps; siapkan disposable PostgreSQL + Edge E2E tests untuk claim → execute → finalize, stale worker, duplicate tick, retry exhaustion, kill switch dan restart.
+2. **Divisi 07 / #244:** buat adversarial retrieval tests untuk owner spoofing, cross-owner conversation ID, scope, confidential-vs-internal, proposed/expired/superseded filtering, retention dan no-leak counts/snippets. Definisikan retention class/default bersama Divisi 01; jangan menghapus/ubah production records.
+3. **Divisi 01:** review RPC SECURITY DEFINER/argument binding, worker token validation, cron execution identity, private schema grants, security advisor findings dan retention/privacy.
+4. **Divisi 05:** independent QA untuk SQL + Edge worker lifecycle dan memory retrieval; gunakan disposable database, bukan mutasi production.
+5. **Direktur Utama:** triase 12 open PR develop menuju limit 3; integrasikan dua docs branch saat slot tersedia. Hindari dua penulis pada file yang sama.
+6. Setelah gates lulus, minta approval BOS secara terpisah untuk satu scheduler Stage 0. Acceptance: 3 healthcheck cycles sukses, concurrency 1, Rp0, tanpa LLM dan tanpa external side effects.
+7. Setelah itu baru perluas ke proposal-only tasks dan division workers; jangan aktifkan Stage 1/2 hanya karena Stage 0 lulus.
+
+**Status:** Divisi 06/07 charters dan architecture docs sudah diperbarui di branch terisolasi; belum PR/merge/CI/deploy. Scheduler belum aktif. BOS tidak perlu mengulang konteks.
 
 ## 10. Prompt Pembuka Folder Penasihat
 
