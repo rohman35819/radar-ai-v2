@@ -122,7 +122,6 @@ const batch32Results = snapshot.formulas.filter((item) => quant.BATCH32_FORMULA_
 const batch33Results = snapshot.formulas.filter((item) => quant.BATCH33_FORMULA_IDS.includes(item.id));
 const batch34Results = snapshot.formulas.filter((item) => quant.BATCH34_FORMULA_IDS.includes(item.id));
 const batch35Results = snapshot.formulas.filter((item) => quant.BATCH35_FORMULA_IDS.includes(item.id));
-const batch35Results = snapshot.formulas.filter((item) => quant.BATCH35_FORMULA_IDS.includes(item.id));
 const report = {
   schema_version: 'quant-batch1-public-check.v1',
   checksums_verified: true,
