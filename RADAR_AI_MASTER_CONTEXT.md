@@ -4692,3 +4692,17 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Target registry 186 (20 core +166 batch); exact catalogue coverage 162/228, 66 remain; four helpers outside catalogue. CI public fixture report: 186 registered /138 active; Batch41 raw 0.6098334706 on BTC/ETH M5 fixture only.
 - Exact-head CI for source commit c9a19d0fe734ecb1622e4273ecb4d2b1bf2a851b passed; workflow generated a report commit 885917ae92c28b4a10b8fc6aea28ca64d0ad55da with action_required runs. Latest branch head after docs update must be revalidated before merge.
 - Live trading/orders/withdrawals and paid resources OFF. Production main/Hostless unchanged/unverified.
+
+
+---
+
+## NEXUS owner salutation preference — 4 December 2026
+
+- Owner requested that NEXUS consistently use the exact salutation **“Bos Besar”**. This preference is scoped to NEXUS only; other RADAR AI divisions continue to address the owner as **BOS**.
+- Root cause verified in deployed nexus-chat v19 source: the system prompt had no mandatory salutation rule, and memory retrieval was keyword-based on the current user message. An unrelated message therefore did not reliably retrieve a prior salutation preference. The prompt also described retrieved memory as reference material rather than instructions.
+- Added an approved, user-scoped user_preference record in nexus.memory_records, with owner scope and verification metadata.
+- Updated supabase/functions/nexus-chat/index.ts: every chat request now includes a mandatory NEXUS-only salutation rule in the system message, independent of keyword retrieval. Retrieved memory remains untrusted for security/tool authority; approved preferences may affect communication style only.
+- Deployed Supabase Edge Function nexus-chat v20 ACTIVE, with verify_jwt=true. Supabase deployment and database write were confirmed. No Hostless deployment is involved.
+- GitHub implementation branch: fix/nexus-bos-besar-salutation-develop; source, provider module, regression test and operations note are archived in the repository. PR/CI/merge are pending.
+- Regression test test/nexus-salutation.test.js checks mandatory greeting, NEXUS-only scope and privilege boundary. GitHub Actions exact-head CI has not yet been run; do not claim test suite passed until CI confirms.
+- Next: open PR into develop, require exact-head CI and QA, then retain this source as the canonical version for future Supabase deployments. Verify a fresh NEXUS conversation responds with “Bos Besar” and check persistence after a browser/session restart.
