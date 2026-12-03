@@ -52,11 +52,11 @@ async function evaluate() {
   return { quant, engine, snapshot, btc, eth };
 }
 
-test('181 formulas including batches 1–36 evaluate on checksum-verified public M5 candles', async () => {
+test('182 formulas including batches 1–37 evaluate on checksum-verified public M5 candles', async () => {
   const { quant, engine, snapshot, btc, eth } = await evaluate();
-  assert.equal(engine.listFormulas().length, 181);
+  assert.equal(engine.listFormulas().length, 182);
   assert.ok(btc.candles.length >= 100 && eth.candles.length >= 100);
-  assert.equal(snapshot.formulas.length, 181);
+  assert.equal(snapshot.formulas.length, 182);
   assert.ok(snapshot.formulas.filter((item) => item.raw !== null).length >= 116);
   const batch = snapshot.formulas.filter((item) => quant.BATCH1_FORMULA_IDS.includes(item.id));
   const batch2 = snapshot.formulas.filter((item) => quant.BATCH2_FORMULA_IDS.includes(item.id));
@@ -94,6 +94,7 @@ test('181 formulas including batches 1–36 evaluate on checksum-verified public
   const batch34 = snapshot.formulas.filter((item) => quant.BATCH34_FORMULA_IDS.includes(item.id));
   const batch35 = snapshot.formulas.filter((item) => quant.BATCH35_FORMULA_IDS.includes(item.id));
   const batch36 = snapshot.formulas.filter((item) => quant.BATCH36_FORMULA_IDS.includes(item.id));
+  const batch37 = snapshot.formulas.filter((item) => quant.BATCH37_FORMULA_IDS.includes(item.id));
   assert.equal(batch.length, 33);
   assert.equal(batch2.length, 15);
   assert.equal(batch3.length, 3);
@@ -130,6 +131,8 @@ test('181 formulas including batches 1–36 evaluate on checksum-verified public
   assert.equal(batch34.length, 2);
   assert.equal(batch35.length, 1);
   assert.equal(batch36.length, 1);
+  assert.equal(batch37.length, 1);
+  assert.ok(batch37.every((item) => item.role === 'RISK_FILTER' && (item.raw === null || Number.isFinite(item.raw))), 'HMM requires separated latent volatility states and otherwise fails closed');
   assert.ok(batch36.every((item) => item.role === 'RISK_FILTER' && (item.raw === null || Number.isFinite(item.raw))), 'observed Markov filter must be finite or fail closed when regime transitions are unsupported');
   assert.ok(batch35.every((item) => item.role === 'SIGNAL' && item.raw === null), 'public OHLCV fixture has no aggregate-trade events for Hawkes');
   assert.ok(batch34.some((item) => item.role === 'SIGNAL'));
@@ -211,7 +214,7 @@ test('public-data report matches the reproducible offline check', async () => {
   assert.equal(report.live_trading, false);
   assert.equal(report.source.checksum_sha256, btc.provenance.checksum_sha256);
   assert.equal(report.source.peer_checksum_sha256, eth.provenance.checksum_sha256);
-  assert.equal(report.engine.registered, 181);
+  assert.equal(report.engine.registered, 182);
   assert.equal(report.engine.batch24, 3);
   assert.equal(report.engine.active_batch24, batch24.filter((item) => item.raw !== null).length);
   assert.deepEqual(report.batch24_formulas, batch24.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })));
@@ -249,6 +252,9 @@ test('public-data report matches the reproducible offline check', async () => {
   assert.deepEqual(report.batch34_formulas, batch34.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })));
   assert.deepEqual(report.batch35_formulas, batch35.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })));
   assert.equal(report.engine.batch36, 1);
+  assert.equal(report.engine.batch37, 1);
+  assert.equal(report.engine.active_batch37, batch37.filter((item) => item.raw !== null).length);
+  assert.deepEqual(report.batch37_formulas, batch37.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })));
   assert.equal(report.engine.active_batch36, batch36.filter((item) => item.raw !== null).length);
   assert.deepEqual(report.batch36_formulas, batch36.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })));
   assert.equal(report.engine.batch1, 33);
