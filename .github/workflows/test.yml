@@ -74,7 +74,7 @@ jobs:
         with:
           deno-version: v2.x
       - name: Type-check canonical NEXUS Edge worker functions
-        run: deno check supabase/functions/nexus-scheduled-worker/index.ts supabase/functions/nexus-agent-runtime/index.ts
+        run: deno check --config supabase/functions/deno.json supabase/functions/nexus-scheduled-worker/index.ts supabase/functions/nexus-agent-runtime/index.ts
       - name: Python offline research unit tests
         run: npm run test:python
       - name: Prepare disposable PostgreSQL roles
