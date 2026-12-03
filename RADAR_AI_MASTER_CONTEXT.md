@@ -4586,3 +4586,46 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Target registry **179** (20 core +159 batch); exact catalogue coverage **155/228**, **73 remain**. Dedicated tests cover registration/roles, synthetic common-factor direction, common-vs-independent eigenvariance and invalid inputs.
 - Generated browser bundle/report and exact-head CI pending. No merge yet. Live trading/orders/withdrawals remain OFF; no paid resources; production `main`/Hostless unchanged.
 - NEXT: validate Batch34 with exact-head tests/scientific/security/browser gates and public fixture; merge only if all green. Batch35 should review remaining single-asset RET tests and trade-print inputs; preserve BLOCKED_INPUT for options/quote+trade/liquidation/multi-strategy rows.
+
+
+## 226. DIVISI 06/07 — LIVE NEXUS RECONCILIATION & STRATEGY HANDOFF — 3 DESEMBER 2026
+
+### Repository / governance snapshot
+- `main` HEAD: `b2e8bb9ce2334c454bf89dff9e7b346389dafac4`.
+- `develop` HEAD at branch creation: `7a015e6242c95abce24999949d7776b04b40e41b`; after Batch34 integration, develop is 93 commits ahead / 31 behind main. Do not bulk-merge.
+- 13 open PRs currently target develop; repository WIP limit is 3 active PRs. No new PR was opened for this documentation work until queue triage clears a slot.
+- Parent architecture issue #20; Division 06 issue #243; Division 07 issue #244. Related P0 position protection issue #260 remains separate.
+
+### Live NEXUS / Divisi 06
+- Supabase project `radar-nexus-core` ACTIVE_HEALTHY, Postgres 17.12, schema `nexus`.
+- Runtime controls: `worker_enabled=true`, `paused=false`, `kill_switch=false`, `autonomy_stage=0`, `max_concurrency=1`, `daily_budget_usd=0`.
+- Registry: 0 agents. Queue: one `system.healthcheck` queued since 2026-11-28, attempt 0/1.
+- `pg_cron` installed; `cron.job` has 0 jobs. Live DB does not contain `public.nexus_sql_worker_tick()`.
+- Edge Functions: `nexus-agent-runtime` v14 ACTIVE/JWT verified; `nexus-scheduled-worker` v13 ACTIVE with custom 64-character token validation; `agent-platform-overview` v1 ACTIVE/JWT verified.
+- Worker endpoint is deployed but unscheduled. Develop contains a second SQL/pg_cron worker migration candidate; do not apply it beside the Edge proxy until Divisi 06 chooses one canonical trigger/worker path.
+- Live `nexus_claim_task` and `nexus_finish_task` are SECURITY DEFINER, observed EXECUTE grants postgres/service_role only. Stage 0 admits healthcheck/observe only and uses SKIP LOCKED + fencing token.
+- Remaining lifecycle gaps: finish does not explicitly require an unexpired lease; claim/finish do not append audit events themselves; Edge worker lacks explicit running/heartbeat transition; disposable tests for retries, duplicate ticks, stale workers, kill switch and restart recovery remain required.
+- No production SQL, migration, cron, secret, token, runtime-control or deployment changes were made during this audit.
+
+### Live NEXUS / Divisi 07
+- `nexus.knowledge_documents`: 7/7 approved; 2 are past `expires_at` and excluded by retrieval.
+- `nexus.memory_records`: 5/5 approved; all have source_ref/revision, verified_at, provenance and approval metadata, but all 5 have `retention_until=NULL`.
+- Deployed `nexus-chat` v19 ACTIVE/JWT verified; source validates JWT via `auth.getUser()`, derives owner from verified identity, and retrieves fixed shared knowledge plus project and owner-bound user memory.
+- Confidential memory is included only for authenticated owner's own user scope. Retrieval uses ILIKE + PostgreSQL simple full-text/GIN; it is not embedding/vector semantic search.
+- 16 public `nexus_*` RPCs were observed SECURITY DEFINER with fixed search_path and EXECUTE grants only postgres/service_role in the privilege view. Divisi 01 must still review function bodies, argument binding and every write/approval path.
+- Existing retrieval tests are source-string assertions; adversarial disposable DB and authenticated Edge Function tests remain incomplete.
+- Security Advisor findings: 12 RLS-enabled private nexus tables without direct policies, pg_net in public, anonymous-access policies on cron metadata tables, and leaked-password protection disabled. Divisi 01 owns review; do not declare whole project security-approved.
+- No production records, retention deadlines, approvals, grants, schema or Edge Functions were modified.
+
+### Documentation branch
+- Consolidated branch: `docs/divisions06-07-live-audit-20261203`, based on current develop. It updates both division charters, both architecture docs, this master, advisor handoff and compact shared memory. It is not merged/deployed and has no CI because no PR was opened.
+- Shared memory is refreshed to 8 KB and contains only durable project facts/status, not chat history.
+
+### NEXT TASK
+1. Direktur Utama triages the 13 open develop PRs to restore the 3-PR WIP limit and integrate the focused documentation branch.
+2. Divisi 06 selects one canonical worker transport, closes lease/heartbeat/audit/retry/recovery gaps and adds disposable PostgreSQL + Edge E2E tests.
+3. Divisi 07 adds adversarial retrieval tests for owner/scope/confidentiality/approval/expiry/retention/supersession and defines an approved retention policy.
+4. Divisi 01 performs security review; Divisi 05 independently validates tests.
+5. Only after all gates, request separate BOS approval for one Stage 0 scheduler and observe three successful healthcheck cycles (concurrency 1, Rp0, no LLM, no external side effects).
+
+**Truthful status:** no 24/7/offline autonomy is active. No paid resources, live trading, order placement or withdrawals were enabled.
