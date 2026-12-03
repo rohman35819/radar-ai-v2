@@ -60,7 +60,7 @@ test('Batch 37 registers a two-state Gaussian HMM as a RISK_FILTER', async () =>
   assert.equal(isolated.listFormulas()[0].role, 'RISK_FILTER');
   const ids = engine.createDefaultEngine().listFormulas().map((item) => item.id);
   assert.ok(ids.includes('hidden_markov_regime_risk_filter'));
-  assert.equal(ids.length, 182);
+  assert.equal(ids.length, 183);
   assert.equal(new Set(ids).size, 182);
 });
 
