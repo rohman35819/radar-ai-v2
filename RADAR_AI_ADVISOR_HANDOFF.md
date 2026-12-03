@@ -425,3 +425,12 @@ Do not report offline autonomy until scheduler, durable queue/state, worker runt
 - Runtime boundary unchanged: Python job runner, durable artifacts, event stream, paper ledger, worker, scheduler, order submission, withdrawals and live execution remain OFF. Research run control remains disabled.
 - Deployment: strategy integration PR pending; current deployed dashboard commit `1bcbf41ae0630e80f1f4d2a76b3901b07e7c97fe` does not yet include this follow-up.
 - Next: run exact-head CI/security, validate Greeks API and mobile UI, then deploy to RADAR AI V2 Development. Next engineering slice is bounded Python job runner + persistent job/artifact history.
+
+
+## Quant P0 continuity — Batch37 integrated / Batch38 next (3 Dec 2026)
+
+- Current `develop` HEAD at handoff: `5e9f44bc85f6e42b97958ffa7d5f4a9933b85081`, containing Batch37 `hidden_markov_regime_risk_filter`. PR #271 was closed unmerged; do not call it merged. The feature is present through the direct develop commit.
+- Verified develop push checks: 443/443 Node tests, strict TypeScript, Python offline tests, disposable PostgreSQL integration, Gitleaks and Trivy PASS. Quant Scientific CI passed on identical formula source SHA `a811a36b09e41db9ee67970dd710ba036d357925` on the PR branch. Browser bundle/report synchronized; fixture 182 registered /135 active.
+- Quant catalogue coverage **158/228**, **70 remain**; registry **182** (20 core +162 batch), four helpers outside catalogue. HMM is a deterministic hard-EM approximation, not Baum-Welch/full MLE; score is not calibrated probability or evidence of edge.
+- Production `main` and Hostless remain unchanged/unverified. Live orders/withdrawals and paid services OFF; free-only budget policy unchanged.
+- NEXT Batch38: audit remaining RET rows against OHLCV contract; evaluate CIR/OU variance-state or Monte Carlo variance-reduction only if mathematically distinct, testable and properly guarded. Unsupported OPT, quote+trade, liquidation, TWAP and multi-strategy rows stay BLOCKED_INPUT. Update issue #238 and all Quant handoffs after each batch.
