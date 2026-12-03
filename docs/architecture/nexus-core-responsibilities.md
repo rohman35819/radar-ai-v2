@@ -1,6 +1,6 @@
 # NEXUS Core Responsibilities & Orchestration Contract
 
-**Status:** Runtime system-prompt contract deployed to Supabase Edge Function; GitHub PR #285 pending merge to `develop`. This contract does not imply that every agent or offline automation capability is active.
+**Status:** Runtime system-prompt contract deployed to Supabase Edge Function; GitHub PR #285 exact-head CI passed, independent QA review and merge to `develop` pending. This contract does not imply that every agent or offline automation capability is active.
 
 ## Mission
 
