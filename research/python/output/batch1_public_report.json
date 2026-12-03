@@ -55,6 +55,7 @@
     "batch36": 1,
     "batch37": 1,
     "batch38": 1,
+    "batch39": 1,
     "active": 136,
     "active_batch1": 33,
     "active_batch2": 15,
@@ -94,6 +95,7 @@
     "active_batch36": 1,
     "active_batch37": 1,
     "active_batch38": 0,
+    "active_batch39": 1,
     "composite_alpha_score": 0,
     "role_scores": {
       "SIGNAL": 0,
@@ -340,6 +342,14 @@
       "role": "SIGNAL",
       "raw": null,
       "normalized": 0
+    }
+  ],
+  "batch39_formulas": [
+    {
+      "id": "monte_carlo_path_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.2543125512835793,
+      "normalized": 0.2543125512835793
     }
   ],
   "batch20_formulas": [
