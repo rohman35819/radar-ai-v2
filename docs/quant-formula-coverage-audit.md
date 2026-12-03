@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The current `develop` branch after Batch38 registers **183 evaluators**: 20 pre-existing core evaluators plus 163 batch evaluators across Batches 1–38. The registry is a dynamic `Map`, has unique-ID validation, and no fixed formula-count cap. Exact catalogue coverage is **159/228**; **69 rows remain**. Four research helpers remain outside the catalogue.
+The current `develop` branch plus Batch39 registers **184 evaluators**: 20 pre-existing core evaluators plus 164 batch evaluators across Batches 1–39. The registry is a dynamic `Map`, has unique-ID validation, and no fixed formula-count cap. Exact catalogue coverage is **160/228**; **68 rows remain**. Four research helpers remain outside the catalogue.
 
 ### 20 pre-existing core evaluators
 
@@ -650,3 +650,14 @@ The generated Batch 22 bundle is committed separately as `880104f486ffeb1c919600
 - PR #276 merged to `develop` as `271faab8c5844d5cb69f30ff229668b287049df9`. Exact-head `080b5ffbb62435ea96a2f9f00b999b758aa9b86a`: 446/446 Node tests, strict TypeScript, Python, PostgreSQL, Quant Scientific CI, Gitleaks, Trivy, branch policy and browser bundle PASS.
 - Current exact catalogue coverage **159/228**, **69 pending**; registry **183** (20 core +163 batch), four helpers outside catalogue. Bundle 170,660 bytes; public BTC/ETH M5 fixture 183 registered /135 active; CIR null because the public sample fails the model's stable fit guards. Synthetic positive/negative drift tests pass.
 - Production main/Hostless unchanged/unverified; live trading/orders/withdrawals and paid resources remain OFF.
+
+
+## Batch 39 — Path-dependent Monte Carlo drawdown risk — 4 December 2026
+
+- Added `monte_carlo_path_risk_filter` (RISK_FILTER), a distinct 24-bar maximum peak-to-trough drawdown estimator. It fits Gaussian log-return moments to the latest 120–250 valid returns, simulates 2,048 deterministic seeded paths, estimates the 95th percentile of path maximum drawdown, and maps it against a heuristic 3-sigma horizon budget to [0,1].
+- This is path-dependent drawdown risk, not one-period VaR, not a calibrated account risk limit and not a predictive edge. It does not model volatility clustering, jumps, fees, funding, slippage or liquidity.
+- Requires >=120 returns, positive finite closes, exact timeframe spacing, increasing timestamps, no future observations and non-degenerate sample volatility. Short, flat, irregular, malformed and future-dated data fail closed.
+- Public BTC/ETH M5 fixture: **184 registered /136 active**; Batch39 is active on this specific fixture. This is an in-sample diagnostic only.
+- Target exact catalogue coverage: **160/228**, **68 pending**; registry **184** (20 core +164 batch), four helpers outside catalogue.
+- Audit note: the existing Monte Carlo VaR row remains a one-period/24-bar tail-loss estimator; Batch39 is path maximum-drawdown, a distinct statistic. Antithetic Variates and Sobol are variance-reduction schemes, not separate alpha signals; they remain unimplemented pending a defensible, tested estimator under the current scalar return contract. Do not claim those two rows covered by Batch39.
+- PR #278 branch was synchronized with current develop after its initial CI pass; exact synchronized-head CI is pending. Live trading/orders/withdrawals and paid resources remain OFF; production main/Hostless unchanged/unverified.
