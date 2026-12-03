@@ -1,7 +1,7 @@
 # Quant Formula Coverage Audit — BOS/Grok Formula Set
 
 **Audit date:** 3 December 2026 (Asia/Jakarta)  
-**Target branch:** `feat/quant-formula-batch37` (compared against `develop` baseline)  
+**Target branch:** `develop`  
 **Scope:** Compare the formula families supplied by BOS with code that is actually present in the repository. This document is an implementation/readiness audit, not a claim that every listed formula is active.
 
 ## Status vocabulary
@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The current Batch37 PR branch registers **182 evaluators**: 20 pre-existing core evaluators plus 162 batch evaluators across Batches 1–37. The registry is a dynamic `Map`, has unique-ID validation, and no fixed formula-count cap. Exact catalogue coverage on this PR branch is **158/228**; **70 rows remain**. Four research helpers remain outside the catalogue. The `develop` baseline before PR #271 remains 181 registered /157 exact catalogue rows (71 remaining) until the HMM PR merges.
+The current `develop` branch after Batch37 registers **182 evaluators**: 20 pre-existing core evaluators plus 162 batch evaluators across Batches 1–37. The registry is a dynamic `Map`, has unique-ID validation, and no fixed formula-count cap. Exact catalogue coverage is **158/228**; **70 rows remain**. Four research helpers remain outside the catalogue.
 
 ### 20 pre-existing core evaluators
 
@@ -638,5 +638,5 @@ The generated Batch 22 bundle is committed separately as `880104f486ffeb1c919600
 - Added `hidden_markov_regime_risk_filter` (RISK_FILTER): deterministic two-state Gaussian latent-regime model over log absolute returns; quartile-seeded hard-EM state assignment, Gaussian emissions, Beta(1,1)-smoothed transitions and normalized log-space forward posterior.
 - Explicit limitation: hard-EM approximation, not Baum-Welch soft-EM or full MLE. State labels are ordered by emission centers to resolve label switching. Score is a research next-bar low-volatility safety heuristic, not a calibrated probability or validated edge.
 - Requires >=80 returns, >=10 observations per state, >=8 outgoing transitions per state, exact timeframe spacing, positive finite closes and no future data. Missing/short/flat/irregular/malformed/unidentifiable input fails closed.
-- Develop baseline before PR merge: 157/228 catalogue entries, 71 pending, registry 181. PR #271 target: **158/228**, **70 pending**, registry **182** (20 core +162 batch), four helpers outside catalogue. Exact-head checks pending.
-- Public BTC/ETH M5 fixture activates HMM on this historical sample; not performance or OOS evidence. Live trading/orders/withdrawals and paid resources remain OFF; no main/Hostless deployment claim.
+- PR #272 merged to `develop` as `5e9f44bc85f6e42b97958ffa7d5f4a9933b85081`. Exact-head `cd77450df414412c3c415c2416d67e54bf02fee0`: 443/443 Node tests, TypeScript, Python, PostgreSQL, Quant Scientific CI, Gitleaks, Trivy, branch policy and browser bundle PASS. Current coverage **158/228**, **70 pending**; registry **182** (20 core +162 batch), four helpers outside catalogue.
+- Generated bundle 168,077 bytes; public BTC/ETH M5 fixture 182 registered /135 active; HMM raw score 0.2557050852 on this historical sample, not performance or OOS evidence. Live trading/orders/withdrawals and paid resources remain OFF; no main/Hostless deployment claim.
