@@ -72,9 +72,9 @@ function fitGaussianHmm(observations: readonly number[]): GaussianHmmFit | null 
   if (lowSeed === undefined || highSeed === undefined || highSeed - lowSeed < 1e-6) return null;
 
   let centers: [number, number] = [lowSeed, highSeed];
-  let labels: number[] = [];
+  let labels: Array<0 | 1> = [];
   for (let iteration = 0; iteration < 100; iteration += 1) {
-    labels = observations.map((value) =>
+    labels = observations.map((value): 0 | 1 =>
       Math.abs(value - centers[0]) <= Math.abs(value - centers[1]) ? 0 : 1);
     const groups: [number[], number[]] = [[], []];
     for (let index = 0; index < observations.length; index += 1) {
@@ -92,7 +92,7 @@ function fitGaussianHmm(observations: readonly number[]): GaussianHmmFit | null 
     if (change <= 1e-10) break;
   }
 
-  labels = observations.map((value) =>
+  labels = observations.map((value): 0 | 1 =>
     Math.abs(value - centers[0]) <= Math.abs(value - centers[1]) ? 0 : 1);
   const groups: [number[], number[]] = [[], []];
   const counts: [number, number] = [0, 0];
@@ -109,16 +109,14 @@ function fitGaussianHmm(observations: readonly number[]): GaussianHmmFit | null 
   if (counts[0] < MIN_STATE_MASS || counts[1] < MIN_STATE_MASS) return null;
 
   const means: [number, number] = [mean(groups[0]), mean(groups[1])];
-  const variances: [number, number] = [0, 0];
-  for (let state = 0; state < 2; state += 1) {
-    const group = groups[state];
-    const average = means[state];
-    if (!group || average === undefined) return null;
-    const variance = group.reduce((sum, value) => sum + (value - average) ** 2, 0) / group.length;
-    variances[state] = Math.max(VARIANCE_FLOOR, variance);
-  }
-  const lowState = centers[0] <= centers[1] ? 0 : 1;
-  const highState = 1 - lowState;
+  const populationVariance = (values: readonly number[], average: number): number =>
+    values.reduce((sum, value) => sum + (value - average) ** 2, 0) / values.length;
+  const variances: [number, number] = [
+    Math.max(VARIANCE_FLOOR, populationVariance(groups[0], means[0])),
+    Math.max(VARIANCE_FLOOR, populationVariance(groups[1], means[1])),
+  ];
+  const lowState: 0 | 1 = centers[0] <= centers[1] ? 0 : 1;
+  const highState: 0 | 1 = lowState === 0 ? 1 : 0;
   if (variances[highState] === undefined || variances[lowState] === undefined ||
       centers[highState] - centers[lowState] < 1e-6) return null;
 
@@ -157,8 +155,8 @@ function hiddenMarkovRegimeRiskFilter(context: FormulaContext): number | null {
   const fit = fitGaussianHmm(observations);
   if (!fit) return null;
 
-  const lowState = fit.centers[0] <= fit.centers[1] ? 0 : 1;
-  const highState = 1 - lowState;
+  const lowState: 0 | 1 = fit.centers[0] <= fit.centers[1] ? 0 : 1;
+  const highState: 0 | 1 = lowState === 0 ? 1 : 0;
   let logAlpha: [number, number] = [
     Math.log(fit.initial[0]) + logGaussian(observations[0] ?? 0, fit.means[0], fit.variances[0]),
     Math.log(fit.initial[1]) + logGaussian(observations[0] ?? 0, fit.means[1], fit.variances[1]),
