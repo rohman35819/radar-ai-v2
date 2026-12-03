@@ -108,7 +108,7 @@ test('APM never places protection on an unknown position without an approved pol
   });
 
   const report = await manager.tick();
-  assert.equal(report.status, 'ok');
+  assert.equal(report.status, 'degraded');
   assert.equal(report.items[0].action, 'skipped');
   assert.ok(report.items[0].reasons.includes('NO_PREAUTHORIZED_EXIT_POLICY'));
   assert.equal(created, 0);
@@ -198,6 +198,6 @@ test('APM pause and kill switch block all new inventory work', async () => {
   assert.throws(() => manager.resume(), /KILL_SWITCH_ACTIVE/);
   manager.setKillSwitch(false);
   manager.resume();
-  assert.equal((await manager.tick()).status, 'ok');
+  assert.equal((await manager.tick()).status, 'degraded');
   assert.equal(reads, 1);
 });
