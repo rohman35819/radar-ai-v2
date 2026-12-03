@@ -425,3 +425,11 @@ Do not report offline autonomy until scheduler, durable queue/state, worker runt
 - Runtime boundary unchanged: Python job runner, durable artifacts, event stream, paper ledger, worker, scheduler, order submission, withdrawals and live execution remain OFF. Research run control remains disabled.
 - Deployment: strategy integration PR pending; current deployed dashboard commit `1bcbf41ae0630e80f1f4d2a76b3901b07e7c97fe` does not yet include this follow-up.
 - Next: run exact-head CI/security, validate Greeks API and mobile UI, then deploy to RADAR AI V2 Development. Next engineering slice is bounded Python job runner + persistent job/artifact history.
+
+## Quant P0 continuity — Batch37 integrated / Batch38 ready for review (3 Dec 2026)
+
+- Batch37 HMM is present on `develop` commit `5e9f44bc85f6e42b97958ffa7d5f4a9933b85081`; PR #271 was closed unmerged. Do not call it merged.
+- Batch38 PR #275, branch `feat/quant-formula-batch38`, exact head `496fe1a144069683fc882245a9c72f2883ad0be1`, adds CIR variance-state signal. It uses non-overlapping five-return variance states, exact CIR conditional moments and recent drift scaled by forecast variance. It is not continuous-time MLE.
+- Exact Batch38 checks PASS: 446/446 Node tests, strict TypeScript, Python, disposable PostgreSQL, Quant Scientific CI, Gitleaks, Trivy, branch policy and browser bundle. Public fixture 183 registered /135 active; CIR is null because the BTC/ETH M5 sample does not pass the fit guards.
+- Coverage 159/228, 69 remain; registry 183 (20 core +163 batch), four helpers outside catalogue. Bundle 170,660 bytes, cache `20261203-b38`.
+- Production main/Hostless unchanged/unverified. Live orders/withdrawals and paid resources OFF. NEXT Batch39: audit Monte Carlo Path Simulation, Antithetic Variates and Sobol for a non-duplicative, testable variance-reduction implementation on available return inputs.
