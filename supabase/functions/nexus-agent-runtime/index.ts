@@ -1,46 +1,169 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
-const url=Deno.env.get("SUPABASE_URL")??"",service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")??"";
-const db=createClient(url,service,{auth:{persistSession:false}});
-const ALLOWED_WORKER_TASKS=new Set(["system.healthcheck","knowledge.ingest"]);
-const response=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{"content-type":"application/json"}});
-Deno.serve(async(req:Request)=>{
- if(req.method!=="POST")return response({error:"POST required"},405);
- const bearer=req.headers.get("authorization")??"";if(!service||bearer!=="Bearer "+service)return response({error:"forbidden"},403);
- let body:Record<string,unknown>;try{body=await req.json();}catch{return response({error:"invalid JSON"},400);}
- const action=body.action;
- if(action==="ingest"){
-  const {data,error}=await db.rpc("nexus_ingest_knowledge",{p_namespace:body.namespace,p_title:body.title,p_body:body.content,p_source_uri:body.source_uri,p_source_revision:body.source_revision??null,p_provenance:body.provenance??{},p_sensitivity:body.sensitivity??"internal"});
-  if(error)return response({error:"knowledge_ingest_failed"},400);return response({accepted:true,document_id:data,approval:"proposed"},201);
- }
- if(action==="retrieve"){
-  const {data,error}=await db.rpc("nexus_retrieve_knowledge",{p_namespace:body.namespace,p_query:body.query??"",p_limit:body.limit??5});
-  if(error)return response({error:"knowledge_retrieval_failed"},400);return response({results:data??[]});
- }
- if(action==="enqueue"){
-  const taskType=typeof body.task_type==="string"?body.task_type:"";
-  if(!ALLOWED_WORKER_TASKS.has(taskType))return response({error:"task_type_not_allowed"},400);
-  const {data,error}=await db.rpc("nexus_enqueue_task",{p_task_type:taskType,p_requested_by:body.requested_by??"system",p_idempotency_key:body.idempotency_key,p_input_ref:body.input_ref??null,p_priority:body.priority??0});
-  if(error)return response({error:"task_enqueue_failed"},400);return response({task_id:data,status:"queued"},202);
- }
- if(action==="worker_tick"){
-  const worker=typeof body.worker_id==="string"?body.worker_id:"nexus-edge-worker";
-  const {data:tasks,error:claimError}=await db.rpc("nexus_claim_task",{p_worker:worker,p_lease_seconds:60});
-  if(claimError)return response({error:"task_claim_failed"},500);
-  const task=Array.isArray(tasks)?tasks[0]:null;if(!task)return response({worked:false,reason:"queue_empty"});
-  let ok=false,output="";
-  try{
-   if(!ALLOWED_WORKER_TASKS.has(task.task_type))throw new Error("task_type_not_allowed");
-   if(task.task_type==="system.healthcheck"){ok=true;output="NEXUS worker healthcheck OK";}
-   else if(task.task_type==="knowledge.ingest"){
-    const parsed=JSON.parse(task.input_ref??"{}");
-    const {data,error}=await db.rpc("nexus_ingest_knowledge",{p_namespace:parsed.namespace,p_title:parsed.title,p_body:parsed.content,p_source_uri:parsed.source_uri,p_source_revision:parsed.source_revision??null,p_provenance:parsed.provenance??{},p_sensitivity:parsed.sensitivity??"internal"});
-    if(error)throw new Error("knowledge_ingest_failed");ok=true;output="proposed:"+data;
-   }
-  }catch(e){output=e instanceof Error?e.message:"worker_error";}
-  const {data:finished,error:finishError}=await db.rpc("nexus_finish_task",{p_id:task.id,p_worker:worker,p_fencing_token:task.fencing_token,p_success:ok,p_output_ref:ok?output:null,p_error:ok?null:output});
-  if(finishError)return response({error:"task_finalize_failed",task_id:task.id},500);
-  return response({worked:true,task_id:task.id,task_type:task.task_type,succeeded:ok,finalized:finished,detail:output});
- }
- return response({error:"unsupported_action"},400);
+
+const url = Deno.env.get("SUPABASE_URL") ?? "";
+const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const db = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+
+const ALLOWED_WORKER_TASKS = new Set(["system.healthcheck", "knowledge.ingest"]);
+const response = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+
+type ClaimedTask = {
+  id: string;
+  task_type: string;
+  input_ref: string | null;
+  fencing_token: number;
+};
+
+async function recordTick(
+  worker: string,
+  invocation: string,
+  outcome: "idle" | "succeeded" | "failed" | "lease_lost" | "disabled",
+  taskId: string | null,
+  detail: string,
+) {
+  const { error } = await db.rpc("nexus_record_worker_tick", {
+    p_worker: worker,
+    p_invocation_id: invocation,
+    p_outcome: outcome,
+    p_task_id: taskId,
+    p_detail: detail.slice(0, 500),
+  });
+  if (error) throw new Error("worker_tick_audit_failed");
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method !== "POST") return response({ error: "POST required" }, 405);
+  if (!url || !service) return response({ error: "worker_not_configured" }, 503);
+
+  const bearer = req.headers.get("authorization") ?? "";
+  if (bearer !== "Bearer " + service) return response({ error: "forbidden" }, 403);
+
+  let body: Record<string, unknown>;
+  try {
+    const parsed = await req.json();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return response({ error: "invalid JSON object" }, 400);
+    }
+    body = parsed as Record<string, unknown>;
+  } catch {
+    return response({ error: "invalid JSON" }, 400);
+  }
+
+  if (body.action !== "worker_tick") return response({ error: "unsupported_action" }, 400);
+  const worker = typeof body.worker_id === "string" && body.worker_id.length > 0 && body.worker_id.length <= 128
+    ? body.worker_id : "nexus-edge-worker";
+  const invocation = crypto.randomUUID();
+
+  const { data: tasks, error: claimError } = await db.rpc("nexus_claim_task", {
+    p_worker: worker,
+    p_lease_seconds: 90,
+  });
+  if (claimError) return response({ error: "task_claim_failed" }, 500);
+
+  const task = Array.isArray(tasks) ? tasks[0] as ClaimedTask | undefined : undefined;
+  if (!task) {
+    try {
+      await recordTick(worker, invocation, "idle", null, "queue_empty_or_runtime_controls_denied");
+    } catch {
+      return response({ error: "worker_tick_audit_failed" }, 500);
+    }
+    return response({ worked: false, reason: "queue_empty_or_disabled", invocation_id: invocation });
+  }
+
+  const { data: started, error: startError } = await db.rpc("nexus_start_task", {
+    p_id: task.id,
+    p_worker: worker,
+    p_fencing_token: task.fencing_token,
+    p_lease_seconds: 90,
+  });
+  if (startError || started !== true) {
+    try {
+      await recordTick(worker, invocation, "lease_lost", task.id, "task_start_rejected");
+    } catch {
+      // Preserve the lease failure as the primary response; database audit may be unavailable.
+    }
+    return response({ error: "task_lease_lost_before_start", task_id: task.id }, 409);
+  }
+
+  let succeeded = false;
+  let detail = "";
+  try {
+    if (!ALLOWED_WORKER_TASKS.has(task.task_type)) throw new Error("task_type_not_allowed");
+
+    if (task.task_type === "system.healthcheck") {
+      succeeded = true;
+      detail = "NEXUS Edge worker healthcheck OK";
+    } else if (task.task_type === "knowledge.ingest") {
+      const parsed = JSON.parse(task.input_ref ?? "{}") as Record<string, unknown>;
+      const { data, error } = await db.rpc("nexus_ingest_knowledge_task", {
+        p_task_id: task.id,
+        p_worker: worker,
+        p_fencing_token: task.fencing_token,
+        p_namespace: parsed.namespace,
+        p_title: parsed.title,
+        p_body: parsed.content,
+        p_source_uri: parsed.source_uri,
+        p_source_revision: parsed.source_revision ?? null,
+        p_provenance: parsed.provenance ?? {},
+        p_sensitivity: parsed.sensitivity ?? "internal",
+      });
+      if (error || typeof data !== "string") throw new Error("knowledge_ingest_task_failed");
+      succeeded = true;
+      detail = "proposed:" + data;
+    }
+  } catch (error) {
+    succeeded = false;
+    detail = error instanceof Error ? error.message : "worker_error";
+  }
+
+  // Renewal immediately before finalization proves the worker still owns a live lease.
+  const { data: heartbeat, error: heartbeatError } = await db.rpc("nexus_heartbeat_task", {
+    p_id: task.id,
+    p_worker: worker,
+    p_fencing_token: task.fencing_token,
+    p_lease_seconds: 90,
+  });
+  if (heartbeatError || heartbeat !== true) {
+    try {
+      await recordTick(worker, invocation, "lease_lost", task.id, "lease_lost_before_finalize");
+    } catch {
+      // Do not allow audit failure to turn a stale lease into a successful completion.
+    }
+    return response({ error: "task_lease_lost_before_finalize", task_id: task.id }, 409);
+  }
+
+  const { data: finalized, error: finishError } = await db.rpc("nexus_finish_task", {
+    p_id: task.id,
+    p_worker: worker,
+    p_fencing_token: task.fencing_token,
+    p_success: succeeded,
+    p_output_ref: succeeded ? detail : null,
+    p_error: succeeded ? null : detail,
+  });
+  if (finishError || finalized !== true) {
+    try {
+      await recordTick(worker, invocation, "lease_lost", task.id, "task_finalize_rejected");
+    } catch {
+      // A failed audit write must never be treated as a completed task.
+    }
+    return response({ error: "task_finalize_rejected", task_id: task.id }, 409);
+  }
+
+  try {
+    await recordTick(worker, invocation, succeeded ? "succeeded" : "failed", task.id, detail);
+  } catch {
+    return response({ error: "task_completed_but_tick_audit_failed", task_id: task.id }, 500);
+  }
+
+  return response({
+    worked: true,
+    task_id: task.id,
+    task_type: task.task_type,
+    succeeded,
+    finalized: true,
+    detail,
+    invocation_id: invocation,
+  });
 });
