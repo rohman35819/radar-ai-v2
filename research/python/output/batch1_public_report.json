@@ -53,6 +53,7 @@
     "batch34": 2,
     "batch35": 1,
     "batch36": 1,
+    "batch37": 1,
     "active": 135,
     "active_batch1": 33,
     "active_batch2": 15,
@@ -90,6 +91,7 @@
     "active_batch34": 0,
     "active_batch35": 0,
     "active_batch36": 1,
+    "active_batch37": 1,
     "composite_alpha_score": 0,
     "role_scores": {
       "SIGNAL": 0,
@@ -320,6 +322,14 @@
       "role": "RISK_FILTER",
       "raw": 0.03546099290780147,
       "normalized": 0.03546099290780147
+    }
+  ],
+  "batch37_formulas": [
+    {
+      "id": "hidden_markov_regime_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.25570508519859814,
+      "normalized": 0.25570508519859814
     }
   ],
   "batch20_formulas": [
