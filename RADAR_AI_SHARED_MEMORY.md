@@ -37,16 +37,10 @@
 - Five public derivatives evaluators already exist. Perp-spot basis, dated cash-and-carry, liquidation cluster and liquidation distance remain BLOCKED_INPUT until actual synchronized spot/perp history, dated-futures metadata, force-order history and margin/position contracts exist.
 - Production main/Hostless/LIVE unchanged/unverified. Live orders/withdrawals and paid resources OFF. No profitability or OOS claim.
 
-## NEXT TASK — Quant Batch37
-- Implement the separate Hidden Markov Model (HMM) Regime row only with a genuine latent-state model, deterministic parameter estimation, label-switching safeguards, minimum state mass, forward posterior and synthetic regime tests. Do not relabel the observed Markov model as HMM.
-- Continue single-asset RET audit: CIR/OU variance-state and Monte Carlo variance reduction remain candidates. Only implement mathematically defined methods supported by current candle history; otherwise mark PARTIAL/BLOCKED_INPUT.
-- Keep unsupported OPT, quote+trade, liquidation, TWAP schedule and multi-strategy formulas BLOCKED_INPUT. Update catalog/audit/issue #238 each batch.
-- After each batch: tests → exact-head CI/security/scientific/browser → PR → develop. No production release without separate review; no live-money execution.
 
-
-## Quant Trading handoff — Batch37 PR in progress (3 Dec 2026)
-- PR #271: https://github.com/rohman35819/radar-ai-v2/pull/271; branch `feat/quant-formula-batch37`. Adds `hidden_markov_regime_risk_filter` as the distinct latent two-state Gaussian HMM row, separate from Batch36 observed-state Markov.
-- Method is deterministic quartile-seeded hard-EM (not Baum-Welch/full MLE), Gaussian emissions, smoothed transitions and log-space forward posterior; low/high state labels follow ordered emission centers. Fail-closed on short/flat/irregular/future/malformed/unidentifiable series and insufficient state/transition mass.
-- Develop baseline before PR merge: **157/228**, 71 remaining; registry 181. PR target: **158/228**, 70 remaining; registry 182. Public BTC/ETH M5 fixture shows HMM active on this sample only, not performance evidence.
-- Generated browser bundle/report synchronized on branch. Exact-head CI/security/scientific/browser checks pending; do not merge until all pass. Production main/Hostless unchanged/unverified; live orders/withdrawals and paid resources OFF.
-- Next Batch38: inspect remaining RET formula rows for a mathematically distinct candle-contract implementation (CIR/OU variance state or Monte Carlo variance reduction); classify unsupported inputs BLOCKED_INPUT, no proxies/duplicates.
+## Quant Trading handoff — Batch37 merged (3 Dec 2026)
+- PR #272 merged to develop as 5e9f44bc85f6e42b97958ffa7d5f4a9933b85081; superseded PR #271 is closed. Exact-head cd77450df414412c3c415c2416d67e54bf02fee0: 443/443 Node tests, TypeScript, Python, PostgreSQL, Quant Scientific CI, Gitleaks, Trivy, branch policy and browser bundle PASS.
+- Added hidden_markov_regime_risk_filter: two-state Gaussian latent HMM over log absolute returns, deterministic quartile-seeded hard-EM (not Baum-Welch/full MLE), smoothed transitions and log-space forward posterior; low/high state labels ordered by emission centers. Fail-closed on insufficient state/transition mass and invalid/short/flat/irregular/future data.
+- Coverage 158/228, 70 remain; registry 182 (20 core +162 batch), four helpers outside catalogue. Generated bundle 168,077 bytes; checksum-verified BTC/ETH M5 fixture 182 registered /135 active; HMM raw score 0.2557050852 is sample-only, not performance evidence.
+- Production main/Hostless unchanged/unverified; live orders/withdrawals and paid resources OFF. No profitability/OOS claim.
+- Next Batch38: assess CIR variance-state model or a distinct Monte Carlo variance-reduction estimator only if mathematically defensible on existing candle data. Avoid duplicates; mark options, quote+trade, liquidation, TWAP and multi-strategy formulas BLOCKED_INPUT until real contracts exist.
