@@ -37,16 +37,15 @@
 - Five public derivatives evaluators already exist. Perp-spot basis, dated cash-and-carry, liquidation cluster and liquidation distance remain BLOCKED_INPUT until actual synchronized spot/perp history, dated-futures metadata, force-order history and margin/position contracts exist.
 - Production main/Hostless/LIVE unchanged/unverified. Live orders/withdrawals and paid resources OFF. No profitability or OOS claim.
 
-## NEXT TASK — Quant Batch37
-- Implement the separate Hidden Markov Model (HMM) Regime row only with a genuine latent-state model, deterministic parameter estimation, label-switching safeguards, minimum state mass, forward posterior and synthetic regime tests. Do not relabel the observed Markov model as HMM.
-- Continue single-asset RET audit: CIR/OU variance-state and Monte Carlo variance reduction remain candidates. Only implement mathematically defined methods supported by current candle history; otherwise mark PARTIAL/BLOCKED_INPUT.
-- Keep unsupported OPT, quote+trade, liquidation, TWAP schedule and multi-strategy formulas BLOCKED_INPUT. Update catalog/audit/issue #238 each batch.
-- After each batch: tests → exact-head CI/security/scientific/browser → PR → develop. No production release without separate review; no live-money execution.
+## NEXT TASK — Quant Batch39
+- Audit Monte Carlo Path Simulation, Antithetic Variates and Quasi-Monte Carlo (Sobol) against the existing Monte Carlo VaR / GBM-touch implementations. Implement only a mathematically distinct, testable variance-reduction estimator using the current return contract; avoid duplicate simulation outputs.
+- Keep unsupported OPT, quote+trade, liquidation, TWAP schedule and multi-strategy formulas BLOCKED_INPUT until real input contracts exist. No synthetic proxy for missing market data.
+- Update catalogue, coverage audit, issue #238 and all handoffs after each batch. Require exact-head Node/TypeScript/Python/PostgreSQL, Quant Scientific, security and browser-bundle checks before merge.
+- No production main/Hostless release, live-money orders/withdrawals, or paid resource without separate BOS approval.
 
-
-## Quant Trading handoff — Batch37 PR in progress (3 Dec 2026)
-- PR #271: https://github.com/rohman35819/radar-ai-v2/pull/271; branch `feat/quant-formula-batch37`. Adds `hidden_markov_regime_risk_filter` as the distinct latent two-state Gaussian HMM row, separate from Batch36 observed-state Markov.
-- Method is deterministic quartile-seeded hard-EM (not Baum-Welch/full MLE), Gaussian emissions, smoothed transitions and log-space forward posterior; low/high state labels follow ordered emission centers. Fail-closed on short/flat/irregular/future/malformed/unidentifiable series and insufficient state/transition mass.
-- Develop baseline before PR merge: **157/228**, 71 remaining; registry 181. PR target: **158/228**, 70 remaining; registry 182. Public BTC/ETH M5 fixture shows HMM active on this sample only, not performance evidence.
-- Generated browser bundle/report synchronized on branch. Exact-head CI/security/scientific/browser checks pending; do not merge until all pass. Production main/Hostless unchanged/unverified; live orders/withdrawals and paid resources OFF.
-- Next Batch38: inspect remaining RET formula rows for a mathematically distinct candle-contract implementation (CIR/OU variance state or Monte Carlo variance reduction); classify unsupported inputs BLOCKED_INPUT, no proxies/duplicates.
+## Quant Trading handoff — Batch37 integrated; Batch38 in review (3 Dec 2026)
+- Batch37 HMM is present on `develop` commit `5e9f44bc85f6e42b97958ffa7d5f4a9933b85081`. PR #271 was closed unmerged; do not call it merged. Exact develop push checks: 443/443 Node tests, TypeScript, Python, PostgreSQL, Gitleaks and Trivy PASS; Quant Scientific CI passed on identical source SHA `a811a36b09e41db9ee67970dd710ba036d357925` on the PR branch.
+- Batch38 PR #275: https://github.com/rohman35819/radar-ai-v2/pull/275; branch `feat/quant-formula-batch38`, exact head `496fe1a144069683fc882245a9c72f2883ad0be1`. Adds `cir_variance_state_signal` using five-return realized-variance blocks, exact CIR conditional-mean weighted moments and conditional-variance estimation. It outputs recent drift scaled by forecast variance and shrunk for state uncertainty; it is not continuous-time MLE.
+- Batch38 exact-head checks PASS: 446/446 Node tests, strict TypeScript, Python offline tests, disposable PostgreSQL, Quant Scientific CI, Gitleaks, Trivy, branch policy and browser bundle. Public fixture 183 registered /135 active; CIR is null on this BTC/ETH M5 sample because fit guards fail closed.
+- Current coverage target: **159/228**, **69 remain**; registry **183** (20 core +163 batch), four helpers outside catalogue. Generated bundle 170,660 bytes, cache `20261203-b38`.
+- Production main/Hostless unchanged/unverified. Live trading/orders/withdrawals and paid resources OFF; no profitability or OOS claim.
