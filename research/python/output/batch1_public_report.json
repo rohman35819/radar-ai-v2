@@ -16,7 +16,7 @@
     "peer_checksum_sha256": "8fe9f87d2ac61492ed78069c24a37c6bedff4d0225b3f7ead348837886ecaccc"
   },
   "engine": {
-    "registered": 180,
+    "registered": 181,
     "batch1": 33,
     "batch2": 15,
     "batch3": 3,
@@ -52,7 +52,8 @@
     "batch33": 2,
     "batch34": 2,
     "batch35": 1,
-    "active": 133,
+    "batch36": 1,
+    "active": 134,
     "active_batch1": 33,
     "active_batch2": 15,
     "active_batch3": 3,
@@ -88,10 +89,11 @@
     "active_batch33": 1,
     "active_batch34": 0,
     "active_batch35": 0,
+    "active_batch36": 1,
     "composite_alpha_score": 0,
     "role_scores": {
       "SIGNAL": 0,
-      "RISK_FILTER": 0.524700267969208,
+      "RISK_FILTER": 0.5156402813939968,
       "RET": 0,
       "SIZING": 0.4146694695055599
     }
@@ -310,6 +312,14 @@
       "role": "SIGNAL",
       "raw": null,
       "normalized": 0
+    }
+  ],
+  "batch36_formulas": [
+    {
+      "id": "markov_regime_switching_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.03546099290780147,
+      "normalized": 0.03546099290780147
     }
   ],
   "batch20_formulas": [
@@ -851,7 +861,7 @@
     }
   ],
   "risk_filter": {
-    "full_window_strength": 0.5290180621571234,
+    "full_window_strength": 0.5209552862300633,
     "rolling_window_size": 80,
     "rolling_step": 5,
     "windows": 44,
