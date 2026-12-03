@@ -4706,3 +4706,14 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - GitHub implementation branch: fix/nexus-bos-besar-salutation-develop; source, provider module, regression test and operations note are archived in the repository. PR/CI/merge are pending.
 - Regression test test/nexus-salutation.test.js checks mandatory greeting, NEXUS-only scope and privilege boundary. GitHub Actions exact-head CI has not yet been run; do not claim test suite passed until CI confirms.
 - Next: open PR into develop, require exact-head CI and QA, then retain this source as the canonical version for future Supabase deployments. Verify a fresh NEXUS conversation responds with “Bos Besar” and check persistence after a browser/session restart.
+
+
+## 176. NEXUS CORE RESPONSIBILITIES & ORCHESTRATION CONTRACT — 4 DECEMBER 2026
+- BOS requested that NEXUS's role be expanded beyond chat/knowledge to the central intelligence, command interface and agent orchestration layer.
+- Added canonical contract `docs/architecture/nexus-core-responsibilities.md`: ten responsibilities, division boundaries, execution protocol, state vocabulary, Rp0/security gates and acceptance checks.
+- Updated `supabase/functions/nexus-chat/index.ts` system prompt so every chat request receives the NEXUS role contract independently of keyword retrieval. NEXUS must route only through real registered agents/tools; if unavailable, explicitly say NOT dispatched. No fabricated task IDs, worker activity, completion or always-on capability.
+- Added regression tests for all ten duties, honest dispatch/status, Rp0 and sensitive-action approval. Existing Bos Besar salutation remains mandatory inside NEXUS; other divisions use BOS.
+- Supabase `radar-nexus-core` Edge Function `nexus-chat` deployed as v21 ACTIVE with JWT verification enabled. This is prompt/runtime behavior only; no queue, scheduler, new worker, agent registration, production permission or Hostless deployment was activated.
+- GitHub work is on `fix/nexus-bos-besar-salutation-develop`, PR #285 to `develop`; exact-head tests and security checks for previous head `34eefbb5c64f6ba3fa78a619ad08bf80343b1e97` passed. New prompt/spec/test commits require fresh exact-head CI before merge.
+- Hostless Build/LIVE: not changed or verified. Offline autonomy remains NOT ACTIVE.
+- NEXT TASK: run exact-head CI/security for updated PR #285; independently review NEXUS role contract; merge to develop only when gates pass. Later implement actual task dispatch through Div 06 queue with least-privilege permissions and tests; keep runtime paused by default.
