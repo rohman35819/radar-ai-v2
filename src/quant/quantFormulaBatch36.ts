@@ -157,9 +157,9 @@ function hiddenMarkovRegimeRiskFilter(context: FormulaContext): number | null {
   if (lowInitial.length < MIN_STATE_MASS || highInitial.length < MIN_STATE_MASS) return null;
 
   const lowMean = mean(lowInitial), highMean = mean(highInitial);
-  const lowVariance = variance(lowInitial, lowMean), highVariance = variance(highInitial, highMean);
-  if (!Number.isFinite(lowVariance) || !Number.isFinite(highVariance) ||
-      lowVariance <= MIN_VARIANCE || highVariance <= MIN_VARIANCE) return null;
+  const lowInitialVariance = variance(lowInitial, lowMean), initialHighVariance = variance(highInitial, highMean);
+  if (!Number.isFinite(lowInitialVariance) || !Number.isFinite(initialHighVariance) ||
+      lowInitialVariance <= MIN_VARIANCE || initialHighVariance <= MIN_VARIANCE) return null;
 
   let parameters: HmmParameters = {
     initial: [0.5, 0.5],
