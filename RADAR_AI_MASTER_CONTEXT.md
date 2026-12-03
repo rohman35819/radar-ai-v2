@@ -4682,3 +4682,13 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Engine registry 185 (20 core +165 batch); exact catalogue coverage 161/228, 67 remain; four helpers outside catalogue. Generated bundle 174,866 bytes, cache quant-live.js?v=20261204-b40. Public BTC/ETH M5 fixture 185 registered /137 active; Batch39 raw 0.2543125513 and Batch40 raw 0.6060726666 on that sample only.
 - Sobol remains uncovered and is the next Monte Carlo variance-reduction audit. Do not mark it complete until a true multidimensional Sobol sequence is implemented and independently validated.
 - Live trading/orders/withdrawals and paid resources remain OFF. Production main/Hostless unchanged/unverified.
+
+
+## 214. Quant Batch 41 — Sobol QMC expected drawdown — 4 December 2026
+
+- PR #284 / branch feat/quant-formula-batch41-sobol. Added sobol_qmc_expected_drawdown_risk_filter, using Joe-Kuo new-joe-kuo-6.21201 direction numbers for 24 true dimensions, 32-bit recurrence, Gray-code sequence, deterministic digital XOR shift, and 2,048 points (2^11) for a 24-bar path. No Halton substitution or repeated dimensions.
+- Uses Acklam inverse-normal CDF, 2,048 Gaussian paths, expected maximum drawdown and a heuristic 3-sigma risk budget. It is an expected path-drawdown estimator, not an alpha signal or calibrated account risk limit.
+- Dedicated tests cover Joe-Kuo canonical 2D points, 24D stratification, 12-replicate smooth integral variance reduction versus pseudo-random MC, inverse-normal accuracy, deterministic bounded output and fail-closed candle guards.
+- Target registry 186 (20 core +166 batch); exact catalogue coverage 162/228, 66 remain; four helpers outside catalogue. CI public fixture report: 186 registered /138 active; Batch41 raw 0.6098334706 on BTC/ETH M5 fixture only.
+- Exact-head CI for source commit c9a19d0fe734ecb1622e4273ecb4d2b1bf2a851b passed; workflow generated a report commit 885917ae92c28b4a10b8fc6aea28ca64d0ad55da with action_required runs. Latest branch head after docs update must be revalidated before merge.
+- Live trading/orders/withdrawals and paid resources OFF. Production main/Hostless unchanged/unverified.
