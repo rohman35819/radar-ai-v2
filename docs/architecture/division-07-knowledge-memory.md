@@ -97,7 +97,7 @@ Retrieval must never let similarity, ranking or model preference override access
 | D07-002 | P1 | Source-backed project knowledge bootstrap | Curated units have source URI, immutable revision, approval and owner |
 | D07-003 | P2 | NEXUS memory schema adapter | Live nexus.memory_records exists; legacy TypeScript helper remains incompatible; adapter tests required |
 | D07-004 | P2 | Additive memory metadata migration | Deployed live: scope_id, retention, verification metadata, provenance and indexes; confirm against migration history before further changes |
-| D07-005 | P2 | Scope-first memory service/RPC | Candidate in 20261128_0004; owner/scope/sensitivity/approval/validity tests before ranking |
+| D07-005 | P2 | Scope-first memory service/RPC | Deployed live RPCs enforce owner/scope/approval/validity/retention before ranking; adversarial SQL and Edge Function tests remain pending |
 | D07-006 | P3 | Connect chat to approved memory | Implemented in deployed nexus-chat v19; completion still depends on adversarial owner/scope tests and independent review |
 | D07-007 | P4 | Curation and approval workflow | Proposal cannot self-approve; approval actor and audit evidence recorded |
 | D07-008 | P4 | Conflict, supersession and expiry | Deterministic conflict tests and old-version preservation |
