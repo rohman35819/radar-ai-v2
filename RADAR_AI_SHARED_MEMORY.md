@@ -50,7 +50,7 @@
 
 
 ## Quant P0 integration — 30 Nov 2026
-- PR #206 (M5/pair research) and PR #204 (theoretical BSM Greeks + microstructure) merged to develop with exact-head test/security green. PR #212 `/quant.html` workspace + read-only status API keeps runtime/worker/live flags OFF and research button disabled. Main vs develop diverged (~70 ahead/7 behind); no bulk release. Issue #211 tracks scoped release, manual M5 artifact and OOS validation. No Hostless/LIVE, paper ledger activation, live trading or withdrawal.
+- PR #206 (M5/pair research) and #204 (theoretical BSM Greeks + microstructure) merged to develop with exact-head checks green. PR #212 `/quant.html` workspace + read-only status API keeps runtime/worker/live OFF; research button disabled. Main vs develop diverged (~70 ahead/7 behind); no bulk release. Issue #211 tracks scoped release, manual M5 artifact and OOS validation; no Hostless/LIVE, paper ledger, live trading or withdrawal.
 
 
 ## Quant workspace strategy integration — 30 Nov 2026
@@ -69,15 +69,17 @@
 - Verification: strict `tsc` clean, `npm test` 321/321, Python suite pass, exact-head PR #229 checks SUCCESS. PR is DRAFT, not merged/deployed. Hostless LIVE and real browser Binance fetch unverified; live trading/withdrawals OFF.
 - Review prep (no scope change): `docs/quant-realtime-canvas-review.md` = PR summary + browser checklist + code review focus; `docs/quant-realtime-canvas-hostless-checklist.md` = post-merge Hostless checks with empty evidence fields. Next: owner review, browser verification, scoped merge, then Hostless checklist.
 
-- 30 Nov 2026 — `feat/quant-formula-batch1` from `origin/develop` dd636da (PR #229 untouched): 33 technical formulas via `registerBatch1Formulas()` with SIGNAL/RISK_FILTER/RET roles; ADX/DMI only gates strength, cross-sectional momentum falls back safely. Engine total 53; registry/counter have no fixed slot cap; canvas still shows one crossfading snippet. Bundle `quant-live.js?v=2`. Real public M5 BTC/ETH fixtures (299 candles each, provenance+checksum) verified offline: 53/53 active, 33/33 batch-1 active; ADX min 0.208 over 44 windows, gate 0.2 retained. Local `npm test` 329/329, Python 60 OK, strict tsc clean. Draft PR #235 exact-head checks all green on head `fb8f152` (test 46459691717, Gitleaks/Trivy 46459691933, scientific-stack 46459691508, branch policy success); no merge/Hostless/LIVE claim. Next: owner review/merge to develop, then Hostless verification.
+- 30 Nov 2026 — `feat/quant-formula-batch1` from develop dd636da (PR #229 untouched): 33 technical formulas with SIGNAL/RISK_FILTER/RET roles; ADX/DMI gates strength only. Engine 53, dynamic registry, bundle `?v=2`. Public M5 BTC/ETH fixtures (299 candles each, provenance+checksum): 53/53 active; ADX min 0.208, gate 0.2 retained. Local npm 329/329, Python 60 OK, strict tsc clean. Draft PR #235 exact-head checks green on `fb8f152` (test 46459691717, security 46459691933, scientific 46459691508); no merge/Hostless/LIVE claim.
 
 
 ## Quant Trading handoff — 2 Dec 2026
-- PR #235 / branch `feat/quant-formula-batch1`: engine registry 159 (20 core +139 batch); exact catalogue 135/228, 93 pending. Four research helpers are outside the catalogue (3 Batch11 + AggTrade Count Imbalance).
+- PR #235 / branch `feat/quant-formula-batch1`; active work also on `feat/quant-formula-batch23` (Batch 24/25 commit `5d88276`). Engine registry 178 (20 core +158 batch); exact catalogue 154/228, 74 pending. Four research helpers are outside the catalogue (3 Batch11 + AggTrade Count Imbalance).
 - Batches 1–23 cover technical, volatility, statistical, tail-risk, pair, orderbook, paper EQ, SIZING, multi-asset, aggTrades, derivatives sentiment, depth history and hierarchical/paper-trade statistics. See `docs/quant-formula-master-catalog.md` and `docs/quant-formula-coverage-audit.md`.
 - SIZING is separate from alpha/risk; HUD SIZING AVG is not a single allocation and is not wired to orders. Live trading/withdrawals OFF.
 - PaperExecutionEngine keeps 1,000-point mark-to-market strategy EQ. Sortino/Omega/Fractional Kelly/Batch17 require real paper EQ, never OHLCV proxies.
 - AggTrades and derivatives funding/OI/long-short are in-memory only (2,000 trades; derivative freshness 5m). Historical OFI/effective spread/liquidation/basis/options remain blocked until durable provenance-checked feeds exist.
 - Multi-asset weights require exact timestamp-aligned peer candles. No peers/insufficient overlap means null.
-- PR #235 unmerged. Browser bundle `public/quant-live.js` regenerated with pinned esbuild 0.25.12 through Batch 23 (`?v=20261202-b23`); a test asserts every registry formula ID exists in the bundle. Hostless Build/LIVE remain separate and unverified.
+- PR #235 unmerged. Bundle `public/quant-live.js` regenerated with pinned esbuild 0.25.12 through Batch 25 (`?v=20261203-b24b25`); tests assert all registry IDs are present. Hostless Build/LIVE unverified.
 - Batch 23 adds HRP and beta exposure (aligned multi-asset/benchmark data) plus Discrete Kelly, Optimal f and Probabilistic Sharpe (closed paper trades/strategy EQ). These research fractions never reach the order path; EQ/trade-dependent rows are null on OHLCV-only fixtures.
+- Batch 24: 12 observed rows (`market`), 6/12 active on public M5; EQ rows fail closed. Batch 25: 7 seeded rows (`proxy_ohlcv`, `isSimulated: true`), 7/7 active. Local npm 390/390, tsc clean, Python 60 OK (8 skipped); exact-head CI/merge/Hostless/LIVE unverified.
+- NEXT TASK: push `feat/quant-formula-batch23` for exact-head CI, then build quote-at-trade pairing adapter with provenance-checked unit tests; never fabricate historical tick/OB data. Live trading/withdrawals OFF.
