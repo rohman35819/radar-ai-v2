@@ -437,12 +437,12 @@ Do not report offline autonomy until scheduler, durable queue/state, worker runt
 
 **Canonical worker path:** Supabase pg_cron → `nexus-scheduled-worker` → `nexus-agent-runtime` → private `nexus.tasks`. Exactly one active cron job `nexus-edge-worker-tick` every minute; no SQL worker schedule. Vault URL/token were verified without exposing values.
 
-**Live evidence:** Stage 0 healthcheck task `38679209-9765-49ed-86d7-2f6acb81ce1d` succeeded on first tick with HTTP 200. Audit includes claim/start/heartbeat/finish/worker.tick. Second scheduled invocation returned HTTP 200 idle and emitted a second worker.tick. Third consecutive tick is still pending at the time of this handoff.
+**Live evidence:** Stage 0 healthcheck task `38679209-9765-49ed-86d7-2f6acb81ce1d` succeeded on first tick with HTTP 200. Audit includes claim/start/heartbeat/finish/worker.tick. Second and third scheduled invocations returned HTTP 200 idle. Three consecutive cron runs succeeded at 20:02, 20:03 and 20:04 UTC; one healthcheck succeeded and two idle ticks were audited.
 
 **Safety:** Stage 0 only; worker enabled; pause OFF; kill switch OFF; concurrency 1; daily budget USD 0. No trading, exchange orders, withdrawals or paid services. The worker runs server-side on schedule, but APM is not integrated yet; no automatic position management or live trading is active.
 
 **Next actions:**
-1. Verify third consecutive scheduled tick and preserve evidence.
+1. Test pause/kill-switch and lease-expiry recovery in live-safe Stage 0.
 2. Test pause/kill-switch and lease-expiry recovery in Stage 0.
 3. Integrate APM on its isolated branch into this canonical worker with durable Protection state, fencing and restart reconciliation.
 4. Keep Stage 0 until independent risk/security/QA and owner gates for higher autonomy are completed.
