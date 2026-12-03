@@ -1,9 +1,9 @@
 # Division 06 — Agent Platform & Automation
 
-- Date: 28 November 2026 (Asia/Jakarta)
+- Date: 3 December 2026 (Asia/Jakarta)
 - Owner: RADAR AI V2 / BOS
 - Operating lead: Chief Strategy Advisor, coordinated through Direktur Utama
-- Status: Architecture and staged backlog defined; P1 pure foundation in this branch; production worker OFF
+- Status: NEXUS control plane and worker Edge Functions deployed; Stage 0 controls enabled, but no scheduler job exists and the queue is not being consumed
 - Cost boundary: Rp0 / free-tier only
 
 ## 1. Mission
@@ -60,7 +60,7 @@ All controls are fail-closed and enforced server-side, not merely in prompts or 
 | task timeout | bounded per type | Never unbounded execution |
 | tool grants | explicit allowlist | No privilege inheritance or self-escalation |
 
-The live NEXUS queue originally lacked a global runtime-control row. P2 migration candidate 20261128_0004 adds a private singleton control row, a service-role-only setter with audit, and a claim RPC that returns no work unless enabled, unpaused, kill switch off, Rp0, concurrency 1 and autonomy stage 0–1. Stage 0 admits healthcheck only; Stage 1 adds proposal-only knowledge.ingest. The migration is not deployed yet. Never infer NEXUS controls from the separate RADAR database.
+Live NEXUS now has a private singleton runtime_controls row. Current verified values are worker_enabled=true, paused=false, kill_switch=false, daily_budget_usd=0, max_concurrency=1 and autonomy_stage=0. The claim RPC enforces these controls server-side; Stage 0 admits only system.healthcheck with observe autonomy. Stage 1 can additionally admit proposal-only knowledge.ingest, but Stage 1 is not enabled. These controls permit a bounded claim; they do not create a scheduler or prove that a worker is running. Never infer NEXUS controls from the separate RADAR database.
 
 ## 6. Autonomy stages
 - Stage 0 — Observe: read approved data, produce diagnostics and audit events; no external mutation.
@@ -77,25 +77,42 @@ No agent may approve its own output, alter its own permission profile, change bu
 - Scheduler may call only a service-authenticated worker endpoint using server-side secrets. Never put service-role credentials in workflow logs, frontend code, model prompts or repository files.
 - If no safe Rp0 scheduler/secret path is verified, keep the queue durable and worker disabled. Do not simulate always-on operation with an unreliable phone process.
 
-## 8. Current implementation boundary
+## 8. Current implementation boundary — verified 3 December 2026
 
-- P2 observation contract candidate is implemented on branch feat/nexus-observation-contract-p2: market-observation.v1, market-observation-input.v1 and OBSERVE_ONLY shadow receipt. This is pure/read-only code with deterministic freshness, timestamp, checksum, provenance and payload guards. Initial source and venue allowlist is Binance only; Bybit is excluded by BOS direction. No production caller or scheduler.
-- P1 pure TypeScript modules: src/platform/agent-roles.mts, src/platform/task-policy.mts, src/platform/audit-event.mts; tests in test/quant-foundation.test.js.
-- Divisi 07 pure retrieval helper: src/memory/retrieval.mts. It filters scope, sensitivity, approval, validity and retention before ranking.
-- These are library contracts only. They have no production caller, scheduler, persistent worker, credentials or live task execution.
-- NEXUS agent-runtime Edge Function v1 is ACTIVE and service-role protected, with bounded system.healthcheck, knowledge.ingest and knowledge.approve task types. No scheduled caller is verified. Its queue claim RPC currently has no global runtime pause/kill-switch row; do not schedule it yet.
-- Existing RADAR queue controls in the separate RADAR database are not automatically applied to NEXUS.
+### Live Supabase control plane
+- Project: radar-nexus-core, ACTIVE_HEALTHY, Postgres 17.12; live schema is nexus.
+- Runtime controls: worker_enabled=true, paused=false, kill_switch=false, autonomy_stage=0, max_concurrency=1, daily_budget_usd=0.
+- Agent registry: 0 agents. Task queue: one system.healthcheck remains queued since 2026-11-28, attempt 0/1; no task is currently running.
+- Supabase pg_cron extension is installed, but cron.job has 0 jobs.
+- Live database does not contain public.nexus_sql_worker_tick(). The develop migration 20261128_0006_nexus_sql_worker_tick.sql is therefore not applied to this live database.
+- Live RPCs public.nexus_claim_task and public.nexus_finish_task are SECURITY DEFINER; observed EXECUTE grants are limited to postgres and service_role. Claim is Stage-0 healthcheck-only, uses FOR UPDATE SKIP LOCKED and a fencing token.
+- Known lifecycle gaps: finish does not explicitly require an unexpired lease; claim/finish do not themselves append audit events; the current Edge worker path finalizes directly from claimed without an explicit running/heartbeat transition. These require isolated tests and a reviewed fix before scheduler activation.
 
+### Deployed Edge Functions
+- nexus-agent-runtime v14 ACTIVE, verify_jwt=true. It accepts the service-role bearer for internal worker_tick, with an allowlist of system.healthcheck and knowledge.ingest. Stage 0 claim policy still blocks knowledge.ingest.
+- nexus-scheduled-worker v13 ACTIVE, verify_jwt=false at gateway but performs its own 64-character token validation through nexus_validate_worker_token before forwarding a fixed worker_tick request to nexus-agent-runtime. Token/hash values are never to be queried or exposed.
+- agent-platform-overview v1 ACTIVE, verify_jwt=true, supplies the read-only Agent Platform overview. It does not run tasks.
+- A deployed Edge Function is a request handler, not a scheduled worker. With zero cron jobs, no scheduled caller is invoking the proxy; this matches the still-queued healthcheck.
+
+### Repository-only foundations and mismatch
+- P1 pure TypeScript modules: src/platform/agent-roles.mts, src/platform/task-policy.mts and src/platform/audit-event.mts; these are contracts, not the live worker runtime.
+- Divisi 07 pure helper src/memory/retrieval.mts still targets the legacy radar_memory_records shape and is not the live nexus.memory_records adapter.
+- Migration 20261128_0006 defines a second SQL/pg_cron worker path. It is currently a develop candidate only; do not apply it blindly alongside the deployed Edge proxy. Divisi 06 must select one canonical scheduler/worker path and prove single-consumer behavior before any activation.
+- No LLM calls, model-backed planning, GitHub writes, merges, deploys, trading, orders or withdrawals are performed by the Stage 0 healthcheck path.
+
+### Activation boundary
+No cron job, secret, migration, RPC, runtime control or deployment was changed during this audit. The worker path is deployed-but-unscheduled; no always-on or offline autonomy claim is justified. Scheduler/auth mutation remains gated by Divisi 01 review, Divisi 05 QA, and separate BOS approval.
+ 
 ## 9. Delivery roadmap and backlog
 | ID | Priority | Work item | Acceptance evidence |
 |---|---|---|---|
 | D06-001 | P1 | Pure role/capability registry and deep-freeze | Tests reject forged roles and privilege escalation |
 | D06-002 | P1 | Fail-closed admission policy | Tests cover disabled, pause, kill switch, concurrency, Rp0 and autonomy 0–1 |
 | D06-003 | P2 | market-observation.v1 input contract | Reject malformed, stale, future, unknown-freshness and secret-bearing observations |
-| D06-004 | P2 | NEXUS runtime-control schema + RPC guard | Candidate in 20261128_0004; disposable PostgreSQL proves default pause/kill switch denies claims |
-| D06-005 | P3 | Queue adapter with idempotency, leases, fencing and bounded retry | Concurrent-claim, duplicate, lease-expiry and stale-worker tests |
-| D06-006 | P3 | Isolated worker for allowlisted non-mutating tasks | One task/run, timeout, schema validation, audit and recovery |
-| D06-007 | P4 | Bounded periodic scheduler | Verified schedule run, no secrets in logs, concurrency cap, pause/kill switch honored |
+| D06-004 | P2 | NEXUS runtime-control schema + RPC guard | Deployed live; current Stage 0 controls verified, but independent adversarial control tests remain required |
+| D06-005 | P3 | Queue adapter with idempotency, leases, fencing and bounded retry | Claim/finish RPCs deployed; add disposable concurrency, duplicate, lease-expiry, stale-worker, retry and audit tests before declaring complete |
+| D06-006 | P3 | Isolated worker for allowlisted non-mutating tasks | Edge runtime v14 and token proxy v13 deployed; prove one-task execution, timeout, heartbeat, audit and recovery in disposable E2E tests |
+| D06-007 | P4 | Bounded periodic scheduler | NOT ACTIVE: 0 live cron jobs; choose one canonical worker path, pass Divisi 01/05 gates, then obtain BOS approval and prove 3 Stage-0 cycles |
 | D06-008 | P4 | Operator control/status surface | BOS can inspect state, pause, kill and review audit without secret exposure |
 | D06-009 | P5 | Controlled integration with Divisi 04/07 | Only approved tasks; no trading/deploy/withdrawal capability |
 
@@ -107,14 +124,24 @@ No paid resource, arbitrary shell, secret extraction, repository permission chan
 
 
 ## 9. Scheduled worker transport — P2 candidate
-- A dedicated `nexus-scheduled-worker` Edge Function is introduced as a private cron proxy. Supabase gateway JWT verification is disabled only for this function because the function performs its own authentication: a 256-bit random token in `x-nexus-worker-token` is validated through a service-role-only RPC against a SHA-256 hash stored in the private `nexus.worker_tokens` table.
-- The proxy forwards only the fixed `worker_tick` action to `nexus-agent-runtime` using the server-side service-role key. It does not accept arbitrary task actions or return secrets. The existing `nexus-agent-runtime` remains JWT-verified and service-role protected.
-- Post-merge activation plan: store plaintext token, project URL and publishable key in Supabase Vault; enable existing `pg_cron` and `pg_net` extensions; schedule a five-minute HTTP tick; enable only Stage 1 proposal-only task execution after verifying the kill switch and Rp0 controls.
-- Migration 0005 and proxy code are candidates only. No token, extension, cron job or worker schedule has been provisioned yet.
+- The dedicated nexus-scheduled-worker Edge Function is deployed ACTIVE v13. Gateway JWT verification is disabled only because the function validates a 64-character x-nexus-worker-token through a service-role-only RPC before forwarding the fixed worker_tick action. Token/hash values must never be queried or exposed.
+- nexus-agent-runtime v14 remains JWT-verified and requires the exact server-side service-role bearer for internal worker_tick.
+- pg_cron is installed, but live cron.job is empty. Therefore the proxy is not scheduled and the task queue is not being consumed. No worker schedule has been activated.
+- Any schedule requires one canonical transport, Divisi 01 authentication/privilege review, Divisi 05 tests, no secrets in logs, concurrency 1, hard Rp0, Stage 0 healthcheck only, and separate BOS approval.
 
 
 ## 10. Deterministic SQL worker — P2 candidate
-- Migration 0006 adds `nexus_sql_worker_tick()`, a cron-only SECURITY DEFINER function owned by postgres. It processes one task per tick and only supports `system.healthcheck` and proposal-only `knowledge.ingest`; it never approves knowledge or memory.
-- Runtime controls remain the hard gate: Stage 0 healthcheck only; Stage 1 healthcheck + proposal ingestion; disabled/paused/kill-switch blocks claims; Rp0 and concurrency 1 remain mandatory.
-- If pg_cron is installed, migration 0006 creates a five-minute cron job. The CI disposable database skips schedule creation when pg_cron is absent but tests the worker function and stage policy.
-- The Edge Function custom-token proxy remains a future route for model-backed agent tasks; the SQL worker makes no external API/model calls.
+- Develop contains migration 20261128_0006_nexus_sql_worker_tick.sql, which defines a second cron-only SECURITY DEFINER SQL worker and attempts to schedule it every five minutes when pg_cron exists.
+- Live verification on 3 December: public.nexus_sql_worker_tick() is absent and cron.job has zero rows. This candidate migration is not deployed to the live project.
+- Do not deploy this SQL worker while the Edge proxy path also exists until Divisi 06 documents a single canonical trigger, task-claim ownership, failure semantics and rollback. Two independent tickers must never compete for the same queue.
+- The SQL worker contains no LLM/network call; it supports healthcheck and proposal-only knowledge.ingest subject to the same runtime controls.
+
+
+## 12. Live reconciliation and next release gates — 3 December 2026
+
+Evidence and issue tracking: https://github.com/rohman35819/radar-ai-v2/issues/243
+
+- Verified: control plane and Edge Functions exist; runtime controls permit Stage 0 claims; one healthcheck is queued; 0 agents; 0 cron jobs; SQL worker function absent from live DB.
+- The next implementation is not "turn on cron". First reconcile the Edge proxy and SQL worker alternatives, close lease/heartbeat/audit gaps, and add disposable PostgreSQL integration/concurrency/restart tests.
+- Divisi 06 owns the queue and worker design. Divisi 01 owns the security review of token validation, function grants, cron execution identity and search_path. Divisi 05 independently validates SQL/Edge E2E, retries, stale leases, kill switch and audit evidence. Direktur Utama coordinates.
+- Only after those gates may a single Stage 0 scheduler be considered for separate BOS approval. Acceptance requires three observed successful healthcheck cycles, max concurrency 1, Rp0, no LLM and no external side effects.
