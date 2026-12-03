@@ -233,6 +233,8 @@ test('public-data report matches the reproducible offline check', async () => {
   assert.equal(report.engine.batch32, 1);
   assert.equal(report.engine.batch33, 2);
   assert.equal(report.engine.batch34, 2);
+  assert.equal(report.engine.batch35, 1);
+  assert.equal(report.engine.active_batch35, batch35.filter((item) => item.raw !== null).length);
   assert.equal(report.engine.active_batch34, batch34.filter((item) => item.raw !== null).length);
   assert.equal(report.engine.active_batch33, batch33.filter((item) => item.raw !== null).length);
   assert.equal(report.engine.active_batch32, batch32.filter((item) => item.raw !== null).length);
@@ -241,6 +243,7 @@ test('public-data report matches the reproducible offline check', async () => {
   assert.deepEqual(report.batch32_formulas, batch32.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })));
   assert.deepEqual(report.batch33_formulas, batch33.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })));
   assert.deepEqual(report.batch34_formulas, batch34.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })));
+  assert.deepEqual(report.batch35_formulas, batch35.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })));
   assert.equal(report.engine.batch1, 33);
   assert.equal(report.engine.batch2, 15);
   assert.equal(report.engine.batch3, 3);
