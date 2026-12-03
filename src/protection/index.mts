@@ -8,6 +8,7 @@ export * from './exchange-adapter.mts';
 export * from './durable-store.mts';
 export * from './protection-engine.mts';
 export * from './watchdog.mts';
+export * from './autonomous-position-manager.mts';
 
 import type { ExchangeAdapter } from './exchange-adapter.mts';
 import type { SymbolFilters } from './contracts.mts';
