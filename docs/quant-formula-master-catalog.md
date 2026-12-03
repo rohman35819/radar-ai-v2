@@ -5,8 +5,8 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 ## Verified count
 
 - Entries present in the pasted list: **228**, not 230. The message says 230 but two entries are not present in the pasted text. Do not invent the missing two.
-- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **157**.
-- Remaining entries not registered as distinct evaluators: **71**.
+- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **158**.
+- Remaining entries not registered as distinct evaluators: **70**.
 - Batch 1: 33/33 Trend & Momentum entries.
 - Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
 - Batch 3: 3 return-based statistical risk filters (Hurst R/S, Lo-MacKinlay Variance Ratio, Vol-of-Vol).
@@ -41,11 +41,14 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - Batch 32: 1 timestamp-aligned peer-return Transfer Entropy directional signal with circular-shift null correction.
 - Batch 33: 2 multi-asset risk filters (Ledoit-Wolf covariance reliability and empirical Copula Tail Dependence).
 - Batch 34: 2 multi-asset factor diagnostics (PCA market-factor signal and Marchenko-Pastur signal-variance fraction).
+- Batch 35: 1 aggTrade event-intensity signal (two-sided exponential Hawkes buy/sell intensity heuristic).
+- Batch 36: 1 observed two-state Markov volatility-regime risk filter; distinct from the latent HMM catalogue row.
+- Batch 37: 1 two-state Gaussian HMM volatility-regime risk filter using deterministic hard-EM initialization and forward posterior inference (not Baum-Welch).
 - Batch 16: 4 explicit SIZING evaluators (Continuous Kelly/Thorp, Fractional Kelly using strategy EQ, Volatility Targeting and ATR-Based Position Sizing).
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
-- These are source-branch counts for Batch34 branch `feat/quant-formula-batch34`, based on `develop` after Batch33. Batch34 is not merged yet; generated browser bundle/report and exact-head CI remain pending. Hostless, production `main` and LIVE are not verified.
+- Current `develop` includes Batch37 at commit `5e9f44bc85f6e42b97958ffa7d5f4a9933b85081`. Exact catalogue coverage is **158/228**; **70 remain**. Registry is **182** (20 core +162 batch evaluators), with four helper evaluators outside the catalogue. Generated browser bundle and public fixture report are synchronized; production `main`, Hostless and LIVE remain unchanged/unverified.
 
-## Already registered (155 exact catalogue entries)
+## Already registered (158 exact catalogue entries)
 
 **Group 1 — all 33 installed:** SMA, EMA, WMA, DEMA, TEMA, HMA, KAMA, VWMA, MACD, PPO, ADX/DMI, Aroon, Parabolic SAR, Supertrend, Ichimoku Cloud, Donchian Channel Breakout, Keltner Channel Breakout, RSI Wilder, Stochastic, Stochastic RSI, CCI, Williams %R, ROC, TRIX, Awesome Oscillator, Vortex, Coppock Curve, KST, Linear Regression Slope, Kalman Filter Trend, TSMOM, Cross-Sectional Momentum, Heikin-Ashi Trend.
 
@@ -616,3 +619,11 @@ Exact catalogue coverage after Batch 20: 125/228; 103 remain pending. Default re
 - Requires >=80 returns /81 candles, positive finite closes, strictly increasing timeframe-spaced timestamps, no future observations, >=10 observations in each latent state and >=8 outgoing transitions per state. Flat, short, malformed, irregular, future-dated or unidentifiable samples fail closed.
 - PR #271 adds this as the distinct HMM catalogue row. On the PR branch, target exact coverage is **158/228** (70 remain) and registry **182** (20 core +162 batch evaluators), four helpers outside catalogue. Develop baseline before PR merge remains 157/228 /181 registry.
 - Public BTC/ETH M5 report records HMM active on the historical sample; this is an in-sample regime diagnostic only, not OOS performance evidence. Live trading and withdrawals remain OFF.
+
+
+## Batch 37 develop integration — 3 December 2026
+
+- `hidden_markov_regime_risk_filter` is now present on `develop` commit `5e9f44bc85f6e42b97958ffa7d5f4a9933b85081` as a distinct `RISK_FILTER` evaluator. The original PR #271 was closed unmerged; the code was integrated directly into develop by commit. Do not describe PR #271 as merged.
+- Exact develop push checks: 443/443 Node tests, strict TypeScript, Python offline tests, disposable PostgreSQL integration, Gitleaks and Trivy passed. Quant Scientific CI passed on the identical formula source in PR-branch source SHA `a811a36b09e41db9ee67970dd710ba036d357925`; the generated browser bundle/report were synchronized and verified on develop.
+- Public fixture: 182 registered /135 active; HMM raw safety score 0.2557050852 on the BTC/ETH M5 historical sample. In-sample diagnostic only; no OOS performance or profitability claim.
+- Coverage **158/228**, **70 remaining**. Live trading/orders/withdrawals and paid services remain OFF. No production main or Hostless deployment is claimed.
