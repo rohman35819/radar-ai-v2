@@ -57,6 +57,7 @@
     "batch38": 1,
     "batch39": 1,
     "batch40": 1,
+    "batch41": 1,
     "active": 138,
     "active_batch1": 33,
     "active_batch2": 15,
@@ -98,6 +99,7 @@
     "active_batch38": 0,
     "active_batch39": 1,
     "active_batch40": 1,
+    "active_batch41": 1,
     "composite_alpha_score": 0,
     "role_scores": {
       "SIGNAL": 0,
@@ -360,6 +362,14 @@
       "role": "RISK_FILTER",
       "raw": 0.6060726666014369,
       "normalized": 0.6060726666014369
+    }
+  ],
+  "batch41_formulas": [
+    {
+      "id": "sobol_qmc_expected_drawdown_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.609833470622062,
+      "normalized": 0.609833470622062
     }
   ],
   "batch20_formulas": [
