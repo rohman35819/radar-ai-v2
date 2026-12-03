@@ -7,6 +7,8 @@ declare
   v_id uuid;
   v_retry_id uuid;
   v_dead_id uuid;
+  v_doc_one uuid;
+  v_doc_two uuid;
   v_result boolean;
   v_count integer;
   v_invocation text:=gen_random_uuid()::text;
@@ -88,6 +90,34 @@ begin
   if found then raise exception 'exhausted expired task should not be re-claimed'; end if;
   if (select status from nexus.tasks where id=v_dead_id)<>'dead_letter' then
     raise exception 'exhausted expired lease was not dead-lettered';
+  end if;
+
+  -- Stage 1 proposal effects are idempotent across retry/replay of the same task.
+  perform public.nexus_set_runtime_controls(true,false,false,1::smallint,1::smallint,0::numeric,'worker-lifecycle-smoke','Stage 1 idempotency smoke');
+  insert into nexus.tasks(task_type,requested_by,status,priority,autonomy_stage,idempotency_key,max_attempts,input_ref)
+  values('knowledge.ingest','worker-lifecycle-smoke','queued',70,'propose','idempotent-knowledge-effect',2,
+    '{"namespace":"shared","title":"worker lifecycle idempotency smoke","content":"A single task may create only one knowledge proposal even if the worker retries.","source_uri":"https://example.invalid/worker-lifecycle-idempotency","source_revision":"smoke-v1","provenance":{"test":"worker-lifecycle"},"sensitivity":"internal"}')
+  returning id into v_id;
+  select * into v_task from public.nexus_claim_task('smoke-stage1-worker',60);
+  if not found or v_task.id<>v_id or v_task.task_type<>'knowledge.ingest' then
+    raise exception 'Stage 1 knowledge task was not claimed';
+  end if;
+  if not public.nexus_start_task(v_task.id,'smoke-stage1-worker',v_task.fencing_token,60) then
+    raise exception 'Stage 1 task did not start';
+  end if;
+  v_doc_one:=public.nexus_ingest_knowledge_task(v_id,'smoke-stage1-worker',v_task.fencing_token,
+    'shared','worker lifecycle idempotency smoke',
+    'A single task may create only one knowledge proposal even if the worker retries.',
+    'https://example.invalid/worker-lifecycle-idempotency','smoke-v1','{"test":"worker-lifecycle"}'::jsonb,'internal');
+  v_doc_two:=public.nexus_ingest_knowledge_task(v_id,'smoke-stage1-worker',v_task.fencing_token,
+    'shared','worker lifecycle idempotency smoke',
+    'A single task may create only one knowledge proposal even if the worker retries.',
+    'https://example.invalid/worker-lifecycle-idempotency','smoke-v1','{"test":"worker-lifecycle"}'::jsonb,'internal');
+  if v_doc_one is distinct from v_doc_two then raise exception 'task replay created a different proposal id'; end if;
+  select count(*) into v_count from nexus.knowledge_documents where id=v_doc_one and approval_status='proposed';
+  if v_count<>1 then raise exception 'idempotent proposal effect missing'; end if;
+  if not public.nexus_finish_task(v_id,'smoke-stage1-worker',v_task.fencing_token,true,'proposed:'||v_doc_one::text,null) then
+    raise exception 'Stage 1 task did not finish';
   end if;
 
   perform public.nexus_record_worker_tick('smoke-scheduler',v_invocation,'idle',null,'scheduled heartbeat test');
