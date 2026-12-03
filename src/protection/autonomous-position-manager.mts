@@ -289,12 +289,13 @@ export class AutonomousPositionManager {
               action: 'closed', state, protected: false, reasons: [...result.reasons],
             });
           } else {
+            const safe = result.ok && result.protected;
             items.push({
               key, symbol: key.split('|')[0] ?? 'UNKNOWN', side: key.split('|')[1] ?? 'UNKNOWN',
-              action: result.ok ? 'reconciled' : 'failed', state,
+              action: safe ? 'reconciled' : 'failed', state,
               protected: result.protected, reasons: [...result.reasons],
             });
-            if (!result.ok) errors.push(`MISSING_POSITION_RECONCILIATION_FAILED:${key}`);
+            if (!safe) errors.push(`MISSING_POSITION_RECONCILIATION_FAILED:${key}`);
           }
         } catch {
           items.push({
