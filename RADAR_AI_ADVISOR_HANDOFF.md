@@ -102,7 +102,7 @@ BOS meminta folder penasihat baru yang berperan seperti penasihat strategis saat
 - Repo: `rohman35819/radar-ai-v2`.
 - `main` HEAD: `b2e8bb9ce2334c454bf89dff9e7b346389dafac4`.
 - `develop` HEAD: `7a015e6242c95abce24999949d7776b04b40e41b`.
-- Perbandingan `main...develop`: develop 92 commit ahead dan 31 commit behind; branch diverged. Jangan bulk-merge develop ke main. Gunakan PR scope kecil ke develop dan rilis main secara selektif.
+- Perbandingan `main...develop`: develop 93 commit ahead dan 31 commit behind; branch diverged. Jangan bulk-merge develop ke main. Gunakan PR scope kecil ke develop dan rilis main secara selektif.
 - Terdapat 13 PR terbuka yang menargetkan develop pada audit ini, sementara governance membatasi 3 PR aktif. Jangan membuka PR baru sampai antrean ditriase dan slot tersedia.
 - WIP docs branch tunggal: `docs/divisions06-07-live-audit-20261203`; memuat dua charter, dua architecture docs, master, handoff dan shared memory. Berbasis develop HEAD `7a015e6242c95abce24999949d7776b04b40e41b`; belum PR/merge/deploy/CI.
 
