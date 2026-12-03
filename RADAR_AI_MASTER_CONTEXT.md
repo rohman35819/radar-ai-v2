@@ -4607,7 +4607,7 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - No production records, retention deadlines, approvals, grants, schema or Edge Functions were modified.
 
 ### Documentation work prepared on isolated branches
-- Divisi 06: branch `docs/division06-live-worker-reconcile-20261203`, latest commit `b888ef409db91de3ec594fc3e2be2eb6349cbe07`; updates `DIVISION_06_AGENT_PLATFORM.md`, `docs/architecture/division-06-agent-platform.md`, this master, advisor handoff and shared memory.
+- Divisi 06: branch `docs/division06-live-worker-reconcile-20261203`, checkpoint commit `b888ef409db91de3ec594fc3e2be2eb6349cbe07`; updates `DIVISION_06_AGENT_PLATFORM.md`, `docs/architecture/division-06-agent-platform.md`, this master, advisor handoff and shared memory.
 - Divisi 07: branch `docs/division07-live-memory-reconcile-20261203`, latest commit `d52bf5380804748b3cbcfd9d832438926ba99c23`; updates `DIVISION_07_KNOWLEDGE_MEMORY.md` and `docs/architecture/division-07-knowledge-memory.md`.
 - Branches are based on develop, not merged/deployed, and have no CI because no PR was opened. The shared-memory refresh is compact (8,013 characters) and contains only durable facts/status, not chat history.
 
