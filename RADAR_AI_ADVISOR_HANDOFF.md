@@ -105,7 +105,7 @@ BOS meminta folder penasihat baru yang berperan seperti penasihat strategis saat
 - Perbandingan `main...develop`: develop 92 commit ahead dan 31 commit behind; branch diverged. Jangan bulk-merge develop ke main. Gunakan PR scope kecil ke develop dan rilis main secara selektif.
 - Terdapat 12 PR terbuka yang menargetkan develop pada audit ini, sementara governance membatasi 3 PR aktif. Jangan membuka PR baru sampai antrean ditriase dan slot tersedia.
 - WIP docs branch:
-  - Divisi 06: `docs/division06-live-worker-reconcile-20261203`, latest commit `8fe35d46ae43dd40294b749bb422f166a97838bc` (charter + architecture).
+  - Divisi 06: `docs/division06-live-worker-reconcile-20261203`, latest commit `b888ef409db91de3ec594fc3e2be2eb6349cbe07` (charter + architecture).
   - Divisi 07: `docs/division07-live-memory-reconcile-20261203`, latest commit `d52bf5380804748b3cbcfd9d832438926ba99c23` (charter + architecture).
   - Keduanya berbasis develop, belum PR/merge/deploy, dan belum memiliki CI karena belum dibuat PR.
 
