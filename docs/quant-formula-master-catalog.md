@@ -607,3 +607,12 @@ Exact catalogue coverage after Batch 20: 125/228; 103 remain pending. Default re
 - Requires >=80 returns, exact timeframe-spaced candles, positive finite closes, no future data, >=8 transitions originating from each state and non-degenerate rolling volatility; otherwise null.
 - PR #269 merged as `4b8988e885b4ffd937b5b46e327b92055d7cc1f3`; exact-head `ff71e924672053984721a8a4fd696b26a356e101`: 440/440 Node tests, strict TypeScript, Python, PostgreSQL, Quant Scientific CI, Gitleaks, Trivy, branch policy and browser bundle PASS.
 - Registry **181** (20 core +161 batch); exact catalogue coverage **157/228**, **71 remain**; four helpers outside catalogue. Bundle/report synchronized (164,430 bytes). Public fixture 181 registered /134 active; Batch36 raw score 0.0354609929 on this sample only.
+
+
+## Batch 37 implementation notes — Hidden Markov Model volatility regime — 3 December 2026
+
+- Added `hidden_markov_regime_risk_filter` (RISK_FILTER), a deterministic two-state Gaussian HMM over `log(|log-return| + epsilon)`. It uses quartile-seeded hard-EM state assignment, Gaussian emission estimates, Beta(1,1)-smoothed transition probabilities and a normalized log-space forward posterior to estimate next-bar high-volatility state mass.
+- State identity is anchored by ordered emission centers (low/high volatility), so label switching does not alter interpretation. This is explicitly a hard-EM approximation, **not** Baum-Welch soft-EM or a full maximum-likelihood HMM; output is a bounded safety heuristic, not a calibrated probability or trading edge.
+- Requires >=80 returns /81 candles, positive finite closes, strictly increasing timeframe-spaced timestamps, no future observations, >=10 observations in each latent state and >=8 outgoing transitions per state. Flat, short, malformed, irregular, future-dated or unidentifiable samples fail closed.
+- PR #271 adds this as the distinct HMM catalogue row. On the PR branch, target exact coverage is **158/228** (70 remain) and registry **182** (20 core +162 batch evaluators), four helpers outside catalogue. Develop baseline before PR merge remains 157/228 /181 registry.
+- Public BTC/ETH M5 report records HMM active on the historical sample; this is an in-sample regime diagnostic only, not OOS performance evidence. Live trading and withdrawals remain OFF.

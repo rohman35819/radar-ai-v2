@@ -42,3 +42,11 @@
 - Continue single-asset RET audit: CIR/OU variance-state and Monte Carlo variance reduction remain candidates. Only implement mathematically defined methods supported by current candle history; otherwise mark PARTIAL/BLOCKED_INPUT.
 - Keep unsupported OPT, quote+trade, liquidation, TWAP schedule and multi-strategy formulas BLOCKED_INPUT. Update catalog/audit/issue #238 each batch.
 - After each batch: tests → exact-head CI/security/scientific/browser → PR → develop. No production release without separate review; no live-money execution.
+
+
+## Quant Trading handoff — Batch37 PR in progress (3 Dec 2026)
+- PR #271: https://github.com/rohman35819/radar-ai-v2/pull/271; branch `feat/quant-formula-batch37`. Adds `hidden_markov_regime_risk_filter` as the distinct latent two-state Gaussian HMM row, separate from Batch36 observed-state Markov.
+- Method is deterministic quartile-seeded hard-EM (not Baum-Welch/full MLE), Gaussian emissions, smoothed transitions and log-space forward posterior; low/high state labels follow ordered emission centers. Fail-closed on short/flat/irregular/future/malformed/unidentifiable series and insufficient state/transition mass.
+- Develop baseline before PR merge: **157/228**, 71 remaining; registry 181. PR target: **158/228**, 70 remaining; registry 182. Public BTC/ETH M5 fixture shows HMM active on this sample only, not performance evidence.
+- Generated browser bundle/report synchronized on branch. Exact-head CI/security/scientific/browser checks pending; do not merge until all pass. Production main/Hostless unchanged/unverified; live orders/withdrawals and paid resources OFF.
+- Next Batch38: inspect remaining RET formula rows for a mathematically distinct candle-contract implementation (CIR/OU variance state or Monte Carlo variance reduction); classify unsupported inputs BLOCKED_INPUT, no proxies/duplicates.
