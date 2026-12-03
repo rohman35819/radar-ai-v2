@@ -54,7 +54,7 @@ async function evaluate() {
 
 test('181 formulas including batches 1–36 evaluate on checksum-verified public M5 candles', async () => {
   const { quant, engine, snapshot, btc, eth } = await evaluate();
-  assert.equal(engine.listFormulas().length, 180);
+  assert.equal(engine.listFormulas().length, 181);
   assert.ok(btc.candles.length >= 100 && eth.candles.length >= 100);
   assert.equal(snapshot.formulas.length, 181);
   assert.ok(snapshot.formulas.filter((item) => item.raw !== null).length >= 116);
