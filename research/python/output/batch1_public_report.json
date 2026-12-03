@@ -16,7 +16,7 @@
     "peer_checksum_sha256": "8fe9f87d2ac61492ed78069c24a37c6bedff4d0225b3f7ead348837886ecaccc"
   },
   "engine": {
-    "registered": 184,
+    "registered": 185,
     "batch1": 33,
     "batch2": 15,
     "batch3": 3,
@@ -56,7 +56,8 @@
     "batch37": 1,
     "batch38": 1,
     "batch39": 1,
-    "active": 136,
+    "batch40": 1,
+    "active": 137,
     "active_batch1": 33,
     "active_batch2": 15,
     "active_batch3": 3,
@@ -96,10 +97,11 @@
     "active_batch37": 1,
     "active_batch38": 0,
     "active_batch39": 1,
+    "active_batch40": 1,
     "composite_alpha_score": 0,
     "role_scores": {
       "SIGNAL": 0,
-      "RISK_FILTER": 0.5063320148528215,
+      "RISK_FILTER": 0.5080818508484113,
       "RET": 0,
       "SIZING": 0.4146694695055599
     }
@@ -350,6 +352,14 @@
       "role": "RISK_FILTER",
       "raw": 0.2543125512835793,
       "normalized": 0.2543125512835793
+    }
+  ],
+  "batch40_formulas": [
+    {
+      "id": "antithetic_variates_drawdown_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.6060726666014369,
+      "normalized": 0.6060726666014369
     }
   ],
   "batch20_formulas": [
@@ -891,7 +901,7 @@
     }
   ],
   "risk_filter": {
-    "full_window_strength": 0.5116687667384745,
+    "full_window_strength": 0.5133396322227748,
     "rolling_window_size": 80,
     "rolling_step": 5,
     "windows": 44,

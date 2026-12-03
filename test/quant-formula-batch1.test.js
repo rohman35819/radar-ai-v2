@@ -178,7 +178,7 @@ test('batch 1 registers exactly 33 formulas with the correct roles', async () =>
   }
 
   const defaults = quant.createDefaultEngine().listFormulas().map((item) => item.id);
-  assert.equal(defaults.length, 184);
+  assert.equal(defaults.length, 185);
   for (const id of BATCH2_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   for (const id of BATCH_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   assert.equal(new Set(defaults).size, defaults.length);
@@ -1413,8 +1413,8 @@ test('registry has no fixed formula cap and evaluates 230+ registered formulas',
   }));
   for (const definition of extra) engine.registerFormula(definition);
   const snapshot = engine.evaluateAll(input());
-  assert.equal(snapshot.formulas.length, 631);
-  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 631);
+  assert.equal(snapshot.formulas.length, 632);
+  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 632);
   assert.ok(snapshot.formulas.every((item) => Number.isFinite(item.normalized)));
 });
 
