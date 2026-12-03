@@ -81,7 +81,9 @@ function fitGaussianHmm(observations: readonly number[]): GaussianHmmFit | null 
       const label = labels[index];
       const value = observations[index];
       if (label === undefined || value === undefined) return null;
-      groups[label].push(value);
+      const group = groups[label];
+      if (!group) return null;
+      group.push(value);
     }
     if (groups[0].length < MIN_STATE_MASS || groups[1].length < MIN_STATE_MASS) return null;
     const nextCenters: [number, number] = [mean(groups[0]), mean(groups[1])];
@@ -98,8 +100,11 @@ function fitGaussianHmm(observations: readonly number[]): GaussianHmmFit | null 
     const label = labels[index];
     const value = observations[index];
     if (label === undefined || value === undefined) return null;
-    groups[label].push(value);
-    counts[label] += 1;
+    const group = groups[label];
+    const count = counts[label];
+    if (!group || count === undefined) return null;
+    group.push(value);
+    counts[label] = count + 1;
   }
   if (counts[0] < MIN_STATE_MASS || counts[1] < MIN_STATE_MASS) return null;
 
@@ -122,7 +127,10 @@ function fitGaussianHmm(observations: readonly number[]): GaussianHmmFit | null 
     const previous = labels[index - 1];
     const current = labels[index];
     if (previous === undefined || current === undefined) return null;
-    transitions[previous][current] += 1;
+    const row = transitions[previous];
+    const count = row?.[current];
+    if (count === undefined) return null;
+    row[current] = count + 1;
   }
   const outgoing: [number, number] = [
     transitions[0][0] + transitions[0][1],
@@ -179,8 +187,11 @@ function hiddenMarkovRegimeRiskFilter(context: FormulaContext): number | null {
     logAlpha = [next[0] - normalizer, next[1] - normalizer];
   }
 
-  const posteriorLow = Math.exp(logAlpha[0]);
-  const posteriorHigh = Math.exp(logAlpha[1]);
+  const logPosteriorLow = logAlpha[0];
+  const logPosteriorHigh = logAlpha[1];
+  if (logPosteriorLow === undefined || logPosteriorHigh === undefined) return null;
+  const posteriorLow = Math.exp(logPosteriorLow);
+  const posteriorHigh = Math.exp(logPosteriorHigh);
   const nextHighProbability =
     posteriorLow * fit.transition[0][highState] +
     posteriorHigh * fit.transition[1][highState];
