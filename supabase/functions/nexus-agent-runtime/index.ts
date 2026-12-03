@@ -51,6 +51,44 @@ Deno.serve(async (req: Request) => {
     return response({ error: "invalid JSON" }, 400);
   }
 
+  if (body.action === "ingest") {
+    const { data, error } = await db.rpc("nexus_ingest_knowledge", {
+      p_namespace: body.namespace,
+      p_title: body.title,
+      p_body: body.content,
+      p_source_uri: body.source_uri,
+      p_source_revision: body.source_revision ?? null,
+      p_provenance: body.provenance ?? {},
+      p_sensitivity: body.sensitivity ?? "internal",
+    });
+    if (error) return response({ error: "knowledge_ingest_failed" }, 400);
+    return response({ accepted: true, document_id: data, approval: "proposed" }, 201);
+  }
+
+  if (body.action === "retrieve") {
+    const { data, error } = await db.rpc("nexus_retrieve_knowledge", {
+      p_namespace: body.namespace,
+      p_query: body.query ?? "",
+      p_limit: body.limit ?? 5,
+    });
+    if (error) return response({ error: "knowledge_retrieval_failed" }, 400);
+    return response({ results: data ?? [] });
+  }
+
+  if (body.action === "enqueue") {
+    const taskType = typeof body.task_type === "string" ? body.task_type : "";
+    if (!ALLOWED_WORKER_TASKS.has(taskType)) return response({ error: "task_type_not_allowed" }, 400);
+    const { data, error } = await db.rpc("nexus_enqueue_task", {
+      p_task_type: taskType,
+      p_requested_by: body.requested_by ?? "system",
+      p_idempotency_key: body.idempotency_key,
+      p_input_ref: body.input_ref ?? null,
+      p_priority: body.priority ?? 0,
+    });
+    if (error) return response({ error: "task_enqueue_failed" }, 400);
+    return response({ task_id: data, status: "queued" }, 202);
+  }
+
   if (body.action !== "worker_tick") return response({ error: "unsupported_action" }, 400);
   const worker = typeof body.worker_id === "string" && body.worker_id.length > 0 && body.worker_id.length <= 128
     ? body.worker_id : "nexus-edge-worker";
