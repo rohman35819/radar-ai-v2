@@ -60,7 +60,7 @@
 - **#244 — Divisi 07:** owner/scope/confidentiality/approval/expiry/retention/supersession adversarial tests; define retention policy; no production record mutation.
 - **#260 — P0 position protection:** dynamic SL/TP and quota-loss fallback design; no live leveraged trading until separate approval and execution safety gates.
 - **#20 — parent Agent Platform architecture:** Direktur coordinates division work and integration.
-- Current Division 06 docs branch: `docs/division06-live-worker-reconcile-20261203`, latest commit `b888ef409db91de3ec594fc3e2be2eb6349cbe07`.
+- Current Division 06 docs branch: `docs/division06-live-worker-reconcile-20261203`, checkpoint commit `b888ef409db91de3ec594fc3e2be2eb6349cbe07`.
 - Current Division 07 docs branch: `docs/division07-live-memory-reconcile-20261203`, latest commit `d52bf5380804748b3cbcfd9d832438926ba99c23`.
 - Both documentation branches are based on develop, not merged, not deployed, and have no CI because no PR has been opened. Develop PR queue is above WIP cap.
 
