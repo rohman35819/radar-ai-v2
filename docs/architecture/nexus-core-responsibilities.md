@@ -66,7 +66,7 @@ Inside NEXUS, address the owner exactly as **Bos Besar** in every reply. Other R
 ## Verified runtime boundary — 4 December 2026
 
 Read-only inspection of the connected Supabase project found:
-- `nexus-chat` v21 ACTIVE, JWT verification enabled; this function injects the role contract into every chat request.
+- `nexus-chat` v22 ACTIVE, JWT verification enabled; this function injects the role contract into every chat request.
 - `nexus-agent-runtime` v15 ACTIVE and `nexus-scheduled-worker` v14 ACTIVE.
 - `nexus.runtime_controls`: worker_enabled=true, paused=false, kill_switch=false, daily_budget_usd=0, max_concurrency=1, autonomy_stage=0.
 - Supabase Cron job `nexus-edge-worker-tick` is active on a one-minute schedule. Recent audit events show successful worker ticks with idle outcome `queue_empty_or_runtime_controls_denied`.
