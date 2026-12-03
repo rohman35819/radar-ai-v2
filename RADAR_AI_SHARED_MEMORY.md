@@ -82,4 +82,4 @@
 - PR #235 unmerged. Bundle `public/quant-live.js` regenerated with pinned esbuild 0.25.12 through Batch 25 (`?v=20261203-b24b25`); tests assert all registry IDs are present. Hostless Build/LIVE unverified.
 - Batch 23 adds HRP and beta exposure (aligned multi-asset/benchmark data) plus Discrete Kelly, Optimal f and Probabilistic Sharpe (closed paper trades/strategy EQ). These research fractions never reach the order path; EQ/trade-dependent rows are null on OHLCV-only fixtures.
 - Batch 24: 12 observed rows (`market`), 6/12 active on public M5; EQ rows fail closed. Batch 25: 7 seeded rows (`proxy_ohlcv`, `isSimulated: true`), 7/7 active. Local npm 390/390, tsc clean, Python 60 OK (8 skipped); exact-head CI/merge/Hostless/LIVE unverified.
-- NEXT TASK: push `feat/quant-formula-batch23` for exact-head CI, then build quote-at-trade pairing adapter with provenance-checked unit tests; never fabricate historical tick/OB data. Live trading/withdrawals OFF.
+- `quote-at-trade.ts` adapter added (5 tests; npm 395/395); blocked: feeder lacks exchange `E`/durable quotes, `/fapi/v1/time` absent. NEXT: exact-head CI, then E-time feeder + time endpoint. Live OFF.

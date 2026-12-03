@@ -142,3 +142,11 @@ Stage C — promotion:
 6. Divisi 07: preserve approved feature definitions, provenance and experiment decisions.
 
 No new paid resource or dependency is required by this specification.
+
+## 12. quote-at-trade pairing adapter (research contract, 3 December 2026)
+
+- `src/quant/quote-at-trade.ts` implements a pure join between aggTrade prints and best bid/ask quotes. It requires an exchange event time (`E`) on each quote and an exchange event time (`T`) on each trade; local receive time is never used as the join key.
+- Each observation must carry symbol, source and a non-empty `provenanceRef`. The adapter rejects crossed/locked books (`ask <= bid`), non-finite or non-positive prices, missing provenance, non-increasing duplicate quote times, duplicate trade IDs, invalid/future trades and trades without a strictly preceding quote. Missing values return explicit rejection reasons, never zero spreads.
+- Pairing uses only `quote.exchangeTime <= trade.timestamp`. The maximum quote age defaults to 60 s and the future-trade tolerance to 5 s. Effective spread is `2 * |trade price - midpoint|`, signed by aggressor (`isBuyerMaker=false` → BUY, `true` → SELL). Realized spread uses a later quote within a bounded 60 s window; without a verified later quote it stays `null` and is never forward-filled.
+- Deterministic synthetic fixtures in `test/quote-at-trade.test.js` verify hand-computed spreads, precedence/no-look-ahead, stale/future/duplicate handling and the null-realized case. They are labelled synthetic and are not presented as a real exchange capture.
+- Current blocker: the live feeder still stores book snapshots with local receive time and does not persist historical, provenance-checked quote streams. `/fapi/v1/time` is not in the Binance proxy allowlist, so an exchange clock offset is also unverified. Therefore Effective/Realized Spread remain **blocked** as production formula inputs; this adapter is an interface plus tested logic only, with no order path and no live-trading wiring.
