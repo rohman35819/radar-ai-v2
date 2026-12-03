@@ -54,7 +54,12 @@ test('S14: testnet adapter has no withdrawal path and live venue is blocked', as
     apiKey: 'test-key-placeholder', apiSecret: 'test-secret-placeholder',
     allowOrders: true, fetchImpl: fakeFetch,
   });
-  await adapter.readPosition('BTCUSDT', 'LONG');
+  const oneWay = await adapter.readPosition('BTCUSDT', 'LONG');
+  assert.equal(oneWay.position_mode, 'one-way', 'BOTH means one-way mode on Binance');
+  const inventory = await adapter.listOpenPositions();
+  assert.equal(inventory.length, 1);
+  assert.equal(inventory[0].position_mode, 'one-way');
+  assert.equal(inventory[0].side, 'LONG');
   await adapter.readOpenOrders('BTCUSDT');
   await adapter.readFilters('BTCUSDT');
   const intent = lib.reduceIntent({ client_order_id: 'RDRTEST', policy_id: 'POL-1', symbol: 'BTCUSDT',
@@ -62,12 +67,27 @@ test('S14: testnet adapter has no withdrawal path and live venue is blocked', as
     close_position: false, generation: 0, at: fx.iso(), reason: 'path test' });
   const ack = await adapter.submit(intent);
   assert.equal(ack.status, 'accepted');
-  assert.ok(urls.length === 4);
+  assert.ok(urls.length === 5);
   for (const url of urls) {
     assert.equal(/withdraw|sapi|transfer/i.test(url), false);
     assert.equal(url.includes('fapi.binance.com'), false);
     assert.ok(/\/(fapi\/v2\/positionRisk|fapi\/v1\/openOrders|fapi\/v1\/exchangeInfo|fapi\/v1\/order)\?/.test(url));
   }
+
+  const hedgeAdapter = new lib.BinanceFuturesTestnetAdapter({
+    baseUrl: 'https://testnet.binancefuture.com', environment: 'testnet',
+    apiKey: 'test-key-placeholder', apiSecret: 'test-secret-placeholder',
+    fetchImpl: async () => new Response(JSON.stringify([{
+      symbol: 'BTCUSDT', positionAmt: '-2', entryPrice: '100', markPrice: '99',
+      liquidationPrice: '150', marginType: 'cross', positionSide: 'SHORT', time: fx.NOW_MS,
+    }]), { status: 200, headers: { 'content-type': 'application/json' } }),
+  });
+  const hedgeShort = await hedgeAdapter.readPosition('BTCUSDT', 'SHORT');
+  assert.equal(hedgeShort.side, 'SHORT');
+  assert.equal(hedgeShort.position_mode, 'hedge');
+  assert.equal(hedgeShort.margin_mode, 'cross');
+  assert.equal((await hedgeAdapter.listOpenPositions()).length, 1);
+
   assert.equal(typeof adapter.withdraw, 'undefined');
   assert.throws(() => new lib.BinanceFuturesTestnetAdapter({
     baseUrl: 'https://fapi.binance.com', environment: 'testnet',
