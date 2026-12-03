@@ -4661,3 +4661,18 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Final implementation head `51ded29141fe7e9c90b28ed182ebe826b602ac23`: GitHub Actions `RADAR AI tests` run `47190628551` completed/success; `Quant browser bundle` run `47190614266` completed/success; `RADAR AI security scans` run `47190628593` completed/success (Gitleaks and Trivy); branch source policy passed. Test workflow passed npm tests, strict TypeScript, Deno checks for both Edge Functions, Python offline tests, full disposable PostgreSQL migration chain, and worker lifecycle smoke including kill-switch start race. PR #281 is open, ready for review, and mergeable; Divisi 01/05 independent review remains outstanding.
 - No live migration, Edge Function deployment, Vault mutation, cron activation, or runtime-control change was performed in this work cycle. This branch is code-only. Live scheduler remains OFF / no cron jobs until a separately authorized release and controlled Stage 0 drill.
 - Next: diagnose exact-head CI failures, complete disposable PostgreSQL and Deno checks, inspect full diff/security, then open an emergency/priority PR only after checking WIP policy and issue #243. Production release must be followed by exactly one Edge cron job and three consecutive audited healthcheck ticks. No trading/live/withdrawal authority is granted.
+
+
+---
+
+## 2026-12-04 — Live Stage 0 Worker/Scheduler verification (follow-up)
+
+- PR #281 is merged to `develop` at `76189bcd74c722f81f654a68334013d311d25685`.
+- Supabase Edge Functions deployed from merged `develop`: `nexus-agent-runtime` v15 (JWT required) and `nexus-scheduled-worker` v14 (custom 64-hex token validation; JWT disabled only on this authenticated proxy).
+- Migration `nexus_worker_lifecycle_edge_scheduler_20261204` applied successfully. Live `cron.job` has exactly one active job: `nexus-edge-worker-tick`, every minute. There are zero `nexus-sql-worker-tick` jobs.
+- Existing Vault URL matched the project and the Vault worker token validated against the enabled token-hash registry; secret values were not read or exposed.
+- Live cron/HTTP evidence: first scheduled HTTP request returned 200 and processed the queued Stage 0 healthcheck; task `38679209-9765-49ed-86d7-2f6acb81ce1d` reached `succeeded` with attempt_count=1. Audit shows claim, start, heartbeat, finish and successful worker.tick. Second scheduled invocation returned HTTP 200 idle and emitted a second worker.tick. No other task types were consumed.
+- Two consecutive cron ticks verified so far; one additional tick is required to complete the three-cycle Stage 0 acceptance gate. Until that is recorded, label the scheduler deployed and operational for the first two cycles, not fully soak-verified.
+- Runtime controls remain Stage 0, worker enabled, not paused, kill switch off, max concurrency 1, daily budget USD 0. Live trading and withdrawals remain OFF.
+- APM remains a separate unmerged branch and is not wired into this worker. This release does not enable automatic position management or live trading.
+- NEXT: verify the third cron tick, then update shared memory/handoff. Next engineering task: connect APM to the canonical worker using durable Protection state and test restart/fencing without raising autonomy stage.
