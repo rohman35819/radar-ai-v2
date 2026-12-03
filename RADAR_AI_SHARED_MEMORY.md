@@ -52,6 +52,6 @@
 - PR #281 merged to develop at `76189bcd74c722f81f654a68334013d311d25685`; exact-head tests, Deno, PostgreSQL lifecycle smoke, Gitleaks, Trivy and browser bundle passed.
 - Supabase project `radar-nexus-core`: `nexus-agent-runtime` v15 ACTIVE/JWT; `nexus-scheduled-worker` v14 ACTIVE/custom token. Migration `nexus_worker_lifecycle_edge_scheduler_20261204` applied.
 - Exactly one active cron job: `nexus-edge-worker-tick` every minute; no SQL worker cron. Vault URL and token validated without revealing values.
-- First live Stage 0 healthcheck succeeded (HTTP 200; task `38679209-9765-49ed-86d7-2f6acb81ce1d` succeeded). Second tick HTTP 200 idle. Two consecutive ticks verified; third tick still pending.
+- First live Stage 0 healthcheck succeeded (HTTP 200; task `38679209-9765-49ed-86d7-2f6acb81ce1d` succeeded). Second and third ticks HTTP 200 idle. Three consecutive ticks verified at 20:02, 20:03 and 20:04 UTC; one healthcheck succeeded and two idle ticks audited.
 - Runtime remains Stage 0, concurrency 1, USD 0, kill switch off. Live trading/withdrawals OFF. APM is not integrated and automated trading is NOT active.
-- Next: verify third tick; then integrate APM into canonical worker and test durable restart/fencing.
+- Next: test pause/kill-switch and lease recovery in live-safe Stage 0; then integrate APM into canonical worker and test durable restart/fencing.
