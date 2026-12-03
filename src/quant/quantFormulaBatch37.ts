@@ -117,18 +117,24 @@ function fitGaussianHmm(observations: readonly number[]): GaussianHmmFit | null 
   ];
   const lowState: 0 | 1 = centers[0] <= centers[1] ? 0 : 1;
   const highState: 0 | 1 = lowState === 0 ? 1 : 0;
-  if (variances[highState] === undefined || variances[lowState] === undefined ||
-      centers[highState] - centers[lowState] < 1e-6) return null;
+  const lowVariance = lowState === 0 ? variances[0] : variances[1];
+  const highVariance = highState === 0 ? variances[0] : variances[1];
+  const lowCenter = lowState === 0 ? centers[0] : centers[1];
+  const highCenter = highState === 0 ? centers[0] : centers[1];
+  if (lowVariance === undefined || highVariance === undefined ||
+      lowCenter === undefined || highCenter === undefined || highCenter - lowCenter < 1e-6) return null;
 
   const transitions: [[number, number], [number, number]] = [[0, 0], [0, 0]];
   for (let index = 1; index < labels.length; index += 1) {
     const previous = labels[index - 1];
     const current = labels[index];
     if (previous === undefined || current === undefined) return null;
-    const row = transitions[previous];
-    const count = row?.[current];
+    const row = previous === 0 ? transitions[0] : previous === 1 ? transitions[1] : null;
+    if (!row || (current !== 0 && current !== 1)) return null;
+    const count = current === 0 ? row[0] : row[1];
     if (count === undefined) return null;
-    row[current] = count + 1;
+    if (current === 0) row[0] = count + 1;
+    else row[1] = count + 1;
   }
   const outgoing: [number, number] = [
     transitions[0][0] + transitions[0][1],
@@ -190,9 +196,9 @@ function hiddenMarkovRegimeRiskFilter(context: FormulaContext): number | null {
   if (logPosteriorLow === undefined || logPosteriorHigh === undefined) return null;
   const posteriorLow = Math.exp(logPosteriorLow);
   const posteriorHigh = Math.exp(logPosteriorHigh);
-  const nextHighProbability =
-    posteriorLow * fit.transition[0][highState] +
-    posteriorHigh * fit.transition[1][highState];
+  const lowToHigh = highState === 0 ? fit.transition[0][0] : fit.transition[0][1];
+  const highToHigh = highState === 0 ? fit.transition[1][0] : fit.transition[1][1];
+  const nextHighProbability = posteriorLow * lowToHigh + posteriorHigh * highToHigh;
   if (!Number.isFinite(nextHighProbability)) return null;
   return Math.max(0, Math.min(1, 1 - nextHighProbability));
 }
