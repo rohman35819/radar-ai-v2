@@ -120,6 +120,26 @@ begin
     raise exception 'Stage 1 task did not finish';
   end if;
 
+  -- A kill switch set after claim blocks the claimed task from starting.
+  perform public.nexus_set_runtime_controls(true,false,false,0::smallint,1::smallint,0::numeric,'worker-lifecycle-smoke','prepare kill-switch start race');
+  insert into nexus.tasks(task_type,requested_by,status,priority,autonomy_stage,idempotency_key,max_attempts)
+  values('system.healthcheck','worker-lifecycle-smoke','queued',60,'observe','kill-switch-start-race',1)
+  returning id into v_id;
+  select * into v_task from public.nexus_claim_task('smoke-race-worker',60);
+  if not found or v_task.id<>v_id then raise exception 'kill-switch race task not claimed'; end if;
+  perform public.nexus_set_runtime_controls(false,true,true,0::smallint,1::smallint,0::numeric,'worker-lifecycle-smoke','activate kill switch after claim');
+  if public.nexus_start_task(v_id,'smoke-race-worker',v_task.fencing_token,60) then
+    raise exception 'kill switch did not block a claimed task from starting';
+  end if;
+  if (select status from nexus.tasks where id=v_id)<>'claimed' then
+    raise exception 'kill switch race changed task state unexpectedly';
+  end if;
+  perform public.nexus_set_runtime_controls(true,false,false,0::smallint,1::smallint,0::numeric,'worker-lifecycle-smoke','restore Stage 0 after kill-switch test');
+  if not public.nexus_start_task(v_id,'smoke-race-worker',v_task.fencing_token,60)
+     or not public.nexus_finish_task(v_id,'smoke-race-worker',v_task.fencing_token,true,'healthcheck-ok',null) then
+    raise exception 'task could not resume safely after controls restored';
+  end if;
+
   perform public.nexus_record_worker_tick('smoke-scheduler',v_invocation,'idle',null,'scheduled heartbeat test');
   select count(*) into v_count from nexus.audit_events
    where action='worker.tick' and entity_id=v_invocation and outcome='success';
