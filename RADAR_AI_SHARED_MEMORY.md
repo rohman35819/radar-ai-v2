@@ -61,3 +61,11 @@
 - Coverage 161/228, 67 remain; registry 185 (20 core +165 batch), four helpers outside catalogue. Public BTC/ETH M5 report: 185 registered /137 active; Batch39 raw 0.2543125513, Batch40 raw 0.6060726666 on this sample only.
 - Bundle 174,866 bytes, cache quant-live.js?v=20261204-b40. Sobol remains pending; no Batch39/40 claim covers Sobol.
 - Production main/Hostless unchanged/unverified. Live orders/withdrawals and paid resources OFF.
+
+
+## Quant Trading status — Batch41 Sobol, 4 Dec 2026
+- Added sobol_qmc_expected_drawdown_risk_filter in PR #284: Joe-Kuo 24D new-joe-kuo-6.21201, 32-bit direction numbers, Gray-code, deterministic per-dim digital XOR shift, 2,048 samples for 24-bar path, Acklam inverse normal, expected maximum drawdown. No repeated dimensions/Halton proxy.
+- Tests cover canonical 2D points, 24D stratification, smooth 24D QMC variance comparison vs pseudo-random MC, inverse-normal, deterministic output and fail-closed guards.
+- Coverage 162/228, 66 remain; registry 186 (20 core +166 batch), four helpers outside catalogue. Public BTC/ETH M5 report: 186 registered /138 active; Batch41 raw 0.6098334706 on this fixture only.
+- Exact source-head checks passed on c9a19d0; CI-generated report commit 885917ae has action_required runs; latest branch after docs updates needs full exact-head validation before merge.
+- Live orders/withdrawals and paid services OFF; production main/Hostless unchanged/unverified.
