@@ -16,7 +16,7 @@
     "peer_checksum_sha256": "8fe9f87d2ac61492ed78069c24a37c6bedff4d0225b3f7ead348837886ecaccc"
   },
   "engine": {
-    "registered": 179,
+    "registered": 180,
     "batch1": 33,
     "batch2": 15,
     "batch3": 3,
@@ -51,6 +51,7 @@
     "batch32": 1,
     "batch33": 2,
     "batch34": 2,
+    "batch35": 1,
     "active": 133,
     "active_batch1": 33,
     "active_batch2": 15,
@@ -86,6 +87,7 @@
     "active_batch32": 1,
     "active_batch33": 1,
     "active_batch34": 0,
+    "active_batch35": 0,
     "composite_alpha_score": 0,
     "role_scores": {
       "SIGNAL": 0,
@@ -298,6 +300,14 @@
     {
       "id": "marchenko_pastur_denoising_risk_filter",
       "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0
+    }
+  ],
+  "batch35_formulas": [
+    {
+      "id": "hawkes_trade_flow_signal",
+      "role": "SIGNAL",
       "raw": null,
       "normalized": 0
     }

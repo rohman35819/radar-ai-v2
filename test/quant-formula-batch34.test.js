@@ -76,8 +76,8 @@ test('Batch 34 registers PCA and Marchenko-Pastur as distinct formula roles', as
   assert.deepEqual(isolated.listFormulas().map((item) => item.role), ['SIGNAL', 'RISK_FILTER']);
   const ids = engine.createDefaultEngine().listFormulas().map((item) => item.id);
   assert.ok(batch.BATCH34_FORMULA_IDS.every((id) => ids.includes(id)));
-  assert.equal(ids.length, 179);
-  assert.equal(new Set(ids).size, 179);
+  assert.equal(ids.length, 180);
+  assert.equal(new Set(ids).size, 180);
 });
 
 test('PCA factor signal detects a positive common-factor shock', async () => {
