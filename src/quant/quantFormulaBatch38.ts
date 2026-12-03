@@ -138,9 +138,17 @@ function cirVarianceStateSignal(context: FormulaContext): number | null {
   if (!Number.isFinite(expectedNextVariance) || expectedNextVariance <= 0 ||
       !Number.isFinite(conditionalVariance) || conditionalVariance <= EPSILON) return null;
 
-  // Positive means the CIR variance state is expected to rise; negative means it is expected to mean-revert lower.
-  const standardizedChange = (expectedNextVariance - currentVariance) / Math.sqrt(conditionalVariance);
-  return Number.isFinite(standardizedChange) ? Math.tanh(standardizedChange) : null;
+  // Direction comes from recent price drift; the CIR state supplies the forecast-volatility scale.
+  // Uncertainty in the next variance state shrinks the signal rather than becoming directional alpha.
+  const recentReturns = returns.slice(-20);
+  if (recentReturns.length !== 20) return null;
+  const recentMeanReturn = recentReturns.reduce((sum, value) => sum + value, 0) / recentReturns.length;
+  const forecastVolatility = Math.sqrt(expectedNextVariance);
+  const stateUncertainty = Math.sqrt(conditionalVariance) / expectedNextVariance;
+  const confidence = 1 / (1 + stateUncertainty);
+  const standardizedDrift = recentMeanReturn / forecastVolatility;
+  const score = Math.tanh(standardizedDrift) * confidence;
+  return Number.isFinite(score) ? score : null;
 }
 
 export const BATCH38_FORMULA_IDS: readonly string[] = ['cir_variance_state_signal'];
