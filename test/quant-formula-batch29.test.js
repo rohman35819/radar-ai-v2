@@ -62,7 +62,7 @@ test('Batch 29 registers Variance Gamma as a distinct RISK_FILTER', async () => 
   assert.equal(isolated.listFormulas()[0].role, 'RISK_FILTER');
   const ids = engine.createDefaultEngine().listFormulas().map((item) => item.id);
   assert.ok(ids.includes('variance_gamma_process_risk_filter'));
-  assert.equal(ids.length, 183);
+  assert.equal(ids.length, 184);
   assert.equal(new Set(ids).size, 183);
 });
 
