@@ -84,7 +84,7 @@ Set `AUTONOMOUS_AGENT_ENABLED=0` to stop scheduled worker execution, or revert t
 
 
 ## Verified Supabase runtime snapshot — 4 December 2026
-- `nexus-agent-runtime` v15 ACTIVE; `nexus-scheduled-worker` v14 ACTIVE; `nexus-chat` v21 ACTIVE (JWT verification enabled).
+- `nexus-agent-runtime` v15 ACTIVE; `nexus-scheduled-worker` v14 ACTIVE; `nexus-chat` v22 ACTIVE (JWT verification enabled).
 - Runtime controls read-only snapshot: worker_enabled=true, paused=false, kill_switch=false, daily_budget_usd=0, max_concurrency=1, autonomy_stage=0.
 - Cron job `nexus-edge-worker-tick` active every minute. Recent audit events record successful idle ticks (`queue_empty_or_runtime_controls_denied`).
 - Agent registry is empty. Runtime allowlist is only `system.healthcheck` and `knowledge.ingest`; one historical healthcheck task succeeded.
