@@ -4586,3 +4586,53 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Target registry **179** (20 core +159 batch); exact catalogue coverage **155/228**, **73 remain**. Dedicated tests cover registration/roles, synthetic common-factor direction, common-vs-independent eigenvariance and invalid inputs.
 - Generated browser bundle/report and exact-head CI pending. No merge yet. Live trading/orders/withdrawals remain OFF; no paid resources; production `main`/Hostless unchanged.
 - NEXT: validate Batch34 with exact-head tests/scientific/security/browser gates and public fixture; merge only if all green. Batch35 should review remaining single-asset RET tests and trade-print inputs; preserve BLOCKED_INPUT for options/quote+trade/liquidation/multi-strategy rows.
+
+
+## 226. Quant Batch 34 merged — 3 December 2026
+
+- PR #265 merged to `develop` as **`7a015e6242c95abce24999949d7776b04b40e41b`**. Source head: `760cd9d228638286d28710f03dc065998a5bd53c`.
+- Added `pca_market_factor_signal` (SIGNAL) using standardized exact-aligned multi-asset returns and a symmetric Jacobi eigensolver. Leading-PC loading sign is anchored to the target asset; latest factor shock is mapped to [-1,1]. Requires >=256 returns and >=3 valid assets.
+- Added `marchenko_pastur_denoising_risk_filter` (RISK_FILTER), the fraction of correlation eigenvariance above the Marchenko-Pastur upper noise edge `(1+sqrt(p/n))²`. Same strict multi-asset data gates.
+- Exact timestamp equality, timeframe-spaced strictly increasing candles, positive finite closes, no future observations; flat peers excluded and insufficient assets fail closed. No index joins or price proxies.
+- Exact-head CI: **433/433 Node tests**, strict TypeScript, Python offline tests, disposable PostgreSQL integration, Quant Scientific CI, Gitleaks, Trivy, branch source policy and Quant browser bundle all PASS. Generated `public/quant-live.js` and public report synchronized; bundle 160,570 bytes.
+- Public checksum-verified BTC/ETH fixture: **179 registered /133 active**. Both Batch34 formulas correctly unavailable because the fixture has only two assets and they require three. This is data availability, not an implementation failure or performance result.
+- Exact catalogue coverage: **155/228**, **73 remain**. Registry: **179** (20 core +159 batch evaluators), four helpers outside catalogue.
+- Production `main` remains `b2e8bb9ce2334c454bf89dff9e7b346389dafac4`; no main release or Hostless/LIVE deployment is claimed. Live trading, orders, withdrawals and paid resources remain OFF; Rp0 policy unchanged.
+- Derivatives audit: all five data-ready Batch20 formulas already exist; do not duplicate them. Perp-Spot Basis requires timestamp-aligned spot/perpetual history; Cash-and-Carry requires dated-futures expiry/settlement; Liquidation Cluster requires force-order history plus historical OB; Liquidation Distance requires actual margin/position/liquidation-price inputs. These four remain BLOCKED_INPUT until their contracts exist.
+- NEXT Batch35: audit single-asset RET and timestamped aggTrade rows. Candidate Hawkes self-exciting event model may use actual aggTrade timestamps/aggressor flags only if MLE, stability, sample and freshness gates are defensible. Continue exact catalogue status reconciliation; options, quote+trade, liquidation, TWAP and multi-strategy inputs remain BLOCKED_INPUT. No profit guarantee; require cost-aware walk-forward/OOS and paper-ledger evidence.
+
+
+## 227. Quant Batch 35 merged — 3 December 2026
+
+- PR #267 merged to `develop` as **`729bdb5ea53fed70bb471bbe4a1c29efd88a865b`**. Exact source head: `50a6f09269bcfa2c738ffb6ce7f2fad0b2dcada0`.
+- Added `hawkes_trade_flow_signal` (SIGNAL): separate buy/sell exponential Hawkes processes from actual Binance aggregate-trade timestamps and aggressor-side flags. Coarse-grid profile likelihood searches decay rates and branching ratios (0 to 0.9), profiles baseline intensity, and returns bounded terminal buy/sell intensity imbalance.
+- This is a coarse-grid research estimator, not continuous MLE, p-value, causal proof or validated predictive edge. Requires >=200 fresh aggregate trades, >=30 events per side, >=30s event span, strictly increasing IDs, nondecreasing timestamps, positive finite price/quantity, no >5s future events and latest event <=180s old. Missing/stale/one-sided/malformed data fails closed. No OHLCV proxy.
+- Exact-head CI: **437/437 Node tests**, strict TypeScript, Python offline tests, disposable PostgreSQL integration, Quant Scientific CI, Gitleaks, Trivy, branch source policy and Quant browser bundle all PASS. Generated `public/quant-live.js` and report synchronized; bundle 162,644 bytes.
+- Public checksum-verified BTC/ETH OHLCV fixture: **180 registered /133 active**. Hawkes is correctly unavailable because no aggTrade stream is included; not a defect or performance result.
+- Exact catalogue coverage: **156/228**, **72 remain**. Registry: **180** (20 core +160 batch evaluators), four helpers outside catalogue.
+- Production `main` remains `b2e8bb9ce2334c454bf89dff9e7b346389dafac4`; no main release or Hostless/LIVE deployment is claimed. Live trading, orders, withdrawals and paid resources remain OFF; Rp0 policy unchanged.
+- NEXT Batch36: continue single-asset RET audit and identify one mathematically well-defined stochastic estimator that fits the existing candle contract (e.g. regime-state/variance model) or explicitly mark it PARTIAL/BLOCKED. Avoid unsupported OPT, quote+trade, liquidation, TWAP schedule and multi-strategy rows. Validate cost-aware walk-forward/OOS and paper ledger; no profit guarantee.
+
+
+## 228. Quant Batch 36 merged — 3 December 2026
+
+- PR #269 merged to `develop` as **`4b8988e885b4ffd937b5b46e327b92055d7cc1f3`**. Exact source head: `ff71e924672053984721a8a4fd696b26a356e101`.
+- Added `markov_regime_switching_risk_filter` (RISK_FILTER), an observed two-state first-order Markov model on rolling 20-return realized volatility. Regime threshold is the median rolling volatility; transition probabilities use Beta(1,1) smoothing; output is `1 - P(high-volatility next bar)`.
+- Explicit scope: this is an observed-state Markov volatility filter, NOT a latent Hamilton switching-AR model or HMM. The HMM catalogue row remains pending for separate implementation. It is not a directional alpha or calibrated tail probability.
+- Requires >=80 log-return observations, exact timeframe-spaced timestamps, positive finite closes, no future candles, >=8 transitions originating from each state, and non-degenerate rolling volatility. Short/flat/irregular/future/malformed data fail closed.
+- Exact-head CI: **440/440 Node tests**, strict TypeScript, Python offline tests, disposable PostgreSQL integration, Quant Scientific CI, Gitleaks, Trivy, branch source policy and Quant browser bundle all PASS. Generated `public/quant-live.js` and report synchronized; bundle 164,430 bytes.
+- Public checksum-verified BTC/ETH M5 fixture: **181 registered /134 active**. Batch36 active with raw/normalized safety score **0.0354609929**, implying a high next-bar volatility regime probability in this sample; this is an in-sample state diagnostic, not a calibrated forecast or performance result.
+- Exact catalogue coverage: **157/228**, **71 remain**. Registry: **181** (20 core +161 batch evaluators), four helpers outside catalogue.
+- Production `main` remains `b2e8bb9ce2334c454bf89dff9e7b346389dafac4`; no main release or Hostless/LIVE deployment is claimed. Live trading, orders, withdrawals and paid resources remain OFF; Rp0 policy unchanged.
+- NEXT Batch37: implement the distinct Hidden Markov Model (HMM) Regime row only with a clearly labeled latent-state model, deterministic parameter estimation, label-switching safeguards, minimum state mass, forward posterior and synthetic high/low regime tests. Do not relabel the observed Markov model as HMM. Keep CIR/OU variance state and Monte Carlo variance reduction as separate candidates; unsupported options/quote+trade/liquidation/TWAP/multi-strategy rows remain BLOCKED_INPUT.
+
+
+## 229. Quant Batch 37 implementation — Hidden Markov Model — 3 December 2026
+
+- PR #271: `feat/quant-formula-batch37`, adds `hidden_markov_regime_risk_filter` as the separate latent HMM row. Develop baseline at PR creation: `f42e799ed0c2a9694c6f2e9f03f0761dc7ebf441` after Batch36 handoff PR #270.
+- Model: deterministic two-state Gaussian HMM over log absolute returns, quartile initialization, hard-EM state assignments, Gaussian emission estimates, Beta(1,1)-smoothed transitions, and normalized log-space forward posterior. Emission-center ordering resolves low/high state labels. It is not Baum-Welch soft-EM/full MLE; output is a bounded research safety heuristic.
+- Guards: >=80 returns /81 candles, positive finite closes, strict timeframe spacing, no future data, >=10 points per latent state, >=8 outgoing transitions per state. Short/flat/malformed/irregular/unidentifiable series fail closed.
+- PR branch target coverage **158/228**, **70 remaining**; registry **182** (20 core +162 batch), four helper evaluators outside catalogue. Public BTC/ETH M5 fixture shows HMM active on that sample only; no predictive/OOS claim.
+- Browser bundle/report are synchronized on the PR branch. Exact-head CI/security/scientific/browser gate still pending; do not merge until every required check passes.
+- Production `main` and Hostless remain unchanged/unverified. Live trading, orders, withdrawals and paid services remain OFF. No live-money automation.
+- NEXT Batch38: audit remaining RET formulas for distinct mathematically defined estimators supported by the current OHLCV contract (candidate CIR/OU variance state or Monte Carlo variance reduction). Avoid duplicates; mark unsupported options, quote+trade, liquidation, TWAP and multi-strategy rows BLOCKED_INPUT until real contracts exist.
