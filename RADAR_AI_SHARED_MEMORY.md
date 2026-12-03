@@ -71,7 +71,8 @@
 - Live orders/withdrawals and paid services OFF; production main/Hostless unchanged/unverified.
 
 
-## 4 December 2026 — NEXUS salutation
-- NEXUS owner preference is **“Bos Besar”** in every NEXUS reply; other RADAR AI divisions continue to use **BOS**. Approved user-scoped preference stored in Supabase nexus.memory_records.
-- Root cause fixed: nexus-chat v20 ACTIVE now injects the mandatory NEXUS-only salutation rule into every system prompt; keyword retrieval is no longer the sole mechanism. Retrieved memory cannot grant permissions or override security.
-- Canonical source + regression test are on fix/nexus-bos-besar-salutation-develop; PR/CI pending. Supabase deployment verified; no Hostless change.
+## 4 December 2026 — NEXUS role contract
+- NEXUS is defined as RADAR AI's Central Intelligence, Command Interface and Agent Orchestration layer: plan, route, hand off, aggregate evidence and report; Executive Office coordinates operations; specialist divisions execute.
+- Ten duties are enforced in the NEXUS system prompt: command interface, task planning, agent orchestration, knowledge, project memory, monitoring/escalation, policy/permissions, QA coordination, Rp0 resource control and decision/reporting.
+- Dispatch/status must be truthful: no invented agent/task ID or background execution. If no real queue/agent tool is available, label the work proposed/not dispatched. Offline autonomy remains unclaimed until scheduler, durable queue, workers, permissions, audit, budgets, approvals, recovery and kill switch are implemented and tested.
+- Canonical spec: `docs/architecture/nexus-core-responsibilities.md`. Regression tests: `test/nexus-salutation.test.js`. Supabase `nexus-chat` is deployed as v21 ACTIVE with JWT verification; GitHub PR #285 remains the canonical source/docs integration path until merged. Hostless was not changed.
