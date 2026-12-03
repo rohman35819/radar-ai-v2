@@ -61,7 +61,7 @@ test('Batch 36 registers the observed two-state Markov regime as a RISK_FILTER',
   const ids = engine.createDefaultEngine().listFormulas().map((item) => item.id);
   assert.ok(ids.includes('markov_regime_switching_risk_filter'));
   assert.equal(ids.length, 183);
-  assert.equal(new Set(ids).size, 182);
+  assert.equal(new Set(ids).size, 183);
 });
 
 test('Markov regime filter assigns greater next-period risk after a high-volatility terminal regime', async () => {
