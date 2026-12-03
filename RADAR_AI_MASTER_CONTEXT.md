@@ -4629,10 +4629,19 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 
 ## 229. Quant Batch 37 implementation — Hidden Markov Model — 3 December 2026
 
-- PR #271: `feat/quant-formula-batch37`, adds `hidden_markov_regime_risk_filter` as the separate latent HMM row. Develop baseline at PR creation: `f42e799ed0c2a9694c6f2e9f03f0761dc7ebf441` after Batch36 handoff PR #270.
+- PR #272 merged to `develop` as `5e9f44bc85f6e42b97958ffa7d5f4a9933b85081`; exact head `cd77450df414412c3c415c2416d67e54bf02fee0` passed 443/443 Node tests, TypeScript, Python, PostgreSQL, Quant Scientific CI, Gitleaks, Trivy, branch policy and browser bundle.
 - Model: deterministic two-state Gaussian HMM over log absolute returns, quartile initialization, hard-EM state assignments, Gaussian emission estimates, Beta(1,1)-smoothed transitions, and normalized log-space forward posterior. Emission-center ordering resolves low/high state labels. It is not Baum-Welch soft-EM/full MLE; output is a bounded research safety heuristic.
 - Guards: >=80 returns /81 candles, positive finite closes, strict timeframe spacing, no future data, >=10 points per latent state, >=8 outgoing transitions per state. Short/flat/malformed/irregular/unidentifiable series fail closed.
-- PR branch target coverage **158/228**, **70 remaining**; registry **182** (20 core +162 batch), four helper evaluators outside catalogue. Public BTC/ETH M5 fixture shows HMM active on that sample only; no predictive/OOS claim.
-- Browser bundle/report are synchronized on the PR branch. Exact-head CI/security/scientific/browser gate still pending; do not merge until every required check passes.
+- Batch37 established exact catalogue coverage **158/228**, **70 remaining**; registry **182** (20 core +162 batch), four helpers outside catalogue. Public fixture HMM raw score is sample-only, not predictive/OOS evidence.
 - Production `main` and Hostless remain unchanged/unverified. Live trading, orders, withdrawals and paid services remain OFF. No live-money automation.
-- NEXT Batch38: audit remaining RET formulas for distinct mathematically defined estimators supported by the current OHLCV contract (candidate CIR/OU variance state or Monte Carlo variance reduction). Avoid duplicates; mark unsupported options, quote+trade, liquidation, TWAP and multi-strategy rows BLOCKED_INPUT until real contracts exist.
+- NEXT Batch39: continue the remaining RET audit; implement only distinct mathematically defensible estimators supported by existing candle inputs. Avoid duplicates and mark unsupported options, quote+trade, liquidation, TWAP and multi-strategy rows BLOCKED_INPUT.
+
+
+## 230. Quant Batch 38 merged — CIR variance-state signal — 3 December 2026
+
+- PR #276 merged to `develop` as **`271faab8c5844d5cb69f30ff229668b287049df9`**. Exact-head `080b5ffbb62435ea96a2f9f00b999b758aa9b86a`: **446/446 Node tests**, strict TypeScript, Python offline tests, disposable PostgreSQL integration, Quant Scientific CI, Gitleaks, Trivy, branch source policy and Quant browser bundle all PASS.
+- Added `cir_variance_state_signal` (SIGNAL) using non-overlapping five-return realized-variance states, exact CIR conditional-mean weighted moment regression, and conditional residual variance estimation. Forecast variance scales the latest 20-return signed drift and confidence-shrinks it by state uncertainty.
+- Explicit limitation: conditional-moment estimator, not continuous-time MLE. Positive/negative values mean positive/negative recent return drift after CIR volatility scaling; not calibrated probability, price guarantee or proven edge.
+- Requires >=60 variance states /300 returns, exact timeframe spacing, positive finite closes, no future candles, identifiable positive decay/long-run variance and non-degenerate residual variance. Invalid/short/flat/irregular inputs fail closed.
+- Current exact catalogue coverage **159/228**, **69 remain**; registry **183** (20 core +163 batch), four helpers outside catalogue. Bundle synchronized (170,660 bytes; cache `20261203-b38`). Public BTC/ETH M5 report: 183 registered /135 active; CIR remains null because the sample does not pass the stable CIR fit guards. Synthetic directional tests pass.
+- Production `main` and Hostless remain unchanged/unverified. Live trading, order submission, withdrawals and paid resources remain OFF.
