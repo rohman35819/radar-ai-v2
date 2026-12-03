@@ -23,6 +23,7 @@ import { registerBatch32Formulas } from './quantFormulaBatch32.ts';
 import { registerBatch33Formulas } from './quantFormulaBatch33.ts';
 import { registerBatch34Formulas } from './quantFormulaBatch34.ts';
 import { registerBatch35Formulas } from './quantFormulaBatch35.ts';
+import { registerBatch36Formulas } from './quantFormulaBatch36.ts';
 export { BATCH24_FORMULA_IDS } from './quantFormulaBatch24.ts';
 export { BATCH25_FORMULA_IDS } from './quantFormulaBatch25.ts';
 export { BATCH26_FORMULA_IDS } from './quantFormulaBatch26.ts';
@@ -35,6 +36,7 @@ export { BATCH32_FORMULA_IDS } from './quantFormulaBatch32.ts';
 export { BATCH33_FORMULA_IDS } from './quantFormulaBatch33.ts';
 export { BATCH34_FORMULA_IDS } from './quantFormulaBatch34.ts';
 export { BATCH35_FORMULA_IDS } from './quantFormulaBatch35.ts';
+export { BATCH36_FORMULA_IDS } from './quantFormulaBatch36.ts';
 
 // ---------------------------------------------------------------------------
 // Core types
@@ -1209,6 +1211,7 @@ export function registerDefaultFormulas(engine: QuantFormulaEngine): void {
   registerBatch33Formulas(engine);
   registerBatch34Formulas(engine);
   registerBatch35Formulas(engine);
+  registerBatch36Formulas(engine);
 }
 
 // ---------------------------------------------------------------------------
