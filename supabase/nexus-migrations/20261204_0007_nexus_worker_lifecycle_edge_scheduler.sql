@@ -3,6 +3,18 @@
 -- The SQL worker candidate is explicitly unscheduled. Runtime controls remain the gate.
 begin;
 
+-- A durable effect ledger makes retried Stage 1 proposal tasks idempotent.
+create table if not exists nexus.task_effects (
+  task_id uuid primary key references nexus.tasks(id) on delete restrict,
+  effect_type text not null,
+  result_ref text not null,
+  created_at timestamptz not null default now()
+);
+alter table nexus.task_effects enable row level security;
+alter table nexus.task_effects force row level security;
+revoke all on table nexus.task_effects from public,anon,authenticated,service_role;
+comment on table nexus.task_effects is 'Private idempotency ledger for durable task side effects.';
+
 create or replace function public.nexus_claim_task(p_worker text,p_lease_seconds integer default 90)
 returns setof nexus.tasks
 language plpgsql security definer
@@ -192,6 +204,48 @@ begin
 end
 $function$;
 
+create or replace function public.nexus_ingest_knowledge_task(
+  p_task_id uuid,p_worker text,p_fencing_token bigint,
+  p_namespace text,p_title text,p_body text,p_source_uri text,
+  p_source_revision text default null,p_provenance jsonb default '{}'::jsonb,
+  p_sensitivity text default 'internal'
+) returns uuid
+language plpgsql security definer
+set search_path=pg_catalog,nexus
+as $function$
+declare
+  v_existing nexus.task_effects%rowtype;
+  v_document_id uuid;
+begin
+  if p_task_id is null or p_worker is null or p_fencing_token is null then
+    raise exception 'task effect lease arguments required';
+  end if;
+  perform 1 from nexus.tasks
+   where id=p_task_id and lease_owner=p_worker and fencing_token=p_fencing_token
+     and status='running' and lease_expires_at>clock_timestamp()
+   for update;
+  if not found then raise exception 'task lease is not current'; end if;
+
+  select * into v_existing from nexus.task_effects where task_id=p_task_id;
+  if found then
+    if v_existing.effect_type<>'knowledge.ingest' then raise exception 'task effect type mismatch'; end if;
+    return v_existing.result_ref::uuid;
+  end if;
+
+  v_document_id:=public.nexus_ingest_knowledge(
+    p_namespace=>p_namespace,p_title=>p_title,p_body=>p_body,p_source_uri=>p_source_uri,
+    p_source_revision=>p_source_revision,p_provenance=>coalesce(p_provenance,'{}'::jsonb),
+    p_sensitivity=>coalesce(p_sensitivity,'internal')
+  );
+  insert into nexus.task_effects(task_id,effect_type,result_ref)
+  values(p_task_id,'knowledge.ingest',v_document_id::text);
+  insert into nexus.audit_events(actor_type,actor_id,action,entity_type,entity_id,outcome,correlation_id,metadata)
+  values('worker',left(p_worker,128),'task.effect.created','task',p_task_id::text,'success',gen_random_uuid()::text,
+    jsonb_build_object('effect_type','knowledge.ingest','result_ref',v_document_id));
+  return v_document_id;
+end
+$function$;
+
 create or replace function public.nexus_record_worker_tick(p_worker text,p_invocation_id text,p_outcome text,p_task_id uuid default null,p_detail text default null)
 returns boolean
 language plpgsql security definer
@@ -216,18 +270,18 @@ revoke all on function public.nexus_claim_task(text,integer) from public,anon,au
 revoke all on function public.nexus_start_task(uuid,text,bigint,integer) from public,anon,authenticated;
 revoke all on function public.nexus_heartbeat_task(uuid,text,bigint,integer) from public,anon,authenticated;
 revoke all on function public.nexus_finish_task(uuid,text,bigint,boolean,text,text) from public,anon,authenticated;
-revoke all on function public.nexus_record_worker_tick(text,text,text,uuid,text) from public,anon,authenticated;
+revoke all on function public.nexus_record_worker_tick(text,text,text,uuid,text) from public,anon,authenticated;\nrevoke all on function public.nexus_ingest_knowledge_task(uuid,text,bigint,text,text,text,text,text,jsonb,text) from public,anon,authenticated;
 grant execute on function public.nexus_claim_task(text,integer) to service_role;
 grant execute on function public.nexus_start_task(uuid,text,bigint,integer) to service_role;
 grant execute on function public.nexus_heartbeat_task(uuid,text,bigint,integer) to service_role;
 grant execute on function public.nexus_finish_task(uuid,text,bigint,boolean,text,text) to service_role;
-grant execute on function public.nexus_record_worker_tick(text,text,text,uuid,text) to service_role;
+grant execute on function public.nexus_record_worker_tick(text,text,text,uuid,text) to service_role;\ngrant execute on function public.nexus_ingest_knowledge_task(uuid,text,bigint,text,text,text,text,text,jsonb,text) to service_role;
 
 comment on function public.nexus_claim_task(text,integer) is 'Canonical Edge worker claim: runtime controls, one concurrency, bounded lease, fencing, expiry recovery, retry and audit.';
 comment on function public.nexus_start_task(uuid,text,bigint,integer) is 'Atomically transitions a current unexpired claimed lease to running.';
 comment on function public.nexus_heartbeat_task(uuid,text,bigint,integer) is 'Renews only a current unexpired running lease owned by the same worker/fence.';
 comment on function public.nexus_finish_task(uuid,text,bigint,boolean,text,text) is 'Finalizes only a current unexpired lease; retry backoff and dead-letter are atomic with audit.';
-comment on function public.nexus_record_worker_tick(text,text,text,uuid,text) is 'Append-only audit evidence for every scheduled worker invocation.';
+comment on function public.nexus_ingest_knowledge_task(uuid,text,bigint,text,text,text,text,text,jsonb,text) is 'Creates one proposal-only knowledge effect per task ID, atomically with its idempotency record.';\ncomment on function public.nexus_record_worker_tick(text,text,text,uuid,text) is 'Append-only audit evidence for every scheduled worker invocation.';
 
 -- Retire the competing SQL scheduler if it was installed by an older migration.
 do $scheduler$
