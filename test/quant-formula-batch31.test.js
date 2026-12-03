@@ -42,7 +42,7 @@ test('Batch 31 registers CPPI as a distinct SIZING evaluator', async () => {
   const ids = engine.createDefaultEngine().listFormulas().map((item) => item.id);
   assert.ok(ids.includes('cppi_sizing'));
   assert.equal(ids.length, 184);
-  assert.equal(new Set(ids).size, 183);
+  assert.equal(new Set(ids).size, 184);
 });
 
 test('CPPI computes the cushion-based risky allocation with explicit parameters', async () => {
