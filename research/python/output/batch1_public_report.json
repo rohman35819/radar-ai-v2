@@ -16,7 +16,7 @@
     "peer_checksum_sha256": "8fe9f87d2ac61492ed78069c24a37c6bedff4d0225b3f7ead348837886ecaccc"
   },
   "engine": {
-    "registered": 182,
+    "registered": 183,
     "batch1": 33,
     "batch2": 15,
     "batch3": 3,
@@ -54,6 +54,7 @@
     "batch35": 1,
     "batch36": 1,
     "batch37": 1,
+    "batch38": 1,
     "active": 135,
     "active_batch1": 33,
     "active_batch2": 15,
@@ -92,6 +93,7 @@
     "active_batch35": 0,
     "active_batch36": 1,
     "active_batch37": 1,
+    "active_batch38": 0,
     "composite_alpha_score": 0,
     "role_scores": {
       "SIGNAL": 0,
@@ -330,6 +332,14 @@
       "role": "RISK_FILTER",
       "raw": 0.25570508519859814,
       "normalized": 0.25570508519859814
+    }
+  ],
+  "batch38_formulas": [
+    {
+      "id": "cir_variance_state_signal",
+      "role": "SIGNAL",
+      "raw": null,
+      "normalized": 0
     }
   ],
   "batch20_formulas": [

@@ -5,8 +5,8 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 ## Verified count
 
 - Entries present in the pasted list: **228**, not 230. The message says 230 but two entries are not present in the pasted text. Do not invent the missing two.
-- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **158**.
-- Remaining entries not registered as distinct evaluators: **70**.
+- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **159**.
+- Remaining entries not registered as distinct evaluators: **69**.
 - Batch 1: 33/33 Trend & Momentum entries.
 - Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
 - Batch 3: 3 return-based statistical risk filters (Hurst R/S, Lo-MacKinlay Variance Ratio, Vol-of-Vol).
@@ -44,11 +44,12 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - Batch 35: 1 aggTrade event-intensity signal (two-sided exponential Hawkes buy/sell intensity heuristic).
 - Batch 36: 1 observed two-state Markov volatility-regime risk filter; distinct from the latent HMM catalogue row.
 - Batch 37: 1 two-state Gaussian HMM volatility-regime risk filter using deterministic hard-EM initialization and forward posterior inference (not Baum-Welch).
+- Batch 38: 1 CIR variance-state signal fitted from non-overlapping five-return realized-variance blocks using weighted conditional moments.
 - Batch 16: 4 explicit SIZING evaluators (Continuous Kelly/Thorp, Fractional Kelly using strategy EQ, Volatility Targeting and ATR-Based Position Sizing).
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
-- Current `develop` includes Batch37 at commit `5e9f44bc85f6e42b97958ffa7d5f4a9933b85081`. Exact catalogue coverage is **158/228**; **70 remain**. Registry is **182** (20 core +162 batch evaluators), with four helper evaluators outside the catalogue. Generated browser bundle and public fixture report are synchronized; production `main`, Hostless and LIVE remain unchanged/unverified.
+- Current `develop` baseline includes Batch37 at `5e9f44bc85f6e42b97958ffa7d5f4a9933b85081`: 158/228 exact catalogue evaluators and registry 182. Batch38 PR #275 targets 159/228 (69 remaining) and registry 183. The public OHLCV fixture reports 183 registered /135 active; CIR is correctly unavailable on that sample because its conditional-moment fit fails closed. Production `main`, Hostless and LIVE are unchanged/unverified.
 
-## Already registered (158 exact catalogue entries)
+## Already registered (159 exact catalogue entries)
 
 **Group 1 — all 33 installed:** SMA, EMA, WMA, DEMA, TEMA, HMA, KAMA, VWMA, MACD, PPO, ADX/DMI, Aroon, Parabolic SAR, Supertrend, Ichimoku Cloud, Donchian Channel Breakout, Keltner Channel Breakout, RSI Wilder, Stochastic, Stochastic RSI, CCI, Williams %R, ROC, TRIX, Awesome Oscillator, Vortex, Coppock Curve, KST, Linear Regression Slope, Kalman Filter Trend, TSMOM, Cross-Sectional Momentum, Heikin-Ashi Trend.
 
@@ -621,9 +622,12 @@ Exact catalogue coverage after Batch 20: 125/228; 103 remain pending. Default re
 - Public BTC/ETH M5 report records HMM active on the historical sample; this is an in-sample regime diagnostic only, not OOS performance evidence. Live trading and withdrawals remain OFF.
 
 
-## Batch 37 develop integration — 3 December 2026
+## Batch 38 implementation notes — Cox-Ingersoll-Ross variance-state signal — 3 December 2026
 
-- `hidden_markov_regime_risk_filter` is now present on `develop` commit `5e9f44bc85f6e42b97958ffa7d5f4a9933b85081` as a distinct `RISK_FILTER` evaluator. The original PR #271 was closed unmerged; the code was integrated directly into develop by commit. Do not describe PR #271 as merged.
-- Exact develop push checks: 443/443 Node tests, strict TypeScript, Python offline tests, disposable PostgreSQL integration, Gitleaks and Trivy passed. Quant Scientific CI passed on the identical formula source in PR-branch source SHA `a811a36b09e41db9ee67970dd710ba036d357925`; the generated browser bundle/report were synchronized and verified on develop.
-- Public fixture: 182 registered /135 active; HMM raw safety score 0.2557050852 on the BTC/ETH M5 historical sample. In-sample diagnostic only; no OOS performance or profitability claim.
-- Coverage **158/228**, **70 remaining**. Live trading/orders/withdrawals and paid services remain OFF. No production main or Hostless deployment is claimed.
+- Added `cir_variance_state_signal` (SIGNAL) using non-overlapping five-return realized-variance states from exact timeframe-spaced OHLCV log returns.
+- Fits the exact discrete CIR conditional-mean relation with inverse-current-variance weighted conditional-moment regression; estimates variance-of-variance from the CIR conditional residual-variance expression. It is a conditional-moment estimator, **not** continuous-time maximum likelihood.
+- Forecast next variance scales the recent 20-return mean into a bounded signed signal, with confidence shrinkage from estimated variance-state uncertainty. Positive/negative signs represent recent price drift, not rising/falling volatility.
+- Requires >=60 variance states /300 returns, positive finite closes, strictly increasing exact timeframe-spaced timestamps, no future observations, positive identifiable decay/long-run variance and finite non-degenerate conditional residual variance. Short, flat, irregular, malformed or unidentifiable samples fail closed.
+- Batch38 exact-head `496fe1a144069683fc882245a9c72f2883ad0be1`: **446/446 Node tests**, strict TypeScript, Python offline tests, disposable PostgreSQL integration, Quant Scientific CI, Gitleaks, Trivy, source policy and browser bundle PASS.
+- Current target coverage: **159/228**, **69 remain**. Registry **183** (20 core +163 batch), four helpers outside catalogue. Public fixture 183 registered /135 active; CIR is null on the checksum-verified BTC/ETH M5 sample because the CIR fit guards fail closed. This is expected, not an active signal or performance claim.
+- Browser bundle synchronized (170,660 bytes; `quant-live.js?v=20261203-b38`). Live trading/orders/withdrawals and paid resources remain OFF; no main/Hostless deployment is claimed.
