@@ -16,7 +16,7 @@
     "peer_checksum_sha256": "8fe9f87d2ac61492ed78069c24a37c6bedff4d0225b3f7ead348837886ecaccc"
   },
   "engine": {
-    "registered": 159,
+    "registered": 178,
     "batch1": 33,
     "batch2": 15,
     "batch3": 3,
@@ -40,7 +40,9 @@
     "batch21": 2,
     "batch22": 3,
     "batch23": 5,
-    "active": 127,
+    "batch24": 12,
+    "batch25": 7,
+    "active": 140,
     "active_batch1": 33,
     "active_batch2": 15,
     "active_batch3": 3,
@@ -64,12 +66,14 @@
     "active_batch21": 0,
     "active_batch22": 0,
     "active_batch23": 2,
+    "active_batch24": 6,
+    "active_batch25": 7,
     "composite_alpha_score": 0,
     "role_scores": {
       "SIGNAL": 0,
-      "RISK_FILTER": 0.5269730269278848,
+      "RISK_FILTER": 0.5567334520225448,
       "RET": 0,
-      "SIZING": 0.4596327438950666
+      "SIZING": 0.4236694695055599
     }
   },
   "batch21_formulas": [
@@ -136,6 +140,162 @@
       "role": "RISK_FILTER",
       "raw": null,
       "normalized": 0
+    }
+  ],
+  "batch24_formulas": [
+    {
+      "id": "information_ratio_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0,
+      "source": "market",
+      "is_simulated": false
+    },
+    {
+      "id": "deflated_sharpe_ratio_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0,
+      "source": "market",
+      "is_simulated": false
+    },
+    {
+      "id": "fixed_fractional_sizing",
+      "role": "SIZING",
+      "raw": null,
+      "normalized": 0,
+      "source": "market",
+      "is_simulated": false
+    },
+    {
+      "id": "fixed_ratio_sizing",
+      "role": "SIZING",
+      "raw": null,
+      "normalized": 0,
+      "source": "market",
+      "is_simulated": false
+    },
+    {
+      "id": "cppi_sizing",
+      "role": "SIZING",
+      "raw": null,
+      "normalized": 0,
+      "source": "market",
+      "is_simulated": false
+    },
+    {
+      "id": "anchored_vwap_signal",
+      "role": "SIGNAL",
+      "raw": -0.005343203652054802,
+      "normalized": 0,
+      "source": "market",
+      "is_simulated": false
+    },
+    {
+      "id": "twap_execution_fraction_sizing",
+      "role": "SIZING",
+      "raw": 0.1,
+      "normalized": 0.1,
+      "source": "market",
+      "is_simulated": false
+    },
+    {
+      "id": "ledoit_wolf_shrinkage_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 1,
+      "normalized": 1,
+      "source": "market",
+      "is_simulated": false
+    },
+    {
+      "id": "marchenko_pastur_denoising_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.6786771478521016,
+      "normalized": 0.6786771478521016,
+      "source": "market",
+      "is_simulated": false
+    },
+    {
+      "id": "phillips_perron_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.21224481901616368,
+      "normalized": 0.21224481901616368,
+      "source": "market",
+      "is_simulated": false
+    },
+    {
+      "id": "zivot_andrews_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0,
+      "source": "market",
+      "is_simulated": false
+    },
+    {
+      "id": "dynamic_time_warping_signal",
+      "role": "SIGNAL",
+      "raw": 0.9994616382527697,
+      "normalized": 0,
+      "source": "market",
+      "is_simulated": false
+    }
+  ],
+  "batch25_formulas": [
+    {
+      "id": "gbm_process_signal",
+      "role": "SIGNAL",
+      "raw": -0.4020566925997284,
+      "normalized": 0,
+      "source": "proxy_ohlcv",
+      "is_simulated": true
+    },
+    {
+      "id": "ornstein_uhlenbeck_process_signal",
+      "role": "SIGNAL",
+      "raw": -0.1528379776736738,
+      "normalized": 0,
+      "source": "proxy_ohlcv",
+      "is_simulated": true
+    },
+    {
+      "id": "euler_maruyama_signal",
+      "role": "SIGNAL",
+      "raw": -0.4020566925997284,
+      "normalized": 0,
+      "source": "proxy_ohlcv",
+      "is_simulated": true
+    },
+    {
+      "id": "milstein_scheme_signal",
+      "role": "SIGNAL",
+      "raw": -0.40232649180427116,
+      "normalized": 0,
+      "source": "proxy_ohlcv",
+      "is_simulated": true
+    },
+    {
+      "id": "monte_carlo_path_simulation_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.96875,
+      "normalized": 0.96875,
+      "source": "proxy_ohlcv",
+      "is_simulated": true
+    },
+    {
+      "id": "antithetic_variates_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.96875,
+      "normalized": 0.96875,
+      "source": "proxy_ohlcv",
+      "is_simulated": true
+    },
+    {
+      "id": "quasi_monte_carlo_sobol_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 1,
+      "normalized": 1,
+      "source": "proxy_ohlcv",
+      "is_simulated": true
     }
   ],
   "batch20_formulas": [
@@ -677,7 +837,7 @@
     }
   ],
   "risk_filter": {
-    "full_window_strength": 0.529162306890475,
+    "full_window_strength": 0.5560346415621374,
     "rolling_window_size": 80,
     "rolling_step": 5,
     "windows": 44,

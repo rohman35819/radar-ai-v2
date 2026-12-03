@@ -25,6 +25,7 @@ export type FormulaCategory =
  * kekuatan sinyal (gate) dan TIDAK pernah memicu arah secara buta.
  */
 export type FormulaRole = 'SIGNAL' | 'RISK_FILTER' | 'RET' | 'SIZING';
+export type FormulaSource = 'market' | 'proxy_ohlcv';
 
 export type TimeframeId = 'M5' | 'M15' | 'M30' | 'H1' | 'H4' | 'D1';
 
@@ -106,6 +107,16 @@ export interface EngineConfig {
   readonly targetAnnualVolatility: number;
   /** Risk-aversion coefficient for long-only Markowitz research sizing. */
   readonly portfolioRiskAversion: number;
+  /** Jumlah trial backtest untuk Deflated Sharpe; caller wajib mengisi jumlah riil bila tersedia. */
+  readonly backtestTrialCount: number;
+  /** Lantai CPPI sebagai fraksi equity awal. */
+  readonly cppiFloorFraction: number;
+  /** Pengganda cushion CPPI. */
+  readonly cppiMultiplier: number;
+  /** Fixed Ratio: kenaikan equity per unit sebagai fraksi equity awal. */
+  readonly fixedRatioDeltaFraction: number;
+  /** Jumlah slice TWAP untuk fraksi eksekusi riset. */
+  readonly twapSlices: number;
   /** Fraction of equity risked at the configured ATR stop distance. */
   readonly riskBudgetFraction: number;
   /** Threshold absolut composite score untuk sinyal LONG/SHORT. */
@@ -129,6 +140,11 @@ export const DEFAULT_ENGINE_CONFIG: EngineConfig = {
   kellyCap: 0.25,
   targetAnnualVolatility: 0.2,
   portfolioRiskAversion: 3,
+  backtestTrialCount: 100,
+  cppiFloorFraction: 0.9,
+  cppiMultiplier: 3,
+  fixedRatioDeltaFraction: 0.1,
+  twapSlices: 10,
   riskBudgetFraction: 0.01,
   signalThreshold: 0.65,
   seed: 0x4e455855,
@@ -273,6 +289,10 @@ export interface FormulaDefinition {
   readonly role?: FormulaRole;
   /** Harus murni: tidak boleh fetch / menulis state / melempar error. */
   readonly evaluate: (context: FormulaContext) => number | null;
+  /** Provenance hasil: market = data teramati; proxy_ohlcv = simulasi dari RET/OHLCV. */
+  readonly source?: FormulaSource | undefined;
+  /** Model simulasi harus ditandai eksplisit agar tidak disamakan dengan data produksi. */
+  readonly isSimulated?: boolean | undefined;
 }
 
 export interface FormulaContext extends FormulaInput {
@@ -291,6 +311,8 @@ export interface FormulaResult {
   /** SIGNAL/RET: [-1, +1]. RISK_FILTER/SIZING: [0, 1]; SIZING is a separate fractional suggestion, never alpha. */
   readonly normalized: number;
   readonly samples: number;
+  readonly source: FormulaSource;
+  readonly isSimulated: boolean;
 }
 
 export interface QuantDiagnostics {
@@ -948,6 +970,8 @@ export class QuantFormulaEngine {
         raw,
         normalized,
         samples: window.length,
+        source: definition.source ?? 'market',
+        isSimulated: definition.isSimulated === true,
       });
       if (raw !== null) {
         categoryTotals[definition.category] += normalized;
@@ -1163,6 +1187,8 @@ export function registerDefaultFormulas(engine: QuantFormulaEngine): void {
   registerBatch21Formulas(engine);
   registerBatch22Formulas(engine);
   registerBatch23Formulas(engine);
+  registerBatch24Formulas(engine);
+  registerBatch25Formulas(engine);
 }
 
 // ---------------------------------------------------------------------------
@@ -1189,6 +1215,8 @@ interface BatchFormula {
   readonly role: FormulaRole;
   readonly weight: number;
   readonly evaluate: (context: FormulaContext) => number | null;
+  readonly source?: FormulaSource;
+  readonly isSimulated?: boolean;
 }
 
 function isFiniteSeries(values: readonly number[]): boolean {
@@ -2100,6 +2128,8 @@ interface Batch2Formula {
   readonly role: FormulaRole;
   readonly weight: number;
   readonly evaluate: (context: FormulaContext) => number | null;
+  readonly source?: FormulaSource | undefined;
+  readonly isSimulated?: boolean | undefined;
 }
 
 function rollingStd(values: readonly number[], period: number): number[] | null {
@@ -2372,6 +2402,8 @@ export function registerBatch2Formulas(engine: QuantFormulaEngine): void {
       role: formula.role,
       weight: formula.weight,
       evaluate: formula.evaluate,
+      source: formula.source ?? 'market',
+      isSimulated: formula.isSimulated === true,
     });
   }
 }
@@ -2393,6 +2425,8 @@ export function registerBatch1Formulas(engine: QuantFormulaEngine): void {
       role: formula.role,
       weight: formula.weight,
       evaluate: formula.evaluate,
+      source: formula.source ?? 'market',
+      isSimulated: formula.isSimulated === true,
     });
   }
 }
@@ -2488,6 +2522,8 @@ export function registerBatch3Formulas(engine: QuantFormulaEngine): void {
       role: formula.role,
       weight: formula.weight,
       evaluate: formula.evaluate,
+      source: formula.source ?? 'market',
+      isSimulated: formula.isSimulated === true,
     });
   }
 }
@@ -2592,6 +2628,8 @@ export function registerBatch4Formulas(engine: QuantFormulaEngine): void {
       role: formula.role,
       weight: formula.weight,
       evaluate: formula.evaluate,
+      source: formula.source ?? 'market',
+      isSimulated: formula.isSimulated === true,
     });
   }
 }
@@ -2661,6 +2699,8 @@ export function registerBatch5Formulas(engine: QuantFormulaEngine): void {
       role: formula.role,
       weight: formula.weight,
       evaluate: formula.evaluate,
+      source: formula.source ?? 'market',
+      isSimulated: formula.isSimulated === true,
     });
   }
 }
@@ -2786,6 +2826,8 @@ export function registerBatch6Formulas(engine: QuantFormulaEngine): void {
       role: formula.role,
       weight: formula.weight,
       evaluate: formula.evaluate,
+      source: formula.source ?? 'market',
+      isSimulated: formula.isSimulated === true,
     });
   }
 }
@@ -2881,6 +2923,8 @@ export function registerBatch7Formulas(engine: QuantFormulaEngine): void {
       role: formula.role,
       weight: formula.weight,
       evaluate: formula.evaluate,
+      source: formula.source ?? 'market',
+      isSimulated: formula.isSimulated === true,
     });
   }
 }
@@ -3160,6 +3204,8 @@ export function registerBatch8Formulas(engine: QuantFormulaEngine): void {
       role: formula.role,
       weight: formula.weight,
       evaluate: formula.evaluate,
+      source: formula.source ?? 'market',
+      isSimulated: formula.isSimulated === true,
     });
   }
 }
@@ -3437,6 +3483,8 @@ export function registerBatch9Formulas(engine: QuantFormulaEngine): void {
       role: formula.role,
       weight: formula.weight,
       evaluate: formula.evaluate,
+      source: formula.source ?? 'market',
+      isSimulated: formula.isSimulated === true,
     });
   }
 }
@@ -3713,6 +3761,8 @@ export function registerBatch10Formulas(engine: QuantFormulaEngine): void {
       role: formula.role,
       weight: formula.weight,
       evaluate: formula.evaluate,
+      source: formula.source ?? 'market',
+      isSimulated: formula.isSimulated === true,
     });
   }
 }
@@ -3906,6 +3956,8 @@ export function registerBatch11Formulas(engine: QuantFormulaEngine): void {
       role: formula.role,
       weight: formula.weight,
       evaluate: formula.evaluate,
+      source: formula.source ?? 'market',
+      isSimulated: formula.isSimulated === true,
     });
   }
 }
@@ -4003,6 +4055,8 @@ export function registerBatch12Formulas(engine: QuantFormulaEngine): void {
       role: formula.role,
       weight: formula.weight,
       evaluate: formula.evaluate,
+      source: formula.source ?? 'market',
+      isSimulated: formula.isSimulated === true,
     });
   }
 }
@@ -4101,6 +4155,8 @@ export function registerBatch13Formulas(engine: QuantFormulaEngine): void {
       role: formula.role,
       weight: formula.weight,
       evaluate: formula.evaluate,
+      source: formula.source ?? 'market',
+      isSimulated: formula.isSimulated === true,
     });
   }
 }
@@ -4188,6 +4244,8 @@ export function registerBatch14Formulas(engine: QuantFormulaEngine): void {
       role: formula.role,
       weight: formula.weight,
       evaluate: formula.evaluate,
+      source: formula.source ?? 'market',
+      isSimulated: formula.isSimulated === true,
     });
   }
 }
@@ -4280,6 +4338,8 @@ export function registerBatch15Formulas(engine: QuantFormulaEngine): void {
       role: formula.role,
       weight: formula.weight,
       evaluate: formula.evaluate,
+      source: formula.source ?? 'market',
+      isSimulated: formula.isSimulated === true,
     });
   }
 }
@@ -4351,6 +4411,8 @@ export function registerBatch16Formulas(engine: QuantFormulaEngine): void {
       role: 'SIZING',
       weight: formula.weight,
       evaluate: formula.evaluate,
+      source: formula.source ?? 'market',
+      isSimulated: formula.isSimulated === true,
     });
   }
 }
@@ -4414,6 +4476,8 @@ export function registerBatch17Formulas(engine: QuantFormulaEngine): void {
       role: formula.role,
       weight: formula.weight,
       evaluate: formula.evaluate,
+      source: formula.source ?? 'market',
+      isSimulated: formula.isSimulated === true,
     });
   }
 }
@@ -4609,6 +4673,8 @@ export function registerBatch18Formulas(engine: QuantFormulaEngine): void {
       role: 'SIZING',
       weight: formula.weight,
       evaluate: formula.evaluate,
+      source: formula.source ?? 'market',
+      isSimulated: formula.isSimulated === true,
     });
   }
 }
@@ -4802,6 +4868,8 @@ export function registerBatch19Formulas(engine: QuantFormulaEngine): void {
       role: formula.role,
       weight: formula.weight,
       evaluate: formula.evaluate,
+      source: formula.source ?? 'market',
+      isSimulated: formula.isSimulated === true,
     });
   }
 }
@@ -4890,6 +4958,8 @@ export function registerBatch20Formulas(engine: QuantFormulaEngine): void {
       role: 'SIGNAL',
       weight: formula.weight,
       evaluate: formula.evaluate,
+      source: formula.source ?? 'market',
+      isSimulated: formula.isSimulated === true,
     });
   }
 }
@@ -5019,6 +5089,8 @@ export function registerBatch21Formulas(engine: QuantFormulaEngine): void {
       role: formula.role,
       weight: formula.weight,
       evaluate: formula.evaluate,
+      source: formula.source ?? 'market',
+      isSimulated: formula.isSimulated === true,
     });
   }
 }
@@ -5122,6 +5194,8 @@ export function registerBatch22Formulas(engine: QuantFormulaEngine): void {
       role: 'RISK_FILTER',
       weight: formula.weight,
       evaluate: formula.evaluate,
+      source: formula.source ?? 'market',
+      isSimulated: formula.isSimulated === true,
     });
   }
 }
@@ -5393,6 +5467,690 @@ export function registerBatch23Formulas(engine: QuantFormulaEngine): void {
       role: formula.role,
       weight: formula.weight,
       evaluate: formula.evaluate,
+      source: formula.source ?? 'market',
+      isSimulated: formula.isSimulated === true,
+    });
+  }
+}
+
+
+/* Batch 24 — catalogue rows that already have a real input contract. */
+interface EquitySeries {
+  readonly returns: readonly number[];
+  readonly equity: readonly number[];
+  readonly timestamps: readonly number[];
+}
+
+function verifiedEquitySeries(ctx: FormulaContext): EquitySeries | null {
+  const curve = ctx.equityCurve;
+  if (!curve || curve.length < 31) return null;
+  const equity: number[] = [];
+  const timestamps: number[] = [];
+  let previous = Number.NEGATIVE_INFINITY;
+  for (const point of curve) {
+    if (!Number.isFinite(point.timestamp) || point.timestamp <= previous ||
+        !Number.isFinite(point.equity) || !(point.equity > 0)) return null;
+    previous = point.timestamp;
+    equity.push(point.equity);
+    timestamps.push(point.timestamp);
+  }
+  const returns = logReturnsOf(equity);
+  return returns.length >= 30 && isFiniteSeries(returns) ? { returns, equity, timestamps } : null;
+}
+
+function timeframeDurationMs(timeframe: TimeframeId): number | null {
+  return timeframe === 'M5' ? 300_000 : timeframe === 'M15' ? 900_000
+    : timeframe === 'M30' ? 1_800_000 : timeframe === 'H1' ? 3_600_000
+      : timeframe === 'H4' ? 14_400_000 : timeframe === 'D1' ? 86_400_000 : null;
+}
+
+function lastIndexAtOrBefore(sorted: readonly number[], target: number): number {
+  let low = 0, high = sorted.length - 1, result = -1;
+  while (low <= high) {
+    const middle = Math.floor((low + high) / 2);
+    const value = sorted[middle];
+    if (value === undefined) return -1;
+    if (value <= target) {
+      result = middle;
+      low = middle + 1;
+    } else {
+      high = middle - 1;
+    }
+  }
+  return result;
+}
+
+/** Active return = strategy log return minus timestamp-matched benchmark log return. */
+function benchmarkAlignedActiveReturns(ctx: FormulaContext): number[] | null {
+  const series = verifiedEquitySeries(ctx);
+  const interval = timeframeDurationMs(ctx.timeframe);
+  if (!series || interval === null) return null;
+  const byTime = new Map<number, number>();
+  for (const candle of ctx.benchmarkCandles) {
+    if (!Number.isFinite(candle.openTime) || !Number.isFinite(candle.close) ||
+        !(candle.close > 0) || byTime.has(candle.openTime)) return null;
+    byTime.set(candle.openTime, candle.close);
+  }
+  const times = [...byTime.keys()].sort((a, b) => a - b);
+  const active: number[] = [];
+  for (let i = 1; i < series.timestamps.length; i += 1) {
+    const current = series.timestamps[i], previous = series.timestamps[i - 1];
+    if (current === undefined || previous === undefined) return null;
+    const nowIndex = lastIndexAtOrBefore(times, current);
+    const previousIndex = lastIndexAtOrBefore(times, previous);
+    if (nowIndex < 1 || previousIndex < 0 || nowIndex - previousIndex !== 1) return null;
+    const nowTime = times[nowIndex], previousTime = times[previousIndex];
+    const nowClose = byTime.get(nowTime ?? -1), previousClose = byTime.get(previousTime ?? -1);
+    if (nowTime === undefined || previousTime === undefined ||
+        nowClose === undefined || previousClose === undefined ||
+        current - nowTime >= interval || previous - previousTime >= interval) return null;
+    active.push((series.returns[i - 1] ?? 0) - Math.log(nowClose / previousClose));
+  }
+  return active.length >= 60 && isFiniteSeries(active) ? active : null;
+}
+
+/** Annualised equity statistics used by PSR-style diagnostics. */
+function equitySharpeStatistics(ctx: FormulaContext): {
+  readonly sharpe: number; readonly skew: number; readonly kurtosis: number; readonly count: number;
+  readonly periodsPerYear: number;
+} | null {
+  const series = verifiedEquitySeries(ctx);
+  const returns = series?.returns.slice(-250);
+  if (!series || !returns || returns.length < 60) return null;
+  const firstTime = series.timestamps[series.timestamps.length - returns.length - 1];
+  const lastTime = lastOf(series.timestamps);
+  if (firstTime === undefined || lastTime === undefined || !(lastTime > firstTime)) return null;
+  const interval = (lastTime - firstTime) / returns.length;
+  if (!(interval > 0)) return null;
+  const deviation = sampleStdDevOf(returns);
+  if (!(deviation > 1e-12)) return null;
+  const periodsPerYear = (365.25 * 86_400_000) / interval;
+  const sharpe = (meanOf(returns) / deviation) * Math.sqrt(periodsPerYear);
+  const mean = meanOf(returns);
+  const centered = returns.map((value) => value - mean);
+  const second = meanOf(centered.map((value) => value * value));
+  const third = meanOf(centered.map((value) => value * value * value));
+  const fourth = meanOf(centered.map((value) => value * value * value * value));
+  if (!(second > 1e-20)) return null;
+  const skew = third / Math.pow(second, 1.5);
+  const kurtosis = fourth / (second * second);
+  return Number.isFinite(sharpe) && Number.isFinite(skew) && Number.isFinite(kurtosis)
+    ? { sharpe, skew, kurtosis, count: returns.length, periodsPerYear } : null;
+}
+
+function adjustedSharpeCdf(
+  stats: { readonly sharpe: number; readonly skew: number; readonly kurtosis: number; readonly count: number },
+  targetSharpe: number,
+): number | null {
+  const denominator = 1 - stats.skew * stats.sharpe + ((stats.kurtosis - 1) / 4) * stats.sharpe * stats.sharpe;
+  if (!(denominator > 1e-12) || !Number.isFinite(denominator)) return null;
+  const statistic = (stats.sharpe - targetSharpe) * Math.sqrt(stats.count - 1) / Math.sqrt(denominator);
+  return Number.isFinite(statistic) ? normalCdf(statistic) : null;
+}
+
+/** Deterministic symmetric Jacobi eigenvalues, descending; no external dependency. */
+function symmetricEigenvalues(matrix: readonly (readonly number[])[]): number[] | null {
+  const n = matrix.length;
+  if (!(n >= 2 && n <= 10) || matrix.some((row) => row.length !== n || !isFiniteSeries(row))) return null;
+  const work = matrix.map((row) => [...row]);
+  for (let sweep = 0; sweep < 200; sweep += 1) {
+    let p = -1, q = -1, largest = 0;
+    for (let i = 0; i < n; i += 1) {
+      for (let j = i + 1; j < n; j += 1) {
+        const magnitude = Math.abs(work[i]?.[j] ?? 0);
+        if (magnitude > largest) {
+          largest = magnitude;
+          p = i;
+          q = j;
+        }
+      }
+    }
+    if (largest < 1e-12) break;
+    const app = work[p]?.[p], aqq = work[q]?.[q], apq = work[p]?.[q];
+    if (app === undefined || aqq === undefined || apq === undefined || apq === 0) return null;
+    const tau = (aqq - app) / (2 * apq);
+    const t = (tau >= 0 ? 1 : -1) / (Math.abs(tau) + Math.sqrt(1 + tau * tau));
+    const c = 1 / Math.sqrt(1 + t * t);
+    const s = t * c;
+    for (let k = 0; k < n; k += 1) {
+      if (k === p || k === q) continue;
+      const akp = work[k]?.[p], akq = work[k]?.[q];
+      if (akp === undefined || akq === undefined) return null;
+      work[k]![p] = work[p]![k] = c * akp - s * akq;
+      work[k]![q] = work[q]![k] = s * akp + c * akq;
+    }
+    work[p]![p] = app - t * apq;
+    work[q]![q] = aqq + t * apq;
+    work[p]![q] = work[q]![p] = 0;
+  }
+  const values = work.map((row, index) => row[index]).filter((value): value is number => value !== undefined);
+  return values.length === n && isFiniteSeries(values) ? values.sort((a, b) => b - a) : null;
+}
+
+/** Ledoit–Wolf linear shrinkage toward a scaled identity target. */
+function ledoitWolfIntensity(returns: readonly (readonly number[])[]): number | null {
+  const covariance = portfolioCovariance(returns);
+  if (!covariance) return null;
+  const n = covariance.length;
+  const samples = returns[0]?.length ?? 0;
+  if (n < 2 || samples < 60) return null;
+  const means = returns.map(meanOf);
+  const target = (covariance.reduce((sum, row, index) => sum + (row[index] ?? 0), 0) / n);
+  if (!Number.isFinite(target)) return null;
+  let numerator = 0, denominator = 0;
+  for (let i = 0; i < n; i += 1) {
+    const diagonal = covariance[i]?.[i];
+    if (diagonal === undefined) return null;
+    denominator += (diagonal - target) ** 2;
+  }
+  for (let i = 0; i < n; i += 1) {
+    for (let j = i + 1; j < n; j += 1) {
+      const left = returns[i], right = returns[j], cell = covariance[i]?.[j];
+      if (!left || !right || cell === undefined) return null;
+      const products: number[] = [];
+      for (let t = 0; t < samples; t += 1) {
+        products.push((left[t] ?? 0) - (means[i] ?? 0) * ((right[t] ?? 0) - (means[j] ?? 0)));
+      }
+      numerator += sampleStdDevOf(products) ** 2;
+      denominator += cell * cell;
+    }
+  }
+  if (!(denominator > 1e-18) || !Number.isFinite(numerator)) return null;
+  return clamp(numerator / denominator, 0, 1);
+}
+
+/** Marchenko–Pastur upper-edge clipping of sample covariance eigenvalues. */
+function marchenkoPasturRetainedVariance(returns: readonly (readonly number[])[]): number | null {
+  const covariance = portfolioCovariance(returns);
+  const eigenvalues = covariance ? symmetricEigenvalues(covariance) : null;
+  if (!covariance || !eigenvalues) return null;
+  const n = covariance.length;
+  const samples = returns[0]?.length ?? 0;
+  if (n < 2 || samples <= n) return null;
+  const trace = eigenvalues.reduce((sum, value) => sum + Math.max(0, value), 0);
+  if (!(trace > 1e-14)) return null;
+  const sigma = trace / n;
+  const upper = sigma * (1 + Math.sqrt(n / samples)) ** 2;
+  const retained = eigenvalues.reduce((sum, value) => sum + Math.min(Math.max(0, value), upper), 0);
+  return Number.isFinite(retained) ? clamp(retained / trace, 0, 1) : null;
+}
+
+/** Newey–West long-run variance ratio for Phillips–Perron adjustment. */
+function neweyWestRatio(values: readonly number[], lags: number): number | null {
+  if (values.length < 30 || !isFiniteSeries(values)) return null;
+  const mean = meanOf(values);
+  const centered = values.map((value) => value - mean);
+  const gamma = (lag: number): number => {
+    let sum = 0;
+    for (let t = lag; t < centered.length; t += 1) sum += (centered[t] ?? 0) * (centered[t - lag] ?? 0);
+    return sum / centered.length;
+  };
+  const zero = gamma(0);
+  if (!(zero > 1e-18)) return null;
+  let longRun = zero;
+  for (let lag = 1; lag <= lags; lag += 1) {
+    longRun += 2 * (1 - lag / (lags + 1)) * gamma(lag);
+  }
+  return longRun > 1e-18 && Number.isFinite(longRun) ? longRun / zero : null;
+}
+
+/** One-break Zivot–Andrews style unit-root diagnostic, returning the minimum t-statistic. */
+function zivotAndrewsMinimumTStatistic(logPrices: readonly number[]): number | null {
+  if (logPrices.length < 120 || !isFiniteSeries(logPrices)) return null;
+  let minimum = Number.POSITIVE_INFINITY;
+  const start = Math.floor(logPrices.length * 0.15);
+  const end = Math.floor(logPrices.length * 0.85);
+  for (let breakIndex = start; breakIndex <= end; breakIndex += 1) {
+    const dependent: number[] = [], level: number[] = [], trend: number[] = [], constant: number[] = [];
+    for (let t = 1; t < logPrices.length; t += 1) {
+      const current = logPrices[t], previous = logPrices[t - 1];
+      if (current === undefined || previous === undefined) return null;
+      dependent.push(current - previous);
+      level.push(previous);
+      trend.push(t >= breakIndex ? t - breakIndex : 0);
+      constant.push(1);
+    }
+    const sse = smallRegressionSse(dependent, [constant, trend, level]);
+    if (sse === null || !(sse > 1e-18)) continue;
+    const degrees = dependent.length - 4;
+    if (!(degrees > 0)) continue;
+    // Deterministic 2x2 inversion of the normal equations after residualising level against [1, trend].
+    const levelOnConstant = linearRegressionOf(trend, level);
+    if (!levelOnConstant) continue;
+    let residualSumSquares = 0;
+    for (let i = 0; i < level.length; i += 1) {
+      const l = level[i], tr = trend[i], d = dependent[i];
+      if (l === undefined || tr === undefined || d === undefined) return null;
+      const residualLevel = l - (levelOnConstant.intercept + levelOnConstant.slope * tr);
+      residualSumSquares += residualLevel * residualLevel;
+    }
+    if (!(residualSumSquares > 1e-14)) continue;
+    let cross = 0;
+    for (let i = 0; i < level.length; i += 1) {
+      const l = level[i], tr = trend[i], d = dependent[i];
+      if (l === undefined || tr === undefined || d === undefined) return null;
+      cross += (l - (levelOnConstant.intercept + levelOnConstant.slope * tr)) * d;
+    }
+    const slope = cross / residualSumSquares;
+    let residualDependent = 0;
+    for (let i = 0; i < dependent.length; i += 1) {
+      const l = level[i], tr = trend[i], d = dependent[i];
+      if (l === undefined || tr === undefined || d === undefined) return null;
+      const fitted = slope * (l - (levelOnConstant.intercept + levelOnConstant.slope * tr));
+      residualDependent += (d - fitted) ** 2;
+    }
+    const standardError = Math.sqrt((residualDependent / degrees) / residualSumSquares);
+    if (standardError > 0 && Number.isFinite(standardError)) {
+      minimum = Math.min(minimum, slope / standardError);
+    }
+  }
+  return Number.isFinite(minimum) ? minimum : null;
+}
+
+/** Symmetric dynamic-time-warping distance on two finite return series. */
+function dtwDistance(left: readonly number[], right: readonly number[]): number | null {
+  const n = left.length, m = right.length;
+  if (n < 60 || m < 60 || !isFiniteSeries(left) || !isFiniteSeries(right)) return null;
+  const previous = new Array<number>(m + 1).fill(Number.POSITIVE_INFINITY);
+  const current = new Array<number>(m + 1).fill(Number.POSITIVE_INFINITY);
+  previous[0] = 0;
+  for (let i = 1; i <= n; i += 1) {
+    current[0] = Number.POSITIVE_INFINITY;
+    for (let j = 1; j <= m; j += 1) {
+      const cost = Math.abs((left[i - 1] ?? 0) - (right[j - 1] ?? 0));
+      current[j] = cost + Math.min(previous[j] ?? Number.POSITIVE_INFINITY,
+        current[j - 1] ?? Number.POSITIVE_INFINITY, previous[j - 1] ?? Number.POSITIVE_INFINITY);
+    }
+    for (let j = 0; j <= m; j += 1) previous[j] = current[j] ?? Number.POSITIVE_INFINITY;
+  }
+  const distance = previous[m];
+  return distance !== undefined && Number.isFinite(distance) ? distance / n : null;
+}
+
+const BATCH24_FORMULAS: readonly BatchFormula[] = [
+  {
+    id: 'information_ratio_risk_filter', name: 'Information Ratio (Strategy EQ vs Benchmark)',
+    role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      const active = benchmarkAlignedActiveReturns(ctx);
+      if (!active) return null;
+      const deviation = sampleStdDevOf(active);
+      if (!(deviation > 1e-12)) return null;
+      const interval = timeframeDurationMs(ctx.timeframe);
+      const annualised = interval === null ? null
+        : (meanOf(active) / deviation) * Math.sqrt((365.25 * 86_400_000) / interval);
+      return annualised !== null && Number.isFinite(annualised)
+        ? clamp(0.5 + 0.5 * Math.tanh(annualised / 3), 0, 1) : null;
+    },
+  },
+  {
+    id: 'deflated_sharpe_ratio_risk_filter', name: 'Deflated Sharpe Ratio (Trial-Adjusted)',
+    role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      const stats = equitySharpeStatistics(ctx);
+      if (!stats) return null;
+      const trials = Math.max(1, Math.floor(ctx.config.backtestTrialCount));
+      const expectedMaxBar = Math.sqrt((2 * Math.log(trials)) / stats.count);
+      const target = expectedMaxBar * Math.sqrt(stats.periodsPerYear);
+      return adjustedSharpeCdf(stats, target);
+    },
+  },
+  {
+    id: 'fixed_fractional_sizing', name: 'Fixed Fractional Sizing (Strategy EQ)',
+    role: 'SIZING', weight: 0.7,
+    evaluate: (ctx) => {
+      if (!verifiedEquitySeries(ctx)) return null;
+      const series = ohlcvSeries(ctx);
+      const close = series ? lastOf(series.closes) : undefined;
+      if (!series || close === undefined || !(close > 0) ||
+          !(ctx.features.atr > 0) || !(ctx.config.atrMultiplier > 0) ||
+          !(ctx.config.riskBudgetFraction > 0)) return null;
+      const stopFraction = (ctx.features.atr * ctx.config.atrMultiplier) / close;
+      return stopFraction > 0
+        ? clamp(ctx.config.riskBudgetFraction / stopFraction, 0, ctx.config.kellyCap) : null;
+    },
+  },
+  {
+    id: 'fixed_ratio_sizing', name: 'Fixed Ratio Sizing (Ryan Jones, Strategy EQ)',
+    role: 'SIZING', weight: 0.7,
+    evaluate: (ctx) => {
+      const series = verifiedEquitySeries(ctx);
+      if (!series) return null;
+      const initial = series.equity[0], current = lastOf(series.equity);
+      if (initial === undefined || current === undefined || !(initial > 0)) return null;
+      const delta = initial * ctx.config.fixedRatioDeltaFraction;
+      if (!(delta > 1e-12)) return null;
+      const units = Math.max(0, Math.floor((current - initial) / delta));
+      return clamp((1 + units) * ctx.config.riskBudgetFraction, 0, ctx.config.kellyCap);
+    },
+  },
+  {
+    id: 'cppi_sizing', name: 'Constant Proportion Portfolio Insurance Fraction',
+    role: 'SIZING', weight: 0.7,
+    evaluate: (ctx) => {
+      const series = verifiedEquitySeries(ctx);
+      if (!series) return null;
+      const initial = series.equity[0], current = lastOf(series.equity);
+      if (initial === undefined || current === undefined || !(initial > 0) || !(current > 0)) return null;
+      const floor = initial * ctx.config.cppiFloorFraction;
+      if (!(floor > 0) || !(ctx.config.cppiMultiplier > 0)) return null;
+      const cushion = Math.max(0, current - floor);
+      return clamp(Math.min(1, (ctx.config.cppiMultiplier * cushion) / current), 0, ctx.config.kellyCap);
+    },
+  },
+  {
+    id: 'anchored_vwap_signal', name: 'Anchored VWAP Deviation (OHLCV)',
+    role: 'SIGNAL', weight: 0.7,
+    evaluate: (ctx) => {
+      const series = ohlcvSeries(ctx);
+      if (!series) return null;
+      const closes = series.closes.slice(-120), volumes = series.volumes.slice(-120);
+      if (closes.length < 20) return null;
+      let notional = 0, totalVolume = 0;
+      for (let i = 0; i < closes.length; i += 1) {
+        const price = closes[i], volume = volumes[i];
+        if (price === undefined || volume === undefined) return null;
+        notional += price * volume;
+        totalVolume += volume;
+      }
+      const last = lastOf(closes);
+      if (last === undefined || !(totalVolume > 0)) return null;
+      const vwap = notional / totalVolume;
+      return vwap > 0 && Number.isFinite(vwap) ? clamp(Math.tanh((last - vwap) / vwap), -1, 1) : null;
+    },
+  },
+  {
+    id: 'twap_execution_fraction_sizing', name: 'TWAP Slice Fraction (OHLCV)',
+    role: 'SIZING', weight: 0.6,
+    evaluate: (ctx) => {
+      const series = ohlcvSeries(ctx);
+      if (!series || series.closes.length < 20) return null;
+      const slices = Math.floor(ctx.config.twapSlices);
+      if (!(slices >= 1)) return null;
+      return clamp(1 / slices, 0, ctx.config.kellyCap);
+    },
+  },
+  {
+    id: 'ledoit_wolf_shrinkage_risk_filter', name: 'Ledoit–Wolf Shrinkage Intensity (Multi-Asset)',
+    role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      const returns = alignedPortfolioReturns(ctx);
+      return returns ? ledoitWolfIntensity(returns) : null;
+    },
+  },
+  {
+    id: 'marchenko_pastur_denoising_risk_filter', name: 'Marchenko–Pastur Denoising (Multi-Asset)',
+    role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      const returns = alignedPortfolioReturns(ctx);
+      return returns ? marchenkoPasturRetainedVariance(returns) : null;
+    },
+  },
+  {
+    id: 'phillips_perron_risk_filter', name: 'Phillips–Perron Unit-Root Diagnostic',
+    role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      const logPrices = ctx.features.closes.slice(-250).map((value) => Math.log(value));
+      const statistic = augmentedAdfTStatistic(logPrices);
+      const residuals: number[] = [];
+      for (let i = 1; i < logPrices.length; i += 1) {
+        const current = logPrices[i], previous = logPrices[i - 1];
+        if (current === undefined || previous === undefined) return null;
+        residuals.push(current - previous);
+      }
+      const fitted = linearRegressionOf(logPrices.slice(0, -1), residuals);
+      if (!fitted || statistic === null) return null;
+      const residualErrors = residuals.map((value, index) => {
+        const level = logPrices[index];
+        return level === undefined ? Number.NaN : value - (fitted.intercept + fitted.slope * level);
+      });
+      const ratio = neweyWestRatio(residualErrors, 4);
+      if (ratio === null || ratio <= 0) return null;
+      const adjusted = statistic / Math.sqrt(ratio);
+      return Number.isFinite(adjusted) ? clamp(1 / (1 + Math.exp(adjusted + 2.86)), 0, 1) : null;
+    },
+  },
+  {
+    id: 'zivot_andrews_risk_filter', name: 'Zivot–Andrews Unit Root with One Break',
+    role: 'RISK_FILTER', weight: 0.8,
+    evaluate: (ctx) => {
+      const statistic = zivotAndrewsMinimumTStatistic(ctx.features.closes.slice(-250).map((value) => Math.log(value)));
+      return statistic === null ? null : clamp(1 / (1 + Math.exp(statistic + 4.8)), 0, 1);
+    },
+  },
+  {
+    id: 'dynamic_time_warping_signal', name: 'Dynamic Time Warping Pair Similarity',
+    role: 'SIGNAL', weight: 0.7,
+    evaluate: (ctx) => {
+      const own = ctx.features.logReturns.slice(-60);
+      const peer = Object.entries(ctx.peerCandles).filter(([symbol]) => symbol !== ctx.symbol)
+        .sort(([a], [b]) => a.localeCompare(b))[0]?.[1];
+      if (!peer) return null;
+      const closes = peer.map((candle) => candle.close).filter((value) => Number.isFinite(value) && value > 0);
+      const series = logReturnsOf(closes).slice(-60);
+      const distance = dtwDistance(own, series);
+      return distance === null ? null : clamp(1 - distance, -1, 1);
+    },
+  },
+];
+
+export const BATCH24_FORMULA_IDS: readonly string[] = BATCH24_FORMULAS.map((formula) => formula.id);
+
+export function registerBatch24Formulas(engine: QuantFormulaEngine): void {
+  for (const formula of BATCH24_FORMULAS) {
+    engine.registerFormula({
+      id: formula.id,
+      name: formula.name,
+      category: 'simulation_greeks_risk',
+      role: formula.role,
+      weight: formula.weight,
+      evaluate: formula.evaluate,
+      source: formula.source ?? 'market',
+      isSimulated: formula.isSimulated === true,
+    });
+  }
+}
+
+
+/* Batch 25 — explicitly flagged simulation models over observed RET/OHLCV only. */
+type SimulationScheme = 'gbm_exact' | 'euler_maruyama' | 'milstein' | 'antithetic' | 'sobol';
+
+function seededNormals(seed: number, count: number): number[] | null {
+  if (!(Number.isFinite(seed)) || !(count > 0) || count % 2 !== 0) return null;
+  let state = seed >>> 0;
+  const values: number[] = [];
+  for (let i = 0; i < count; i += 2) {
+    state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0;
+    const first = Math.max(Number.MIN_VALUE, state / 4_294_967_296);
+    state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0;
+    const second = state / 4_294_967_296;
+    const radius = Math.sqrt(-2 * Math.log(first));
+    const angle = 2 * Math.PI * second;
+    values.push(radius * Math.cos(angle), radius * Math.sin(angle));
+  }
+  return isFiniteSeries(values) ? values : null;
+}
+
+function vanDerCorput(index: number, base: number): number {
+  let value = 0, denominator = 1, remainder = index;
+  while (remainder > 0) {
+    denominator *= base;
+    value += (remainder % base) / denominator;
+    remainder = Math.floor(remainder / base);
+  }
+  return value;
+}
+
+function sobolNormals(count: number): number[] | null {
+  if (count <= 0 || count % 2 !== 0) return null;
+  const values: number[] = [];
+  for (let i = 1; i <= count / 2; i += 1) {
+    const first = Math.max(Number.MIN_VALUE, vanDerCorput(i, 2));
+    const second = vanDerCorput(i, 3);
+    const radius = Math.sqrt(-2 * Math.log(first));
+    const angle = 2 * Math.PI * second;
+    values.push(radius * Math.cos(angle), radius * Math.sin(angle));
+  }
+  return isFiniteSeries(values) ? values : null;
+}
+
+function simulationParameters(ctx: FormulaContext): {
+  readonly drift: number; readonly sigma: number; readonly steps: number;
+  readonly paths: number; readonly seed: number; readonly dt: number;
+} | null {
+  const returns = ctx.features.logReturns.slice(-250);
+  if (returns.length < 60 || !isFiniteSeries(returns)) return null;
+  const drift = meanOf(returns);
+  const sigma = sampleStdDevOf(returns);
+  const steps = Math.max(2, Math.floor(ctx.config.monteCarloSteps));
+  const boundedPaths = Math.max(4, Math.min(256, Math.floor(ctx.config.monteCarloPaths)));
+  // Antithetic pairs and Sobol normals require an even path count.
+  const paths = boundedPaths % 2 === 0 ? boundedPaths : boundedPaths - 1;
+  if (!(sigma > 1e-12) || !Number.isFinite(drift)) return null;
+  return { drift, sigma, steps, paths, seed: ctx.config.seed >>> 0, dt: 1 };
+}
+
+/** Seeded, deterministic simulated log-return paths starting at zero. */
+function simulateLogReturnPaths(
+  params: NonNullable<ReturnType<typeof simulationParameters>>,
+  scheme: SimulationScheme,
+): number[][] | null {
+  const normals = scheme === 'sobol'
+    ? sobolNormals(params.paths)
+    : seededNormals(params.seed ^ 0x5f3759df, params.paths);
+  if (!normals || normals.length !== params.paths) return null;
+  const paths: number[][] = [];
+  const driftPerStep = params.drift - 0.5 * params.sigma * params.sigma;
+  for (let path = 0; path < params.paths; path += 1) {
+    const series = [0];
+    let level = 0;
+    for (let step = 0; step < params.steps; step += 1) {
+      const index = scheme === 'antithetic'
+        ? (Math.floor(path / 2) * params.steps + step) % normals.length
+        : (path * params.steps + step) % normals.length;
+      let shock = normals[index] ?? Number.NaN;
+      if (scheme === 'antithetic' && path % 2 === 1) shock = -shock;
+      if (!Number.isFinite(shock)) return null;
+      level += driftPerStep * params.dt + params.sigma * Math.sqrt(params.dt) * shock;
+      if (scheme === 'milstein') {
+        level += 0.5 * params.sigma * params.sigma * params.dt * (shock * shock - 1);
+      }
+      series.push(level);
+    }
+    if (!isFiniteSeries(series)) return null;
+    paths.push(series);
+  }
+  return paths;
+}
+
+function simulateTerminalLogReturns(
+  params: NonNullable<ReturnType<typeof simulationParameters>>,
+  scheme: SimulationScheme,
+): number[] | null {
+  const paths = simulateLogReturnPaths(params, scheme);
+  if (!paths) return null;
+  const results = paths.map((path) => lastOf(path)).filter((value): value is number => value !== undefined);
+  return results.length === params.paths && isFiniteSeries(results) ? results : null;
+}
+
+function simulatedDirectionScore(
+  ctx: FormulaContext,
+  scheme: SimulationScheme,
+): number | null {
+  const params = simulationParameters(ctx);
+  const paths = params ? simulateTerminalLogReturns(params, scheme) : null;
+  if (!params || !paths) return null;
+  const expected = meanOf(paths);
+  const scale = params.sigma * Math.sqrt(params.steps);
+  return scale > 1e-12 && Number.isFinite(expected) ? clamp(Math.tanh(expected / scale), -1, 1) : null;
+}
+
+/** Barrier safety from the full simulated path, not only its terminal value. */
+function simulatedTouchSafety(
+  ctx: FormulaContext,
+  scheme: SimulationScheme,
+): number | null {
+  const params = simulationParameters(ctx);
+  const paths = params ? simulateLogReturnPaths(params, scheme) : null;
+  if (!params || !paths) return null;
+  const up = Math.log(1 + Math.max(0, ctx.config.takeProfitPct));
+  const down = Math.log(Math.max(0.01, 1 - Math.max(0, ctx.config.stopLossPct)));
+  if (!(up > 0) || !(down < 0)) return null;
+  let touched = 0;
+  for (const path of paths) {
+    if (path.slice(1).some((level) => level >= up || level <= down)) touched += 1;
+  }
+  return clamp(1 - touched / paths.length, 0, 1);
+}
+
+const BATCH25_FORMULAS: readonly BatchFormula[] = [
+  {
+    id: 'gbm_process_signal', name: 'Geometric Brownian Motion Process (Simulated)',
+    role: 'SIGNAL', weight: 0.6,
+    source: 'proxy_ohlcv', isSimulated: true,
+    evaluate: (ctx) => simulatedDirectionScore(ctx, 'gbm_exact'),
+  },
+  {
+    id: 'ornstein_uhlenbeck_process_signal', name: 'Ornstein-Uhlenbeck Process (Simulated Pair Spread)',
+    role: 'SIGNAL', weight: 0.6,
+    source: 'proxy_ohlcv', isSimulated: true,
+    evaluate: (ctx) => {
+      const residuals = pairResiduals(ctx)?.slice(-250);
+      if (!residuals || residuals.length < 60 || !isFiniteSeries(residuals)) return null;
+      const current = lastOf(residuals);
+      const previous = residuals.slice(0, -1);
+      const regression = linearRegressionOf(previous, residuals.slice(1));
+      if (!regression || !(regression.slope > 0 && regression.slope < 1)) return null;
+      const equilibrium = regression.intercept / (1 - regression.slope);
+      const deviation = current === undefined ? Number.NaN : current - equilibrium;
+      return Number.isFinite(deviation) ? clamp(-Math.tanh(deviation / sampleStdDevOf(residuals)), -1, 1) : null;
+    },
+  },
+  {
+    id: 'euler_maruyama_signal', name: 'Euler-Maruyama Discretisation (Simulated)',
+    role: 'SIGNAL', weight: 0.6,
+    source: 'proxy_ohlcv', isSimulated: true,
+    evaluate: (ctx) => simulatedDirectionScore(ctx, 'euler_maruyama'),
+  },
+  {
+    id: 'milstein_scheme_signal', name: 'Milstein Scheme (Simulated)',
+    role: 'SIGNAL', weight: 0.6,
+    source: 'proxy_ohlcv', isSimulated: true,
+    evaluate: (ctx) => simulatedDirectionScore(ctx, 'milstein'),
+  },
+  {
+    id: 'monte_carlo_path_simulation_risk_filter', name: 'Monte Carlo Path Simulation (Simulated)',
+    role: 'RISK_FILTER', weight: 0.7,
+    source: 'proxy_ohlcv', isSimulated: true,
+    evaluate: (ctx) => simulatedTouchSafety(ctx, 'gbm_exact'),
+  },
+  {
+    id: 'antithetic_variates_risk_filter', name: 'Antithetic Variates Monte Carlo (Simulated)',
+    role: 'RISK_FILTER', weight: 0.7,
+    source: 'proxy_ohlcv', isSimulated: true,
+    evaluate: (ctx) => simulatedTouchSafety(ctx, 'antithetic'),
+  },
+  {
+    id: 'quasi_monte_carlo_sobol_risk_filter', name: 'Quasi-Monte Carlo Sobol (Simulated)',
+    role: 'RISK_FILTER', weight: 0.7,
+    source: 'proxy_ohlcv', isSimulated: true,
+    evaluate: (ctx) => simulatedTouchSafety(ctx, 'sobol'),
+  },
+];
+
+export const BATCH25_FORMULA_IDS: readonly string[] = BATCH25_FORMULAS.map((formula) => formula.id);
+
+export function registerBatch25Formulas(engine: QuantFormulaEngine): void {
+  for (const formula of BATCH25_FORMULAS) {
+    engine.registerFormula({
+      id: formula.id,
+      name: formula.name,
+      category: 'simulation_greeks_risk',
+      role: formula.role,
+      weight: formula.weight,
+      evaluate: formula.evaluate,
+      source: formula.source ?? 'market',
+      isSimulated: formula.isSimulated === true,
     });
   }
 }

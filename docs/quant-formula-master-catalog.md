@@ -478,3 +478,16 @@ Beta-Adjusted Exposure | SIZING | RET
 
 ## Batch 20 coverage confirmation
 Exact catalogue coverage after Batch 20: 125/228; 103 remain pending. Default registry: 149 evaluators (20 core +129 batch). Four additional research helpers are outside the supplied catalogue: Downside Deviation, Gain-to-Pain, Upside Potential and AggTrade Count Imbalance.
+
+
+## Batch 24/25 implementation notes — 3 December 2026
+
+- Batch 24 installs 12 catalogue rows with real input contracts: `information_ratio_risk_filter`, `deflated_sharpe_ratio_risk_filter`, `fixed_fractional_sizing`, `fixed_ratio_sizing`, `cppi_sizing`, `anchored_vwap_signal`, `twap_execution_fraction_sizing`, `ledoit_wolf_shrinkage_risk_filter`, `marchenko_pastur_denoising_risk_filter`, `phillips_perron_risk_filter`, `zivot_andrews_risk_filter`, `dynamic_time_warping_signal`. All are marked `source: 'market'`, `isSimulated: false`.
+- Strategy-equity rows (Information Ratio, Deflated Sharpe, Fixed Fractional, Fixed Ratio, CPPI) require a strictly increasing, positive `equityCurve` (>=31 points). OHLCV is never substituted. Zivot–Andrews needs >=120 valid log prices with a one-break deterministic diagnostic; it stays null on short history.
+- Information Ratio uses timestamp-matched benchmark returns at the observed timeframe with a strict one-interval alignment. Deflated Sharpe adjusts observed skew/kurtosis against a trial-count expected-max target; `backtestTrialCount` must be supplied by the caller when the real trial count is known; it is not a p-value or proof of edge.
+- Fixed Fractional uses the configured ATR stop distance and risk budget; Fixed Ratio and CPPI are bounded research fractions capped by `kellyCap`. TWAP is a slice fraction only, not an execution schedule or order. Anchored VWAP uses the observed OHLCV window. Ledoit–Wolf and Marchenko–Pastur use the existing exact-openTime multi-asset return panel.
+- Phillips–Perron and Zivot–Andrews are bounded unit-root diagnostics, not full critical-value hypothesis tests. DTW pair similarity uses aligned log returns and fails closed without a peer series.
+- Batch 25 installs 7 simulation rows with explicit provenance `source: 'proxy_ohlcv'` and `isSimulated: true`: `gbm_process_signal`, `ornstein_uhlenbeck_process_signal`, `euler_maruyama_signal`, `milstein_scheme_signal`, `monte_carlo_path_simulation_risk_filter`, `antithetic_variates_risk_filter`, `quasi_monte_carlo_sobol_risk_filter`. These are seeded model outputs over observed RET/OHLCV parameters, never observed market results.
+- Simulation generators are deterministic and bounded; simulated path barriers use the full path, not just its terminal value. Ornstein–Uhlenbeck requires a valid mean-reverting pair residual AR slope (0,1) and fails closed otherwise.
+- Exact catalogue coverage after Batch 24/25: 154/228; 74 pending. Default registry: 178 evaluators (20 core +158 batch). Four research helpers remain outside the catalogue. Capacity test: 625 (178 actual +447 synthetic capacity-only entries).
+- Keep SIZING separate from alpha/risk; all outputs are paper/research-only. Live trading and withdrawals remain OFF.

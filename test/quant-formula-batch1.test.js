@@ -68,6 +68,20 @@ const BATCH23_IDS = [
   'discrete_kelly_sizing', 'optimal_f_sizing',
   'probabilistic_sharpe_ratio_risk_filter',
 ];
+const BATCH24_IDS = [
+  'information_ratio_risk_filter', 'deflated_sharpe_ratio_risk_filter',
+  'fixed_fractional_sizing', 'fixed_ratio_sizing', 'cppi_sizing',
+  'anchored_vwap_signal', 'twap_execution_fraction_sizing',
+  'ledoit_wolf_shrinkage_risk_filter', 'marchenko_pastur_denoising_risk_filter',
+  'phillips_perron_risk_filter', 'zivot_andrews_risk_filter',
+  'dynamic_time_warping_signal',
+];
+const BATCH25_IDS = [
+  'gbm_process_signal', 'ornstein_uhlenbeck_process_signal',
+  'euler_maruyama_signal', 'milstein_scheme_signal',
+  'monte_carlo_path_simulation_risk_filter', 'antithetic_variates_risk_filter',
+  'quasi_monte_carlo_sobol_risk_filter',
+];
 const BATCH19_IDS = [
   'cumulative_volume_delta_signal', 'trade_count_imbalance_signal',
   'vpin_risk_filter', 'kyle_lambda_risk_filter',
@@ -174,7 +188,7 @@ test('batch 1 registers exactly 33 formulas with the correct roles', async () =>
   }
 
   const defaults = quant.createDefaultEngine().listFormulas().map((item) => item.id);
-  assert.equal(defaults.length, 159);
+  assert.equal(defaults.length, 178);
   for (const id of BATCH2_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   for (const id of BATCH_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
   assert.equal(new Set(defaults).size, defaults.length);
@@ -1409,8 +1423,8 @@ test('registry has no fixed formula cap and evaluates 230+ registered formulas',
   }));
   for (const definition of extra) engine.registerFormula(definition);
   const snapshot = engine.evaluateAll(input());
-  assert.equal(snapshot.formulas.length, 606);
-  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 606);
+  assert.equal(snapshot.formulas.length, 625);
+  assert.equal(new Set(snapshot.formulas.map((item) => item.id)).size, 625);
   assert.ok(snapshot.formulas.every((item) => Number.isFinite(item.normalized)));
 });
 
@@ -1426,4 +1440,84 @@ test('batch-1 code stays paper-only and free of auth or network paths', async ()
   const snapshot = quant.createDefaultEngine().evaluateAll(input());
   assert.equal(snapshot.paperOnly, true);
   assert.equal(snapshot.liveTrading, false);
+});
+
+test('batch 24 registers 12 observed-data formulas with role and provenance contracts', async () => {
+  const quant = await loadEngine();
+  assert.deepEqual([...quant.BATCH24_FORMULA_IDS], BATCH24_IDS);
+  const isolated = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch24Formulas(isolated);
+  const definitions = isolated.listFormulas();
+  assert.equal(definitions.length, 12);
+  assert.deepEqual(definitions.map((item) => item.id), BATCH24_IDS);
+  assert.ok(definitions.every((item) => item.source === 'market' && item.isSimulated === false));
+  assert.deepEqual(definitions.filter((item) => item.id.endsWith('_sizing')).map((item) => item.role),
+    ['SIZING', 'SIZING', 'SIZING', 'SIZING']);
+  assert.ok(definitions.filter((item) => item.id.endsWith('_risk_filter')).every((item) => item.role === 'RISK_FILTER'));
+  const defaults = quant.createDefaultEngine().listFormulas().map((item) => item.id);
+  for (const id of BATCH24_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
+});
+
+test('batch 24 EQ-dependent rows fail closed while OHLCV/multi-asset rows stay finite', async () => {
+  const quant = await loadEngine();
+  const engine = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch24Formulas(engine);
+  const snapshot = engine.evaluateAll(input());
+  assert.equal(snapshot.formulas.length, 12);
+  const values = Object.fromEntries(snapshot.formulas.map((item) => [item.id, item]));
+  for (const id of ['information_ratio_risk_filter', 'deflated_sharpe_ratio_risk_filter',
+    'fixed_fractional_sizing', 'fixed_ratio_sizing', 'cppi_sizing', 'zivot_andrews_risk_filter']) {
+    assert.equal(values[id].raw, null, `${id} must not substitute OHLCV for strategy EQ`);
+  }
+  for (const result of snapshot.formulas) {
+    assert.ok(result.raw === null || Number.isFinite(result.raw), result.id);
+    assert.ok(result.normalized >= (result.role === 'SIGNAL' ? -1 : 0), result.id);
+    assert.ok(result.normalized <= 1, result.id);
+    assert.equal(result.source, 'market');
+    assert.equal(result.isSimulated, false);
+  }
+  const now = 1_800_000_000_000;
+  const equityCurve = Array.from({ length: 80 }, (_, index) => ({
+    timestamp: now - (79 - index) * 300_000,
+    equity: 10_000 * (1 + 0.001 * index),
+  }));
+  const withEquity = engine.evaluateAll(input({ equityCurve, now }));
+  const eqValues = Object.fromEntries(withEquity.formulas.map((item) => [item.id, item.raw]));
+  for (const id of ['fixed_fractional_sizing', 'fixed_ratio_sizing', 'cppi_sizing']) {
+    assert.ok(eqValues[id] !== null && eqValues[id] >= 0 && eqValues[id] <= 0.25, id);
+  }
+  const stale = engine.evaluateAll(input({ equityCurve: equityCurve.slice(0, 10), now }));
+  assert.ok(stale.formulas.every((item) => item.raw === null || Number.isFinite(item.raw)));
+});
+
+test('batch 25 simulation formulas are explicitly flagged, deterministic and barrier-aware', async () => {
+  const quant = await loadEngine();
+  assert.deepEqual([...quant.BATCH25_FORMULA_IDS], BATCH25_IDS);
+  const isolated = new quant.QuantFormulaEngine({}, false);
+  quant.registerBatch25Formulas(isolated);
+  const definitions = isolated.listFormulas();
+  assert.equal(definitions.length, 7);
+  assert.deepEqual(definitions.map((item) => item.id), BATCH25_IDS);
+  assert.ok(definitions.every((item) => item.source === 'proxy_ohlcv' && item.isSimulated === true));
+  const defaults = quant.createDefaultEngine().listFormulas().map((item) => item.id);
+  for (const id of BATCH25_IDS) assert.ok(defaults.includes(id), `${id} harus aktif di engine default`);
+
+  const engine = new quant.QuantFormulaEngine({ monteCarloPaths: 8, monteCarloSteps: 4 }, false);
+  quant.registerBatch25Formulas(engine);
+  const first = engine.evaluateAll(input()).formulas;
+  const second = engine.evaluateAll(input()).formulas;
+  assert.equal(first.length, 7);
+  assert.ok(first.every((item) => item.raw === null || Number.isFinite(item.raw)));
+  assert.ok(first.filter((item) => item.raw !== null).length >= 5, 'only the pair OU estimator may fail closed on synthetic data');
+  assert.deepEqual(first.map((item) => item.raw), second.map((item) => item.raw));
+  assert.ok(first.every((item) => item.source === 'proxy_ohlcv' && item.isSimulated === true));
+  const wide = Object.fromEntries(first.map((item) => [item.id, item.raw]));
+  const tight = new quant.QuantFormulaEngine({
+    monteCarloPaths: 8, monteCarloSteps: 4, takeProfitPct: 0.0001, stopLossPct: 0.0001,
+  }, false);
+  quant.registerBatch25Formulas(tight);
+  for (const id of ['antithetic_variates_risk_filter', 'quasi_monte_carlo_sobol_risk_filter']) {
+    const score = tight.evaluateAll(input()).formulas.find((item) => item.id === id)?.raw;
+    assert.ok(score !== null && score !== undefined && score < (wide[id] ?? 0), `${id} harus turun saat barrier diperketat`);
+  }
 });
