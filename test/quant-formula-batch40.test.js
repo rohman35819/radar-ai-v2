@@ -73,7 +73,7 @@ test('Antithetic Variates uses negatively correlated paired drawdowns and return
   const context = input(candles, now);
   const estimate = batch.estimateAntitheticDrawdown({
     ...context,
-    config: { ...engine.DEFAULT_CONFIG, seed: 12345 },
+    config: { ...engine.DEFAULT_ENGINE_CONFIG, seed: 12345 },
     features: {},
     advanced: {},
   });
