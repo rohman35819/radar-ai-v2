@@ -125,6 +125,7 @@ const batch35Results = snapshot.formulas.filter((item) => quant.BATCH35_FORMULA_
 const batch36Results = snapshot.formulas.filter((item) => quant.BATCH36_FORMULA_IDS.includes(item.id));
 const batch37Results = snapshot.formulas.filter((item) => quant.BATCH37_FORMULA_IDS.includes(item.id));
 const batch38Results = snapshot.formulas.filter((item) => quant.BATCH38_FORMULA_IDS.includes(item.id));
+const batch39Results = snapshot.formulas.filter((item) => quant.BATCH39_FORMULA_IDS.includes(item.id));
 const report = {
   schema_version: 'quant-batch1-public-check.v1',
   checksums_verified: true,
@@ -182,6 +183,7 @@ const report = {
     batch36: quant.BATCH36_FORMULA_IDS.length,
     batch37: quant.BATCH37_FORMULA_IDS.length,
     batch38: quant.BATCH38_FORMULA_IDS.length,
+    batch39: quant.BATCH39_FORMULA_IDS.length,
     active: snapshot.formulas.filter((item) => item.raw !== null).length,
     active_batch1: batchResults.filter((item) => item.raw !== null).length,
     active_batch2: batch2Results.filter((item) => item.raw !== null).length,
@@ -221,6 +223,7 @@ const report = {
     active_batch36: batch36Results.filter((item) => item.raw !== null).length,
     active_batch37: batch37Results.filter((item) => item.raw !== null).length,
     active_batch38: batch38Results.filter((item) => item.raw !== null).length,
+    active_batch39: batch39Results.filter((item) => item.raw !== null).length,
     composite_alpha_score: snapshot.compositeAlphaScore,
     role_scores: snapshot.roleScores,
   },
@@ -242,6 +245,7 @@ const report = {
   batch36_formulas: batch36Results.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })),
   batch37_formulas: batch37Results.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })),
   batch38_formulas: batch38Results.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })),
+  batch39_formulas: batch39Results.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })),
   batch20_formulas: batch20Results.map((item) => ({
     id: item.id, role: item.role, raw: item.raw, normalized: item.normalized,
   })),

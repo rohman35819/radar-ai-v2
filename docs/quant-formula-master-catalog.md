@@ -5,8 +5,8 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 ## Verified count
 
 - Entries present in the pasted list: **228**, not 230. The message says 230 but two entries are not present in the pasted text. Do not invent the missing two.
-- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **159**.
-- Remaining entries not registered as distinct evaluators: **69**.
+- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **160**.
+- Remaining entries not registered as distinct evaluators: **68**.
 - Batch 1: 33/33 Trend & Momentum entries.
 - Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
 - Batch 3: 3 return-based statistical risk filters (Hurst R/S, Lo-MacKinlay Variance Ratio, Vol-of-Vol).
@@ -45,6 +45,7 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - Batch 36: 1 observed two-state Markov volatility-regime risk filter; distinct from the latent HMM catalogue row.
 - Batch 37: 1 two-state Gaussian HMM volatility-regime risk filter using deterministic hard-EM initialization and forward posterior inference (not Baum-Welch).
 - Batch 38: 1 CIR variance-state signal fitted from non-overlapping five-return realized-variance blocks using weighted conditional moments.
+- Batch 39: 1 path-dependent Monte Carlo maximum-drawdown RISK_FILTER (24-bar Gaussian paths; deterministic seeded simulation).
 - Batch 16: 4 explicit SIZING evaluators (Continuous Kelly/Thorp, Fractional Kelly using strategy EQ, Volatility Targeting and ATR-Based Position Sizing).
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
 - Current `develop` baseline includes Batch37 at `5e9f44bc85f6e42b97958ffa7d5f4a9933b85081`: 158/228 exact catalogue evaluators and registry 182. Batch38 PR #275 targets 159/228 (69 remaining) and registry 183. The public OHLCV fixture reports 183 registered /135 active; CIR is correctly unavailable on that sample because its conditional-moment fit fails closed. Production `main`, Hostless and LIVE are unchanged/unverified.

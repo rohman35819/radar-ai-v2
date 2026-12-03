@@ -46,3 +46,10 @@
 - Coverage **159/228**, **69 remain**; registry **183** (20 core +163 batch), four helpers outside catalogue. Generated browser bundle 170,660 bytes; public BTC/ETH M5 fixture 183 registered /135 active; CIR is registered but unavailable because the public sample fails stable CIR fit guards.
 - Production main/Hostless unchanged/unverified; live orders/withdrawals and paid resources OFF. No profitability/OOS claim.
 - Next Batch39: audit remaining RET catalogue rows for a distinct, mathematically defensible estimator supported by existing candle inputs; avoid duplicates and formula-count padding. Unsupported options, quote+trade, liquidation, TWAP and multi-strategy rows stay BLOCKED_INPUT until real contracts exist.
+
+
+## Quant status — Batch39, 4 Dec 2026
+- PR #278 / branch feat/quant-formula-batch39 adds monte_carlo_path_risk_filter: 2,048 deterministic seeded Gaussian paths, 24-bar horizon, p95 maximum peak-to-trough drawdown. This is path-dependent risk, not one-period VaR or a calibrated account limit; no fees/funding/slippage/liquidity/jump/volatility clustering.
+- Registry target 184 (20 core +164 batch); exact catalogue coverage 160/228, 68 remain; four helpers outside catalogue. Public BTC/ETH M5 report on source head 56fbb9b shows 184 registered /136 active; Batch39 active on that fixture only.
+- PR #278 branch was synchronized with develop via merge commit 418cd2992ca3a68fbe760f6b751e2debe88a7258; exact synchronized-head CI pending. Do not merge before all required checks pass.
+- Antithetic Variates and Sobol remain pending; do not count them as implemented by plain seeded Monte Carlo path simulation. Production main/Hostless, live orders/withdrawals and paid resources remain OFF/unverified.
