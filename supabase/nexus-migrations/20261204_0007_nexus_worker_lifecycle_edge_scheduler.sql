@@ -110,9 +110,20 @@ returns boolean
 language plpgsql security definer
 set search_path=pg_catalog,nexus
 as $function$
-declare v_task nexus.tasks%rowtype;
+declare
+  v_task nexus.tasks%rowtype;
+  v_controls nexus.runtime_controls%rowtype;
 begin
   if p_id is null or p_worker is null or length(trim(p_worker)) not between 1 and 128 then return false; end if;
+  select * into v_controls from nexus.runtime_controls where id=true for share;
+  if not found or not v_controls.worker_enabled or v_controls.paused or v_controls.kill_switch
+     or v_controls.daily_budget_usd is distinct from 0::numeric
+     or v_controls.max_concurrency<>1 or v_controls.autonomy_stage not in (0,1) then
+    insert into nexus.audit_events(actor_type,actor_id,action,entity_type,entity_id,outcome,correlation_id,metadata)
+    values('worker',left(p_worker,128),'task.start.denied','task',p_id::text,'denied',gen_random_uuid()::text,
+      jsonb_build_object('reason','runtime_controls_denied'));
+    return false;
+  end if;
   update nexus.tasks set status='running',
     lease_expires_at=clock_timestamp()+make_interval(secs=>greatest(30,least(coalesce(p_lease_seconds,90),300))),
     updated_at=clock_timestamp()
@@ -221,7 +232,8 @@ begin
     raise exception 'task effect lease arguments required';
   end if;
   perform 1 from nexus.tasks
-   where id=p_task_id and lease_owner=p_worker and fencing_token=p_fencing_token
+   where id=p_task_id and task_type='knowledge.ingest' and autonomy_stage='propose'
+     and lease_owner=p_worker and fencing_token=p_fencing_token
      and status='running' and lease_expires_at>clock_timestamp()
    for update;
   if not found then raise exception 'task lease is not current'; end if;
