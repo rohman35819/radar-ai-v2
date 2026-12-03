@@ -425,3 +425,24 @@ Do not report offline autonomy until scheduler, durable queue/state, worker runt
 - Runtime boundary unchanged: Python job runner, durable artifacts, event stream, paper ledger, worker, scheduler, order submission, withdrawals and live execution remain OFF. Research run control remains disabled.
 - Deployment: strategy integration PR pending; current deployed dashboard commit `1bcbf41ae0630e80f1f4d2a76b3901b07e7c97fe` does not yet include this follow-up.
 - Next: run exact-head CI/security, validate Greeks API and mobile UI, then deploy to RADAR AI V2 Development. Next engineering slice is bounded Python job runner + persistent job/artifact history.
+
+
+---
+
+## 2026-12-04 — Divisi 06 Worker/Scheduler release handoff
+
+**Lead:** Divisi 06 — Agent Platform & Automation.  
+**Release:** PR #281 merged to `develop` as `76189bcd74c722f81f654a68334013d311d25685`.  
+**Hosted state:** Supabase Edge runtime v15 (`nexus-agent-runtime`, JWT required) and proxy v14 (`nexus-scheduled-worker`, private token validation) are ACTIVE. Migration `nexus_worker_lifecycle_edge_scheduler_20261204` applied successfully.
+
+**Canonical worker path:** Supabase pg_cron → `nexus-scheduled-worker` → `nexus-agent-runtime` → private `nexus.tasks`. Exactly one active cron job `nexus-edge-worker-tick` every minute; no SQL worker schedule. Vault URL/token were verified without exposing values.
+
+**Live evidence:** Stage 0 healthcheck task `38679209-9765-49ed-86d7-2f6acb81ce1d` succeeded on first tick with HTTP 200. Audit includes claim/start/heartbeat/finish/worker.tick. Second scheduled invocation returned HTTP 200 idle and emitted a second worker.tick. Third consecutive tick is still pending at the time of this handoff.
+
+**Safety:** Stage 0 only; worker enabled; pause OFF; kill switch OFF; concurrency 1; daily budget USD 0. No trading, exchange orders, withdrawals or paid services. The worker runs server-side on schedule, but APM is not integrated yet; no automatic position management or live trading is active.
+
+**Next actions:**
+1. Verify third consecutive scheduled tick and preserve evidence.
+2. Test pause/kill-switch and lease-expiry recovery in Stage 0.
+3. Integrate APM on its isolated branch into this canonical worker with durable Protection state, fencing and restart reconciliation.
+4. Keep Stage 0 until independent risk/security/QA and owner gates for higher autonomy are completed.
