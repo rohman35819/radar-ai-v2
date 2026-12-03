@@ -50,7 +50,6 @@ begin
   if not public.nexus_finish_task(v_again.id,'smoke-worker-b',v_again.fencing_token,true,'healthcheck-ok',null) then
     raise exception 'current unexpired worker could not finish';
   end if;
-  select status into v_result from nexus.tasks where id=v_id;
   if (select status from nexus.tasks where id=v_id)<>'succeeded' then raise exception 'successful task was not finalized'; end if;
 
   -- Failure retries with bounded delay, then dead-letters after max attempts.
