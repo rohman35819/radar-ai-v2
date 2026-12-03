@@ -76,6 +76,26 @@ test('APM installs protection only for a fresh position with a pre-authorized po
   assert.equal(engine.calls.reconcile, 0);
 });
 
+test('APM integrates with the simulated futures adapter and real ProtectionEngine', async () => {
+  const fx = await import('./protection-fixtures.mjs');
+  const lib = await fx.load();
+  const { adapter, engine, store, policy: pol, snapshot: position } = await fx.setup();
+  const manager = new lib.AutonomousPositionManager({
+    inventory: adapter,
+    store,
+    resolvePolicy: () => pol,
+    createEngine: () => engine,
+    now: () => fx.NOW_MS,
+  });
+
+  const report = await manager.tick();
+  assert.equal(report.status, 'ok');
+  assert.equal(report.items[0].action, 'installed');
+  assert.equal(report.items[0].protected, true);
+  assert.equal(report.items[0].key, `${position.symbol}|${position.side}|${position.position_mode}`);
+  assert.equal(adapter.getOpenOrders().filter((order) => order.role === 'stop_loss').length, 1);
+});
+
 test('APM restores persisted positions by reconciling instead of reinstalling', async () => {
   const { AutonomousPositionManager, policy, snapshot, NOW_MS } = await fixtures();
   const position = snapshot();
