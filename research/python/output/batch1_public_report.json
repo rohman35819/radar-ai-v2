@@ -16,7 +16,7 @@
     "peer_checksum_sha256": "8fe9f87d2ac61492ed78069c24a37c6bedff4d0225b3f7ead348837886ecaccc"
   },
   "engine": {
-    "registered": 181,
+    "registered": 182,
     "batch1": 33,
     "batch2": 15,
     "batch3": 3,
@@ -53,7 +53,7 @@
     "batch34": 2,
     "batch35": 1,
     "batch36": 1,
-    "active": 134,
+    "active": 135,
     "active_batch1": 33,
     "active_batch2": 15,
     "active_batch3": 3,
@@ -93,7 +93,7 @@
     "composite_alpha_score": 0,
     "role_scores": {
       "SIGNAL": 0,
-      "RISK_FILTER": 0.5156402813939968,
+      "RISK_FILTER": 0.5109141869177168,
       "RET": 0,
       "SIZING": 0.4146694695055599
     }
@@ -861,7 +861,7 @@
     }
   ],
   "risk_filter": {
-    "full_window_strength": 0.5209552862300633,
+    "full_window_strength": 0.5166917927576861,
     "rolling_window_size": 80,
     "rolling_step": 5,
     "windows": 44,
