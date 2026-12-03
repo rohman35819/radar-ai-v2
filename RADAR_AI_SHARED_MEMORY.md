@@ -46,3 +46,12 @@
 - Coverage **159/228**, **69 remain**; registry **183** (20 core +163 batch), four helpers outside catalogue. Generated browser bundle 170,660 bytes; public BTC/ETH M5 fixture 183 registered /135 active; CIR is registered but unavailable because the public sample fails stable CIR fit guards.
 - Production main/Hostless unchanged/unverified; live orders/withdrawals and paid resources OFF. No profitability/OOS claim.
 - Next Batch39: audit remaining RET catalogue rows for a distinct, mathematically defensible estimator supported by existing candle inputs; avoid duplicates and formula-count padding. Unsupported options, quote+trade, liquidation, TWAP and multi-strategy rows stay BLOCKED_INPUT until real contracts exist.
+
+
+## 4 Dec 2026 — NEXUS Worker/Scheduler live Stage 0
+- PR #281 merged to develop at `76189bcd74c722f81f654a68334013d311d25685`; exact-head tests, Deno, PostgreSQL lifecycle smoke, Gitleaks, Trivy and browser bundle passed.
+- Supabase project `radar-nexus-core`: `nexus-agent-runtime` v15 ACTIVE/JWT; `nexus-scheduled-worker` v14 ACTIVE/custom token. Migration `nexus_worker_lifecycle_edge_scheduler_20261204` applied.
+- Exactly one active cron job: `nexus-edge-worker-tick` every minute; no SQL worker cron. Vault URL and token validated without revealing values.
+- First live Stage 0 healthcheck succeeded (HTTP 200; task `38679209-9765-49ed-86d7-2f6acb81ce1d` succeeded). Second tick HTTP 200 idle. Two consecutive ticks verified; third tick still pending.
+- Runtime remains Stage 0, concurrency 1, USD 0, kill switch off. Live trading/withdrawals OFF. APM is not integrated and automated trading is NOT active.
+- Next: verify third tick; then integrate APM into canonical worker and test durable restart/fencing.
