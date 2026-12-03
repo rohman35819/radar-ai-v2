@@ -4676,3 +4676,10 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Runtime controls remain Stage 0, worker enabled, not paused, kill switch off, max concurrency 1, daily budget USD 0. Live trading and withdrawals remain OFF.
 - APM remains a separate unmerged branch and is not wired into this worker. This release does not enable automatic position management or live trading.
 - NEXT: verify the third cron tick, then update shared memory/handoff. Next engineering task: connect APM to the canonical worker using durable Protection state and test restart/fencing without raising autonomy stage.
+
+
+### Source-of-truth caveat discovered after live activation
+- Latest `main` HEAD remains `b2e8bb9ce2334c454bf89dff9e7b346389dafac4`; latest `develop` after PR #281 is `76189bcd74c722f81f654a68334013d311d25685`.
+- The current `main` branch does not contain `supabase/functions/` or `supabase/nexus-migrations/` (GitHub returned 404 for the worker files and migrations); the backend source is currently tracked in `develop` only. The hosted Supabase project was deployed from the merged `develop` source.
+- Do not claim the Supabase Worker/Scheduler code is included in GitHub `main`. A future source-of-truth release must first reconcile/introduce the Supabase project source and migration history on a scoped hotfix branch from latest `main`, without bulk-merging the 100-ahead/31-behind develop divergence.
+- This source alignment is a separate backlog item; it does not undo the live Stage 0 scheduler evidence.
