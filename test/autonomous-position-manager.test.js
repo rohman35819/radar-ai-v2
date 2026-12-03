@@ -156,6 +156,30 @@ test('APM reconciles a previously managed position that disappears from a succes
   assert.equal(manager.status().managed, 0);
 });
 
+test('APM reports unresolved orphan protection as degraded, not closed', async () => {
+  const { AutonomousPositionManager, policy, snapshot, NOW_MS } = await fixtures();
+  let inventory = [snapshot()];
+  const engine = fakeEngine({
+    reconcileState: 'EXIT_PENDING_RECONCILIATION',
+    reconcileResult: { ok: true, protected: false },
+  });
+  const manager = new AutonomousPositionManager({
+    inventory: { listOpenPositions: async () => inventory },
+    store: storeWith(null),
+    resolvePolicy: () => policy(),
+    createEngine: () => engine,
+    now: () => NOW_MS,
+  });
+
+  await manager.tick();
+  inventory = [];
+  const report = await manager.tick();
+  assert.equal(report.status, 'degraded');
+  assert.equal(report.items[0].action, 'failed');
+  assert.equal(report.items[0].state, 'EXIT_PENDING_RECONCILIATION');
+  assert.ok(report.errors.some((entry) => entry.startsWith('MISSING_POSITION_RECONCILIATION_FAILED:')));
+});
+
 test('APM serializes ticks and does not interpret inventory failure as a flat position', async () => {
   const { AutonomousPositionManager, policy, snapshot, NOW_MS } = await fixtures();
   let resolveInventory;
