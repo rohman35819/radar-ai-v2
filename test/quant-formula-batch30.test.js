@@ -59,7 +59,7 @@ test('Batch 30 registers three distinct trade-level RISK_FILTER evaluators', asy
   const ids = engine.createDefaultEngine().listFormulas().map((item) => item.id);
   for (const id of batch.BATCH30_FORMULA_IDS) assert.ok(ids.includes(id), id);
   assert.equal(ids.length, 183);
-  assert.equal(new Set(ids).size, 182);
+  assert.equal(new Set(ids).size, 183);
 });
 
 test('TSRV, Bartlett realized kernel and BNS jump test produce bounded finite risk scores', async () => {
