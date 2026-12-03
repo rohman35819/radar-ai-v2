@@ -5,8 +5,8 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 ## Verified count
 
 - Entries present in the pasted list: **228**, not 230. The message says 230 but two entries are not present in the pasted text. Do not invent the missing two.
-- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **155**.
-- Remaining entries not registered as distinct evaluators: **73**.
+- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **157**.
+- Remaining entries not registered as distinct evaluators: **71**.
 - Batch 1: 33/33 Trend & Momentum entries.
 - Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
 - Batch 3: 3 return-based statistical risk filters (Hurst R/S, Lo-MacKinlay Variance Ratio, Vol-of-Vol).
@@ -589,4 +589,21 @@ Exact catalogue coverage after Batch 20: 125/228; 103 remain pending. Default re
 - Added `marchenko_pastur_denoising_risk_filter` (RISK_FILTER): uses the same correlation eigenspectrum and the Marchenko-Pastur upper noise edge `(1+sqrt(p/n))²`; emits the fraction of total eigenvariance above that edge. Requires >=256 returns and >=3 assets.
 - Both use exact timestamp equality, strictly increasing timeframe-spaced candles, positive finite closes and no future observations. Flat peer series are excluded; insufficient valid assets fail closed.
 - Target registry: **179** (20 legacy core +159 batch evaluators); exact catalogue coverage **155/228**, **73 remain**. Four helpers remain outside the catalogue.
-- Dedicated tests cover registration/roles, synthetic common-factor direction, common-vs-independent eigenvariance, and missing/short/flat/future/misaligned input. Generated browser bundle/report and exact-head CI pending.
+- Dedicated tests cover registration/roles, synthetic common-factor direction, common-vs-independent eigenvariance, and missing/short/flat/future/misaligned input. PR #265 merged to `develop` as `7a015e6242c95abce24999949d7776b04b40e41b`; exact-head CI passed (433/433 Node tests, strict TypeScript, Python offline tests, disposable PostgreSQL integration, Quant Scientific CI, Gitleaks, Trivy, branch policy and browser bundle). Generated browser bundle/report synchronized (160,570 bytes). Public fixture: 179 registered /133 active; both Batch34 formulas unavailable because only two assets are present and three are required.
+
+
+## Batch 35 implementation notes — Hawkes Self-Exciting Process — 3 December 2026
+
+- Added `hawkes_trade_flow_signal` (SIGNAL) from actual Binance aggregate-trade event times and buyer-maker/aggressor flags. Fits separate buy/sell exponential Hawkes processes by a coarse-grid profile-likelihood search over decay rate and branching ratio; baseline intensity is profiled by solving the likelihood score equation. Returns bounded terminal intensity imbalance.
+- Explicitly a grid-based research estimator, not continuous MLE, p-value, causality proof or a validated alpha model. Requires >=200 fresh trades, >=30 per side, >=30s span, increasing aggregate IDs, nondecreasing timestamps, positive finite price/quantity, no >5s future events and latest trade <=180s old. No candle proxy; invalid/short/stale/one-sided inputs fail closed.
+- PR #267 merged to `develop` as `729bdb5ea53fed70bb471bbe4a1c29efd88a865b`; exact-head `50a6f09269bcfa2c738ffb6ce7f2fad0b2dcada0`: 437/437 Node tests, TypeScript, Python, PostgreSQL, Quant Scientific CI, Gitleaks, Trivy, branch policy and browser bundle PASS.
+- Registry: **180** (20 core +160 batch evaluators); exact catalogue coverage **156/228**, **72 remain**; four helpers outside catalogue. Bundle/report synchronized (162,644 bytes). Public OHLCV fixture has 180 registered /133 active; Hawkes correctly null without aggTrades.
+
+
+## Batch 36 implementation notes — Markov Regime Switching — 3 December 2026
+
+- Added `markov_regime_switching_risk_filter` (RISK_FILTER): rolling 20-return realized-volatility series is divided into observed low/high regimes using its median; a first-order two-state transition matrix is estimated with Beta(1,1) smoothing; score is `1 - P(high-volatility next bar)`.
+- Scope is explicit: observed-state Markov volatility regime model, not a latent Hamilton switching-AR model or HMM. HMM catalogue row remains pending. No directional alpha or calibrated tail-probability claim.
+- Requires >=80 returns, exact timeframe-spaced candles, positive finite closes, no future data, >=8 transitions originating from each state and non-degenerate rolling volatility; otherwise null.
+- PR #269 merged as `4b8988e885b4ffd937b5b46e327b92055d7cc1f3`; exact-head `ff71e924672053984721a8a4fd696b26a356e101`: 440/440 Node tests, strict TypeScript, Python, PostgreSQL, Quant Scientific CI, Gitleaks, Trivy, branch policy and browser bundle PASS.
+- Registry **181** (20 core +161 batch); exact catalogue coverage **157/228**, **71 remain**; four helpers outside catalogue. Bundle/report synchronized (164,430 bytes). Public fixture 181 registered /134 active; Batch36 raw score 0.0354609929 on this sample only.
