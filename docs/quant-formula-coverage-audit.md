@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The current `develop` branch plus Batch39 registers **184 evaluators**: 20 pre-existing core evaluators plus 164 batch evaluators across Batches 1–39. The registry is a dynamic `Map`, has unique-ID validation, and no fixed formula-count cap. Exact catalogue coverage is **160/228**; **68 rows remain**. Four research helpers remain outside the catalogue.
+The current `develop` branch after Batch40 registers **185 evaluators**: 20 pre-existing core evaluators plus 165 batch evaluators across Batches 1–40. The registry is a dynamic `Map`, has unique-ID validation, and no fixed formula-count cap. Exact catalogue coverage is **161/228**; **67 rows remain**. Four research helpers remain outside the catalogue.
 
 ### 20 pre-existing core evaluators
 
@@ -659,5 +659,16 @@ The generated Batch 22 bundle is committed separately as `880104f486ffeb1c919600
 - Requires >=120 returns, positive finite closes, exact timeframe spacing, increasing timestamps, no future observations and non-degenerate sample volatility. Short, flat, irregular, malformed and future-dated data fail closed.
 - Public BTC/ETH M5 fixture: **184 registered /136 active**; Batch39 is active on this specific fixture. This is an in-sample diagnostic only.
 - Target exact catalogue coverage: **160/228**, **68 pending**; registry **184** (20 core +164 batch), four helpers outside catalogue.
-- Audit note: the existing Monte Carlo VaR row remains a one-period/24-bar tail-loss estimator; Batch39 is path maximum-drawdown, a distinct statistic. Antithetic Variates and Sobol are variance-reduction schemes, not separate alpha signals; they remain unimplemented pending a defensible, tested estimator under the current scalar return contract. Do not claim those two rows covered by Batch39.
+- Audit note: the existing Monte Carlo VaR row remains a one-period/24-bar tail-loss estimator; Batch39 is path maximum-drawdown, a distinct statistic. Antithetic Variates is covered by Batch40 as an expected-drawdown estimator that requires negative paired-payoff covariance. Sobol remains pending; do not count Batch39 or Batch40 as Sobol coverage.
 - PR #278 branch was synchronized with current develop after its initial CI pass; exact synchronized-head CI is pending. Live trading/orders/withdrawals and paid resources remain OFF; production main/Hostless unchanged/unverified.
+
+
+## Batch 40 — Antithetic Variates expected drawdown — 4 December 2026
+
+- Added antithetic_variates_drawdown_risk_filter (RISK_FILTER), using 1,024 antithetic pairs (2,048 total 24-bar Gaussian paths). Each pair simulates Z and -Z and calculates each path's maximum peak-to-trough log drawdown; expected drawdown is estimated from pair-averaged payoffs.
+- The evaluator checks sample covariance between paired payoffs and returns a score only when covariance is negative, the empirical condition for variance reduction relative to independent paths at the same total path count. If not observed, it returns unavailable; it does not assume antithetic variates always reduce variance.
+- Distinct from Batch39 p95 path drawdown and existing one-period Monte Carlo VaR. The heuristic 3-sigma budget is not a calibrated account limit or predictive edge; Gaussian assumptions omit jumps, volatility clustering, fees, funding, slippage and liquidity.
+- Exact-head PR #282 passed 453/453 Node tests, strict TypeScript, Python offline tests, disposable PostgreSQL, Quant Scientific CI, Gitleaks, Trivy, branch policy and browser bundle; merged to develop as ee554123bd755636aad7b4db4b68ecdd10e4e52a.
+- Generated browser bundle 174,866 bytes; cache quant-live.js?v=20261204-b40. Public checksum-verified BTC/ETH M5 report: 185 registered /137 active; Batch39 raw 0.2543125513 and Batch40 raw 0.6060726666 on this sample only. These are in-sample diagnostics, not returns or profitability.
+- Exact catalogue coverage 161/228; 67 remain. Registry 185 (20 core +165 batch), four helpers outside catalogue. Sobol remains pending.
+- Production main and Hostless remain unchanged/unverified. Live trading/orders/withdrawals and paid resources remain OFF.

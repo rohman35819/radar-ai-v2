@@ -4672,3 +4672,13 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Audit explicitly keeps Antithetic Variates and Sobol pending; they are variance-reduction methods, not independent directional signals. Do not count them covered by the path-drawdown evaluator.
 - PR #278 merge initially failed because branch was behind develop and required checks were expected. Branch now contains current develop changes; rerun exact-head CI before merge.
 - Live trading, orders, withdrawals, paid resources and production main/Hostless deployment remain OFF/unverified.
+
+
+## 213. Quant Batch 40 merge — Antithetic Variates — 4 December 2026
+
+- PR #282 merged to develop as ee554123bd755636aad7b4db4b68ecdd10e4e52a. Exact head 66eb643a1875d86a559507053c208793c3b7391e: 453/453 Node tests, strict TypeScript, Python offline tests, disposable PostgreSQL, Quant Scientific CI, Gitleaks, Trivy, branch source policy and browser bundle all PASS.
+- Added antithetic_variates_drawdown_risk_filter: 1,024 antithetic pairs (2,048 total paths) over 24 bars; expected maximum drawdown from paired Z/-Z payoffs. It returns a bounded RISK_FILTER score only when sample paired-payoff covariance is negative, the empirical variance-reduction condition. Otherwise unavailable.
+- This expected drawdown statistic is distinct from Batch39 p95 maximum drawdown and existing one-period Monte Carlo VaR. Still Gaussian research heuristic, not calibrated account risk or evidence of edge; excludes jumps, volatility clustering, fees, funding, slippage and liquidity.
+- Engine registry 185 (20 core +165 batch); exact catalogue coverage 161/228, 67 remain; four helpers outside catalogue. Generated bundle 174,866 bytes, cache quant-live.js?v=20261204-b40. Public BTC/ETH M5 fixture 185 registered /137 active; Batch39 raw 0.2543125513 and Batch40 raw 0.6060726666 on that sample only.
+- Sobol remains uncovered and is the next Monte Carlo variance-reduction audit. Do not mark it complete until a true multidimensional Sobol sequence is implemented and independently validated.
+- Live trading/orders/withdrawals and paid resources remain OFF. Production main/Hostless unchanged/unverified.
