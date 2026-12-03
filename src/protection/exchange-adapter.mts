@@ -19,6 +19,7 @@ export interface ExchangeAdapter {
   readonly venue: string;
   capabilities(): VenueCapabilityMatrix;
   readPosition(symbol: string, expectedSide?: Side): Promise<PositionSnapshot>;
+  listOpenPositions(): Promise<readonly PositionSnapshot[]>;
   readOpenOrders(symbol: string): Promise<readonly ProtectiveOrderSnapshot[]>;
   readFilters(symbol: string): Promise<SymbolFilters>;
   submit(intent: ProtectionIntent): Promise<ExchangeAck>;
@@ -116,6 +117,12 @@ export class SimulatedFuturesAdapter implements ExchangeAdapter {
     return { ...this.position,
       side: this.position.quantity === 0 && expectedSide ? expectedSide : this.position.side,
       observed_at: new Date(this.now() - age).toISOString() };
+  }
+
+  async listOpenPositions(): Promise<readonly PositionSnapshot[]> {
+    if (this.faults.offline) throw new Error('EXCHANGE_NETWORK_UNAVAILABLE');
+    if (this.position.quantity <= 0) return [];
+    return [{ ...this.position, observed_at: new Date(this.now()).toISOString() }];
   }
 
   async readOpenOrders(symbol: string): Promise<readonly ProtectiveOrderSnapshot[]> {
@@ -294,28 +301,59 @@ export class BinanceFuturesTestnetAdapter implements ExchangeAdapter {
     return Array.isArray(body) ? { list: body } : body as Record<string, unknown>;
   }
 
-  async readPosition(symbol: string, expectedSide?: Side): Promise<PositionSnapshot> {
-    const body = await this.signedRequest('GET', '/fapi/v2/positionRisk', { symbol });
-    const list = (body.list ?? []) as Record<string, unknown>[];
-    const row = list.find((r) => String(r.symbol) === symbol);
-    if (!row) throw new Error('POSITION_ROW_MISSING');
+  private toPositionSnapshot(row: Record<string, unknown>, expectedSide?: Side): PositionSnapshot {
+    const symbol = String(row.symbol ?? '');
     const amount = Number(row.positionAmt);
+    if (!symbol) throw new Error('POSITION_SYMBOL_MISSING');
     if (!Number.isFinite(amount)) throw new Error('INVALID_POSITION_AMOUNT');
-    if (amount === 0 && expectedSide === undefined) throw new Error('AMBIGUOUS_FLAT_POSITION');
-    const side: Side = amount === 0 ? expectedSide as Side : amount > 0 ? 'LONG' : 'SHORT';
+    const rawPositionSide = String(row.positionSide ?? '').toUpperCase();
+    const positionMode = rawPositionSide === 'BOTH' ? 'one-way'
+      : rawPositionSide === 'LONG' || rawPositionSide === 'SHORT' ? 'hedge' : null;
+    if (positionMode === null) throw new Error('INVALID_POSITION_MODE');
+    if (amount === 0 && expectedSide === undefined && rawPositionSide === 'BOTH') {
+      throw new Error('AMBIGUOUS_FLAT_POSITION');
+    }
+    const side: Side = rawPositionSide === 'LONG' || rawPositionSide === 'SHORT'
+      ? rawPositionSide
+      : amount === 0 ? expectedSide as Side : amount > 0 ? 'LONG' : 'SHORT';
+    if (expectedSide !== undefined && side !== expectedSide) throw new Error('POSITION_SIDE_MISMATCH');
     const marginType = String(row.marginType ?? 'isolated').toLowerCase();
+    const mark = Number(row.markPrice);
     const snapshot: PositionSnapshot = {
-      symbol, side,
-      position_mode: this.environment === 'testnet' && String(row.positionSide ?? '').toUpperCase() === 'BOTH' ? 'hedge' : 'one-way',
+      symbol, side, position_mode: positionMode,
       margin_mode: marginType === 'cross' ? 'cross' : 'isolated',
       quantity: Math.abs(amount), entry_price: Number(row.entryPrice),
-      mark_price: Number(row.markPrice), last_price: Number(row.markPrice),
+      mark_price: mark, last_price: mark,
       liquidation_price: Number(row.liquidationPrice) > 0 ? Number(row.liquidationPrice) : null,
       observed_at: new Date(Number(row.time ?? Date.now()) || Date.now()).toISOString(),
       source: 'binance-testnet-positionRisk',
     };
     if (!isPositionSnapshot(snapshot)) throw new Error('INVALID_EXCHANGE_POSITION_SNAPSHOT');
     return snapshot;
+  }
+
+  async readPosition(symbol: string, expectedSide?: Side): Promise<PositionSnapshot> {
+    const body = await this.signedRequest('GET', '/fapi/v2/positionRisk', { symbol });
+    const list = (body.list ?? []) as Record<string, unknown>[];
+    const row = list.find((candidate) => {
+      if (String(candidate.symbol) !== symbol) return false;
+      const rawSide = String(candidate.positionSide ?? '').toUpperCase();
+      const amount = Number(candidate.positionAmt);
+      const side: Side | null = rawSide === 'LONG' || rawSide === 'SHORT'
+        ? rawSide : amount > 0 ? 'LONG' : amount < 0 ? 'SHORT' : expectedSide ?? null;
+      return expectedSide === undefined || side === expectedSide;
+    });
+    if (!row) throw new Error('POSITION_ROW_MISSING');
+    return this.toPositionSnapshot(row, expectedSide);
+  }
+
+  async listOpenPositions(): Promise<readonly PositionSnapshot[]> {
+    const body = await this.signedRequest('GET', '/fapi/v2/positionRisk');
+    const list = (body.list ?? []) as Record<string, unknown>[];
+    return list.filter((row) => {
+      const amount = Number(row.positionAmt);
+      return Number.isFinite(amount) && amount !== 0;
+    }).map((row) => this.toPositionSnapshot(row));
   }
 
   async readOpenOrders(symbol: string): Promise<readonly ProtectiveOrderSnapshot[]> {
