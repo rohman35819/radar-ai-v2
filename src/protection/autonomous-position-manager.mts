@@ -217,6 +217,7 @@ export class AutonomousPositionManager {
         const age = this.now() - Date.parse(snapshot.observed_at);
         if (!Number.isFinite(age) || age < -1_000 || age > this.maxSnapshotAgeMs) {
           items.push(item(snapshot, 'skipped', null, false, ['STALE_OR_FUTURE_POSITION_SNAPSHOT']));
+          errors.push(`STALE_OR_FUTURE_POSITION_SNAPSHOT:${key}`);
           continue;
         }
 
@@ -225,6 +226,7 @@ export class AutonomousPositionManager {
           const policy = this.config.resolvePolicy(snapshot) ?? persisted?.policy ?? null;
           if (!policy) {
             items.push(item(snapshot, 'skipped', null, false, ['NO_PREAUTHORIZED_EXIT_POLICY']));
+            errors.push(`UNMANAGED_POSITION_WITHOUT_POLICY:${key}`);
             continue;
           }
           if (!isExitPolicyV1(policy)
