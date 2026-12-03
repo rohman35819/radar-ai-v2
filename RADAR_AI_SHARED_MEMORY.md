@@ -33,7 +33,7 @@
 
 ## Verified repository snapshot — 3 December 2026
 - `main`: `b2e8bb9ce2334c454bf89dff9e7b346389dafac4`.
-- `develop`: `d456a4a006f354a8727dc0a621db3ccfb4bb2196`; develop is 93 commits ahead / 31 behind main. Do not bulk-merge.
+- `develop`: `7a015e6242c95abce24999949d7776b04b40e41b`; develop is 93 commits ahead / 31 behind main. Do not bulk-merge.
 - 13 open PRs target develop in the latest audit; repository WIP cap is 3 active PRs. Clear/reconcile the queue before opening more.
 - Agent Platform read-only UI PR #257 merged to develop as `21ecc30350b90c5ebcc7d1802aad120fffa020f5`; Railway Development deployment reported SUCCESS. UI is read-only; not proof of worker autonomy.
 
@@ -60,14 +60,12 @@
 - **#244 — Divisi 07:** owner/scope/confidentiality/approval/expiry/retention/supersession adversarial tests; define retention policy; no production record mutation.
 - **#260 — P0 position protection:** dynamic SL/TP and quota-loss fallback design; no live leveraged trading until separate approval and execution safety gates.
 - **#20 — parent Agent Platform architecture:** Direktur coordinates division work and integration.
-- Current Division 06 docs branch: `docs/division06-live-worker-reconcile-20261203`, checkpoint commit `b888ef409db91de3ec594fc3e2be2eb6349cbe07`.
-- 
-- The combined documentation branch is based on current develop, not merged/deployed, and has no CI because no PR has been opened. Develop PR queue is above WIP cap.
+- Combined Division 06/07 docs branch: `docs/divisions06-07-live-audit-20261203` (based on latest develop, seven project docs updated; not merged/deployed; no CI because no PR has been opened). Develop PR queue is above WIP cap.
 
 ## Quant Trading snapshot — 3 December 2026
-- Batch33 merged as PR #263 / commit `3c5d7ef1371c27270673d05ed878b02a0f888581`; Batch34 (PCA + Marchenko-Pastur) is now present on develop at `7a015e6242c95abce24999949d7776b04b40e41b`, exact-head CI status not yet verified.
-- Catalogue coverage: 155/228; 73 remain. Registry 177 (20 core +157 batch); four helpers are outside catalogue count.
-- Batch34 next: inspect derivatives input contract and Batch20 coverage; add only distinct missing OI/funding/long-short metrics, no duplicates.
+- Batch33 merged as PR #263 / commit `3c5d7ef1371c27270673d05ed878b02a0f888581`; Batch34 PCA + Marchenko-Pastur is present on develop at `7a015e6242c95abce24999949d7776b04b40e41b`; exact-head CI status not yet verified.
+- Catalogue coverage: 155/228; 73 remain. Registry 179 (20 core +159 batch); four helpers are outside catalogue count.
+- Batch35 next: inspect remaining single-asset RET tests and trade-print inputs; preserve BLOCKED_INPUT for options/quote+trade/liquidation/multi-strategy rows. Do not duplicate formulas.
 - Quant remains research/paper-only; no live order path or withdrawal.
 
 ## Next actions
