@@ -92,6 +92,7 @@ test('180 formulas including batches 1–35 evaluate on checksum-verified public
   const batch32 = snapshot.formulas.filter((item) => quant.BATCH32_FORMULA_IDS.includes(item.id));
   const batch33 = snapshot.formulas.filter((item) => quant.BATCH33_FORMULA_IDS.includes(item.id));
   const batch34 = snapshot.formulas.filter((item) => quant.BATCH34_FORMULA_IDS.includes(item.id));
+  const batch35 = snapshot.formulas.filter((item) => quant.BATCH35_FORMULA_IDS.includes(item.id));
   assert.equal(batch.length, 33);
   assert.equal(batch2.length, 15);
   assert.equal(batch3.length, 3);
@@ -126,6 +127,8 @@ test('180 formulas including batches 1–35 evaluate on checksum-verified public
   assert.equal(batch32.length, 1);
   assert.equal(batch33.length, 2);
   assert.equal(batch34.length, 2);
+  assert.equal(batch35.length, 1);
+  assert.ok(batch35.every((item) => item.role === 'SIGNAL' && item.raw === null), 'public OHLCV fixture has no aggregate-trade events for Hawkes');
   assert.ok(batch34.some((item) => item.role === 'SIGNAL'));
   assert.ok(batch34.some((item) => item.role === 'RISK_FILTER'));
   assert.ok(batch33.every((item) => item.role === 'RISK_FILTER'), 'Batch33 covariance and tail-dependence outputs are risk filters');
@@ -196,6 +199,7 @@ test('public-data report matches the reproducible offline check', async () => {
   const batch32 = snapshot.formulas.filter((item) => quant.BATCH32_FORMULA_IDS.includes(item.id));
   const batch33 = snapshot.formulas.filter((item) => quant.BATCH33_FORMULA_IDS.includes(item.id));
   const batch34 = snapshot.formulas.filter((item) => quant.BATCH34_FORMULA_IDS.includes(item.id));
+  const batch35 = snapshot.formulas.filter((item) => quant.BATCH35_FORMULA_IDS.includes(item.id));
   const report = JSON.parse(readFileSync(REPORT_PATH, 'utf8'));
   assert.equal(report.schema_version, 'quant-batch1-public-check.v1');
   assert.equal(report.checksums_verified, true);
