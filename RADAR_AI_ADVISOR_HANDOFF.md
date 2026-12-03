@@ -425,3 +425,10 @@ Do not report offline autonomy until scheduler, durable queue/state, worker runt
 - Runtime boundary unchanged: Python job runner, durable artifacts, event stream, paper ledger, worker, scheduler, order submission, withdrawals and live execution remain OFF. Research run control remains disabled.
 - Deployment: strategy integration PR pending; current deployed dashboard commit `1bcbf41ae0630e80f1f4d2a76b3901b07e7c97fe` does not yet include this follow-up.
 - Next: run exact-head CI/security, validate Greeks API and mobile UI, then deploy to RADAR AI V2 Development. Next engineering slice is bounded Python job runner + persistent job/artifact history.
+
+
+## Protection Engine SL/TP handoff — 4 December 2026
+- Issue #260 P0 vertical slice implemented on `feat/protection-engine-sl-tp-p0` from `develop` head `77945a4`; details and full file inventory in `docs/protection-engine-v2-handoff.md`.
+- Divisi 03: `capability-matrix.mts` + `exchange-adapter.mts` (testnet-only signed adapter, no withdrawal path, mock exchange-hosted orders). Divisi 04: `exit-policy.mts` + `risk-validator.mts` (1R/3R, partial TP + runner, monotonic ratchet, fail-closed gates). Divisi 06: `protection-engine.mts` + `watchdog.mts` (desired/acknowledged state, idempotency, safe amend, recovery, circuit breaker). Divisi 07: `durable-store.mts` + `contracts.mts` (versioned state, redacted immutable audit).
+- Exchange acknowledgement and read-back of the real filled quantity are mandatory before `protected=true`; replacement stop is verified before the old one is cancelled. AI is adviser only; quota loss switches to the durable deterministic policy and blocks new AI-dependent entries. AI recovery requires reconciliation first.
+- Tests: protection suite 20/20, full `npm test` 466/466, strict TypeScript clean. Remaining: real testnet drill, native trailing/OCO verification, server-side durable store + scheduler, independent Divisi 01/05 sign-off and exact-head CI. No live order, withdrawal, credential or paid resource was used.
