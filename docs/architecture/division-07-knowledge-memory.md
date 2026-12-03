@@ -44,7 +44,7 @@ The separate NEXUS Supabase project radar-nexus-core has a private nexus schema 
 
 Verified live status — 3 December 2026:
 - Supabase project radar-nexus-core is ACTIVE_HEALTHY (Postgres 17.12); private schema is nexus.
-- nexus.knowledge_documents has 7 rows (7 approved); nexus.memory_records has 5 rows (5 approved).
+- nexus.knowledge_documents has 7 rows (7 approved); 2 are past expires_at and are excluded by retrieval. nexus.memory_records has 5 rows (5 approved). All 5 memory records have source_ref/revision, verified_at, non-empty provenance and approval metadata, but all 5 have retention_until=NULL; a default retention class/deadline is not yet in force.
 - Deployed Edge Function nexus-chat is ACTIVE v19 with verify_jwt=true. It validates the JWT with auth.getUser(), derives owner_subject from that verified user ID, and then retrieves both shared knowledge and scoped memory.
 - The chat path uses the fixed shared namespace for knowledge, fixed project scope (project:radar-ai-v2), and owner-bound user scope (owner ID as both owner_subject and scope_id). Project retrieval excludes confidential records. User-scope retrieval permits confidential records only for the authenticated owner's own scope.
 - The retrieval RPCs nexus_retrieve_knowledge and nexus_retrieve_memory are SECURITY DEFINER with fixed search_path=pg_catalog,nexus; observed EXECUTE grants are limited to postgres and service_role. nexus base tables have RLS enabled and no direct table policies (pg_policies count 0), so access is intended through server-side RPCs.
@@ -119,7 +119,7 @@ No raw transcript ingestion into shared memory, hidden chain-of-thought storage,
 Read-only verification and evidence are tracked in GitHub issue #244:
 https://github.com/rohman35819/radar-ai-v2/issues/244
 
-- Current live counts: 7/7 approved knowledge documents and 5/5 approved memory records. No record bodies or private content were copied into this document.
+- Current live counts: 7/7 approved knowledge documents and 5/5 approved memory records. Two approved knowledge documents are past expiry; all five memory records lack retention_until. No record bodies or private content were copied into this document.
 - Current function versions: nexus-chat v19 ACTIVE with JWT verification. Retrieval functions are service_role/postgres only.
 - Current code-level chat-memory integration is deployed; do not repeat the older statement that chat does not yet retrieve memory.
 - Do not call memory subsystem fully complete until disposable PostgreSQL tests and authenticated Edge Function adversarial tests pass for owner spoofing, cross-owner conversation IDs, project/user scope boundaries, confidential-vs-internal sensitivity, approval-state exclusion, validity/retention expiry, supersession/source revisions and zero leakage through counts/snippets.
