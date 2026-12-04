@@ -94,3 +94,35 @@ test('HTTP order route requires the server admin token and does not invoke a liv
     if (previous === undefined) delete process.env.ADMIN_TOKEN; else process.env.ADMIN_TOKEN = previous;
   }
 });
+
+test('adapter pins the Binance Futures Testnet host even if a production URL override is supplied', async () => {
+  const hosts = [];
+  const api = createBinanceTestnetOrderAdapter({
+    env: { BINANCE_TESTNET_ENABLED: '1', BINANCE_TESTNET_TRADING_ENABLED: '1', BINANCE_TESTNET_API_KEY: 'key', BINANCE_TESTNET_API_SECRET: 'secret', BINANCE_FUTURES_TESTNET_BASE: 'https://fapi.binance.com' },
+    fetchImpl: async (url) => { hosts.push(new URL(url).hostname); return response({ code: -2013 }, false, 400); },
+  });
+  await assert.rejects(api.placeMarketOrder({ symbol: 'BTCUSDT', side: 'BUY', quantity: 0.001, clientOrderId: 'radar-test-override' }), e => e.code === 'BINANCE_TESTNET_API_2013');
+  assert.equal(hosts.length, 1);
+  assert.equal(hosts[0], 'testnet.binancefuture.com');
+});
+
+test('adapter reconciles an ambiguous upstream response by client order id without a second POST', async () => {
+  const methods = [];
+  const api = createBinanceTestnetOrderAdapter({
+    env: { BINANCE_TESTNET_ENABLED: '1', BINANCE_TESTNET_TRADING_ENABLED: '1', BINANCE_TESTNET_API_KEY: 'key', BINANCE_TESTNET_API_SECRET: 'secret' },
+    fetchImpl: async (url, init) => {
+      const u = new URL(url); methods.push({ path: u.pathname, method: init.method });
+      if (u.pathname === '/fapi/v1/order' && init.method === 'GET') {
+        if (methods.filter(x => x.path === '/fapi/v1/order' && x.method === 'POST').length === 0) return response({ code: -2013 }, false, 400);
+        return response({ orderId: 987, clientOrderId: 'radar-test-ambiguous', symbol: 'BTCUSDT', side: 'BUY', type: 'MARKET', status: 'FILLED', executedQty: '0.001', avgPrice: '50000', updateTime: 1700000000000 });
+      }
+      if (u.pathname === '/fapi/v1/exchangeInfo') return response({ symbols: [{ symbol: 'BTCUSDT', status: 'TRADING', filters: [{ filterType: 'MARKET_LOT_SIZE', stepSize: '0.001', minQty: '0.001', maxQty: '100' }, { filterType: 'MIN_NOTIONAL', notional: '5' }] }] });
+      if (u.pathname === '/fapi/v1/ticker/price') return response({ price: '50000' });
+      if (u.pathname === '/fapi/v1/order' && init.method === 'POST') return response({}, false, 500);
+      throw new Error('unexpected endpoint');
+    },
+  });
+  const result = await api.placeMarketOrder({ symbol: 'BTCUSDT', side: 'BUY', quantity: 0.001, clientOrderId: 'radar-test-ambiguous' });
+  assert.equal(result.order.order_id, '987');
+  assert.equal(methods.filter(x => x.path === '/fapi/v1/order' && x.method === 'POST').length, 1);
+});
