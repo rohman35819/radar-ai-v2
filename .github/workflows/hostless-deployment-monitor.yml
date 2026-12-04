@@ -128,7 +128,7 @@ jobs:
           const created = String(get('createdAt', 'created_at', 'startedAt', 'started_at'));
           const expected = process.env.GITHUB_SHA || '';
           const sameCommit = Boolean(commit && expected && (commit.startsWith(expected) || expected.startsWith(commit)));
-          const pending = /QUEUED|PENDING|BUILDING|RUNNING|IN_PROGRESS|RELEASING|STARTING/.test(status);
+          const pending = /QUEUED|PENDING|BUILD_STARTED|BUILDING|RUNNING|IN_PROGRESS|RELEASING|STARTING/.test(status);
           const failed = /FAILED|ERROR|CANCELLED|CANCELED|CRASHED/.test(status);
           const succeeded = /SUCCESS|SUCCEEDED|DEPLOYED|READY|COMPLETED/.test(status);
           console.log(JSON.stringify({ hostless_app: process.env.HOSTLESS_APP_NAME, deployment_id: id, deployment_status: status, deployment_commit: commit, expected_commit: expected, same_commit: sameCommit, pending, failed, succeeded }));
