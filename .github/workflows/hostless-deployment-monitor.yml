@@ -131,6 +131,7 @@ jobs:
           const pending = /QUEUED|PENDING|BUILDING|RUNNING|IN_PROGRESS|RELEASING|STARTING/.test(status);
           const failed = /FAILED|ERROR|CANCELLED|CANCELED|CRASHED/.test(status);
           const succeeded = /SUCCESS|SUCCEEDED|DEPLOYED|READY|COMPLETED/.test(status);
+          console.log(JSON.stringify({ hostless_app: app, deployment_id: id, deployment_status: status, deployment_commit: commit, expected_commit: expected, same_commit: sameCommit, pending, failed, succeeded }));
           const output = (key, value) => fs.appendFileSync(process.env.GITHUB_OUTPUT, key + '=' + String(value).replace(/[\r\n]/g, '') + '\n');
           output('status', status);
           output('commit', commit || 'not-reported');
