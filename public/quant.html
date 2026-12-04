@@ -38,32 +38,13 @@
     <p id="nexus-quant-status" class="quant-note" aria-live="polite">Periksa sesi NEXUS untuk mengaktifkan dispatch.</p>
     <div id="nexus-quant-result" class="quant-nexus-result" aria-live="polite"></div>
     <p class="quant-note">Batas keamanan: hasil hanya proposal. Paper order, Testnet order, live order dan withdrawal tetap OFF.</p>
-  </section>
-
-  <section id="nexus-quant-bridge" class="quant-panel quant-nexus-panel">
-    <div class="quant-panel-head"><div><small>NEXUS TASK QUEUE · LIVE VERIFIED</small><h2>Quant Agent Dispatch</h2><p>Kirim analisis ke NEXUS Task Queue dan tampilkan sinyal deterministik beserta SL/TP proposal. Tidak mengirim order.</p></div><span class="quant-tag">PROPOSAL ONLY</span></div>
-    <div class="quant-nexus-controls">
-      <label>Symbol<select id="nexus-quant-symbol"><option value="BTCUSDT">BTCUSDT</option><option value="ETHUSDT">ETHUSDT</option></select></label>
-      <label>Timeframe<select id="nexus-quant-timeframe"><option value="M15">15 menit</option><option value="M30">30 menit</option><option value="H1" selected>1 jam</option><option value="H4">4 jam</option><option value="D1">1 hari</option><option value="M5">5 menit</option></select></label>
-      <button id="nexus-quant-run" class="quant-button" type="button" disabled>Jalankan Analisis Quant</button>
-      <a id="nexus-quant-auth-link" class="quant-button secondary" href="/nexus.html">Masuk NEXUS</a>
+  
+    <div class="quant-nexus-preflight">
+      <div class="quant-panel-head"><div><small>EXCHANGE PREFLIGHT · READ ONLY</small><h3>Exchange Adapter Check</h3><p>Periksa koneksi NEXUS Task Queue ke Exchange Hub. Pemeriksaan ini hanya membaca status dan tidak mengirim order.</p></div><span class="quant-tag">NO ORDERS</span></div>
+      <button id="nexus-exchange-preflight" class="quant-button secondary" type="button" disabled>Periksa Exchange via NEXUS</button>
+      <p id="nexus-exchange-preflight-status" class="quant-note" aria-live="polite">Masuk NEXUS untuk menjalankan preflight.</p>
+      <div id="nexus-exchange-preflight-result" class="quant-nexus-result" aria-live="polite"></div>
     </div>
-    <p id="nexus-quant-status" class="quant-note" aria-live="polite">Periksa sesi NEXUS untuk mengaktifkan dispatch.</p>
-    <div id="nexus-quant-result" class="quant-nexus-result" aria-live="polite"></div>
-    <p class="quant-note">Batas keamanan: hasil hanya proposal. Paper order, Testnet order, live order dan withdrawal tetap OFF.</p>
-  </section>
-
-  <section id="nexus-quant-bridge" class="quant-panel quant-nexus-panel">
-    <div class="quant-panel-head"><div><small>NEXUS TASK QUEUE · LIVE VERIFIED</small><h2>Quant Agent Dispatch</h2><p>Kirim analisis ke NEXUS Task Queue dan tampilkan sinyal deterministik beserta SL/TP proposal. Tidak mengirim order.</p></div><span class="quant-tag">PROPOSAL ONLY</span></div>
-    <div class="quant-nexus-controls">
-      <label>Symbol<select id="nexus-quant-symbol"><option value="BTCUSDT">BTCUSDT</option><option value="ETHUSDT">ETHUSDT</option></select></label>
-      <label>Timeframe<select id="nexus-quant-timeframe"><option value="M5">5 menit</option><option value="M15">15 menit</option><option value="M30">30 menit</option><option value="H1" selected>1 jam</option><option value="H4">4 jam</option><option value="D1">1 hari</option></select></label>
-      <button id="nexus-quant-run" class="quant-button" type="button" disabled>Jalankan Analisis Quant</button>
-      <a id="nexus-quant-auth-link" class="quant-button secondary" href="/nexus.html">Masuk NEXUS</a>
-    </div>
-    <p id="nexus-quant-status" class="quant-note" aria-live="polite">Periksa sesi NEXUS untuk mengaktifkan dispatch.</p>
-    <div id="nexus-quant-result" class="quant-nexus-result" aria-live="polite"></div>
-    <p class="quant-note">Batas keamanan: hasil hanya proposal. Paper order, Testnet order, live order dan withdrawal tetap OFF.</p>
   </section>
   <section class="quant-stats" aria-label="Status modul">
     <article><small>RESEARCH ENGINE</small><b id="research-status">Memeriksa…</b><span id="research-detail">Pipeline Python</span></article>
