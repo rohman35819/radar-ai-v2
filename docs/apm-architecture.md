@@ -47,3 +47,11 @@ APM deliberately reuses `ProtectionEngine`, `RiskValidator`, `Watchdog`, `Exchan
 - PR #288 merged to `develop` as `07e6a98d27e660277b3683d770e869080331b81b` from clean exact head `37478a47627adb52cea7247c04535aa1190630be`.
 - Exact-head CI on `37478a4`: `test` success (517/517), `build-browser-bundle` success, `Branch source policy` success, `Gitleaks` success, `Trivy` success. No secret or deletion in the diff.
 - No main release, Hostless deployment, live execution or withdrawal was performed. Written Divisi 01/05 sign-off and BOS approval remain OPEN.
+
+## 7. Worker-path verification — 4 December 2026
+
+- Testnet drill remains **blocked**: `RADAR_TESTNET_API_KEY` / `RADAR_TESTNET_API_SECRET` are absent in this environment. The harness fails closed with `TESTNET_CREDENTIALS_REQUIRED`; no order was sent and no credential was requested or stored.
+- Canonical Divisi 06 path is Supabase Cron `nexus-edge-worker-tick` → `nexus-scheduled-worker` → `nexus-agent-runtime` → private `nexus.tasks`. Migration 0007 Stage 0/1 allowlists only `system.healthcheck` and `knowledge.ingest`; the runtime explicitly cannot create trading orders. Therefore **APM is not connected to that scheduler** — doing so would require a BOS decision, a task-type/autonomy-stage change and separate deployment approval.
+- Added `src/apm/worker-path.mts`: a fail-closed contract adapter mirroring claim → start → heartbeat → finish, fencing token, bounded backoff/jitter, dead-letter, runtime controls and first-wins effect ledger. Trading task types are denied by default; `MemoryWorkerRpc` is an in-process simulation only. No production schema, queue, cron, Vault value or Edge Function was touched.
+- `test/apm-worker-path.test.js`: **8/8 passed** (WP-01–WP-08): controls denial, canonical allowlist denial, one bounded task per invocation, replay idempotency, stale fence denial, lease-expiry takeover, bounded retry→dead-letter, and no APM touch on a Stage 1 healthcheck task. Full `npm test`: **525/525**; strict TypeScript clean.
+- Interpretation: APM's execution contract is compatible with a one-task-per-invocation worker and its safety gates, but live scheduling of APM tasks is a policy/runtime decision reserved to BOS and Divisi 06. This adapter is verification evidence, not deployment or activation.

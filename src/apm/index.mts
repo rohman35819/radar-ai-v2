@@ -3,6 +3,7 @@ export * from './contracts.mts';
 export * from './lease-store.mts';
 export * from './discovery.mts';
 export * from './manager.mts';
+export * from './worker-path.mts';
 
 import type { ExchangeAdapter } from '../protection/exchange-adapter.mts';
 import type { ApmPlan } from './contracts.mts';

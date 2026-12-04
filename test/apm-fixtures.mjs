@@ -1,8 +1,8 @@
 /** Deterministic fixtures for the APM end-to-end simulation suite. */
 import { buildExitPolicyV1 } from '../src/protection/index.mts';
-import { createApm, MemoryLeaseStore } from '../src/apm/index.mts';
+import { createApm, MemoryLeaseStore, ApmTaskRunner, MemoryWorkerRpc } from '../src/apm/index.mts';
 
-export { createApm, MemoryLeaseStore };
+export { createApm, MemoryLeaseStore, ApmTaskRunner, MemoryWorkerRpc };
 
 export const NOW_MS = Date.parse('2026-12-04T00:00:00.000Z');
 export const FILTERS = Object.freeze({
