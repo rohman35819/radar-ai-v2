@@ -71,7 +71,7 @@ const healthyReport = () => ({
     dex_screener: { http: 200, status: 'success', pair_count: 1, same_pool_found: true }
   },
   quant_workspace: { page_http: 200, script_http: 200, bridge_present: true, dispatch_button_present: true, script_link_present: true, dispatch_action_present: true, task_status_action_present: true, no_order_policy_present: true },
-  exchange_order_adapter: { http: 200, present: true, enabled: false, ready: false, environment: 'testnet', live_orders_supported: false, live_trading_enabled: false }
+  exchange_order_adapter: { http: 200, present: true, enabled: false, configured: false, ready: false, environment: 'testnet', live_orders_supported: false, live_trading_enabled: false }
 });
 
 test('live gate accepts ready storage and complete provider probes', () => {
@@ -122,6 +122,7 @@ test('Hostless LIVE exchange probe requires a present Testnet-only adapter with 
  const adapter=summarizeOrderAdapter(response);
  assert.equal(adapter.present,true);
  assert.equal(adapter.environment,'testnet');
+ assert.equal(adapter.configured,false);
  assert.equal(adapter.live_orders_supported,false);
  assert.equal(adapter.live_trading_enabled,false);
  const report=healthyReport();
