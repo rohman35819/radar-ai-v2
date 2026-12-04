@@ -3538,3 +3538,10 @@ BOS memberikan kewenangan tetap kepada AI untuk mengusulkan dan menetapkan tamba
 - Last verified LIVE probe: Quant workspace page and script return HTTP 200 and all NEXUS dispatch/status markers are present. Exchange Hub status returns HTTP 200 but has no `exchanges.binance.order_adapter` field yet.
 - Therefore Quant UI is LIVE, but Exchange Order Adapter is still not present in Hostless LIVE despite PR #302 being merged to main. Hostless deployment commit/status remains unverified pending next monitor run.
 - If metadata shows stale deployment or failed build, resolve Hostless GitHub integration/build. If API returns 401/403, update GitHub Actions `HOSTLESS_API_KEY` with a least-privilege `deployments:read` key; never paste it into chat.
+
+## 4 December 2026 — Hostless LIVE adapter verified; deployment still building
+- Hostless monitor run 47321332852 succeeded. LIVE Quant workspace checks passed: page/script HTTP 200, NEXUS dispatch/status markers present.
+- LIVE Exchange Hub status returned HTTP 200 with adapter present, `environment=testnet`, `enabled=false`, `ready=false`, `live_orders_supported=false`, `live_trading_enabled=false`. Adapter is deployed and remains safely disabled.
+- Hostless deployment API returned deployment ID `6b129d4af7463eedb6b93b6a`, status `BUILD_STARTED`, deployment commit `c4a58ac202082493c8e7df2cf2fc209a326a2a52`, expected main commit `a1eb03d0bcf738615fcf9c4ed7332399da2263d5`. The deployment is in progress; do not mark Hostless Build complete until a later monitor confirms success.
+- PR #307 classifies BUILD_STARTED as pending and adds the adapter's `configured` boolean to LIVE diagnostics so separate Testnet credential readiness can be verified.
+- No NEXUS order-task bridge, durable order ledger, risk/kill-switch integration or protective SL/TP order management is complete. No Testnet order has been submitted; live trading and withdrawals remain OFF.
