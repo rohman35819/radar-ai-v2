@@ -16,6 +16,7 @@ const root = path.join(__dirname, '..');
 const jobs = [
   { src: 'src/exchange-hub/exchanges.ts', out: 'lib/exchanges.js' },
   { src: 'src/exchange-hub/routes.ts', out: 'lib/exchange-hub/routes.js' },
+  { src: 'src/exchange-hub/order-adapter.ts', out: 'lib/exchange-hub/order-adapter.js' },
   { src: 'src/exchange-hub/trading.ts', out: 'public/trading.js' },
 ];
 
