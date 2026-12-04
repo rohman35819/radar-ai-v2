@@ -4711,3 +4711,14 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Target registry 186 (20 core +166 batch); exact catalogue coverage 162/228, 66 remain; four helpers outside catalogue. CI public fixture report: 186 registered /138 active; Batch41 raw 0.6098334706 on BTC/ETH M5 fixture only.
 - Exact-head CI for source commit c9a19d0fe734ecb1622e4273ecb4d2b1bf2a851b passed; workflow generated a report commit 885917ae92c28b4a10b8fc6aea28ca64d0ad55da with action_required runs. Latest branch head after docs update must be revalidated before merge.
 - Live trading/orders/withdrawals and paid resources OFF. Production main/Hostless unchanged/unverified.
+
+
+## 233. Autonomous Position Manager — mock/simulation implementation — 4 December 2026
+
+- Branch `feat/autonomous-position-manager-p0`, clean base `develop` `69dd74e51058b59b7c3392f5e5adaa0776fd35fc` (after PR #279 merged). Lead Divisi 03; supporting Divisi 01/05/06 controls are automated, written divisional sign-off not claimed. Full handoff: `docs/apm-architecture.md`.
+- Added `src/apm/` (`contracts.mts`, `discovery.mts`, `lease-store.mts`, `manager.mts`, `index.mts`) and `test/apm-fixtures.mjs` / `test/apm.test.js`. APM coordinates multiple positions and reuses the merged `ProtectionEngine`, `RiskValidator`, `Watchdog`, `ExchangeAdapter` and `DurableStateStore`; no duplicate risk engine and no second scheduler.
+- Discovery classifies `planned` / `manual` / `unknown`. Stale, malformed or unreachable exchange snapshots fail closed; manual positions are detected but never auto-managed. Unknown protective orders block risky actions and enter `SAFE_MODE` with no order mutation.
+- Per-position lease heartbeat/fencing, TP1/TP2/TP3 ladder plus runner, partial-fill resizing, deterministic ratchet fallback without AI, AI proposals routed through the engine validator (RUNNER_ARMING before RUNNER_ACTIVE), duplicate-order detection with one bounded cancel, restart/reconnect reconciliation, circuit breaker, kill switch and dead-letter are implemented.
+- Verification at implementation head: `node --test test/apm.test.js` **20/20**, full `npm test` **517/517**, strict TypeScript clean. Scenarios cover all 20 mandated cases including quota exhaustion, provider outage, worker restart/reconnect, exchange/database outage and restart recovery with a stray order.
+- Still OPEN: real Binance testnet drill (credential-gated harness already prepared in PR #279), production SQL store/runtime activation (BOS), account-level exposure inputs, written Divisi 01/05 sign-offs and BOS approval for live execution. `main`, Hostless and LIVE unchanged/unverified; live trading, withdrawals and paid services OFF (Rp0). If AI and worker are both offline, only exchange-hosted orders act.
+- NEXT: verify exact-head CI, complete the credential-gated testnet drill on the merged baseline, then decide merge to `develop`. No main release or deployment is authorised by this work cycle.

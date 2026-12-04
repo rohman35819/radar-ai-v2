@@ -77,3 +77,10 @@
 - Coverage 162/228, 66 remain; registry 186 (20 core +166 batch), four helpers outside catalogue. Public BTC/ETH M5 report: 186 registered /138 active; Batch41 raw 0.6098334706 on this fixture only.
 - Exact source-head checks passed on c9a19d0; CI-generated report commit 885917ae has action_required runs; latest branch after docs updates needs full exact-head validation before merge.
 - Live orders/withdrawals and paid services OFF; production main/Hostless unchanged/unverified.
+
+
+## Autonomous Position Manager — 4 December 2026
+- Branch `feat/autonomous-position-manager-p0` from verified develop `69dd74e` adds `src/apm/` orchestration: discovery (planned/manual/unknown), multi-position adoption, TP1/2/3 + runner, partial-fill resizing, lease/fencing heartbeat, duplicate-order cancel, restart/reconnect reconciliation, AI proposal routing through PR #279 RiskValidator, kill switch and dead-letter. Reuses Protection Engine/Watchdog/ExchangeAdapter; no duplicate engine or scheduler. Handoff: `docs/apm-architecture.md`.
+- Verified: APM tests 20/20, full npm test 517/517, strict TypeScript clean. Manual divisional review: not performed (temporary override).
+- Live trading/withdrawals/paid services and production deploy remain OFF. Still OPEN: credential-gated testnet drill, production SQL/runtime activation, written Divisi 01/05 sign-offs and BOS approval for live execution.
+- NEXT: verify exact-head CI and decide PR to develop; APM is simulation-only until the remaining gates pass.
