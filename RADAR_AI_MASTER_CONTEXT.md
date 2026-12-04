@@ -3502,3 +3502,9 @@ BOS memberikan kewenangan tetap kepada AI untuk mengusulkan dan menetapkan tamba
 - NEXUS chat already dispatches quant requests through `nexus_enqueue_task` and `nexus-agent-runtime`; PR #299 clarifies proposal-only signal/SL/TP reporting and keeps order dispatch disabled.
 - PR #293 contains the Testnet-only order adapter and authenticated Hostless backend route. Code is tested (241/241), Trivy and Gitleaks passed, but merge is currently blocked by four required external GitHub app checks that remain queued (Netlify, Render, Northflank, Hostless; Supabase integration also queued). Do not bypass branch protection. Hostless Build/LIVE deployment is not verified.
 - No Binance Testnet credentials are configured or verified in NEXUS. Testnet order execution remains OFF; live trading and withdrawals remain OFF.
+
+## 4 December 2026 — Quant workspace bridge implementation
+- Added authenticated `quant_analyze` and `quant_task_status` actions to NEXUS chat Edge Function. The action validates BTCUSDT/ETHUSDT and approved timeframes, enqueues only `quant.analyze`, invokes the existing worker, and returns an owner-scoped task status.
+- Added additive SQL migration `supabase/migrations/20261204_nexus_task_status.sql`: service-role-only `public.nexus_get_task_status`, owner-scoped by `requested_by`, exposing `output_ref` only after success. Migration has passed a rollback-only syntax check; not yet applied to production.
+- Added a Quant workspace panel and `public/quant-nexus.js` using the existing NEXUS session. It submits a quant analysis task and renders proposal-only signal/SL/TP or explicit blockers. It does not submit orders.
+- UI and Edge Function changes are in PR #300 branch `hotfix/quant-ui-nexus-bridge`; tests are added but CI and Supabase deployment are pending. Hostless LIVE cannot be claimed until required external checks and Build/LIVE verification complete.
