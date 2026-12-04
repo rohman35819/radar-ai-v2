@@ -91,7 +91,7 @@ function showPreflight(task){
   ['LIVE ORDERS',output.live_orders_supported?'SUPPORTED':'DISABLED'],
   ['LIVE TRADING',output.live_trading_enabled?'ON':'OFF']
  ];
- for(const [label,value] of metrics){const item=node('div','quant-nexus-metric');item.append(node('small','',label),node('b','',value));summary.append(item);}
+ for(const [label,value] of metrics){const item=node('article');item.append(node('small','',label),node('strong','',value));summary.append(item);}
  preflightResult.append(summary);
  if(Array.isArray(output.blockers)&&output.blockers.length){
   const list=node('ul','quant-nexus-blockers');
