@@ -21,6 +21,53 @@ async function request(path) {
   }
 }
 
+async function requestText(path) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    const url = new URL(path, baseUrl);
+    const response = await fetch(url, {
+      headers: { accept: 'text/html,application/javascript,*/*', 'cache-control': 'no-cache' },
+      signal: controller.signal
+    });
+    const text = await response.text();
+    return { http: response.status, text };
+  } catch (error) {
+    return { error: error && error.cause && error.cause.code || error && error.code || error && error.name || 'REQUEST_FAILED' };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function summarizeOrderAdapter(response) {
+  const data = response && response.data || {};
+  const adapter = data.exchanges && data.exchanges.binance && data.exchanges.binance.order_adapter || null;
+  return {
+    http: response && response.http || null,
+    present: !!adapter,
+    enabled: adapter ? adapter.enabled === true : null,
+    ready: adapter ? adapter.ready === true : null,
+    environment: adapter && adapter.environment || null,
+    live_orders_supported: adapter ? adapter.live_orders_supported === true : null,
+    live_trading_enabled: adapter ? adapter.live_trading_enabled === true : null
+  };
+}
+
+function summarizeQuantWorkspace(page, script) {
+  const html = typeof page?.text === 'string' ? page.text : '';
+  const js = typeof script?.text === 'string' ? script.text : '';
+  return {
+    page_http: page?.http || null,
+    script_http: script?.http || null,
+    bridge_present: html.includes('id="nexus-quant-bridge"'),
+    dispatch_button_present: html.includes('id="nexus-quant-run"'),
+    script_link_present: html.includes('quant-nexus.js'),
+    dispatch_action_present: js.includes("action:'quant_analyze'"),
+    task_status_action_present: js.includes("action:'quant_task_status'"),
+    no_order_policy_present: js.includes('Testnet, live trading dan withdrawal tetap OFF')
+  };
+}
+
 function summarizeSnapshot(snapshot) {
   const data = snapshot && typeof snapshot === 'object' ? snapshot : {};
   const health = data.health && typeof data.health === 'object' ? data.health : {};
@@ -103,7 +150,7 @@ function summarizeDex(result, http) {
 async function main() {
   let host = 'invalid-url';
   try { host = new URL(baseUrl).host; } catch { /* Report invalid base without echoing environment value. */ }
-  const [ready, snapshot] = await Promise.all([request('/api/ready'), request('/api/snapshot')]);
+  const [ready, snapshot, quantPage, quantScript, exchangeStatus] = await Promise.all([request('/api/ready'), request('/api/snapshot'), requestText('/quant.html'), requestText('/quant-nexus.js'), request('/api/exchanges/status')]);
   const pool = Array.isArray(snapshot.data?.early_gems)
     ? snapshot.data.early_gems.find((item) => item && item.network_id && item.token_address)
     : null;
@@ -126,6 +173,8 @@ async function main() {
       error: snapshot.error || null,
       ...summarizeSnapshot(snapshot.data)
     },
+    quant_workspace: summarizeQuantWorkspace(quantPage, quantScript),
+    exchange_order_adapter: summarizeOrderAdapter(exchangeStatus),
     provider_probes: {
       binance_futures: summarizeDerivatives(derivatives, derivatives.http),
       dex_screener: summarizeDex(dex, dex.http),
@@ -156,10 +205,18 @@ function evaluateHealth(report) {
     && futures.sources && Object.keys(futures.sources).length >= 4
     && Object.values(futures.sources).every((source) => source && source.ok === true);
   const dex = providers.dex_screener || {};
+  const quant = report && report.quant_workspace || {};
+  const adapter = report && report.exchange_order_adapter || {};
+  const orderAdapterOk = adapter.http === 200 && adapter.present === true && adapter.environment === 'testnet'
+    && adapter.live_orders_supported === false && adapter.live_trading_enabled === false;
+  const quantWorkspaceOk = quant.page_http === 200 && quant.script_http === 200 && quant.bridge_present === true
+    && quant.dispatch_button_present === true && quant.script_link_present === true
+    && quant.dispatch_action_present === true && quant.task_status_action_present === true
+    && quant.no_order_policy_present === true;
   const dexOk = dex.http === 200 && dex.status === 'success'
     && Number(dex.pair_count) > 0 && dex.same_pool_found === true;
-  return { storage: !!storageOk, snapshot: !!snapshotOk, news: !!newsOk, binance_futures: !!futuresOk, dex_screener: !!dexOk };
+  return { storage: !!storageOk, snapshot: !!snapshotOk, news: !!newsOk, binance_futures: !!futuresOk, dex_screener: !!dexOk, quant_workspace: !!quantWorkspaceOk, exchange_order_adapter: !!orderAdapterOk };
 }
 
 if (require.main === module) main();
-module.exports = { summarizeSnapshot, summarizeDerivatives, summarizeDex, evaluateHealth };
+module.exports = { summarizeSnapshot, summarizeDerivatives, summarizeDex, summarizeQuantWorkspace, summarizeOrderAdapter, evaluateHealth };
