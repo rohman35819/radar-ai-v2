@@ -5,7 +5,7 @@ const url = Deno.env.get("SUPABASE_URL") ?? "";
 const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const db = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
 
-const ALLOWED_WORKER_TASKS = new Set(["system.healthcheck", "knowledge.ingest"]);
+const ALLOWED_WORKER_TASKS = new Set(["system.healthcheck", "knowledge.ingest", "quant.analyze"]);
 const response = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
@@ -13,6 +13,7 @@ type ClaimedTask = {
   id: string;
   task_type: string;
   input_ref: string | null;
+  assigned_agent_id: string | null;
   fencing_token: number;
 };
 
@@ -150,6 +151,31 @@ Deno.serve(async (req: Request) => {
       if (error || typeof data !== "string") throw new Error("knowledge_ingest_task_failed");
       succeeded = true;
       detail = "proposed:" + data;
+    } else if (task.task_type === "quant.analyze") {
+      if (!task.assigned_agent_id) throw new Error("quant_agent_not_assigned");
+      const parsed = JSON.parse(task.input_ref ?? "{}") as Record<string, unknown>;
+      const symbol = typeof parsed.symbol === "string" ? parsed.symbol : "BTCUSDT";
+      const timeframe = typeof parsed.timeframe === "string" ? parsed.timeframe : "H1";
+      const upstream = await fetch(url + "/functions/v1/nexus-quant-agent", {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + service, "apikey": service, "Content-Type": "application/json" },
+        body: JSON.stringify({ symbol, timeframe }),
+        signal: AbortSignal.timeout(25000),
+      });
+      const result = await upstream.json().catch(() => ({})) as Record<string, unknown>;
+      if (!upstream.ok || result.status !== "analysis_complete") throw new Error("quant_agent_execution_failed");
+      const engine = result.engine && typeof result.engine === "object" ? result.engine as Record<string, unknown> : {};
+      const snapshot = result.snapshot && typeof result.snapshot === "object" ? result.snapshot as Record<string, unknown> : {};
+      const diagnostics = snapshot.diagnostics && typeof snapshot.diagnostics === "object"
+        ? snapshot.diagnostics as Record<string, unknown> : {};
+      detail = "quant.analyze:" + JSON.stringify({
+        symbol: result.symbol, timeframe: result.timeframe, as_of: result.as_of,
+        formula_count: engine.formula_count, evaluated_count: engine.evaluated_count,
+        risk_filter_strength: snapshot.risk_filter_strength, signal_state: snapshot.signal_state,
+        diagnostics,
+      });
+      if (detail.length > 1900) throw new Error("quant_result_too_large");
+      succeeded = true;
     }
   } catch (error) {
     succeeded = false;
