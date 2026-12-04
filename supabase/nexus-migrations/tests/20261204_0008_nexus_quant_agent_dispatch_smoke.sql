@@ -7,7 +7,7 @@ begin
  if not found or v_agent.status<>'approved' or v_agent.capability_manifest->>'execute_trade'<>'false'
   or v_agent.capability_manifest->>'withdraw'<>'false' then raise exception 'quant agent registry contract failed'; end if;
  perform public.nexus_set_runtime_controls(true,false,false,1::smallint,1::smallint,0::numeric,'quant-agent-smoke','proposal-only quant bridge smoke');
- v_task:=public.nexus_enqueue_task('quant.analyze','smoke-test','quant-bridge-smoke-20261204','{"symbol":"BTCUSDT","timeframe":"H1"}',50);
+ v_task:=public.nexus_enqueue_task('quant.analyze','smoke-test','quant-bridge-smoke-20261204','{"symbol":"BTCUSDT","timeframe":"H1"}',50::smallint);
  select * into v_row from nexus.tasks where id=v_task;
  if v_row.task_type<>'quant.analyze' or v_row.assigned_agent_id is distinct from v_agent.id
   or v_row.autonomy_stage<>'propose' or v_row.status<>'queued' or v_row.max_attempts<>3 or v_row.deadline_at is null then
