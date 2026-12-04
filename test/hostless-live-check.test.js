@@ -71,7 +71,6 @@ const healthyReport = () => ({
     dex_screener: { http: 200, status: 'success', pair_count: 1, same_pool_found: true }
   },
   quant_workspace: { page_http: 200, script_http: 200, bridge_present: true, dispatch_button_present: true, script_link_present: true, dispatch_action_present: true, task_status_action_present: true, no_order_policy_present: true }
-  }
 });
 
 test('live gate accepts ready storage and complete provider probes', () => {
