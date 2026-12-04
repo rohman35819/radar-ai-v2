@@ -2,7 +2,7 @@
 begin;
 insert into nexus.agents(division_code,name,version,status,capability_manifest,permission_profile_id,prompt_revision)
 values('04','Quant Trading Agent','1.0.0','approved',
- '{"read_public_market":true,"run_quant_engine":true,"propose_signal":true,"paper_trade":false,"read_private_account":false,"execute_trade":false,"withdraw":false}'::jsonb,
+ '{"read_public_market":true,"run_quant_engine":true,"propose_signal":false,"paper_trade":false,"read_private_account":false,"execute_trade":false,"withdraw":false}'::jsonb,
  'quant-research-readonly-v1','quant-engine@develop-d32fbae')
 on conflict(division_code,name,version) do update set status='approved',capability_manifest=excluded.capability_manifest,
  permission_profile_id=excluded.permission_profile_id,prompt_revision=excluded.prompt_revision,updated_at=now();

@@ -33,6 +33,7 @@ test("migration restricts Quant agent to proposal-only public research",()=>{
  const sql=read("supabase/nexus-migrations/20261204_0008_nexus_quant_agent_dispatch.sql");
  assert.match(sql,/'quant\.analyze'/);
  assert.match(sql,/"execute_trade":false/);
+ assert.match(sql,/"propose_signal":false/);
  assert.match(sql,/"withdraw":false/);
  assert.match(sql,/autonomy_stage=1/);
  assert.match(sql,/then 3 else 1 end/);

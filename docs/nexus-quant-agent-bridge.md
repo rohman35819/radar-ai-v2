@@ -4,7 +4,7 @@
 Connect the existing deterministic TypeScript Quant engine to the canonical NEXUS queue without rebuilding the Quant workspace or granting financial permissions.
 
 ## Scope
-- Agent registry: `Quant Trading Agent`, Division 04, approved for public market reads, deterministic Quant evaluation and signal proposals only.
+- Agent registry: `Quant Trading Agent`, Division 04, approved for public market reads and deterministic Quant evaluation only; no directional signal is emitted until rolling formula history is persisted and validated.
 - Task type: `quant.analyze`, autonomy stage `propose`.
 - Market data: Binance USD-M public REST candles, book ticker and depth for BTCUSDT/ETHUSDT only.
 - Engine: existing `src/quant/quantEngine.ts` plus formula batches 24–41 bundled into the Edge Function; batches 1–23 are in the engine module.
