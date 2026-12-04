@@ -2,7 +2,9 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
 const source=fs.readFileSync(require.resolve('../supabase/functions/nexus-agent-runtime/index.ts'),'utf8');
 test('NEXUS worker cannot approve knowledge or execute unknown task types',()=>{
- assert.match(source,/ALLOWED_WORKER_TASKS\s*=\s*new Set\(\["system\.healthcheck",\s*"knowledge\.ingest"\]\)/);
+ assert.match(source,/ALLOWED_WORKER_TASKS\s*=\s*new Set\(\["system\.healthcheck",\s*"knowledge\.ingest",\s*"quant\.analyze"\]\)/);
+ assert.match(source,/quant_agent_not_assigned/);
+ assert.match(source,/nexus-quant-agent/);
  assert.doesNotMatch(source,/nexus_approve_knowledge|knowledge\.approve|action\s*===\s*"approve"/);
  assert.match(source,/task_type_not_allowed/);
  assert.match(source,/approval:\s*"proposed"/);
