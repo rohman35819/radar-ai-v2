@@ -78,10 +78,8 @@
 - Exact source-head checks passed on c9a19d0; CI-generated report commit 885917ae has action_required runs; latest branch after docs updates needs full exact-head validation before merge.
 - Live orders/withdrawals and paid services OFF; production main/Hostless unchanged/unverified.
 
-
-## Autonomous Position Manager — 4 December 2026
-- Branch `feat/autonomous-position-manager-p0` from verified develop `69dd74e` adds `src/apm/` orchestration: discovery (planned/manual/unknown), multi-position adoption, TP1/2/3 + runner, partial-fill resizing, lease/fencing heartbeat, duplicate-order cancel, restart/reconnect reconciliation, AI proposal routing through PR #279 RiskValidator, kill switch and dead-letter. Reuses Protection Engine/Watchdog/ExchangeAdapter; no duplicate engine or scheduler. Handoff: `docs/apm-architecture.md`.
-- Verified at head `37478a4`: APM tests 20/20, full npm test 517/517, strict TypeScript clean; exact-head CI green (test, bundle, branch policy, Gitleaks, Trivy). PR #288 merged to develop as `07e6a98d27e660277b3683d770e869080331b81b`. Manual divisional review: not performed (temporary override).
-- Live trading/withdrawals/paid services and production deploy remain OFF. Still OPEN: credential-gated testnet drill, production SQL/runtime activation, written Divisi 01/05 sign-offs and BOS approval for live execution.
-- Worker-path verification (4 Dec): canonical Divisi 06 Edge worker Stage 0/1 allowlists only `system.healthcheck` / `knowledge.ingest` and cannot place trading orders; APM is NOT connected to that scheduler. Added fail-closed `src/apm/worker-path.mts` adapter (claim/start/heartbeat/finish, fencing, effects, backoff/dead-letter); 8/8 WP tests, full suite 525/525, TypeScript clean. Testnet drill still credential-gated and not executed (no credentials present). No production queue/cron/schema/Vault change.
-- NEXT: BOS provisions ephemeral testnet credentials for the real drill and decides whether an authorised trading task type may ever enter the canonical worker. APM stays simulation-only; no live execution or deployment.
+## 4 Dec 2026 — NEXUS Quant Agent bridge
+- Branch `feat/nexus-quant-agent-bridge-20261204` adds explicit Chat dispatch → `quant.analyze` queue → registered Division 04 Quant agent → scheduled worker → existing TypeScript Quant engine.
+- Public Binance USD-M data only, BTCUSDT/ETHUSDT. One-shot run reports `WARMUP_REQUIRED`; no actionable signal, paper/testnet/live order, private account access or withdrawal.
+- Proposal-only Stage 1, Rp0, concurrency 1. PR/CI and production deployment pending.
+- APM remains separate; testnet drill still requires ephemeral credentials and explicit authorization.

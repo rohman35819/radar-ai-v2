@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+const read=(file)=>fs.readFileSync(path.join(process.cwd(),file),"utf8");
+
+test("NEXUS queues only explicit Quant analysis requests",()=>{
+ const chat=read("supabase/functions/nexus-chat/index.ts");
+ assert.match(chat,/quantRunRequested/);
+ assert.match(chat,/p_task_type:"quant\.analyze"/);
+ assert.match(chat,/nexus-agent-runtime/);
+ assert.match(chat,/SERVER-VERIFIED QUANT DISPATCH/);
+});
+
+test("canonical worker requires an assigned Quant agent and calls the server-side runner",()=>{
+ const runtime=read("supabase/functions/nexus-agent-runtime/index.ts");
+ assert.match(runtime,/"quant\.analyze"/);
+ assert.match(runtime,/assigned_agent_id/);
+ assert.match(runtime,/nexus-quant-agent/);
+});
+
+test("Quant runner is public-market research only and emits no actionable signal or order",()=>{
+ const agent=read("supabase/functions/nexus-quant-agent/index.ts");
+ assert.match(agent,/createDefaultEngine/);
+ assert.match(agent,/binance\.com\/fapi\/v1/);
+ assert.match(agent,/WARMUP_REQUIRED/);
+ assert.match(agent,/orders_created: false/);
+ assert.match(agent,/withdrawal: false/);
+ assert.doesNotMatch(agent,/\/fapi\/v1\/order|\/withdraw|apiKey|secretKey/i);
+});
+
+test("migration restricts Quant agent to proposal-only public research",()=>{
+ const sql=read("supabase/nexus-migrations/20261204_0008_nexus_quant_agent_dispatch.sql");
+ assert.match(sql,/'quant\.analyze'/);
+ assert.match(sql,/"execute_trade":false/);
+ assert.match(sql,/"withdraw":false/);
+ assert.match(sql,/autonomy_stage=1/);
+ assert.match(sql,/then 3 else 1 end/);
+});

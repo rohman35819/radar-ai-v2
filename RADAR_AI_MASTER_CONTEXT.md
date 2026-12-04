@@ -4732,3 +4732,12 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Added `src/apm/worker-path.mts` (`ApmTaskRunner`, `MemoryWorkerRpc`) as an isolated, fail-closed verification adapter: one bounded task per invocation, claim/start/heartbeat/finish with fencing, runtime-control gate (enabled, unpaused, kill switch OFF, budget 0, concurrency 1, stage 0/1), bounded exponential backoff with jitter, dead-letter, first-wins effect ledger and audit. Trading task types are denied by default. No production schema, queue, cron, Vault value, Edge Function or credential was changed.
 - Verification: `node --test test/apm-worker-path.test.js` **8/8** (controls denial, canonical allowlist denial, completed bounded task, replay idempotency, stale fence, lease-expiry takeover, retry→dead-letter, Stage 1 healthcheck ignored); full `npm test` **525/525**; strict TypeScript clean.
 - This is contract-level evidence only. It does not claim worker activation, offline autonomy, live execution or deployment. NEXT: BOS must provision ephemeral testnet credentials for the real drill and decide whether a future authorised trading task type may enter the canonical worker; until then APM stays simulation-only.
+
+
+## 2026-12-04 — NEXUS Quant Agent Bridge (PR pending)
+- Added a proposal-only `Quant Trading Agent` registry identity for Division 04, reusing the existing `src/quant/quantEngine.ts` and formula batches 24–41; no duplicate strategy engine.
+- Added a bounded `quant.analyze` task path from explicit NEXUS Chat commands through durable `nexus.tasks` and the canonical scheduled worker.
+- Quant Edge Function reads Binance USD-M public data only (BTCUSDT/ETHUSDT). No private account data, credentials, order endpoints or exchange execution.
+- One-shot invocation has no persisted rolling formula history; it reports a research snapshot with `WARMUP_REQUIRED` and emits no directional signal, paper order, testnet order, live order or withdrawal.
+- Proposed migration sets Stage 1 proposal-only; daily budget USD 0, concurrency 1. APM and Exchange Order Adapter remain disconnected.
+- Branch `feat/nexus-quant-agent-bridge-20261204`; exact-head CI and production deployment remain pending. Do not claim live integration until deployed and smoke-tested.
