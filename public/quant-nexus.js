@@ -163,9 +163,15 @@ async function run(){
 function init(){
  if(!button||!status||!result)return;
  const session=readSession();
- if(session?.access_token){button.disabled=false;status.textContent='Sesi NEXUS ditemukan. Quant Agent siap menerima tugas.'}
- else{button.disabled=true;status.textContent='Belum ada sesi NEXUS di tab ini. Masuk ke NEXUS terlebih dahulu.'}
+ if(session?.access_token){
+  button.disabled=false;status.textContent='Sesi NEXUS ditemukan. Quant Agent siap menerima tugas.';
+  if(preflightButton){preflightButton.disabled=false;preflightStatus.textContent='Sesi NEXUS ditemukan. Pemeriksaan Exchange read-only siap.'}
+ }else{
+  button.disabled=true;status.textContent='Belum ada sesi NEXUS di tab ini. Masuk ke NEXUS terlebih dahulu.';
+  if(preflightButton){preflightButton.disabled=true;preflightStatus.textContent='Masuk ke NEXUS terlebih dahulu.'}
+ }
  button.addEventListener('click',run);
+ if(preflightButton)preflightButton.addEventListener('click',runPreflight);
 }
 init();
 })();
