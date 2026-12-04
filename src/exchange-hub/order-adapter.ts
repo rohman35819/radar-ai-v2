@@ -32,6 +32,7 @@ function createBinanceTestnetOrderAdapter({ env = process.env, fetchImpl = globa
     let body;
     try { body = await response.json(); } catch { throw new OrderAdapterError('BINANCE_TESTNET_INVALID_RESPONSE', 502); }
     if (!response.ok || (body && typeof body.code === 'number' && body.code < 0)) {
+      if (response.status >= 500) throw new OrderAdapterError('BINANCE_TESTNET_AMBIGUOUS_UPSTREAM', 502);
       const code = body && Number.isFinite(Number(body.code)) ? 'BINANCE_TESTNET_API_' + Math.abs(Number(body.code)) : 'BINANCE_TESTNET_HTTP_' + response.status;
       throw new OrderAdapterError(code, response.status === 429 ? 429 : 502);
     }
@@ -90,7 +91,7 @@ function createBinanceTestnetOrderAdapter({ env = process.env, fetchImpl = globa
       result = await request('POST', '/fapi/v1/order', payload, true);
     } catch (error) {
       // A timeout/network failure after POST is ambiguous. Query by the unique client ID; never retry POST.
-      if (!['BINANCE_TESTNET_NETWORK_ERROR'].includes(error.code)) throw error;
+      if (!['BINANCE_TESTNET_NETWORK_ERROR', 'BINANCE_TESTNET_INVALID_RESPONSE', 'BINANCE_TESTNET_AMBIGUOUS_UPSTREAM'].includes(error.code)) throw error;
       try {
         result = await request('GET', '/fapi/v1/order', { symbol, origClientOrderId: clientOrderId }, true);
       } catch { throw new OrderAdapterError('ORDER_RESULT_UNKNOWN_NO_RETRY', 504); }
