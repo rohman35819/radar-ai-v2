@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { summarizeSnapshot, summarizeQuantWorkspace } = require('../scripts/hostless-live-check');
+const { summarizeSnapshot, summarizeQuantWorkspace, summarizeOrderAdapter } = require('../scripts/hostless-live-check');
 
 test('Hostless diagnostics expose only safe on-chain and GoPlus configuration status', () => {
   const result = summarizeSnapshot({
@@ -70,12 +70,13 @@ const healthyReport = () => ({
       sources: { funding: { ok: true }, open_interest: { ok: true }, open_interest_history: { ok: true }, taker_flow: { ok: true } } },
     dex_screener: { http: 200, status: 'success', pair_count: 1, same_pool_found: true }
   },
-  quant_workspace: { page_http: 200, script_http: 200, bridge_present: true, dispatch_button_present: true, script_link_present: true, dispatch_action_present: true, task_status_action_present: true, no_order_policy_present: true }
+  quant_workspace: { page_http: 200, script_http: 200, bridge_present: true, dispatch_button_present: true, script_link_present: true, dispatch_action_present: true, task_status_action_present: true, no_order_policy_present: true },
+  exchange_order_adapter: { http: 200, present: true, enabled: false, ready: false, environment: 'testnet', live_orders_supported: false, live_trading_enabled: false }
 });
 
 test('live gate accepts ready storage and complete provider probes', () => {
   assert.deepEqual(evaluateHealth(healthyReport()), {
-    storage: true, snapshot: true, news: true, binance_futures: true, dex_screener: true, quant_workspace: true
+    storage: true, snapshot: true, news: true, binance_futures: true, dex_screener: true, quant_workspace: true, exchange_order_adapter: true
   });
 });
 test('live gate rejects storage errors and stale snapshots', () => {
@@ -114,4 +115,17 @@ test('LIVE gate rejects a deployment without the NEXUS Quant UI bridge',()=>{
  const report=healthyReport();
  report.quant_workspace.script_http=404;
  assert.equal(evaluateHealth(report).quant_workspace,false);
+});
+
+test('Hostless LIVE exchange probe requires a present Testnet-only adapter with live disabled',()=>{
+ const response={http:200,data:{exchanges:{binance:{order_adapter:{enabled:false,ready:false,environment:'testnet',live_orders_supported:false,live_trading_enabled:false}}}}};
+ const adapter=summarizeOrderAdapter(response);
+ assert.equal(adapter.present,true);
+ assert.equal(adapter.environment,'testnet');
+ assert.equal(adapter.live_orders_supported,false);
+ assert.equal(adapter.live_trading_enabled,false);
+ const report=healthyReport();
+ report.exchange_order_adapter.enabled=true;
+ report.exchange_order_adapter.live_trading_enabled=true;
+ assert.equal(evaluateHealth(report).exchange_order_adapter,false);
 });
