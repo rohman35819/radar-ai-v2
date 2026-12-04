@@ -3492,3 +3492,64 @@ BOS memberikan kewenangan tetap kepada AI untuk mengusulkan dan menetapkan tamba
 - Moved `/api/quant/binance` ahead of the global limiter and gave it a dedicated 120 req/min limiter (`QUANT_BINANCE_LOCAL_RATE_LIMITED`); reduced browser polling to ticker 30 s and klines 300 s; bundle bumped to `quant-live.js?v=3`.
 - No auth/login, live trading, withdrawal or menu change. `node --check server.js` OK and `npm test` run separately before merge.
 
+
+## 4 December 2026 — Quant signal warm-up and NEXUS execution boundary
+- Merged PR #298 at `12bea7df025c9d491f4a73c0e6fd721920fe732d`; source of deployed `nexus-quant-agent` and `nexus-agent-runtime` now tracked in GitHub under `supabase/functions/`.
+- Deployed Supabase Edge Functions on primary project `radar-nexus-core`: `nexus-quant-agent` v2 and `nexus-agent-runtime` v17. Both report ACTIVE and retain JWT verification.
+- Quant engine's per-invocation rolling history was previously empty, causing every run to report `WARMUP_REQUIRED`. It now rebuilds 20 closed-bar observations without reusing current order-book/ticker data in historical evaluations, avoiding look-ahead bias.
+- Verified live Task Queue execution: task `7613efdd-7e65-49a0-91ec-f3b51b8789d0` (`quant.analyze`, BTCUSDT H1) claimed, started and completed successfully in one attempt. Output: 186 formulas, 134 evaluated, 127 history-ready, 20 warm-up bars; `NO_SIGNAL` because direction was neutral (composite score -0.0382) and risk filter 0.4213 was below 0.60. Market freshness, spread and depth gates passed. No trade plan or order was created.
+- Quant Trading Agent registry permission updated to `quant-proposal-only-v1`: `propose_signal=true`, `read_public_market=true`, `run_quant_engine=true`; `read_private_account=false`, `paper_trade=false`, `execute_trade=false`, `withdraw=false`.
+- NEXUS chat already dispatches quant requests through `nexus_enqueue_task` and `nexus-agent-runtime`; PR #299 clarifies proposal-only signal/SL/TP reporting and keeps order dispatch disabled.
+- PR #293 contains the Testnet-only order adapter and authenticated Hostless backend route. Code is tested (241/241), Trivy and Gitleaks passed, but merge is currently blocked by four required external GitHub app checks that remain queued (Netlify, Render, Northflank, Hostless; Supabase integration also queued). Do not bypass branch protection. Hostless Build/LIVE deployment is not verified.
+- No Binance Testnet credentials are configured or verified in NEXUS. Testnet order execution remains OFF; live trading and withdrawals remain OFF.
+
+## 4 December 2026 — Quant workspace bridge implementation
+- Added authenticated `quant_analyze` and `quant_task_status` actions to NEXUS chat Edge Function. The action validates BTCUSDT/ETHUSDT and approved timeframes, enqueues only `quant.analyze`, invokes the existing worker, and returns an owner-scoped task status.
+- Added additive SQL migration `supabase/migrations/20261204_nexus_task_status.sql`: service-role-only `public.nexus_get_task_status`, owner-scoped by `requested_by`, exposing `output_ref` only after success. Migration has passed a rollback-only syntax check; not yet applied to production.
+- Added a Quant workspace panel and `public/quant-nexus.js` using the existing NEXUS session. It submits a quant analysis task and renders proposal-only signal/SL/TP or explicit blockers. It does not submit orders.
+- UI and Edge Function changes are in PR #300 branch `hotfix/quant-ui-nexus-bridge`; tests are added but CI and Supabase deployment are pending. Hostless LIVE cannot be claimed until required external checks and Build/LIVE verification complete.
+
+## 4 December 2026 — Quant workspace and deployment verification update
+- PR #300 merged into `main` at `b0915bdf900758c7d93d1ff77a5c798d3d5b4aed`. It adds authenticated Quant UI dispatch to NEXUS Task Queue and proposal-only result rendering.
+- Applied Supabase migration `nexus_task_status_20261204` to primary project `radar-nexus-core`. Verified: owner match returns the task, wrong owner returns NULL, anon/authenticated cannot execute the RPC, service_role can execute it. RPC only returns output for `quant.analyze` tasks after success.
+- Deployed `nexus-chat` Edge Function v26 ACTIVE with `quant_analyze` and `quant_task_status` actions. Dispatch is owner-authenticated, BTCUSDT/ETHUSDT and allowlisted timeframe only, with one owner/symbol/timeframe task per five-minute bucket.
+- Quant workspace UI source is merged to main. The page reuses the existing NEXUS session and displays deterministic signal/SL/TP proposal or rejection blockers; it never submits orders.
+- Latest Hostless monitor after PR #300: LIVE readiness and snapshot/provider probes passed, but deployment metadata retrieval failed before recording HTTP status. This does not prove the new UI commit is live. PR #301 makes non-200 metadata status explicit as UNKNOWN and adds a LIVE check for the Quant panel/script.
+- PR #293's Testnet adapter code has passing tests/security but its branch is now 2 commits behind main and diverged; four required external GitHub app checks remain queued (Netlify, Render, Northflank, Hostless; Supabase integration also queued). Rebase/recreate the adapter PR from current main before final merge. Do not bypass branch protection.
+- Testnet credentials remain unconfigured/unverified; NEXUS order dispatch is not registered; Testnet orders, live trading and withdrawals remain OFF.
+
+## 4 December 2026 — Exchange Order Adapter rebased onto current main
+- Root cause confirmed: the production Exchange Hub previously had only Binance read-only account/market GET methods and no order adapter or order POST route. The configured production Binance credential is read-only and must not be reused for Testnet.
+- Rebased adapter implementation on current main in `hotfix/exchange-order-adapter-rebased`: `src/exchange-hub/order-adapter.ts`, generated `lib/exchange-hub/order-adapter.js`, authenticated `POST /api/exchanges/binance/testnet/orders`, server injection, build manifest and regression tests.
+- Adapter is Binance USD-M Futures Testnet only, host pinned to `testnet.binancefuture.com`, fail-closed unless both Testnet flags and separate Testnet credentials are configured. Default notional cap USDT 25; hard configured cap USDT 100. Existing production Binance account/market service remains read-only.
+- Order route uses timing-safe ADMIN_TOKEN authentication, 10 KB request cap, symbol/side/quantity/lot-size/min-notional validation, clientOrderId lookup-before-submit and ambiguity recovery without blind POST retries.
+- This is an adapter foundation only: no NEXUS order-task bridge, no durable order ledger, no position sizing/risk/kill-switch integration, no protective SL/TP bracket orders, no Testnet credentials, no live order or withdrawal.
+- Original PR #293 branch became diverged after PR #300/#301 main updates. New rebased branch will receive fresh CI/security and Hostless checks; no Hostless Build/LIVE deployment claimed yet.
+
+## 4 December 2026 — Exchange adapter merged; LIVE deployment gate remains
+- PR #302 merged to main at b6d3cee0299d8e1d2a7b4d62b22cd0aaf05a987c. Exchange Hub now contains the Binance Futures Testnet-only adapter and authenticated order endpoint.
+- Adapter remains fail-closed by default: dual Testnet flags OFF, separate Testnet credentials required, pinned Testnet endpoint, default USDT 25 cap and hard maximum USDT 100. Production Binance integration remains read-only.
+- Hostless LIVE monitor after the merge still reports exchange_order_adapter.present=false; the deployed Hostless runtime has not yet been verified to contain the merged adapter. Quant workspace UI probe is present from the previous deployment.
+- Hostless deployment metadata step still fails; PR #303 adds sanitized deployment ID/status/commit logging so the next monitor run can distinguish API permission, failed build, stale commit or pending deployment.
+- No Testnet credentials have been configured; no NEXUS order-task bridge, durable order ledger, risk/kill-switch integration or protective SL/TP order management. No Testnet/live orders or withdrawals.
+
+## 4 December 2026 — Hostless deployment diagnostic logging merged
+- PR #304 merged to main at 8584fe2dfc3cd65186d3a4f29514d0402285eae9. The Hostless monitor now logs sanitized app/deployment ID/status and deployed-vs-expected commit; no tokens or raw payloads.
+- Last verified LIVE probe: Quant workspace page and script return HTTP 200 and all NEXUS dispatch/status markers are present. Exchange Hub status returns HTTP 200 but has no `exchanges.binance.order_adapter` field yet.
+- Therefore Quant UI is LIVE, but Exchange Order Adapter is still not present in Hostless LIVE despite PR #302 being merged to main. Hostless deployment commit/status remains unverified pending next monitor run.
+- If metadata shows stale deployment or failed build, resolve Hostless GitHub integration/build. If API returns 401/403, update GitHub Actions `HOSTLESS_API_KEY` with a least-privilege `deployments:read` key; never paste it into chat.
+
+## 4 December 2026 — Hostless LIVE adapter verified; deployment still building
+- Hostless monitor run 47321332852 succeeded. LIVE Quant workspace checks passed: page/script HTTP 200, NEXUS dispatch/status markers present.
+- LIVE Exchange Hub status returned HTTP 200 with adapter present, `environment=testnet`, `enabled=false`, `ready=false`, `live_orders_supported=false`, `live_trading_enabled=false`. Adapter is deployed and remains safely disabled.
+- Hostless deployment API returned deployment ID `6b129d4af7463eedb6b93b6a`, status `BUILD_STARTED`, deployment commit `c4a58ac202082493c8e7df2cf2fc209a326a2a52`, expected main commit `a1eb03d0bcf738615fcf9c4ed7332399da2263d5`. The deployment is in progress; do not mark Hostless Build complete until a later monitor confirms success.
+- PR #307 classifies BUILD_STARTED as pending and adds the adapter's `configured` boolean to LIVE diagnostics so separate Testnet credential readiness can be verified.
+- No NEXUS order-task bridge, durable order ledger, risk/kill-switch integration or protective SL/TP order management is complete. No Testnet order has been submitted; live trading and withdrawals remain OFF.
+
+## 4 December 2026 — Division 03 Exchange read-only preflight connected
+- PR #308 merged to `main` at `0311a11e8f8d52ad7a690a74a869a6ef2c34f4df`. Exact-head test run #47339811659 passed 265/265 tests; security run #47339811697 passed both Trivy and Gitleaks; branch-source policy passed.
+- Fixed the Exchange preflight UI button wiring in `public/quant-nexus.js`; session presence now enables the button and binds it to the authenticated preflight action. Regression tests preserve both `quant_analyze` and `quant_task_status` while checking the Exchange actions.
+- Applied Supabase migration `nexus_exchange_preflight_status_20261204` to `radar-nexus-core` (ref `zhvznjcsxrtybqcpbryu`). The `nexus_get_exchange_preflight_status(text,uuid)` RPC is service-role-only, owner-scoped, and only reveals output after task success. Verified anon/authenticated EXECUTE=false, service_role EXECUTE=true; wrong owner returns NULL.
+- Deployed `nexus-agent-runtime` v18 ACTIVE and `nexus-chat` v27 ACTIVE, both `verify_jwt=true`. Cron `nexus-edge-worker-tick` remains active every minute.
+- Verified real Cron → scheduled worker → runtime → Exchange status preflight task `6a5def18-f885-4275-846b-351dc8c40f41` completed `succeeded` (attempt 1) with `task.claim`, `task.start`, `task.heartbeat`, `task.finish` and `worker.tick` audit evidence. Binance adapter present, environment=testnet, `configured=false`, `enabled=false`, `ready=false`, live order support=false, live trading=false. Blockers: `TESTNET_CREDENTIALS_NOT_CONFIGURED`, `TESTNET_ORDER_GATE_CLOSED`, `TESTNET_ADAPTER_NOT_READY`.
+- Scope: Division 03 is connected to NEXUS for read-only adapter preflight only. Division 03 is NOT yet a separately registered/approved Agent Platform agent; registry still contains Division 04 only. The browser UI-to-chat authenticated dispatch has static regression coverage but still needs a BOS browser-session E2E check. Testnet order dispatch, dedicated Testnet credentials, order ledger, risk/SL-TP controls and live trading are not enabled. Withdrawals remain prohibited. No order was submitted.
