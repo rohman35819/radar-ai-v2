@@ -20,8 +20,8 @@ test('adapter validates inputs and caps testnet notional before sending an order
     env: { BINANCE_TESTNET_ENABLED: '1', BINANCE_TESTNET_TRADING_ENABLED: '1', BINANCE_TESTNET_API_KEY: 'key', BINANCE_TESTNET_API_SECRET: 'secret' },
     fetchImpl: async () => { calls++; return response({}); },
   });
-  await assert.rejects(api.placeMarketOrder({ symbol: 'BTCUSDT', side: 'BUY', quantity: 1, clientOrderId: 'radar-test-0001' }), e => e.code === 'BINANCE_TESTNET_API_2013' || e.code === 'INVALID_TESTNET_RISK_CAP');
-  assert.equal(calls, 1);
+  await assert.rejects(api.placeMarketOrder({ symbol: 'BTCUSDT', side: 'HOLD', quantity: 1, clientOrderId: 'radar-test-0001' }), e => e.code === 'INVALID_SIDE');
+  assert.equal(calls, 0);
 });
 
 test('adapter signs requests server-side and submits only bounded market orders to Futures Testnet', async () => {
