@@ -83,7 +83,7 @@ Deno.serve(async (req: Request) => {
     ]);
     const btc = parseCandles(btcRaw, intervalMs, now), eth = parseCandles(ethRaw, intervalMs, now);
     const candles = symbol === "BTCUSDT" ? btc : eth;
-    const snapshot = createDefaultEngine({ monteCarloPaths: 128 }).evaluateAll({
+    const snapshot = createDefaultEngine().evaluateAll({
       symbol, timeframe: timeframe as TimeframeId, candles, benchmarkCandles: btc,
       peerCandles: { BTCUSDT: btc, ETHUSDT: eth },
       ticker: parseTicker(tickerRaw, symbol), orderBook: parseOrderBook(depthRaw), now,
