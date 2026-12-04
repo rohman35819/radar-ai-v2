@@ -32,9 +32,9 @@ Deno.serve(async(req:Request)=>{
   const allowedTimeframes=new Set(["M5","M15","M30","H1","H4","D1"]);
   if(!allowedSymbols.has(symbol))return reply({error:"symbol_not_allowed"},400);
   if(!allowedTimeframes.has(timeframe))return reply({error:"timeframe_not_allowed"},400);
-  const requestId=typeof body.request_id==="string"?body.request_id:"";
-  if(!/^[A-Za-z0-9_-]{8,80}$/.test(requestId))return reply({error:"request_id_invalid"},400);
-  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(owner+"|quant-ui|"+requestId));
+  // One owner/symbol/timeframe dispatch per five-minute bucket prevents queue flooding.
+  const requestBucket=Math.floor(Date.now()/300000);
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(owner+"|quant-ui|"+symbol+"|"+timeframe+"|"+requestBucket));
   const idempotencyKey="quant-ui-"+Array.from(new Uint8Array(digest)).map((v)=>v.toString(16).padStart(2,"0")).join("");
   const {data:taskId,error:enqueueError}=await db.rpc("nexus_enqueue_task",{
    p_task_type:"quant.analyze",p_requested_by:owner,p_idempotency_key:idempotencyKey,
