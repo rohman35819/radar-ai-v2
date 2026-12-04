@@ -39,6 +39,20 @@ async function requestText(path) {
   }
 }
 
+function summarizeOrderAdapter(response) {
+  const data = response && response.data || {};
+  const adapter = data.exchanges && data.exchanges.binance && data.exchanges.binance.order_adapter || null;
+  return {
+    http: response && response.http || null,
+    present: !!adapter,
+    enabled: adapter ? adapter.enabled === true : null,
+    ready: adapter ? adapter.ready === true : null,
+    environment: adapter && adapter.environment || null,
+    live_orders_supported: adapter ? adapter.live_orders_supported === true : null,
+    live_trading_enabled: adapter ? adapter.live_trading_enabled === true : null
+  };
+}
+
 function summarizeQuantWorkspace(page, script) {
   const html = typeof page?.text === 'string' ? page.text : '';
   const js = typeof script?.text === 'string' ? script.text : '';
@@ -136,7 +150,7 @@ function summarizeDex(result, http) {
 async function main() {
   let host = 'invalid-url';
   try { host = new URL(baseUrl).host; } catch { /* Report invalid base without echoing environment value. */ }
-  const [ready, snapshot, quantPage, quantScript] = await Promise.all([request('/api/ready'), request('/api/snapshot'), requestText('/quant.html'), requestText('/quant-nexus.js')]);
+  const [ready, snapshot, quantPage, quantScript, exchangeStatus] = await Promise.all([request('/api/ready'), request('/api/snapshot'), requestText('/quant.html'), requestText('/quant-nexus.js'), request('/api/exchanges/status')]);
   const pool = Array.isArray(snapshot.data?.early_gems)
     ? snapshot.data.early_gems.find((item) => item && item.network_id && item.token_address)
     : null;
@@ -160,6 +174,7 @@ async function main() {
       ...summarizeSnapshot(snapshot.data)
     },
     quant_workspace: summarizeQuantWorkspace(quantPage, quantScript),
+    exchange_order_adapter: summarizeOrderAdapter(exchangeStatus),
     provider_probes: {
       binance_futures: summarizeDerivatives(derivatives, derivatives.http),
       dex_screener: summarizeDex(dex, dex.http),
@@ -191,14 +206,17 @@ function evaluateHealth(report) {
     && Object.values(futures.sources).every((source) => source && source.ok === true);
   const dex = providers.dex_screener || {};
   const quant = report && report.quant_workspace || {};
+  const adapter = report && report.exchange_order_adapter || {};
+  const orderAdapterOk = adapter.http === 200 && adapter.present === true && adapter.environment === 'testnet'
+    && adapter.live_orders_supported === false && adapter.live_trading_enabled === false;
   const quantWorkspaceOk = quant.page_http === 200 && quant.script_http === 200 && quant.bridge_present === true
     && quant.dispatch_button_present === true && quant.script_link_present === true
     && quant.dispatch_action_present === true && quant.task_status_action_present === true
     && quant.no_order_policy_present === true;
   const dexOk = dex.http === 200 && dex.status === 'success'
     && Number(dex.pair_count) > 0 && dex.same_pool_found === true;
-  return { storage: !!storageOk, snapshot: !!snapshotOk, news: !!newsOk, binance_futures: !!futuresOk, dex_screener: !!dexOk, quant_workspace: !!quantWorkspaceOk };
+  return { storage: !!storageOk, snapshot: !!snapshotOk, news: !!newsOk, binance_futures: !!futuresOk, dex_screener: !!dexOk, quant_workspace: !!quantWorkspaceOk, exchange_order_adapter: !!orderAdapterOk };
 }
 
 if (require.main === module) main();
-module.exports = { summarizeSnapshot, summarizeDerivatives, summarizeDex, summarizeQuantWorkspace, evaluateHealth };
+module.exports = { summarizeSnapshot, summarizeDerivatives, summarizeDex, summarizeQuantWorkspace, summarizeOrderAdapter, evaluateHealth };
