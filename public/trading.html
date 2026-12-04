@@ -25,6 +25,11 @@
   <div class="exchange-facts"><div><small>STATUS API</small><b id="api-state">Memeriksa konfigurasi server…</b></div><div><small>DATA MARKET</small><b>Publik · tanpa API key</b></div><div><small>AKSES AKUN</small><b>Read-only · Binance</b></div></div>
   <p class="exchange-note" id="exchange-note">API Key dan Secret tetap di server. Halaman ini memuat akun otomatis tanpa token browser; batasi akses halaman ke pemilik melalui pengaturan deployment.</p><p id="connection-feedback" role="status">Memeriksa status server…</p>
 </section>
+<section class="trade-panel order-adapter-panel" id="order-adapter-panel" aria-live="polite">
+  <div class="panel-heading"><div><h2>Exchange Order Adapter</h2><p>Binance USDⓈ-M Futures Testnet · pemeriksaan status tanpa mengirim order.</p></div><span class="pending" id="order-adapter-status" role="status">MEMERIKSA</span></div>
+  <div id="order-adapter-details" class="data-table-wrap"><p class="muted">Memeriksa status adapter dari server…</p></div>
+  <p class="exchange-note" id="order-adapter-note">Adapter hanya mendukung Testnet. Live orders dan withdrawal tidak tersedia.</p>
+</section>
 <section class="trade-panel account-panel" id="account-panel" aria-live="polite">
   <div class="panel-heading"><div><h2>Ringkasan akun</h2><p>Saldo, aset, dan posisi yang dibaca langsung dari API exchange.</p></div><div class="panel-tools"><span class="demo-tag">READ-ONLY</span></div></div>
   <div id="account-identity" class="account-identity" aria-live="polite"><div><small>IDENTITAS AKUN</small><b>Belum terhubung</b></div><span>Menunggu verifikasi API</span></div>
