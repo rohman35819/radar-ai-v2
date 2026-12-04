@@ -81,6 +81,6 @@
 
 ## Autonomous Position Manager — 4 December 2026
 - Branch `feat/autonomous-position-manager-p0` from verified develop `69dd74e` adds `src/apm/` orchestration: discovery (planned/manual/unknown), multi-position adoption, TP1/2/3 + runner, partial-fill resizing, lease/fencing heartbeat, duplicate-order cancel, restart/reconnect reconciliation, AI proposal routing through PR #279 RiskValidator, kill switch and dead-letter. Reuses Protection Engine/Watchdog/ExchangeAdapter; no duplicate engine or scheduler. Handoff: `docs/apm-architecture.md`.
-- Verified: APM tests 20/20, full npm test 517/517, strict TypeScript clean. Manual divisional review: not performed (temporary override).
+- Verified at head `37478a4`: APM tests 20/20, full npm test 517/517, strict TypeScript clean; exact-head CI green (test, bundle, branch policy, Gitleaks, Trivy). PR #288 merged to develop as `07e6a98d27e660277b3683d770e869080331b81b`. Manual divisional review: not performed (temporary override).
 - Live trading/withdrawals/paid services and production deploy remain OFF. Still OPEN: credential-gated testnet drill, production SQL/runtime activation, written Divisi 01/05 sign-offs and BOS approval for live execution.
 - NEXT: verify exact-head CI and decide PR to develop; APM is simulation-only until the remaining gates pass.
