@@ -52,6 +52,19 @@
     <div id="nexus-quant-result" class="quant-nexus-result" aria-live="polite"></div>
     <p class="quant-note">Batas keamanan: hasil hanya proposal. Paper order, Testnet order, live order dan withdrawal tetap OFF.</p>
   </section>
+
+  <section id="nexus-quant-bridge" class="quant-panel quant-nexus-panel">
+    <div class="quant-panel-head"><div><small>NEXUS TASK QUEUE · LIVE VERIFIED</small><h2>Quant Agent Dispatch</h2><p>Kirim analisis ke NEXUS Task Queue dan tampilkan sinyal deterministik beserta SL/TP proposal. Tidak mengirim order.</p></div><span class="quant-tag">PROPOSAL ONLY</span></div>
+    <div class="quant-nexus-controls">
+      <label>Symbol<select id="nexus-quant-symbol"><option value="BTCUSDT">BTCUSDT</option><option value="ETHUSDT">ETHUSDT</option></select></label>
+      <label>Timeframe<select id="nexus-quant-timeframe"><option value="M5">5 menit</option><option value="M15">15 menit</option><option value="M30">30 menit</option><option value="H1" selected>1 jam</option><option value="H4">4 jam</option><option value="D1">1 hari</option></select></label>
+      <button id="nexus-quant-run" class="quant-button" type="button" disabled>Jalankan Analisis Quant</button>
+      <a id="nexus-quant-auth-link" class="quant-button secondary" href="/nexus.html">Masuk NEXUS</a>
+    </div>
+    <p id="nexus-quant-status" class="quant-note" aria-live="polite">Periksa sesi NEXUS untuk mengaktifkan dispatch.</p>
+    <div id="nexus-quant-result" class="quant-nexus-result" aria-live="polite"></div>
+    <p class="quant-note">Batas keamanan: hasil hanya proposal. Paper order, Testnet order, live order dan withdrawal tetap OFF.</p>
+  </section>
   <section class="quant-stats" aria-label="Status modul">
     <article><small>RESEARCH ENGINE</small><b id="research-status">Memeriksa…</b><span id="research-detail">Pipeline Python</span></article>
     <article><small>VALIDATION GATE</small><b id="validation-status">BELUM TERVERIFIKASI</b><span>Out-of-sample & walk-forward</span></article>
@@ -138,6 +151,7 @@
 </div>
 <script src="/quant.js?v=1"></script>
 <script type="module" src="/quant-live.js?v=3"></script>
+<script src="/quant-nexus.js?v=1" defer></script>
 <script src="/quant-nexus.js?v=1" defer></script>
 <script src="/quant-nexus.js?v=1" defer></script>
 </body>
