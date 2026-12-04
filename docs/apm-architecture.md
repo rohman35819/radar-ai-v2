@@ -41,3 +41,9 @@ APM deliberately reuses `ProtectionEngine`, `RiskValidator`, `Watchdog`, `Exchan
 - Divisi 01/05: review `src/apm/*` and `test/apm.test.js`; security controls are automated (`redact`, venue guard, no withdrawal path), manual sign-off not performed under the temporary QA override.
 - Divisi 06: use the one canonical worker path; APM `run()` is an explicit loop only, not a scheduler. Production lease store is the additive SQL RPC set from migration 004.
 - Direktur Utama: next priority is the credential-gated testnet drill and the written sign-offs; only then may live execution be considered.
+
+## 6. Merge record
+
+- PR #288 merged to `develop` as `07e6a98d27e660277b3683d770e869080331b81b` from clean exact head `37478a47627adb52cea7247c04535aa1190630be`.
+- Exact-head CI on `37478a4`: `test` success (517/517), `build-browser-bundle` success, `Branch source policy` success, `Gitleaks` success, `Trivy` success. No secret or deletion in the diff.
+- No main release, Hostless deployment, live execution or withdrawal was performed. Written Divisi 01/05 sign-off and BOS approval remain OPEN.
