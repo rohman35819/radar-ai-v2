@@ -51,8 +51,9 @@
 ## Protection Engine / Issue #280 — 4 December 2026
 - PR #279 head `5efa561daab0bf710d03ed3cc999253cdd28b2d7`: security hardening, SQL atomic durable store + leased fenced worker, Binance Algo Order API trailing/CONDITIONAL support, testnet drill harness; additive migration 004 applies only to disposable PostgreSQL in CI. Full evidence: `docs/protection-engine-v2-handoff.md` §7 and master context §232.
 - Verified locally: protection tests 37/37; full npm test 483/483; strict TypeScript clean; diff check clean; no committed secrets. Manual divisional review: not performed (temporary override); written Divisi 01/05 sign-offs still OPEN.
-- Issue #280 gate status: items 1, 2, 4, 5, 6 prepared/automated; item 3 (real testnet drill) credential-gated and NOT executed. Run `RADAR_TESTNET_DRILL=1 node scripts/protection-testnet-drill.mjs --armed` only with ephemeral server-side testnet credentials. Live trading/withdrawals/paid resources and production deploy remain OFF.
-- NEXT: verify exact-head CI on `5efa561`, complete testnet drill, obtain written divisional sign-offs, then decide PR #279 → develop merge. APM (`feat/autonomous-position-manager-p0`) follows after this baseline is verified.
+- Issue #280 gate status: items 1, 2, 4, 5, 6 automated; item 3 (real testnet drill) credential-gated and NOT executed. Run `RADAR_TESTNET_DRILL=1 node scripts/protection-testnet-drill.mjs --armed` only with ephemeral server-side testnet credentials. Live trading/withdrawals/paid resources and production deploy remain OFF.
+- PR #279 merged to develop as `dea33d4233df17e9e66fedb4ae6066db8809ffba` from clean exact head `d9e5c4b0f77bdb6c47bfda31e4c033d73688bf8d`; CI green on that SHA: test 497/497, browser bundle, branch policy, Gitleaks, Trivy. `main` unchanged at `b2e8bb9ce2334c454bf89dff9e7b346389dafac4`.
+- NEXT: complete testnet drill and obtain written Divisi 01/05 sign-offs plus BOS approval before live execution; continue APM on the verified develop baseline. No main release/deployment or live trading is authorized.
 
 
 ## Quant status — Batch39, 4 Dec 2026
