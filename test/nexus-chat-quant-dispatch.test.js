@@ -25,9 +25,16 @@ test('NEXUS treats deterministic SL/TP output as a proposal and never as an orde
   assert.match(source,/action==="quant_analyze"/);
   assert.match(source,/action==="quant_task_status"/);
   assert.match(source,/nexus_get_task_status/);
-  assert.match(source,/exchange_order_adapter:"NOT_REGISTERED_OR_AUTHORIZED_IN_NEXUS"/);
+  assert.match(source,/exchange_order_adapter:"TESTNET_ONLY_READ_ONLY_PREFLIGHT_AVAILABLE_NO_ORDER_DISPATCH"/);
+  assert.match(source,/exchange_preflight_mode:"READ_ONLY_PREFLIGHT_ONLY_NO_ORDERS"/);
   assert.match(source,/exchange_credentials:"NO_NEXUS_SCOPED_ORDER_CREDENTIALS_VERIFIED"/);
   assert.match(source,/live_orders:"OFF",withdrawals:"PROHIBITED"/);
+  assert.match(source,/action==="exchange_preflight"/);
+  assert.match(source,/action==="exchange_preflight_status"/);
+  assert.match(source,/nexus_get_exchange_preflight_status/);
+  assert.match(source,/kind:"exchange_preflight"/);
+  assert.equal((source.match(/if\(action==="quant_analyze"\)/g)||[]).length,1);
+  assert.equal((source.match(/if\(action==="quant_task_status"\)/g)||[]).length,1);
 });
 
 test('NEXUS chat does not submit exchange orders from LLM output',()=>{
