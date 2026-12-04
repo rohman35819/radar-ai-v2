@@ -14,8 +14,8 @@ declare v_id uuid; v_agent_id uuid;
 begin
  if p_task_type not in ('knowledge.ingest','knowledge.approve','system.healthcheck','quant.analyze') then raise exception 'task type not allowlisted'; end if;
  if p_requested_by is null or length(trim(p_requested_by)) not between 1 and 128
-   or p_idempotency_key is null or length(trim(p_idempotency_key)) not between 1 and 160 then
-   raise exception 'requester and bounded idempotency key required';
+  or p_idempotency_key is null or length(trim(p_idempotency_key)) not between 1 and 160 then
+  raise exception 'requester and bounded idempotency key required';
  end if;
  if p_task_type='quant.analyze' then
   select id into v_agent_id from nexus.agents where division_code='04' and name='Quant Trading Agent'
@@ -25,13 +25,13 @@ begin
   if v_agent_id is null then raise exception 'quant agent not approved'; end if;
   if p_input_ref is null or octet_length(p_input_ref)>2048 then raise exception 'quant input required or too large'; end if;
  end if;
- insert into nexus.tasks(task_type,requested_by,assigned_agent_id,autonomy_stage,idempotency_key,input_ref,priority,max_attempts,deadline_at)
+ insert into nexus.tasks as existing(task_type,requested_by,assigned_agent_id,autonomy_stage,idempotency_key,input_ref,priority,max_attempts,deadline_at)
  values(p_task_type,p_requested_by,v_agent_id,case when p_task_type='quant.analyze' then 'propose' else 'observe' end,
   p_idempotency_key,p_input_ref,greatest(-100,least(100,coalesce(p_priority,0))),
   case when p_task_type='quant.analyze' then 3 else 1 end,
   case when p_task_type='quant.analyze' then now()+interval '15 minutes' else null end)
  on conflict(requested_by,idempotency_key) do update set updated_at=now()
-  where nexus.tasks.task_type=excluded.task_type and nexus.tasks.input_ref is not distinct from excluded.input_ref
+  where existing.task_type=excluded.task_type and existing.input_ref is not distinct from excluded.input_ref
  returning id into v_id;
  if v_id is null then raise exception 'idempotency key conflicts with another task'; end if;
  return v_id;
@@ -106,19 +106,23 @@ end $function$;
 revoke all on function public.nexus_claim_task(text,integer) from public,anon,authenticated;
 grant execute on function public.nexus_claim_task(text,integer) to service_role;
 
+-- Upgrade only an already-enabled, unpaused, kill-switch-off Stage 0 runtime.
+-- Disposable CI and any fail-closed deployment remain disabled at Stage 0.
 do $$
 begin
  update nexus.runtime_controls set autonomy_stage=1,updated_by='BOS',
   reason='BOS requested Quant research-agent integration: proposal-only public-market analysis; no private account, paper order, live order, withdrawal, paid resource, or trading permission.'
- where id=true and worker_enabled=true and paused=false and kill_switch=false and daily_budget_usd=0 and max_concurrency=1;
- if not found then raise exception 'runtime controls are not in the expected safe Stage 0 state'; end if;
+ where id=true and autonomy_stage=0 and worker_enabled=true and paused=false and kill_switch=false
+  and daily_budget_usd=0 and max_concurrency=1;
+ if found then
+  insert into nexus.audit_events(actor_type,actor_id,action,entity_type,entity_id,outcome,correlation_id,metadata)
+  values('owner','BOS','runtime.stage_changed','runtime_controls','true','success',gen_random_uuid()::text,
+   '{"autonomy_stage":1,"scope":"quant.analyze proposal-only","daily_budget_usd":0,"max_concurrency":1,"live_trading":false,"withdrawal":false}'::jsonb);
+ end if;
 end $$;
 
 insert into nexus.audit_events(actor_type,actor_id,action,entity_type,entity_id,outcome,correlation_id,metadata)
 select 'owner','BOS','agent.registered','agent',a.id::text,'success',gen_random_uuid()::text,
  jsonb_build_object('name',a.name,'version',a.version,'division_code',a.division_code,'capabilities',a.capability_manifest)
 from nexus.agents a where a.division_code='04' and a.name='Quant Trading Agent' and a.version='1.0.0';
-insert into nexus.audit_events(actor_type,actor_id,action,entity_type,entity_id,outcome,correlation_id,metadata)
-values('owner','BOS','runtime.stage_changed','runtime_controls','true','success',gen_random_uuid()::text,
- '{"autonomy_stage":1,"scope":"quant.analyze proposal-only","daily_budget_usd":0,"max_concurrency":1,"live_trading":false,"withdrawal":false}'::jsonb);
 commit;
