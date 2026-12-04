@@ -47,11 +47,41 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error --retry 2 --retry-delay 2 --max-time 25 \
+          api_status="$(curl --silent --show-error --retry 2 --retry-delay 2 --max-time 25 \
             -H "Authorization: $HOSTLESS_API_KEY" \
             -H "Accept: application/json" \
-            "https://api.hostless.cloud/v1/apps/$HOSTLESS_APP_NAME/deployments" \
-            -o "$RUNNER_TEMP/hostless-deployments.json"
+            -o "$RUNNER_TEMP/hostless-deployments.json" \
+            -w "%{http_code}" \
+            "https://api.hostless.cloud/v1/apps/$HOSTLESS_APP_NAME/deployments" || true)"
+          if [[ "$api_status" != "200" ]]; then
+            echo "::warning::Hostless deployment metadata unavailable (HTTP $api_status). Verify HOSTLESS_API_KEY has deployments:read scope and HOSTLESS_APP_NAME identifies the app. LIVE probes continue independently."
+            HTTP_STATUS="$api_status" node <<'NODE'
+          const fs = require('node:fs');
+          const status = process.env.HTTP_STATUS || 'unknown';
+          let detail = '';
+          try {
+            const body = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/hostless-deployments.json', 'utf8'));
+            detail = String(body.message || body.error || body.detail || '');
+          } catch {}
+          const safeDetail = detail.replace(/[\r\n|]/g, ' ').slice(0, 180);
+          const lines = [
+            '### Hostless deployment',
+            '',
+            '| Field | Result |',
+            '|---|---|',
+            '| App | ' + process.env.HOSTLESS_APP_NAME + ' |',
+            '| Deployment metadata | **UNKNOWN** |',
+            '| API HTTP status | ' + status + ' |',
+            '| Detail | ' + (safeDetail || 'No API detail returned') + ' |',
+            '| Required key scope | deployments:read |',
+            '',
+            'Deployment metadata is not verified. Independent LIVE readiness and snapshot checks continue.'
+          ];
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'status=UNKNOWN\ncommit=not-reported\nid=not-reported\nsame_commit=false\npending=false\nfailed=false\nsucceeded=false\n');
+          NODE
+            exit 0
+          fi
 
           node <<'NODE'
           const fs = require('node:fs');
