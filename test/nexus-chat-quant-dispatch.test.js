@@ -33,6 +33,9 @@ test('NEXUS treats deterministic SL/TP output as a proposal and never as an orde
   assert.match(source,/action==="exchange_preflight_status"/);
   assert.match(source,/nexus_get_exchange_preflight_status/);
   assert.match(source,/kind:"exchange_preflight"/);
+  assert.match(source,/p_task_type:"system\.healthcheck"/);
+  assert.match(source,/Math\.floor\(Date\.now\(\)\/300000\)/);
+  assert.doesNotMatch(source,/api\/exchanges\/binance\/testnet\/orders/);
   assert.equal((source.match(/if\(action==="quant_analyze"\)/g)||[]).length,1);
   assert.equal((source.match(/if\(action==="quant_task_status"\)/g)||[]).length,1);
 });
