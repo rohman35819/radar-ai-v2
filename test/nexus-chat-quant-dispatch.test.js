@@ -20,6 +20,8 @@ test('NEXUS treats deterministic SL/TP output as a proposal and never as an orde
   assert.match(source,/action==="quant_analyze"/);
   assert.match(source,/action==="quant_task_status"/);
   assert.match(source,/nexus_get_task_status/);
+  assert.match(source,/Math\\.floor\\(Date\\.now\\(\\)\\/300000\\)/);
+  assert.match(source,/one owner\/symbol\/timeframe dispatch per five-minute bucket/i);
   assert.match(source,/action==="quant_analyze"/);
   assert.match(source,/action==="quant_task_status"/);
   assert.match(source,/nexus_get_task_status/);
