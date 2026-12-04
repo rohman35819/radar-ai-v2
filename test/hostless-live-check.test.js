@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { summarizeSnapshot } = require('../scripts/hostless-live-check');
+const { summarizeSnapshot, summarizeQuantWorkspace } = require('../scripts/hostless-live-check');
 
 test('Hostless diagnostics expose only safe on-chain and GoPlus configuration status', () => {
   const result = summarizeSnapshot({
@@ -69,12 +69,14 @@ const healthyReport = () => ({
       metrics: { funding: true, open_interest: true, open_interest_history: true, taker_flow: true },
       sources: { funding: { ok: true }, open_interest: { ok: true }, open_interest_history: { ok: true }, taker_flow: { ok: true } } },
     dex_screener: { http: 200, status: 'success', pair_count: 1, same_pool_found: true }
+  },
+  quant_workspace: { page_http: 200, script_http: 200, bridge_present: true, dispatch_button_present: true, script_link_present: true, dispatch_action_present: true, task_status_action_present: true, no_order_policy_present: true }
   }
 });
 
 test('live gate accepts ready storage and complete provider probes', () => {
   assert.deepEqual(evaluateHealth(healthyReport()), {
-    storage: true, snapshot: true, news: true, binance_futures: true, dex_screener: true
+    storage: true, snapshot: true, news: true, binance_futures: true, dex_screener: true, quant_workspace: true
   });
 });
 test('live gate rejects storage errors and stale snapshots', () => {
@@ -97,4 +99,20 @@ test('live gate rejects unvalidated DEX pool responses', () => {
   const report = healthyReport();
   report.provider_probes.dex_screener.same_pool_found = false;
   assert.equal(evaluateHealth(report).dex_screener, false);
+});
+
+test('Hostless LIVE Quant workspace probe detects the NEXUS dispatch panel without exposing page source',()=>{
+ const result=summarizeQuantWorkspace(
+  {http:200,text:'<section id="nexus-quant-bridge"><button id="nexus-quant-run"></button><script src="quant-nexus.js"></script></section>'},
+  {http:200,text:"call({action:'quant_analyze'}); call({action:'quant_task_status'}); Testnet, live trading dan withdrawal tetap OFF"}
+ );
+ assert.equal(result.bridge_present,true);
+ assert.equal(result.dispatch_action_present,true);
+ assert.equal(result.no_order_policy_present,true);
+ assert.equal(JSON.stringify(result).includes('access_token'),false);
+});
+test('LIVE gate rejects a deployment without the NEXUS Quant UI bridge',()=>{
+ const report=healthyReport();
+ report.quant_workspace.script_http=404;
+ assert.equal(evaluateHealth(report).quant_workspace,false);
 });
