@@ -30,7 +30,7 @@ test("NEXUS cannot pretend unavailable automation is running", () => {
   assert.match(source, /explicitly say it was NOT dispatched/);
   assert.match(source, /Never invent an agent, task ID, execution, background process, or completion/);
   assert.match(source, /NEXUS chat is not itself an always-on worker/);
-  assert.match(source, /scheduler, durable queue\/state, worker runtime, permission gateway, audit trail, budgets, approval queue, recovery, and kill switch/);
+  assert.match(source, /scheduler, durable queue\/state, worker runtime, permission gateway, audit trail, budgets, approval queue, recovery, monitoring and kill switch/);
 });
 test("NEXUS preserves Rp0 and sensitive-action approval gates", () => {
   assert.match(source, /Rp0\/free-tier-first/);
