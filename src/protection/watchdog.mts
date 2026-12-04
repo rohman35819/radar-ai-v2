@@ -143,7 +143,10 @@ export class Watchdog {
     this.start();
     while (!this.stopped && !this.killed) {
       await this.tickOnce();
-      if (this.running) await this.sleep(this.intervalMs);
+      // Always sleep, including after a circuit-open failure: no CPU spin and
+      // no recovery until an explicit resume()/restart clears the circuit.
+      await this.sleep(this.intervalMs);
+      if (!this.running) break;
     }
   }
 

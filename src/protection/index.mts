@@ -6,6 +6,8 @@ export * from './exit-policy.mts';
 export * from './risk-validator.mts';
 export * from './exchange-adapter.mts';
 export * from './durable-store.mts';
+export * from './sql-protection-store.mts';
+export * from './leased-worker.mts';
 export * from './protection-engine.mts';
 export * from './watchdog.mts';
 

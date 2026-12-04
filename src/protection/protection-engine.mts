@@ -11,6 +11,7 @@
  *  - No module in this file can place a live order: the adapter enforces the
  *    testnet/mock environment guard.
  */
+import { createHash } from 'node:crypto';
 import type {
   AuditEvent, ExchangeAck, ExitPolicyV1, IdempotencyRecord, PositionSnapshot,
   ProtectionIntent, ProtectionRecord, ProtectionState, ProtectiveOrderSnapshot,
@@ -41,6 +42,7 @@ export interface EngineConfig {
   readonly filters: SymbolFilters;
   readonly now: () => number;
   readonly backoff_ms?: number;
+  readonly pending_idempotency_ttl_ms?: number;
 }
 
 const PROTECTED_STATES: readonly ProtectionState[] = [
@@ -48,27 +50,34 @@ const PROTECTED_STATES: readonly ProtectionState[] = [
 ];
 const EPS = 1e-9;
 
-function fnv(input: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < input.length; i += 1) {
-    h ^= input.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return (h >>> 0).toString(16).padStart(8, '0');
-}
+/** Collision-resistant client order ID (SHA-256, truncated below Binance's 36-char limit). */
+function clientHash(input: string): string { return createHash('sha256').update(input).digest('hex').slice(0, 24); }
 
 function bestStop(orders: readonly ProtectiveOrderSnapshot[], side: 'LONG' | 'SHORT'): ProtectiveOrderSnapshot | null {
-  const stops = orders.filter((o) => o.role !== 'take_profit' && o.status === 'NEW');
+  const stops = orders.filter((o) => o.role !== 'take_profit' && o.status === 'NEW'
+    && (o.reduce_only || o.close_position));
   if (stops.length === 0) return null;
   return stops.reduce((best, current) => side === 'LONG'
     ? (current.trigger_price > best.trigger_price ? current : best)
     : (current.trigger_price < best.trigger_price ? current : best));
 }
 
+/** Read-back must match the full semantic intent, not just the client ID. */
+export function matchesIntent(order: ProtectiveOrderSnapshot, intent: ProtectionIntent): boolean {
+  return order.client_order_id === intent.client_order_id
+    && order.quantity >= intent.quantity - EPS
+    && Math.abs(order.trigger_price - intent.trigger_price) < EPS
+    && order.reduce_only === intent.reduce_only
+    && order.close_position === intent.close_position
+    && order.position_side === intent.position_side
+    && order.working_type === intent.working_type;
+}
+
 export function isProtected(record: ProtectionRecord): boolean {
   if (!PROTECTED_STATES.includes(record.state)) return false;
   if (record.protected_for_quantity <= 0) return false;
   const stop = record.acknowledged.find((o) => o.role !== 'take_profit' && o.status === 'NEW'
+    && (o.reduce_only || o.close_position)
     && o.quantity >= record.protected_for_quantity - EPS);
   return stop !== undefined;
 }
@@ -77,14 +86,26 @@ export class ProtectionEngine {
   private record: ProtectionRecord | null = null;
   private readonly config: EngineConfig;
   private readonly backoffMs: number;
+  private readonly pendingTtlMs: number;
   private counter = 0;
 
   constructor(config: EngineConfig) {
+    const capabilities = config.adapter.capabilities();
+    if (String(capabilities.environment) === 'live' || capabilities.paper_only !== true
+      || !['mock-futures', 'binance-usd-m-futures'].includes(capabilities.venue)) {
+      throw new Error('ADAPTER_NOT_ALLOWED_FOR_PROTECTION_ENGINE');
+    }
     this.config = config;
     this.backoffMs = config.backoff_ms ?? 30000;
+    this.pendingTtlMs = config.pending_idempotency_ttl_ms ?? 60000;
   }
 
-  getState(): ProtectionRecord | null { return this.record; }
+  /** External callers never receive a mutable reference to internal state. */
+  private view(record: ProtectionRecord | null): ProtectionRecord | null {
+    return record === null ? null : JSON.parse(JSON.stringify(record)) as ProtectionRecord;
+  }
+
+  getState(): ProtectionRecord | null { return this.view(this.record); }
   private iso(): string { return new Date(this.config.now()).toISOString(); }
   private nextId(prefix: string): string { this.counter += 1; return `${prefix}-${this.config.now()}-${this.counter}`; }
 
@@ -92,23 +113,23 @@ export class ProtectionEngine {
   boot(policy: ExitPolicyV1): ProtectionRecord {
     if (!isExitPolicyV1(policy)) throw new Error('INVALID_EXIT_POLICY');
     const key = positionKey(policy.symbol, policy.side, policy.position_mode);
-    const loaded = this.config.store.load(key);
+    // Existing-but-corrupt state must never be silently replaced with an empty record.
+    const loaded = this.config.store.has(key) ? this.config.store.loadOrThrow(key) : null;
     if (loaded && loaded.policy !== null && loaded.policy.policy_id !== policy.policy_id) {
       const unsafe = this.emptyRecord(key, policy);
       this.record = unsafe;
       this.emit('boot_policy_mismatch', 'rejected', ['DURABLE_POLICY_ID_MISMATCH'], 'system', null, null);
-      return this.record;
+      return this.view(this.record) as ProtectionRecord;
     }
     this.record = loaded ?? this.emptyRecord(key, policy);
-    return this.record;
+    return this.view(this.record) as ProtectionRecord;
   }
 
   /** Restore a stored record without supplying a policy (worker restart). */
   restore(key: string): ProtectionRecord {
-    const loaded = this.config.store.load(key);
-    if (!loaded) throw new Error('DURABLE_STATE_INVALID_OR_MISSING');
+    const loaded = this.config.store.loadOrThrow(key);
     this.record = loaded;
-    return loaded;
+    return this.view(loaded) as ProtectionRecord;
   }
 
   private emptyRecord(key: string, policy: ExitPolicyV1 | null): ProtectionRecord {
@@ -121,9 +142,10 @@ export class ProtectionEngine {
 
   private result(reasons: readonly string[] = [], audit: AuditEvent | null = null, ok = false): ProtectionResult {
     const r = this.record;
-    return { ok, state: r?.state ?? 'SAFE_MODE', protected: r ? isProtected(r) : false,
-      protected_quantity: r?.protected_for_quantity ?? 0, reasons,
-      acknowledged: r?.acknowledged ?? [], audit };
+    const view = this.view(r);
+    return { ok, state: view?.state ?? 'SAFE_MODE', protected: view ? isProtected(view) : false,
+      protected_quantity: view?.protected_for_quantity ?? 0, reasons,
+      acknowledged: view?.acknowledged ?? [], audit };
   }
 
   private emit(action: string, decision: 'accepted' | 'rejected' | 'no_action', reasons: readonly string[],
@@ -152,7 +174,7 @@ export class ProtectionEngine {
     return policy;
   }
 
-  private clientId(key: string): string { return `RDR${fnv(key)}`; }
+  private clientId(key: string): string { return `RDR${clientHash(key)}`; }
 
   private async readSnapshot(side: 'LONG' | 'SHORT'): Promise<PositionSnapshot> {
     return this.config.adapter.readPosition(this.policy().symbol, side);
@@ -182,28 +204,57 @@ export class ProtectionEngine {
   }> {
     const prior = this.idempotency(intent.client_order_id);
     if (prior?.status === 'completed' && prior.result_ack !== null) {
-      const open = await this.config.adapter.readOpenOrders(intent.symbol);
-      const found = open.find((o) => o.client_order_id === intent.client_order_id);
+      let open: readonly ProtectiveOrderSnapshot[];
+      try { open = await this.config.adapter.readOpenOrders(intent.symbol); }
+      catch (error) {
+        return { ok: false, ack: prior.result_ack, order: null,
+          reasons: [`READBACK_UNAVAILABLE:${DurableStateStore.safeReason(error)}`], duplicate: true };
+      }
+      const found = open.find((o) => matchesIntent(o, intent)
+        && (prior.result_ack?.order_id === null || o.order_id === prior.result_ack?.order_id));
       return { ok: found !== undefined, ack: prior.result_ack, order: found ?? null,
-        reasons: found ? [] : ['COMPLETED_ORDER_MISSING_ON_EXCHANGE'], duplicate: true };
+        reasons: found ? [] : ['COMPLETED_ORDER_MISSING_OR_SEMANTIC_MISMATCH'], duplicate: true };
     }
-    if (prior?.status === 'pending') return { ok: false, ack: null, order: null, reasons: ['IDEMPOTENCY_PENDING'], duplicate: true };
+    if (prior?.status === 'pending') {
+      const age = this.config.now() - Date.parse(prior.created_at);
+      if (!Number.isFinite(age) || age <= this.pendingTtlMs) {
+        return { ok: false, ack: null, order: null, reasons: ['IDEMPOTENCY_PENDING'], duplicate: true };
+      }
+      // Crash between "pending" and submit: resolve from exchange truth instead
+      // of locking the key forever or blindly resubmitting a possible duplicate.
+      let open: readonly ProtectiveOrderSnapshot[];
+      try { open = await this.config.adapter.readOpenOrders(intent.symbol); }
+      catch (error) {
+        return { ok: false, ack: null, order: null,
+          reasons: [`PENDING_RESOLVE_READBACK_UNAVAILABLE:${DurableStateStore.safeReason(error)}`], duplicate: true };
+      }
+      const found = open.find((o) => matchesIntent(o, intent));
+      if (found) {
+        this.record = DurableStateStore.markIdempotency(this.requireRecord(), intent.client_order_id,
+          'completed', prior.result_ack, this.iso());
+        this.config.store.save(this.record);
+        return { ok: true, ack: prior.result_ack, order: found, reasons: [], duplicate: true };
+      }
+      this.record = DurableStateStore.markIdempotency(this.requireRecord(), intent.client_order_id,
+        'failed', null, this.iso());
+      this.config.store.save(this.record);
+    }
 
     let r = this.requireRecord();
-    this.record = DurableStateStore.markIdempotency(r, intent.client_order_id, 'pending', null);
+    this.record = DurableStateStore.markIdempotency(r, intent.client_order_id, 'pending', null, this.iso());
     this.config.store.save(this.record);
     let ack: ExchangeAck;
     try {
       ack = await this.config.adapter.submit(intent);
     } catch (error) {
       const reason = DurableStateStore.safeReason(error);
-      this.record = DurableStateStore.markIdempotency(this.requireRecord(), intent.client_order_id, 'failed', null);
+      this.record = DurableStateStore.markIdempotency(this.requireRecord(), intent.client_order_id, 'failed', null, this.iso());
       this.noteFailure();
       this.emit('submit_network_error', 'rejected', [reason], 'system', null, null);
       return { ok: false, ack: null, order: null, reasons: [reason], duplicate: false };
     }
     if (!isExchangeAck(ack) || ack.status !== 'accepted' || ack.classification !== 'acknowledged') {
-      this.record = DurableStateStore.markIdempotency(this.requireRecord(), intent.client_order_id, 'failed', ack);
+      this.record = DurableStateStore.markIdempotency(this.requireRecord(), intent.client_order_id, 'failed', ack, this.iso());
       this.noteFailure();
       this.emit('exchange_rejected', 'rejected', [ack.reason_code ?? 'UNKNOWN_REJECTION'], 'system', null,
         { order_id: ack.order_id, client_order_id: ack.client_order_id, classification: ack.classification,
@@ -219,17 +270,16 @@ export class ProtectionEngine {
       return { ok: false, ack, order: null,
         reasons: [`READBACK_UNAVAILABLE:${DurableStateStore.safeReason(error)}`], duplicate: false };
     }
-    const found = open.find((o) => o.client_order_id === intent.client_order_id
-      && o.quantity >= intent.quantity - EPS && Math.abs(o.trigger_price - intent.trigger_price) < this.config.filters.tick_size);
+    const found = open.find((o) => matchesIntent(o, intent) && o.order_id === ack.order_id);
     if (!found) {
-      this.record = DurableStateStore.markIdempotency(this.requireRecord(), intent.client_order_id, 'failed', ack);
+      this.record = DurableStateStore.markIdempotency(this.requireRecord(), intent.client_order_id, 'failed', ack, this.iso());
       this.noteFailure();
       this.emit('ack_readback_mismatch', 'rejected', ['EXCHANGE_ORDER_NOT_VISIBLE'], 'system', null,
         { order_id: ack.order_id, client_order_id: ack.client_order_id, classification: 'invalid', acknowledged_at: ack.observed_at });
       return { ok: false, ack, order: null, reasons: ['EXCHANGE_ORDER_NOT_VISIBLE'], duplicate: false };
     }
     r = this.requireRecord();
-    this.record = DurableStateStore.markIdempotency(r, intent.client_order_id, 'completed', ack);
+    this.record = DurableStateStore.markIdempotency(r, intent.client_order_id, 'completed', ack, this.iso());
     this.noteSuccess();
     return { ok: true, ack, order: found, reasons: [], duplicate: false };
   }
@@ -266,6 +316,7 @@ export class ProtectionEngine {
     }
 
     const cancelReasons: string[] = [];
+    let cancelOk = true;
     if (config.old) {
       let cancelAck: ExchangeAck;
       try { cancelAck = await this.config.adapter.cancel(config.old.order_id, config.old.client_order_id, policy.symbol); }
@@ -273,10 +324,25 @@ export class ProtectionEngine {
         client_order_id: config.old.client_order_id, order_id: config.old.order_id, status: 'timeout',
         order_state: 'NEW', filled_quantity: 0, reason_code: 'CANCEL_ERROR', observed_at: this.iso(),
         classification: 'network_error' }; };
-      if (cancelAck.status !== 'accepted') cancelReasons.push(`OLD_CANCEL_NOT_ACKED:${cancelAck.reason_code ?? 'UNKNOWN'}`);
+      if (cancelAck.status !== 'accepted') {
+        cancelOk = false;
+        cancelReasons.push(`OLD_CANCEL_NOT_ACKED:${cancelAck.reason_code ?? 'UNKNOWN'}`);
+      }
     }
 
     const r = this.requireRecord();
+    if (!cancelOk) {
+      // Both orders are still live. Keep the old acknowledged order in state and
+      // do NOT advance the state machine: reconciliation must resolve the duplicate.
+      this.record = { ...r,
+        acknowledged: [...r.acknowledged, submitted.order],
+        desired: [...r.desired.filter((i) => i.client_order_id !== config.intent.client_order_id), config.intent] };
+      this.config.store.save(this.record);
+      const audit = this.emit(config.action, 'rejected', cancelReasons, config.actor, null,
+        { order_id: submitted.ack?.order_id ?? null, client_order_id: config.intent.client_order_id,
+          classification: 'acknowledged', acknowledged_at: submitted.ack?.observed_at ?? this.iso() });
+      return this.result(cancelReasons, audit, false);
+    }
     const acknowledged = [...r.acknowledged.filter((o) => config.old ? o.order_id !== config.old.order_id : true), submitted.order];
     const nextState = config.targetState ?? r.state;
     this.record = { ...r, acknowledged, state: nextState,
@@ -388,7 +454,10 @@ export class ProtectionEngine {
       const audit = this.emit('ai_update_blocked_provider', 'rejected', ['PAID_OR_UNAPPROVED_PROVIDER_BLOCKED'], 'nexus', null, null);
       return this.result(['PAID_OR_UNAPPROVED_PROVIDER_BLOCKED'], audit);
     }
-    if (Date.parse(proposal.observed_at) > this.config.now() + 1000) return this.result(['PROPOSAL_FROM_FUTURE']);
+    const proposalAt = Date.parse(proposal.observed_at);
+    if (!Number.isFinite(proposalAt)) return this.result(['PROPOSAL_TIMESTAMP_INVALID']);
+    if (proposalAt > this.config.now() + 1000) return this.result(['PROPOSAL_FROM_FUTURE']);
+    if (this.config.now() - proposalAt > policy.safety.max_data_age_ms) return this.result(['PROPOSAL_STALE']);
     if (proposal.target_state === 'RUNNER_ACTIVE') {
       const total = policy.ladder.reduce((sum, leg) => sum + leg.fraction_of_original, 0);
       if (total >= 1 - EPS) return this.result(['RUNNER_REQUIRES_PARTIAL_TP']);
@@ -406,7 +475,8 @@ export class ProtectionEngine {
         { client_order_id: this.clientId(`noop|${proposal.proposal_id}`), symbol: policy.symbol, role: 'stop_loss',
           order_side: policy.side === 'LONG' ? 'SELL' : 'BUY', position_side: policy.position_mode === 'hedge' ? policy.side : null,
           quantity: 1, reduce_only: true, close_position: false, trigger_price: policy.initial_stop_price,
-          limit_price: null, working_type: 'MARK_PRICE', policy_id: policy.policy_id, policy_version: 1,
+          limit_price: null, working_type: 'MARK_PRICE', activate_price: null, callback_rate: null,
+          policy_id: policy.policy_id, policy_version: 1,
           generation: 0, replace_of_order_id: null, created_at: this.iso(), reason: 'state_only' },
         await this.readSnapshot(policy.side), null, 'nexus', proposal.target_state, proposal.provider));
       if (!check.ok) return this.result(check.reasons);
@@ -505,27 +575,33 @@ export class ProtectionEngine {
     } catch (error) {
       return this.enterSafeMode(DurableStateStore.safeReason(error));
     }
+    // Kill switch freezes every mutation, including "risk-reducing" cancels.
+    if (r.kill_switch) {
+      const audit = this.emit('reconcile_blocked_kill_switch', 'rejected', ['KILL_SWITCH_ACTIVE'], 'watchdog', null, null);
+      return this.result(['KILL_SWITCH_ACTIVE'], audit, false);
+    }
     const reasons: string[] = [];
     let state: ProtectionState = r.state;
-    let protectedQty = r.protected_for_quantity;
     if (snapshot.quantity <= 0) {
-      state = open.length === 0 ? 'CLOSED_CONFIRMED' : 'EXIT_PENDING_RECONCILIATION';
-      protectedQty = 0;
+      state = 'EXIT_PENDING_RECONCILIATION';
+      const remaining: ProtectiveOrderSnapshot[] = [];
       for (const order of open) {
         const ack = await this.config.adapter.cancel(order.order_id, order.client_order_id, policy.symbol);
-        if (ack.status !== 'accepted') reasons.push(`ORPHAN_CANCEL_FAILED:${order.order_id}`);
+        if (ack.status === 'accepted') {
+          remaining.push({ ...order, status: 'CANCELED' });
+        } else { reasons.push(`ORPHAN_CANCEL_FAILED:${order.order_id}`); remaining.push(order); }
       }
-      this.record = { ...this.requireRecord(), state, acknowledged: [], protected_for_quantity: 0, paused: false,
-        last_reconcile_at: this.iso(), last_heartbeat_at: this.iso() };
+      if (remaining.every((o) => o.status === 'CANCELED')) state = 'CLOSED_CONFIRMED';
+      this.record = { ...this.requireRecord(), state, acknowledged: remaining, protected_for_quantity: 0,
+        paused: false, last_reconcile_at: this.iso(), last_heartbeat_at: this.iso() };
       this.config.store.save(this.record);
       const audit = this.emit('reconcile_flat', 'accepted', reasons, 'watchdog', state, null);
-      return this.result(reasons, audit, true);
+      return this.result(reasons, audit, reasons.length === 0);
     }
 
-    // Keep only the best stop; cancel duplicates by client order id.
     const stops = open.filter((o) => o.role !== 'take_profit');
     const best = bestStop(open, policy.side);
-    const acknowledged = [...open];
+    const acknowledged: ProtectiveOrderSnapshot[] = [...open];
     if (best) {
       for (const duplicate of stops.filter((o) => o.order_id !== best.order_id)) {
         const ack = await this.config.adapter.cancel(duplicate.order_id, duplicate.client_order_id, policy.symbol);
@@ -536,8 +612,7 @@ export class ProtectionEngine {
       }
     }
 
-    let activeState = state;
-    const covering = best && best.quantity >= snapshot.quantity - EPS ? best : null;
+    let covering = best && best.quantity >= snapshot.quantity - EPS ? best : null;
     if (!covering) {
       const candidate = best?.trigger_price ?? initialStopForFill(policy, snapshot.entry_price, this.config.filters);
       const qty = quantizeQuantity(snapshot.quantity, this.config.filters);
@@ -548,23 +623,32 @@ export class ProtectionEngine {
       const check = validateProtectionChange(this.validatorInput(intent, snapshot, null, 'watchdog', null));
       if (check.ok) {
         const submitted = await this.submitVerified(intent);
-        if (submitted.ok && submitted.order) acknowledged.push(submitted.order);
-        else reasons.push(...submitted.reasons);
+        if (submitted.ok && submitted.order) {
+          acknowledged.push(submitted.order);
+          covering = submitted.order;
+        } else reasons.push(...submitted.reasons);
       } else reasons.push(...check.reasons);
-      activeState = r.quota_available && r.state === 'SAFE_MODE' ? 'FIXED_PROTECTED'
-        : r.state === 'SAFE_MODE' || r.state === 'ENTRY_PENDING_PROTECTION' ? 'FAILSAFE_MANAGEMENT' : r.state;
-    } else {
-      activeState = r.state === 'SAFE_MODE' || r.state === 'ENTRY_PENDING_PROTECTION'
-        ? (r.quota_available ? 'FIXED_PROTECTED' : 'FAILSAFE_MANAGEMENT') : r.state;
     }
 
+    if (covering === null) {
+      // NO acknowledged coverage: never report protected and never disarm the watchdog.
+      this.record = { ...this.requireRecord(), acknowledged, paused: false,
+        last_reconcile_at: this.iso(), last_heartbeat_at: this.iso() };
+      this.config.store.save(this.record);
+      reasons.push('NO_ACKNOWLEDGED_COVERAGE');
+      const audit = this.emit('reconcile_protection_not_restored', 'rejected', reasons, 'watchdog', null, null);
+      return this.result(reasons, audit, false);
+    }
+
+    const activeState: ProtectionState = r.state === 'SAFE_MODE' || r.state === 'ENTRY_PENDING_PROTECTION'
+      ? (r.quota_available ? 'FIXED_PROTECTED' : 'FAILSAFE_MANAGEMENT') : r.state;
     this.record = { ...this.requireRecord(), state: activeState, acknowledged,
-      protected_for_quantity: protectedQty === 0 ? snapshot.quantity : Math.max(protectedQty, snapshot.quantity),
-      paused: false, last_reconcile_at: this.iso(), last_heartbeat_at: this.iso() };
+      protected_for_quantity: snapshot.quantity, paused: false,
+      last_reconcile_at: this.iso(), last_heartbeat_at: this.iso() };
     this.config.store.save(this.record);
     const audit = this.emit('reconcile_complete', reasons.length === 0 ? 'accepted' : 'no_action', reasons,
-      'watchdog', activeState, best ? { order_id: best.order_id, client_order_id: best.client_order_id,
-        classification: 'acknowledged', acknowledged_at: best.acknowledged_at } : null);
+      'watchdog', activeState, { order_id: covering.order_id, client_order_id: covering.client_order_id,
+        classification: 'acknowledged', acknowledged_at: covering.acknowledged_at });
     return this.result(reasons, audit, true);
   }
 

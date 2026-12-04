@@ -1,0 +1,211 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fx = require('./protection-fixtures.mjs');
+
+/** In-process model of the additive SQL RPCs; no PostgreSQL or network needed. */
+function fakeExecutor(options = {}) {
+  const rows = new Map();
+  const intents = new Map();
+  const audit = [];
+  const dead = [];
+  let clock = fx.NOW_MS;
+  const exec = {
+    rows, intents, audit, dead,
+    clock: () => clock,
+    advance: (ms) => { clock += ms; },
+    failSave: options.failSave ?? false,
+    async query(text, params) {
+      if (text.includes('load_checkpoint')) {
+        const row = rows.get(params[0]);
+        return [{ checkpoint: row ? { state: row.json, revision: row.revision } : null }];
+      }
+      if (text.includes('initialize_state')) {
+        const [key, json] = params;
+        if (rows.has(key)) return [{ ok: false }];
+        rows.set(key, { json: String(json), revision: 0, owner: null, expires: 0, token: 0 });
+        return [{ ok: true }];
+      }
+      if (text.includes('save_state')) {
+        if (exec.failSave) throw new Error('DB_UNAVAILABLE');
+        const [key, json, expected] = params;
+        const row = rows.get(key);
+        if (!row || row.revision !== Number(expected)) return [{ revision: null }];
+        row.json = String(json);
+        row.revision += 1;
+        return [{ revision: row.revision }];
+      }
+      if (text.includes('claim_position')) {
+        const [key, worker, seconds] = params;
+        const row = rows.get(key);
+        if (!row) return [{ fencing_token: null }];
+        if (row.owner && row.expires > clock && row.owner !== worker) return [{ fencing_token: null }];
+        row.owner = worker;
+        row.expires = clock + Number(seconds) * 1000;
+        row.token += 1;
+        return [{ fencing_token: row.token }];
+      }
+      if (text.includes('heartbeat_position')) {
+        const [key, worker, token, seconds] = params;
+        const row = rows.get(key);
+        if (!row || row.owner !== worker || row.token !== Number(token) || row.expires <= clock) {
+          return [{ ok: false }];
+        }
+        row.expires = clock + Number(seconds) * 1000;
+        return [{ ok: true }];
+      }
+      if (text.includes('release_position')) {
+        const [key, worker, token] = params;
+        const row = rows.get(key);
+        if (!row || row.owner !== worker || row.token !== Number(token)) return [{ ok: false }];
+        row.owner = null;
+        row.expires = 0;
+        return [{ ok: true }];
+      }
+      if (text.includes('mark_idempotency')) {
+        const [key, id, generation, role, status, ack] = params;
+        if (intents.has(id)) return [{ ok: false }];
+        intents.set(id, { key, generation, role, status, ack });
+        return [{ ok: true }];
+      }
+      if (text.includes('append_audit')) {
+        audit.push(params);
+        return [{ ok: true }];
+      }
+      if (text.includes('dead_letter')) {
+        dead.push(params);
+        return [{ ok: true }];
+      }
+      throw new Error(`UNSUPPORTED_RPC: ${text}`);
+    },
+  };
+  return exec;
+}
+
+async function seededStore(t) {
+  const lib = await fx.load();
+  const base = await fx.setup();
+  await base.engine.install(base.policy);
+  const record = base.engine.getState();
+  const key = base.policy.symbol + '|' + base.policy.side + '|' + base.policy.position_mode;
+  const executor = fakeExecutor();
+  const store = new lib.SqlProtectionStore(executor);
+  assert.equal(await store.initialize(key, record), true);
+  t.after(() => {});
+  return { lib, base, record, key, executor, store };
+}
+
+test('DUR-01: checkpoint load, ordered CAS writes and stale-revision rejection', async (t) => {
+  const { lib, key, executor, store, record } = await seededStore(t);
+  const loaded = await store.load(key);
+  assert.equal(loaded.position_key, key);
+  assert.equal(executor.rows.get(key).revision, 0);
+
+  const next = { ...record, consecutive_failures: 1 };
+  store.write(key, JSON.stringify(next));
+  store.write(key, JSON.stringify({ ...next, consecutive_failures: 2 }));
+  assert.equal(store.pending_writes, 2);
+  await store.flush();
+  assert.equal(store.pending_writes, 0);
+  assert.equal(executor.rows.get(key).revision, 2);
+
+  const stale = await executor.query(
+    'SELECT radar_protection.save_state($1, $2::jsonb, $3)', [key, JSON.stringify(next), 0]);
+  assert.equal(stale[0].revision, null);
+  assert.equal(executor.rows.get(key).revision, 2, 'stale write must not change authoritative state');
+  assert.equal(typeof lib.SqlProtectionStore, 'function');
+});
+
+test('DUR-02: only the lease holder may write; fencing token rotates on takeover', async () => {
+  const lib = await fx.load();
+  const key = 'BTCUSDT|LONG|one-way';
+  const record = (await fx.setup()).engine.getState();
+  const executor = fakeExecutor();
+  await executor.query('SELECT radar_protection.initialize_state($1,$2::jsonb)', [key, JSON.stringify(record)]);
+  const a = new lib.SqlProtectionStore(executor);
+  const b = new lib.SqlProtectionStore(executor);
+  const grantA = await a.claim(key, 'worker-a', 60, fx.NOW_MS);
+  assert.ok(grantA && grantA.token >= 1);
+  assert.equal(await b.claim(key, 'worker-b', 60, fx.NOW_MS), null);
+  assert.equal(await b.heartbeat(key, 'worker-b', 1, 60), false);
+  assert.equal(await a.heartbeat(key, 'worker-a', grantA.token, 60), true);
+
+  executor.advance(61000);
+  const grantB = await b.claim(key, 'worker-b', 60, fx.NOW_MS + 61000);
+  assert.ok(grantB && grantB.token > grantA.token);
+  assert.equal(await a.heartbeat(key, 'worker-a', grantA.token, 60), false);
+  assert.equal(await a.release(key, 'worker-a', grantA.token), false);
+  assert.equal(await b.release(key, 'worker-b', grantB.token), true);
+});
+
+test('DUR-03: first ack wins, audit is bound to position key and errors are scrubbed', async () => {
+  const lib = await fx.load();
+  const key = 'BTCUSDT|SHORT|hedge';
+  const executor = fakeExecutor();
+  const store = new lib.SqlProtectionStore(executor);
+  assert.equal(await store.markIdempotency(key, 'CID-1', 0, 'stop_loss', 'completed',
+    { api_key: 'LEAK', status: 'accepted' }), true);
+  assert.equal(await store.markIdempotency(key, 'CID-1', 1, 'stop_loss', 'failed', {}), false);
+  assert.equal(executor.intents.get('CID-1').status, 'completed');
+  assert.equal(JSON.stringify(executor.intents.get('CID-1')).includes('LEAK'), false);
+
+  const event = { event_id: 'evt-1', at: fx.iso(), actor: 'watchdog',
+    state_from: 'FIXED_PROTECTED', state_to: 'RUNNER_ARMING', policy_id: 'POL-1',
+    request_id: 'req-1', action: 'ratchet', decision: 'accepted', reasons: ['OK'],
+    evidence: null, provenance_ref: 'Bearer LEAK_TOKEN fixture://issue-260', redacted: true };
+  assert.equal(await store.appendAudit(key, event), true);
+  assert.equal(executor.audit[0][1], key, 'audit row must reference the position, not the event id');
+  assert.equal(executor.audit[0][12].includes('LEAK_TOKEN'), false);
+  await assert.rejects(() => store.appendAudit(key, { ...event, redacted: false }), /AUDIT_NOT_REDACTED/);
+
+  await store.deadLetter(key, 'ACK_TIMEOUT', 'x-mbx-apikey: LEAK_HEADER', null);
+  assert.equal(executor.dead[0][2].includes('LEAK_HEADER'), false);
+});
+
+test('DUR-04: leased worker reconciles under a valid lease and stops after takeover', async (t) => {
+  const { lib, base, key, executor, store, record } = await seededStore(t);
+  assert.equal(await store.load(key) !== null, true);
+  const worker = new lib.LeasedProtectionWorker({ store, adapter: base.adapter,
+    filters: base.filters, policy: base.policy, key, worker_id: 'worker-a',
+    lease_seconds: 60, now: () => fx.NOW_MS, sleep: async () => {} });
+  const grant = await worker.start();
+  assert.equal(grant.token, executor.rows.get(key).token);
+  const result = await worker.tickOnce();
+  assert.equal(result.ok, true, result.reasons.join(';'));
+  assert.equal(executor.rows.get(key).revision >= 1, true);
+  assert.equal(worker.status().leased, true);
+
+  const rival = new lib.SqlProtectionStore(executor);
+  executor.advance(61000);
+  const takeover = await rival.claim(key, 'worker-b', 60, fx.NOW_MS + 61000);
+  assert.ok(takeover);
+  const blocked = await worker.tickOnce();
+  assert.equal(blocked.ok, false);
+  assert.ok(blocked.reasons.includes('LEASE_LOST'));
+  assert.equal(worker.status().leased, false);
+  assert.equal(await rival.release(key, 'worker-b', takeover.token), true);
+});
+
+test('DUR-05: failed flush dead-letters and halts instead of retrying stale state', async (t) => {
+  const { lib, base, key, executor, store } = await seededStore(t);
+  executor.failSave = true;
+  const worker = new lib.LeasedProtectionWorker({ store, adapter: base.adapter,
+    filters: base.filters, policy: base.policy, key, worker_id: 'worker-a',
+    lease_seconds: 60, now: () => fx.NOW_MS, sleep: async () => {} });
+  await worker.start();
+  const result = await worker.tickOnce();
+  assert.equal(result.ok, false);
+  assert.equal(worker.status().leased, false);
+  assert.ok(executor.dead.some((entry) => entry[0] === key && entry[1] === 'TICK_FAILED'));
+  assert.equal(executor.rows.get(key).owner, null, 'halt must release the lease');
+});
+
+test('DUR-06: native trailing guards and venue semantics remain fail-closed', async () => {
+  const lib = await fx.load();
+  assert.equal(lib.BINANCE_FUTURES_TESTNET.native_trailing_stop, true);
+  assert.equal(lib.BINANCE_FUTURES_TESTNET.oco_or_bracket, 'not_supported');
+  assert.equal(lib.BINANCE_FUTURES_TESTNET.amend_in_place, 'limit_only');
+  assert.throws(() => new lib.LeasedProtectionWorker({ store: {}, adapter: {}, filters: {},
+    policy: null, key: 'x', worker_id: 'w', lease_seconds: 14 }), /LEASE_SECONDS_OUT_OF_RANGE/);
+});

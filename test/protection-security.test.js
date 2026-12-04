@@ -36,10 +36,12 @@ test('S14: testnet adapter has no withdrawal path and live venue is blocked', as
   const urls = [];
   const fakeFetch = async (url) => {
     urls.push(String(url));
-    const body = String(url).includes('positionRisk')
+    const body = String(url).includes('/fapi/v1/time')
+      ? { serverTime: fx.NOW_MS }
+      : String(url).includes('positionRisk')
       ? [{ symbol: 'BTCUSDT', positionAmt: '2', entryPrice: '100', markPrice: '100',
         liquidationPrice: '50', marginType: 'isolated', positionSide: 'BOTH', time: fx.NOW_MS }]
-      : String(url).includes('openOrders') ? []
+      : String(url).includes('openAlgoOrders') ? []
         : String(url).includes('exchangeInfo')
           ? { symbols: [{ symbol: 'BTCUSDT', filters: [
             { filterType: 'PRICE_FILTER', tickSize: '0.1' },
@@ -52,7 +54,7 @@ test('S14: testnet adapter has no withdrawal path and live venue is blocked', as
   const adapter = new lib.BinanceFuturesTestnetAdapter({
     baseUrl: 'https://testnet.binancefuture.com', environment: 'testnet',
     apiKey: 'test-key-placeholder', apiSecret: 'test-secret-placeholder',
-    allowOrders: true, fetchImpl: fakeFetch,
+    allowOrders: true, now: () => fx.NOW_MS, fetchImpl: fakeFetch,
   });
   await adapter.readPosition('BTCUSDT', 'LONG');
   await adapter.readOpenOrders('BTCUSDT');
@@ -62,11 +64,11 @@ test('S14: testnet adapter has no withdrawal path and live venue is blocked', as
     close_position: false, generation: 0, at: fx.iso(), reason: 'path test' });
   const ack = await adapter.submit(intent);
   assert.equal(ack.status, 'accepted');
-  assert.ok(urls.length === 4);
+  assert.ok(urls.length === 5, `expected time + 3 reads + 1 order, got ${urls.length}`);
   for (const url of urls) {
     assert.equal(/withdraw|sapi|transfer/i.test(url), false);
     assert.equal(url.includes('fapi.binance.com'), false);
-    assert.ok(/\/(fapi\/v2\/positionRisk|fapi\/v1\/openOrders|fapi\/v1\/exchangeInfo|fapi\/v1\/order)\?/.test(url));
+    assert.ok(/\/(fapi\/v1\/time|fapi\/v2\/positionRisk|fapi\/v1\/openAlgoOrders|fapi\/v1\/exchangeInfo|fapi\/v1\/algoOrder)\?/.test(url));
   }
   assert.equal(typeof adapter.withdraw, 'undefined');
   assert.throws(() => new lib.BinanceFuturesTestnetAdapter({
@@ -76,7 +78,7 @@ test('S14: testnet adapter has no withdrawal path and live venue is blocked', as
   assert.throws(() => new lib.BinanceFuturesTestnetAdapter({
     baseUrl: 'https://testnet.binancefuture.com', environment: 'live',
     apiKey: 'x', apiSecret: 'y', fetchImpl: fakeFetch,
-  }), /only testnet\/mock/);
+  }), /only testnet/);
   const gated = new lib.BinanceFuturesTestnetAdapter({
     baseUrl: 'https://testnet.binancefuture.com', environment: 'testnet',
     apiKey: 'x', apiSecret: 'y', fetchImpl: fakeFetch,
@@ -134,5 +136,7 @@ test('contracts, provenance, redaction and fail-closed validation', async () => 
   assert.equal(lib.canTransition('FIXED_PROTECTED', 'RUNNER_ARMING'), true);
   assert.equal(adapter.capabilities().environment, 'mock');
   assert.equal(lib.BINANCE_FUTURES_TESTNET.paper_only, true);
-  assert.equal(lib.BINANCE_FUTURES_TESTNET.oco_or_bracket, 'unverified');
+  assert.equal(lib.BINANCE_FUTURES_TESTNET.oco_or_bracket, 'not_supported');
+  assert.equal(lib.BINANCE_FUTURES_TESTNET.amend_in_place, 'limit_only');
+  assert.match(lib.BINANCE_FUTURES_TESTNET.conditional_order_endpoint, /algoOrder/);
 });

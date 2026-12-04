@@ -127,6 +127,9 @@ export interface ProtectionIntent {
   readonly trigger_price: number;
   readonly limit_price: number | null;
   readonly working_type: WorkingType;
+  /** Native exchange trailing: activation price and callback rate (0.1..20%). */
+  readonly activate_price: number | null;
+  readonly callback_rate: number | null;
   readonly policy_id: string;
   readonly policy_version: 1;
   readonly generation: number;
@@ -286,6 +289,9 @@ export function isProtectionIntent(value: unknown): value is ProtectionIntent {
     && typeof value.close_position === 'boolean' && positive(value.trigger_price)
     && (value.limit_price === null || positive(value.limit_price))
     && oneOf(value.working_type, ['MARK_PRICE', 'CONTRACT_PRICE'])
+    && (value.activate_price === null || positive(value.activate_price))
+    && (value.callback_rate === null || (finite(value.callback_rate) && value.callback_rate >= 0.1 && value.callback_rate <= 20))
+    && (value.activate_price === null) === (value.callback_rate === null)
     && typeof value.policy_id === 'string' && value.policy_version === 1
     && finite(value.generation) && value.generation >= 0
     && (value.replace_of_order_id === null || typeof value.replace_of_order_id === 'string')
@@ -316,19 +322,43 @@ export function isProtectionRecord(value: unknown): value is ProtectionRecord {
     || !iso(value.last_reconcile_at) || !arr(value.audit)) return false;
   if (value.ai_provider !== null && typeof value.ai_provider !== 'string') return false;
   return value.desired.every(isProtectionIntent)
-    && value.acknowledged.every((o) => isObject(o) && typeof o.order_id === 'string'
-      && typeof o.client_order_id === 'string' && oneOf(o.role, ['stop_loss', 'take_profit', 'runner_stop', 'trailing_stop'])
+    && value.acknowledged.every((o) => isObject(o) && typeof o.order_id === 'string' && !!o.order_id
+      && typeof o.client_order_id === 'string' && !!o.client_order_id
+      && oneOf(o.role, ['stop_loss', 'take_profit', 'runner_stop', 'trailing_stop'])
       && positive(o.quantity) && positive(o.trigger_price)
-      && oneOf(o.status, ['NEW', 'PARTIALLY_FILLED', 'FILLED', 'CANCELED', 'EXPIRED', 'REJECTED']))
+      && oneOf(o.status, ['NEW', 'PARTIALLY_FILLED', 'FILLED', 'CANCELED', 'EXPIRED', 'REJECTED'])
+      && typeof o.reduce_only === 'boolean' && typeof o.close_position === 'boolean'
+      && (o.position_side === null || oneOf(o.position_side, ['LONG', 'SHORT']))
+      && oneOf(o.working_type, ['MARK_PRICE', 'CONTRACT_PRICE']) && iso(o.acknowledged_at)
+      && (o.reduce_only || o.close_position))
     && Object.values(value.idempotency).every((r) => isObject(r) && typeof r.key === 'string'
       && oneOf(r.status, ['pending', 'completed', 'failed']) && (r.result_ack === null || isExchangeAck(r.result_ack))
       && iso(r.created_at))
-    && value.audit.every((e) => isObject(e) && typeof e.event_id === 'string'
-      && iso(e.at) && typeof e.request_id === 'string' && arr(e.reasons)
+    && value.audit.every((e) => isObject(e) && typeof e.event_id === 'string' && !!e.event_id
+      && iso(e.at) && oneOf(e.actor, ['entry', 'nexus', 'watchdog', 'system'])
+      && oneOf(e.state_from, ['ENTRY_PENDING_PROTECTION', 'FIXED_PROTECTED', 'RUNNER_ARMING', 'RUNNER_ACTIVE',
+        'FAILSAFE_MANAGEMENT', 'EXIT_PENDING_RECONCILIATION', 'CLOSED_CONFIRMED', 'SAFE_MODE'])
+      && oneOf(e.state_to, ['ENTRY_PENDING_PROTECTION', 'FIXED_PROTECTED', 'RUNNER_ARMING', 'RUNNER_ACTIVE',
+        'FAILSAFE_MANAGEMENT', 'EXIT_PENDING_RECONCILIATION', 'CLOSED_CONFIRMED', 'SAFE_MODE'])
+      && (e.policy_id === null || typeof e.policy_id === 'string')
+      && typeof e.request_id === 'string' && typeof e.action === 'string'
+      && oneOf(e.decision, ['accepted', 'rejected', 'no_action']) && arr(e.reasons)
+      && e.reasons.every((r) => typeof r === 'string') && typeof e.provenance_ref === 'string'
+      && (e.evidence === null || isObject(e.evidence))
       && e.redacted === true);
 }
 
 /** Remove anything that could carry a credential or private payload before audit. */
+export function scrubString(value: string): string {
+  return value
+    .replace(/Bearer\s+[^\s,"']+/gi, 'Bearer [REDACTED]')
+    .replace(/x-mbx-apikey:\s*[^\s,"']+/gi, 'x-mbx-apikey: [REDACTED]')
+    .replace(/signature=[^&\s"']+/gi, 'signature=[REDACTED]')
+    .replace(/("(api[_-]?key|secret|token|password|passphrase|authorization|signature)"\s*:\s*")[^"\\]*(?:\\.[^"\\]*)*"/gi, '$1[REDACTED]"')
+    .replace(/(api[_-]?key|secret|token|password|passphrase|authorization)[=:]\s*[^\s&,"'}]+/gi, '$1=[REDACTED]')
+    .slice(0, 300);
+}
+
 export function redact(value: unknown): string {
   const secretKey = /api.?key|secret|token|password|passphrase|authorization|signature|credential|private.?key/i;
   const walk = (input: unknown, depth: number): unknown => {
@@ -341,8 +371,8 @@ export function redact(value: unknown): string {
       }
       return out;
     }
-    if (typeof input === 'string') return input.slice(0, 300);
+    if (typeof input === 'string') return scrubString(input);
     return input;
   };
-  return JSON.stringify(walk(value, 0)) ?? '[unserializable]';
+  return scrubString(JSON.stringify(walk(value, 0)) ?? '[unserializable]');
 }

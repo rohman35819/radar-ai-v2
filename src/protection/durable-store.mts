@@ -25,6 +25,8 @@ export class DurableStateStore {
   private readonly storage: StorageAdapter;
   constructor(storage: StorageAdapter) { this.storage = storage; }
 
+  has(key: string): boolean { return this.storage.read(key) !== null; }
+
   load(key: string): ProtectionRecord | null {
     const raw = this.storage.read(key);
     if (raw === null) return null;
@@ -60,10 +62,11 @@ export class DurableStateStore {
     key: string,
     status: 'pending' | 'completed' | 'failed',
     ack: ExchangeAck | null,
+    at: string = new Date().toISOString(),
   ): ProtectionRecord {
     return { ...record, idempotency: {
       ...record.idempotency,
-      [key]: { key, status, result_ack: ack, created_at: new Date().toISOString() },
+      [key]: { key, status, result_ack: ack, created_at: at },
     } };
   }
 
