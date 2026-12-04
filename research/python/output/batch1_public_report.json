@@ -16,7 +16,7 @@
     "peer_checksum_sha256": "8fe9f87d2ac61492ed78069c24a37c6bedff4d0225b3f7ead348837886ecaccc"
   },
   "engine": {
-    "registered": 183,
+    "registered": 186,
     "batch1": 33,
     "batch2": 15,
     "batch3": 3,
@@ -55,7 +55,10 @@
     "batch36": 1,
     "batch37": 1,
     "batch38": 1,
-    "active": 135,
+    "batch39": 1,
+    "batch40": 1,
+    "batch41": 1,
+    "active": 138,
     "active_batch1": 33,
     "active_batch2": 15,
     "active_batch3": 3,
@@ -94,10 +97,13 @@
     "active_batch36": 1,
     "active_batch37": 1,
     "active_batch38": 0,
+    "active_batch39": 1,
+    "active_batch40": 1,
+    "active_batch41": 1,
     "composite_alpha_score": 0,
     "role_scores": {
       "SIGNAL": 0,
-      "RISK_FILTER": 0.5109141869177168,
+      "RISK_FILTER": 0.5098361891203708,
       "RET": 0,
       "SIZING": 0.4146694695055599
     }
@@ -340,6 +346,30 @@
       "role": "SIGNAL",
       "raw": null,
       "normalized": 0
+    }
+  ],
+  "batch39_formulas": [
+    {
+      "id": "monte_carlo_path_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.2543125512835793,
+      "normalized": 0.2543125512835793
+    }
+  ],
+  "batch40_formulas": [
+    {
+      "id": "antithetic_variates_drawdown_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.6060726666014369,
+      "normalized": 0.6060726666014369
+    }
+  ],
+  "batch41_formulas": [
+    {
+      "id": "sobol_qmc_expected_drawdown_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.609833470622062,
+      "normalized": 0.609833470622062
     }
   ],
   "batch20_formulas": [
@@ -881,7 +911,7 @@
     }
   ],
   "risk_filter": {
-    "full_window_strength": 0.5166917927576861,
+    "full_window_strength": 0.5150177859340668,
     "rolling_window_size": 80,
     "rolling_step": 5,
     "windows": 44,

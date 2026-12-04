@@ -4665,3 +4665,48 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Verification at `5efa561`: protection suite **37/37**, full `npm test` **483/483**, strict TypeScript clean via `tsc 5.9.3 --noEmit`, `git diff --check` clean, no hardcoded secrets (only visible test placeholders). CI exact-head checks were triggered on push; before any merge, re-read GitHub Actions for the exact SHA and record the real conclusions. No stale-SHA pass claim.
 - Still OPEN: real Binance Futures **testnet drill** (harness `scripts/protection-testnet-drill.mjs` is prepared and fails closed without credentials; BOS must provision ephemeral server-side testnet credentials), account-level margin/equity/funding and cross-account exposure inputs, written Divisi 01/05 sign-offs, and BOS release approval. `main`, Hostless and LIVE remain unchanged/unverified; live trading, withdrawals and paid spend stay OFF (Rp0).
 - NEXT: complete the credential-gated testnet drill, record written divisional sign-offs, verify exact-head CI, then decide whether PR #279 is ready to merge to `develop`. Do not merge or enable live execution before those gates pass. Update APM (`feat/autonomous-position-manager-p0`) only after the protection engine baseline is verified.
+---
+
+## 2026-12-04 — Divisi 06 NEXUS Edge Worker lifecycle & scheduler implementation
+
+- Owner request: complete the Worker/Scheduler P0 blocker. Lead: Divisi 06 Agent Platform & Automation; supporting security/reliability and QA gates remain mandatory.
+- Live baseline was re-read from Supabase project `radar-nexus-core` (`zhvznjcsxrtybqcpbryu`): project ACTIVE_HEALTHY; extensions `pg_cron`, `pg_net`, and Vault installed; Vault contains secret names `nexus_project_url`, `nexus_publishable_key`, `nexus_worker_token` (values were not read); worker token hash row enabled; runtime controls `worker_enabled=true`, `paused=false`, `kill_switch=false`, Stage 0, concurrency 1, budget USD 0; one queued `system.healthcheck`; `cron.job` and `cron.job_run_details` both empty.
+- Root cause: the Edge proxy/runtime existed but there was no scheduled invocation. The SQL worker migration was a competing candidate and did not represent a live scheduled worker. Runtime lifecycle also lacked a `claimed → running` start RPC, lease-valid heartbeat, lease-expiry check in finish, durable effect idempotency for proposal ingestion, and per-invocation audit.
+- Implementation branch: `feat/nexus-edge-worker-lifecycle-scheduler-20261204`, created from develop HEAD `77945a460d12fef278f14d245c4e49077a34d25b`.
+- Added migration `supabase/nexus-migrations/20261204_0007_nexus_worker_lifecycle_edge_scheduler.sql`: fenced claim/start/heartbeat/finish RPCs; bounded exponential retry+jitter; expired lease recovery and dead-letter; transactional audit events; worker tick audit; durable task-effect ledger for proposal idempotency; canonical Edge cron schedule every minute from Vault; retire old SQL cron job if present.
+- Updated `supabase/functions/nexus-agent-runtime/index.ts` to execute a bounded one-task tick with claim/start/heartbeat/finish, Stage 0 healthcheck and Stage 1 proposal-only ingestion, idempotent proposal effect, and per-tick audit. Updated `nexus-scheduled-worker` to validate strict 64-character lowercase hex token format and pin the Supabase client version.
+- Added disposable PostgreSQL smoke test `supabase/nexus-migrations/tests/20261204_0007_nexus_worker_lifecycle_smoke.sql` for lease expiry, stale fencing, retry/backoff, dead-letter, heartbeat, idempotent Stage 1 effect, audit and kill switch. Added CI migration/test steps and Deno type-check of both Edge Functions. Operational guide: `docs/division-06-nexus-edge-worker-scheduler.md`.
+- Final implementation head `51ded29141fe7e9c90b28ed182ebe826b602ac23`: GitHub Actions `RADAR AI tests` run `47190628551` completed/success; `Quant browser bundle` run `47190614266` completed/success; `RADAR AI security scans` run `47190628593` completed/success (Gitleaks and Trivy); branch source policy passed. Test workflow passed npm tests, strict TypeScript, Deno checks for both Edge Functions, Python offline tests, full disposable PostgreSQL migration chain, and worker lifecycle smoke including kill-switch start race. PR #281 is open, ready for review, and mergeable; Divisi 01/05 independent review remains outstanding.
+- No live migration, Edge Function deployment, Vault mutation, cron activation, or runtime-control change was performed in this work cycle. This branch is code-only. Live scheduler remains OFF / no cron jobs until a separately authorized release and controlled Stage 0 drill.
+- Next: diagnose exact-head CI failures, complete disposable PostgreSQL and Deno checks, inspect full diff/security, then open an emergency/priority PR only after checking WIP policy and issue #243. Production release must be followed by exactly one Edge cron job and three consecutive audited healthcheck ticks. No trading/live/withdrawal authority is granted.
+
+
+## 212. Quant Batch 39 — Path-dependent Monte Carlo drawdown risk — 4 December 2026
+
+- PR #278 / branch `feat/quant-formula-batch39`; branch was behind current develop by two commits, so it was synchronized with current develop using a merge commit before the next exact-head CI run. Synchronized head at documentation update: `418cd2992ca3a68fbe760f6b751e2debe88a7258`.
+- Added `monte_carlo_path_risk_filter` (RISK_FILTER): 2,048 deterministic seeded Gaussian paths, 24-bar horizon, 95th percentile path maximum drawdown, scaled against a heuristic 3-sigma horizon budget. Uses latest 120–250 exact timeframe-spaced candle returns, no future timestamps, and fail-closed guards.
+- It is path-dependent drawdown risk, not one-period VaR or a calibrated account risk limit; no volatility clustering, jumps, fees, funding, slippage or liquidity. It does not prove predictive edge.
+- Target registry **184** (20 core +164 batch); exact catalogue coverage **160/228**, **68 remain**; four helpers outside catalogue. CI-generated public fixture report on prior source head recorded 184 registered /136 active, with Batch39 active on that BTC/ETH sample only. Synchronized-head CI pending.
+- Audit explicitly keeps Antithetic Variates and Sobol pending; they are variance-reduction methods, not independent directional signals. Do not count them covered by the path-drawdown evaluator.
+- PR #278 merge initially failed because branch was behind develop and required checks were expected. Branch now contains current develop changes; rerun exact-head CI before merge.
+- Live trading, orders, withdrawals, paid resources and production main/Hostless deployment remain OFF/unverified.
+
+
+## 213. Quant Batch 40 merge — Antithetic Variates — 4 December 2026
+
+- PR #282 merged to develop as ee554123bd755636aad7b4db4b68ecdd10e4e52a. Exact head 66eb643a1875d86a559507053c208793c3b7391e: 453/453 Node tests, strict TypeScript, Python offline tests, disposable PostgreSQL, Quant Scientific CI, Gitleaks, Trivy, branch source policy and browser bundle all PASS.
+- Added antithetic_variates_drawdown_risk_filter: 1,024 antithetic pairs (2,048 total paths) over 24 bars; expected maximum drawdown from paired Z/-Z payoffs. It returns a bounded RISK_FILTER score only when sample paired-payoff covariance is negative, the empirical variance-reduction condition. Otherwise unavailable.
+- This expected drawdown statistic is distinct from Batch39 p95 maximum drawdown and existing one-period Monte Carlo VaR. Still Gaussian research heuristic, not calibrated account risk or evidence of edge; excludes jumps, volatility clustering, fees, funding, slippage and liquidity.
+- Engine registry 185 (20 core +165 batch); exact catalogue coverage 161/228, 67 remain; four helpers outside catalogue. Generated bundle 174,866 bytes, cache quant-live.js?v=20261204-b40. Public BTC/ETH M5 fixture 185 registered /137 active; Batch39 raw 0.2543125513 and Batch40 raw 0.6060726666 on that sample only.
+- Sobol remains uncovered and is the next Monte Carlo variance-reduction audit. Do not mark it complete until a true multidimensional Sobol sequence is implemented and independently validated.
+- Live trading/orders/withdrawals and paid resources remain OFF. Production main/Hostless unchanged/unverified.
+
+
+## 214. Quant Batch 41 — Sobol QMC expected drawdown — 4 December 2026
+
+- PR #284 / branch feat/quant-formula-batch41-sobol. Added sobol_qmc_expected_drawdown_risk_filter, using Joe-Kuo new-joe-kuo-6.21201 direction numbers for 24 true dimensions, 32-bit recurrence, Gray-code sequence, deterministic digital XOR shift, and 2,048 points (2^11) for a 24-bar path. No Halton substitution or repeated dimensions.
+- Uses Acklam inverse-normal CDF, 2,048 Gaussian paths, expected maximum drawdown and a heuristic 3-sigma risk budget. It is an expected path-drawdown estimator, not an alpha signal or calibrated account risk limit.
+- Dedicated tests cover Joe-Kuo canonical 2D points, 24D stratification, 12-replicate smooth integral variance reduction versus pseudo-random MC, inverse-normal accuracy, deterministic bounded output and fail-closed candle guards.
+- Target registry 186 (20 core +166 batch); exact catalogue coverage 162/228, 66 remain; four helpers outside catalogue. CI public fixture report: 186 registered /138 active; Batch41 raw 0.6098334706 on BTC/ETH M5 fixture only.
+- Exact-head CI for source commit c9a19d0fe734ecb1622e4273ecb4d2b1bf2a851b passed; workflow generated a report commit 885917ae92c28b4a10b8fc6aea28ca64d0ad55da with action_required runs. Latest branch head after docs update must be revalidated before merge.
+- Live trading/orders/withdrawals and paid resources OFF. Production main/Hostless unchanged/unverified.

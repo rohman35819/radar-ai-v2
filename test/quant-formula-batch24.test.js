@@ -90,8 +90,8 @@ test('batch 24 registers Vasicek, Merton and Kou with catalogue roles', async ()
 
   const defaultIds = engine.createDefaultEngine().listFormulas().map((item) => item.id);
   for (const id of batch.BATCH24_FORMULA_IDS) assert.ok(defaultIds.includes(id), id);
-  assert.equal(defaultIds.length, 183);
-  assert.equal(new Set(defaultIds).size, 183);
+  assert.equal(defaultIds.length, 186);
+  assert.equal(new Set(defaultIds).size, 186);
 });
 
 test('Vasicek uses a stable AR(1) return fit and returns a bounded next-step signal', async () => {

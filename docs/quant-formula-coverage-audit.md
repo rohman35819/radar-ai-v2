@@ -1,6 +1,6 @@
 # Quant Formula Coverage Audit — BOS/Grok Formula Set
 
-**Audit date:** 3 December 2026 (Asia/Jakarta)  
+**Audit date:** 4 December 2026 (Asia/Jakarta)  
 **Target branch:** `develop`  
 **Scope:** Compare the formula families supplied by BOS with code that is actually present in the repository. This document is an implementation/readiness audit, not a claim that every listed formula is active.
 
@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The current `develop` branch after Batch38 registers **183 evaluators**: 20 pre-existing core evaluators plus 163 batch evaluators across Batches 1–38. The registry is a dynamic `Map`, has unique-ID validation, and no fixed formula-count cap. Exact catalogue coverage is **159/228**; **69 rows remain**. Four research helpers remain outside the catalogue.
+The current branch after Batch41 registers **186 evaluators**: 20 pre-existing core evaluators plus 166 batch evaluators across Batches 1–41. The registry is a dynamic `Map`, has unique-ID validation, and no fixed formula-count cap. Exact catalogue coverage is **162/228**; **66 rows remain**. Four research helpers remain outside the catalogue.
 
 ### 20 pre-existing core evaluators
 
@@ -650,3 +650,37 @@ The generated Batch 22 bundle is committed separately as `880104f486ffeb1c919600
 - PR #276 merged to `develop` as `271faab8c5844d5cb69f30ff229668b287049df9`. Exact-head `080b5ffbb62435ea96a2f9f00b999b758aa9b86a`: 446/446 Node tests, strict TypeScript, Python, PostgreSQL, Quant Scientific CI, Gitleaks, Trivy, branch policy and browser bundle PASS.
 - Current exact catalogue coverage **159/228**, **69 pending**; registry **183** (20 core +163 batch), four helpers outside catalogue. Bundle 170,660 bytes; public BTC/ETH M5 fixture 183 registered /135 active; CIR null because the public sample fails the model's stable fit guards. Synthetic positive/negative drift tests pass.
 - Production main/Hostless unchanged/unverified; live trading/orders/withdrawals and paid resources remain OFF.
+
+
+## Batch 39 — Path-dependent Monte Carlo drawdown risk — 4 December 2026
+
+- Added `monte_carlo_path_risk_filter` (RISK_FILTER), a distinct 24-bar maximum peak-to-trough drawdown estimator. It fits Gaussian log-return moments to the latest 120–250 valid returns, simulates 2,048 deterministic seeded paths, estimates the 95th percentile of path maximum drawdown, and maps it against a heuristic 3-sigma horizon budget to [0,1].
+- This is path-dependent drawdown risk, not one-period VaR, not a calibrated account risk limit and not a predictive edge. It does not model volatility clustering, jumps, fees, funding, slippage or liquidity.
+- Requires >=120 returns, positive finite closes, exact timeframe spacing, increasing timestamps, no future observations and non-degenerate sample volatility. Short, flat, irregular, malformed and future-dated data fail closed.
+- Public BTC/ETH M5 fixture: **184 registered /136 active**; Batch39 is active on this specific fixture. This is an in-sample diagnostic only.
+- Target exact catalogue coverage: **160/228**, **68 pending**; registry **184** (20 core +164 batch), four helpers outside catalogue.
+- Audit note: the existing Monte Carlo VaR row remains a one-period/24-bar tail-loss estimator; Batch39 is path maximum-drawdown, a distinct statistic. Antithetic Variates is covered by Batch40 as an expected-drawdown estimator that requires negative paired-payoff covariance. Sobol remains pending; do not count Batch39 or Batch40 as Sobol coverage.
+- PR #278 branch was synchronized with current develop after its initial CI pass; exact synchronized-head CI is pending. Live trading/orders/withdrawals and paid resources remain OFF; production main/Hostless unchanged/unverified.
+
+
+## Batch 40 — Antithetic Variates expected drawdown — 4 December 2026
+
+- Added antithetic_variates_drawdown_risk_filter (RISK_FILTER), using 1,024 antithetic pairs (2,048 total 24-bar Gaussian paths). Each pair simulates Z and -Z and calculates each path's maximum peak-to-trough log drawdown; expected drawdown is estimated from pair-averaged payoffs.
+- The evaluator checks sample covariance between paired payoffs and returns a score only when covariance is negative, the empirical condition for variance reduction relative to independent paths at the same total path count. If not observed, it returns unavailable; it does not assume antithetic variates always reduce variance.
+- Distinct from Batch39 p95 path drawdown and existing one-period Monte Carlo VaR. The heuristic 3-sigma budget is not a calibrated account limit or predictive edge; Gaussian assumptions omit jumps, volatility clustering, fees, funding, slippage and liquidity.
+- Exact-head PR #282 passed 453/453 Node tests, strict TypeScript, Python offline tests, disposable PostgreSQL, Quant Scientific CI, Gitleaks, Trivy, branch policy and browser bundle; merged to develop as ee554123bd755636aad7b4db4b68ecdd10e4e52a.
+- Generated browser bundle 174,866 bytes; cache quant-live.js?v=20261204-b40. Public checksum-verified BTC/ETH M5 report: 185 registered /137 active; Batch39 raw 0.2543125513 and Batch40 raw 0.6060726666 on this sample only. These are in-sample diagnostics, not returns or profitability.
+- Exact catalogue coverage 161/228; 67 remain. Registry 185 (20 core +165 batch), four helpers outside catalogue. Sobol remains pending.
+- Production main and Hostless remain unchanged/unverified. Live trading/orders/withdrawals and paid resources remain OFF.
+
+
+## Batch 41 — Joe-Kuo Sobol Quasi-Monte Carlo expected drawdown — 4 December 2026
+
+- Added sobol_qmc_expected_drawdown_risk_filter (RISK_FILTER) using 24 true Sobol dimensions from the Joe-Kuo new-joe-kuo-6.21201 direction-number set, 32-bit direction-number recurrence, Gray-code ordering, deterministic per-dimension digital XOR shifts and 2,048 points (2^11) for a 24-bar path. No repeated 1D dimensions, Halton substitution or fabricated direction numbers.
+- Gaussian innovations are generated by Acklam inverse-normal CDF. The estimator averages maximum peak-to-trough log drawdown over 2,048 paths and maps it against a heuristic 3-sigma horizon budget to [0,1]. This estimates the same expected path drawdown statistic as Batch40 using a distinct QMC sampling design; it is not a new alpha signal.
+- Tests lock canonical Joe-Kuo 2D prefix points, 24D stratification under digital shifts, inverse-normal quantiles, deterministic output, malformed/short/flat/irregular/future data rejection, and a 12-replicate smooth 24D integral variance comparison against pseudo-random Monte Carlo.
+- Public checksum-verified BTC/ETH M5 fixture: **186 registered /138 active**; Batch41 raw 0.6098334706 on this sample. In-sample diagnostic only, not return or profitability.
+- Exact catalogue coverage **162/228**, **66 remain**; registry **186** (20 core +166 batch), four helpers outside catalogue. Sobol now covered; other catalogue entries remain to be audited and implemented or explicitly marked BLOCKED_INPUT.
+- Direction-number provenance: Joe & Kuo (2008), new-joe-kuo-6.21201, BSD-3-Clause; SciPy's QMC Sobol implementation and published Joe-Kuo reference data used for independent validation.
+- Exact-head CI for original code commit c9a19d0fe734ecb1622e4273ecb4d2b1bf2a851b passed all test/security/scientific/browser workflows; a CI-generated public-report commit followed. Re-run all checks on the latest branch head before merge.
+- Live trading/orders/withdrawals and paid resources remain OFF; production main/Hostless unchanged/unverified.

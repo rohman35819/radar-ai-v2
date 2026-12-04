@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
 const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -10,7 +10,7 @@ Deno.serve(async (req: Request) => {
   if (!supabaseUrl || !serviceRoleKey) return reply({ error: "worker_not_configured" }, 503);
 
   const token = req.headers.get("x-nexus-worker-token") ?? "";
-  if (token.length !== 64) return reply({ error: "unauthorized" }, 401);
+  if (!/^[0-9a-f]{64}$/.test(token)) return reply({ error: "unauthorized" }, 401);
 
   const db = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
