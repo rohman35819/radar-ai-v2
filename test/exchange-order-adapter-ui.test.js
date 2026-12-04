@@ -8,7 +8,7 @@ test('Exchange Hub displays Testnet-only adapter status and its safety gates',()
  assert.match(html,/id="order-adapter-note"/);
  assert.match(js,/renderOrderAdapterStatus/);
  assert.match(js,/exchangeConfigs\.binance && exchangeConfigs\.binance\.order_adapter/);
- assert.match(js,/TESTNET CREDENTIALS/);
+ assert.match(js,/Testnet credentials/i);
  assert.match(js,/live_orders_supported/);
  assert.match(js,/live_trading_enabled/);
  assert.match(js,/tidak ada order yang dikirim/i);
