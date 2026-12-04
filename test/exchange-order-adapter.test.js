@@ -27,7 +27,7 @@ test('adapter validates inputs and caps testnet notional before sending an order
 test('adapter signs requests server-side and submits only bounded market orders to Futures Testnet', async () => {
   const key = 'test-key', secret = 'test-secret', calls = [];
   const api = createBinanceTestnetOrderAdapter({
-    env: { BINANCE_TESTNET_ENABLED: '1', BINANCE_TESTNET_TRADING_ENABLED: '1', BINANCE_TESTNET_API_KEY: key, BINANCE_TESTNET_API_SECRET: secret, BINANCE_TESTNET_MAX_NOTIONAL_USDT: '20' },
+    env: { BINANCE_TESTNET_ENABLED: '1', BINANCE_TESTNET_TRADING_ENABLED: '1', BINANCE_TESTNET_API_KEY: key, BINANCE_TESTNET_API_SECRET: secret, BINANCE_TESTNET_MAX_NOTIONAL_USDT: '100' },
     now: () => 1700000000000,
     fetchImpl: async (url, init) => {
       const u = new URL(url); calls.push({ u, init });
@@ -66,4 +66,31 @@ test('adapter rejects invalid lot size and never POSTs', async () => {
   });
   await assert.rejects(api.placeMarketOrder({ symbol: 'BTCUSDT', side: 'BUY', quantity: 0.001, clientOrderId: 'radar-test-0002' }), e => e.code === 'QUANTITY_FILTER_FAILED');
   assert.equal(posted, false);
+});
+
+test('HTTP order route requires the server admin token and does not invoke a live exchange', async () => {
+  const { createApp } = require('../server');
+  const previous = process.env.ADMIN_TOKEN;
+  process.env.ADMIN_TOKEN = 'test-admin-token';
+  const state = { tokens: [], fundamentals: {}, vol10m: {}, health: {}, news: [], unlocks: [], alerts: [], lastOk: null, lastRefresh: null };
+  const app = createApp({ state });
+  await new Promise(resolve => app.server.listen(0, resolve));
+  try {
+    const base = 'http://127.0.0.1:' + app.server.address().port;
+    const denied = await fetch(base + '/api/exchanges/binance/testnet/orders', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ symbol: 'BTCUSDT', side: 'BUY', quantity: 0.001, clientOrderId: 'radar-test-0003' }),
+    });
+    assert.equal(denied.status, 403);
+    assert.equal((await denied.json()).code, 'ORDER_AUTH_REQUIRED');
+    const gated = await fetch(base + '/api/exchanges/binance/testnet/orders', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-admin-token': 'test-admin-token' },
+      body: JSON.stringify({ symbol: 'BTCUSDT', side: 'BUY', quantity: 0.001, clientOrderId: 'radar-test-0003' }),
+    });
+    assert.equal(gated.status, 403);
+    assert.equal((await gated.json()).code, 'TESTNET_ORDER_GATE_CLOSED');
+  } finally {
+    app.stop();
+    if (previous === undefined) delete process.env.ADMIN_TOKEN; else process.env.ADMIN_TOKEN = previous;
+  }
 });
