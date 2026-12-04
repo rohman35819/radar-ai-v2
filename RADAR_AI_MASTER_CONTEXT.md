@@ -3525,3 +3525,10 @@ BOS memberikan kewenangan tetap kepada AI untuk mengusulkan dan menetapkan tamba
 - Order route uses timing-safe ADMIN_TOKEN authentication, 10 KB request cap, symbol/side/quantity/lot-size/min-notional validation, clientOrderId lookup-before-submit and ambiguity recovery without blind POST retries.
 - This is an adapter foundation only: no NEXUS order-task bridge, no durable order ledger, no position sizing/risk/kill-switch integration, no protective SL/TP bracket orders, no Testnet credentials, no live order or withdrawal.
 - Original PR #293 branch became diverged after PR #300/#301 main updates. New rebased branch will receive fresh CI/security and Hostless checks; no Hostless Build/LIVE deployment claimed yet.
+
+## 4 December 2026 — Exchange adapter merged; LIVE deployment gate remains
+- PR #302 merged to main at b6d3cee0299d8e1d2a7b4d62b22cd0aaf05a987c. Exchange Hub now contains the Binance Futures Testnet-only adapter and authenticated order endpoint.
+- Adapter remains fail-closed by default: dual Testnet flags OFF, separate Testnet credentials required, pinned Testnet endpoint, default USDT 25 cap and hard maximum USDT 100. Production Binance integration remains read-only.
+- Hostless LIVE monitor after the merge still reports exchange_order_adapter.present=false; the deployed Hostless runtime has not yet been verified to contain the merged adapter. Quant workspace UI probe is present from the previous deployment.
+- Hostless deployment metadata step still fails; PR #303 adds sanitized deployment ID/status/commit logging so the next monitor run can distinguish API permission, failed build, stale commit or pending deployment.
+- No Testnet credentials have been configured; no NEXUS order-task bridge, durable order ledger, risk/kill-switch integration or protective SL/TP order management. No Testnet/live orders or withdrawals.
