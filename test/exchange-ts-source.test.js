@@ -25,6 +25,6 @@ test('Exchange Hub TypeScript build regenerates the committed JavaScript artifac
   const after = ['lib/exchanges.js', 'lib/exchange-hub/routes.js', 'public/trading.js', 'lib/exchange-hub/order-adapter.js'].map((p) => read(p));
   // Type erasure may preserve harmless source whitespace differently from the
   // hand-reviewed generated artifact. Compare executable token text, not layout.
-  const normalize = (value) => value.replace(/\\s+/g, '');
+  const normalize = (value) => value.replace(/\s+/g, '');
   assert.deepEqual(after.map(normalize), before.map(normalize));
 });
