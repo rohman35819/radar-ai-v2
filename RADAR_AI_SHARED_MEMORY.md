@@ -46,3 +46,10 @@
 - Coverage **159/228**, **69 remain**; registry **183** (20 core +163 batch), four helpers outside catalogue. Generated browser bundle 170,660 bytes; public BTC/ETH M5 fixture 183 registered /135 active; CIR is registered but unavailable because the public sample fails stable CIR fit guards.
 - Production main/Hostless unchanged/unverified; live orders/withdrawals and paid resources OFF. No profitability/OOS claim.
 - Next Batch39: audit remaining RET catalogue rows for a distinct, mathematically defensible estimator supported by existing candle inputs; avoid duplicates and formula-count padding. Unsupported options, quote+trade, liquidation, TWAP and multi-strategy rows stay BLOCKED_INPUT until real contracts exist.
+
+
+## Protection Engine / Issue #280 — 4 December 2026
+- PR #279 head `5efa561daab0bf710d03ed3cc999253cdd28b2d7`: security hardening, SQL atomic durable store + leased fenced worker, Binance Algo Order API trailing/CONDITIONAL support, testnet drill harness; additive migration 004 applies only to disposable PostgreSQL in CI. Full evidence: `docs/protection-engine-v2-handoff.md` §7 and master context §232.
+- Verified locally: protection tests 37/37; full npm test 483/483; strict TypeScript clean; diff check clean; no committed secrets. Manual divisional review: not performed (temporary override); written Divisi 01/05 sign-offs still OPEN.
+- Issue #280 gate status: items 1, 2, 4, 5, 6 prepared/automated; item 3 (real testnet drill) credential-gated and NOT executed. Run `RADAR_TESTNET_DRILL=1 node scripts/protection-testnet-drill.mjs --armed` only with ephemeral server-side testnet credentials. Live trading/withdrawals/paid resources and production deploy remain OFF.
+- NEXT: verify exact-head CI on `5efa561`, complete testnet drill, obtain written divisional sign-offs, then decide PR #279 → develop merge. APM (`feat/autonomous-position-manager-p0`) follows after this baseline is verified.
