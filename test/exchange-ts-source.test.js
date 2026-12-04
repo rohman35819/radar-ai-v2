@@ -22,6 +22,6 @@ test('Exchange Hub source of truth is TypeScript and artifacts are generated fro
 test('Exchange Hub TypeScript build regenerates the committed JavaScript artifacts', () => {
   const before = ['lib/exchanges.js', 'lib/exchange-hub/routes.js', 'public/trading.js', 'lib/exchange-hub/order-adapter.js'].map((p) => read(p));
   require('node:child_process').execFileSync(process.execPath, ['--no-warnings', 'scripts/build-exchange.js'], { cwd: root });
-  const after = ['lib/exchanges.js', 'lib/exchange-hub/routes.js', 'public/trading.js'].map((p) => read(p));
+  const after = ['lib/exchanges.js', 'lib/exchange-hub/routes.js', 'public/trading.js', 'lib/exchange-hub/order-adapter.js'].map((p) => read(p));
   assert.deepEqual(after, before);
 });
