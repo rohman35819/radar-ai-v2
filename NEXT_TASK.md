@@ -1,26 +1,25 @@
 # RADAR AI V2 — NEXT TASK
 Updated: 2026-12-04
 
-## Current verified state
-- NEXUS chat → Task Queue → Quant Agent → task result: connected and live-verified.
-- Supabase Edge Functions: `nexus-quant-agent` v2 ACTIVE; `nexus-agent-runtime` v17 ACTIVE.
-- Quant engine: 186 formulas; rolling warm-up from 20 closed candles; signal/SL/TP proposal gates active.
-- Latest BTCUSDT H1 task succeeded: 186 total, 134 evaluated, 127 history-ready; `NO_SIGNAL` due neutral direction and risk filter 0.4213 below 0.60. No order created.
-- Quant Agent permissions: proposal-only; private account read, paper trade, execute trade and withdrawals disabled.
-- Binance Futures Testnet order adapter and authenticated backend route are implemented on PR #293; tests 241/241 and Trivy/Gitleaks pass.
-- PR #293 merge is blocked by required external GitHub app checks still queued. Do not bypass branch protection.
-- Hostless Build/LIVE deployment is not yet verified. Dedicated Binance Futures Testnet API credentials and NEXUS-scoped dispatch credentials are not configured/verified.
+## Verified
+- NEXUS chat → durable Task Queue → scheduled worker → Quant Agent is live and verified.
+- Supabase `nexus-quant-agent` v2 and `nexus-agent-runtime` v17 are ACTIVE.
+- BTCUSDT H1 task succeeded with 186 formulas, 134 evaluated, 127 history-ready after 20-bar warm-up. Result was `NO_SIGNAL` due neutral direction and risk filter 0.4213 below 0.60. No order created.
+- Quant Agent capability is proposal-only; private account, paper trade, execute trade and withdrawal remain disabled.
+- PR #293 contains Testnet-only order adapter; tests/security pass, but required external app checks remain queued and merge is blocked.
+- PR #300 branch adds Quant UI → NEXUS task dispatch, owner-scoped task status RPC, and proposal-only rendering. CI and deployment pending.
 
-## Priority order
-1. Resolve PR #293 required external checks (Netlify, Render, Northflank, Hostless and Supabase integrations); merge only after all required checks pass.
-2. Verify Hostless Build and LIVE version after merge; confirm the Testnet order endpoint is present and remains disabled by default.
-3. Add a least-privilege NEXUS → Testnet order dispatch bridge with explicit feature gate, scoped secret, idempotent task/order ledger and audit trail.
-4. Add position sizing, exposure limits, daily-loss/drawdown controls, max positions, spread/slippage/fee checks and kill switch.
-5. Implement protective stop-loss and TP1/TP2/TP3 orders with partial-fill reconciliation and safe close behavior.
-6. Provision separate Binance Futures Testnet credentials; run end-to-end Testnet order, fill, cancel, protective-exit and recovery tests.
-7. Independent QA/security review. Live trading and withdrawals remain OFF; no production real-money activation without explicit BOS approval.
+## Priority
+1. Complete CI/security for PR #300; apply the additive task-status migration and deploy NEXUS chat function.
+2. Merge PR #300 when all required checks pass; verify Quant workspace dispatch through UI.
+3. Resolve required external GitHub app checks for PR #293 (Netlify, Render, Northflank, Hostless, Supabase); do not bypass branch protection.
+4. Merge adapter PR #293 only after required checks; verify Hostless Build and LIVE.
+5. Build the least-privilege NEXUS → Testnet order bridge with scoped secret, idempotent order ledger, audit trail and default-OFF feature gate.
+6. Add portfolio sizing, exposure/daily-loss/drawdown caps, max positions, spread/slippage/fees, kill switch and protective SL/TP1/TP2/TP3 order management.
+7. Provision separate Binance Futures Testnet credentials and complete end-to-end Testnet fill/cancel/exit/recovery QA.
+8. Live trading and withdrawals remain OFF pending separate BOS approval and release gates.
 
 ## Stop conditions
-- Any missing/stale market data, credentials, position state, risk limit, audit write, idempotency check or kill-switch signal blocks order submission.
+- Missing/stale data, position state, credentials, risk limit, audit persistence, idempotency or kill-switch check blocks order submission.
 - Never reuse production read-only Binance credentials as Testnet credentials.
 - Never expose secrets or enable withdrawals.
