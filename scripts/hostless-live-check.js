@@ -46,6 +46,7 @@ function summarizeOrderAdapter(response) {
     http: response && response.http || null,
     present: !!adapter,
     enabled: adapter ? adapter.enabled === true : null,
+    configured: adapter ? adapter.configured === true : null,
     ready: adapter ? adapter.ready === true : null,
     environment: adapter && adapter.environment || null,
     live_orders_supported: adapter ? adapter.live_orders_supported === true : null,
