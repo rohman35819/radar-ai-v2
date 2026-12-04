@@ -270,6 +270,7 @@ async function loadExchangeStatus()                {
     updateConnectionUi();
     renderOrderAdapterStatus(exchangeConfigs.binance && exchangeConfigs.binance.order_adapter);
   } catch {
+    renderOrderAdapterStatus(null);
     feedback.textContent = 'Tidak dapat memeriksa backend.';
     byId('api-state').textContent = 'Backend exchange belum tersedia';
   }
