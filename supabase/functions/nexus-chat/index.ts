@@ -56,41 +56,35 @@ Deno.serve(async(req:Request)=>{
   if(!task)return reply({error:"task_not_found"},404);
   return reply({task,worker_triggered:workerTriggered},task.status==="queued"||task.status==="running"?202:200);
  }
- if(action==="quant_task_status"){
+ if(action==="exchange_preflight_status"){
   const taskId=typeof body.task_id==="string"?body.task_id:"";
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(taskId))return reply({error:"invalid_task_id"},400);
-  const {data:task,error}=await db.rpc("nexus_get_task_status",{p_owner_subject:owner,p_task_id:taskId});
-  if(error)return reply({error:"task_status_unavailable"},503);
+  const {data:task,error}=await db.rpc("nexus_get_exchange_preflight_status",{p_owner_subject:owner,p_task_id:taskId});
+  if(error)return reply({error:"exchange_preflight_status_unavailable"},503);
   if(!task)return reply({error:"task_not_found"},404);
   return reply({task});
  }
- if(action==="quant_analyze"){
-  const symbol=typeof body.symbol==="string"?body.symbol.toUpperCase():"BTCUSDT";
-  const timeframe=typeof body.timeframe==="string"?body.timeframe.toUpperCase():"H1";
-  const allowedSymbols=new Set(["BTCUSDT","ETHUSDT"]);
-  const allowedTimeframes=new Set(["M5","M15","M30","H1","H4","D1"]);
-  if(!allowedSymbols.has(symbol))return reply({error:"symbol_not_allowed"},400);
-  if(!allowedTimeframes.has(timeframe))return reply({error:"timeframe_not_allowed"},400);
-  const requestId=typeof body.request_id==="string"?body.request_id:"";
-  if(!/^[A-Za-z0-9_-]{8,80}$/.test(requestId))return reply({error:"request_id_invalid"},400);
-  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(owner+"|quant-ui|"+requestId));
-  const idempotencyKey="quant-ui-"+Array.from(new Uint8Array(digest)).map((v)=>v.toString(16).padStart(2,"0")).join("");
+ if(action==="exchange_preflight"){
+  // One read-only Exchange preflight per owner every five minutes; no order endpoint is called.
+  const requestBucket=Math.floor(Date.now()/300000);
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(owner+"|exchange-preflight|"+requestBucket));
+  const idempotencyKey="exchange-preflight-"+Array.from(new Uint8Array(digest)).map((v)=>v.toString(16).padStart(2,"0")).join("");
   const {data:taskId,error:enqueueError}=await db.rpc("nexus_enqueue_task",{
-   p_task_type:"quant.analyze",p_requested_by:owner,p_idempotency_key:idempotencyKey,
-   p_input_ref:JSON.stringify({symbol,timeframe}),p_priority:50
+   p_task_type:"system.healthcheck",p_requested_by:owner,p_idempotency_key:idempotencyKey,
+   p_input_ref:JSON.stringify({kind:"exchange_preflight",source:"exchange-hub"}),p_priority:40
   });
-  if(enqueueError||typeof taskId!=="string")return reply({error:"quant_task_enqueue_failed"},503);
+  if(enqueueError||typeof taskId!=="string")return reply({error:"exchange_preflight_enqueue_failed"},503);
   let workerTriggered=false;
   try{
    const tick=await fetch(url+"/functions/v1/nexus-agent-runtime",{
     method:"POST",headers:{"Authorization":"Bearer "+serviceKey,"apikey":serviceKey,"Content-Type":"application/json"},
-    body:JSON.stringify({action:"worker_tick",worker_id:"quant-dashboard-dispatch"}),
+    body:JSON.stringify({action:"worker_tick",worker_id:"nexus-exchange-preflight"}),
     signal:AbortSignal.timeout(20000)
    });
    const tickBody=await tick.json().catch(()=>({})) as Record<string,unknown>;
    workerTriggered=tick.ok&&tickBody.worked===true&&tickBody.task_id===taskId;
   }catch{}
-  const {data:task,error:statusError}=await db.rpc("nexus_get_task_status",{p_owner_subject:owner,p_task_id:taskId});
+  const {data:task,error:statusError}=await db.rpc("nexus_get_exchange_preflight_status",{p_owner_subject:owner,p_task_id:taskId});
   if(statusError)return reply({task_id:taskId,status:"queued",worker_triggered:workerTriggered,error:"task_status_unavailable"},202);
   if(!task)return reply({error:"task_not_found"},404);
   return reply({task,worker_triggered:workerTriggered},task.status==="queued"||task.status==="running"?202:200);
@@ -156,7 +150,8 @@ Deno.serve(async(req:Request)=>{
     registered_agents:(platformOverview.agents??[]).map((a:Record<string,unknown>)=>({division:a.division_code,name:a.name,status:a.status,version:a.version})),
     task_queue:(platformOverview.tasks??[]).reduce((acc:Record<string,number>,t:Record<string,unknown>)=>{const k=String(t.type)+":"+String(t.status);acc[k]=(acc[k]??0)+1;return acc;},{}),
     quant_signal_mode:"PROPOSAL_ONLY_NO_ORDERS",
-     exchange_order_adapter:"NOT_REGISTERED_OR_AUTHORIZED_IN_NEXUS",
+     exchange_order_adapter:"TESTNET_ONLY_READ_ONLY_PREFLIGHT_AVAILABLE_NO_ORDER_DISPATCH",
+    exchange_preflight_mode:"READ_ONLY_PREFLIGHT_ONLY_NO_ORDERS",
     exchange_credentials:"NO_NEXUS_SCOPED_ORDER_CREDENTIALS_VERIFIED",
     live_orders:"OFF",withdrawals:"PROHIBITED"
   };

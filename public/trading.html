@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#071323"><meta name="description" content="RADAR AI Exchange Hub">
 <title>Exchange Hub · RADAR AI</title>
-<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/trading.css?v=v2.4.2">
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/trading.css?v=v2.4.3">
 </head>
 <body class="trading-page">
 <header class="trade-header">
@@ -24,6 +24,11 @@
   <div class="exchange-overview-top"><div><div class="eyebrow" id="exchange-kicker">EXCHANGE AKTIF</div><h2 id="exchange-title">Binance</h2><p id="exchange-description">Spot dan USDⓈ-M Futures. Akun dimuat otomatis dari kredensial server.</p></div><span class="pending" id="exchange-status" role="status">BELUM TERHUBUNG</span></div>
   <div class="exchange-facts"><div><small>STATUS API</small><b id="api-state">Memeriksa konfigurasi server…</b></div><div><small>DATA MARKET</small><b>Publik · tanpa API key</b></div><div><small>AKSES AKUN</small><b>Read-only · Binance</b></div></div>
   <p class="exchange-note" id="exchange-note">API Key dan Secret tetap di server. Halaman ini memuat akun otomatis tanpa token browser; batasi akses halaman ke pemilik melalui pengaturan deployment.</p><p id="connection-feedback" role="status">Memeriksa status server…</p>
+</section>
+<section class="trade-panel order-adapter-panel" id="order-adapter-panel" aria-live="polite">
+  <div class="panel-heading"><div><h2>Exchange Order Adapter</h2><p>Binance USDⓈ-M Futures Testnet · pemeriksaan status tanpa mengirim order.</p></div><span class="pending" id="order-adapter-status" role="status">MEMERIKSA</span></div>
+  <div id="order-adapter-details" class="data-table-wrap"><p class="muted">Memeriksa status adapter dari server…</p></div>
+  <p class="exchange-note" id="order-adapter-note">Adapter hanya mendukung Testnet. Live orders dan withdrawal tidak tersedia.</p>
 </section>
 <section class="trade-panel account-panel" id="account-panel" aria-live="polite">
   <div class="panel-heading"><div><h2>Ringkasan akun</h2><p>Saldo, aset, dan posisi yang dibaca langsung dari API exchange.</p></div><div class="panel-tools"><span class="demo-tag">READ-ONLY</span></div></div>
@@ -55,4 +60,4 @@
 </article>
 </section>
 <section class="trade-panel roadmap-panel"><h2>Rencana aktivasi</h2><div class="roadmap"><div><b>01 · Exchange Hub</b><small>Binance satu-satunya exchange aktif</small><strong class="done">Fondasi UI</strong></div><div><b>02 · Koneksi API</b><small>API resmi, secret hanya di server</small><strong class="done">Akun otomatis</strong></div><div><b>03 · Demo trading</b><small>Testnet, order dan proteksi</small><strong>Wajib diuji</strong></div><div><b>04 · Live trading</b><small>Manual dahulu, auto setelah evaluasi</small><strong>Butuh persetujuan</strong></div></div></section>
-</main><script src="/trading.js?v=v2.4.2"></script></body></html>
+</main><script src="/trading.js?v=v2.4.3"></script></body></html>

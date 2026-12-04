@@ -6,11 +6,12 @@ const fs = require('node:fs');
 const html = fs.readFileSync(require.resolve('../public/trading.html'), 'utf8');
 const css = fs.readFileSync(require.resolve('../public/trading.css'), 'utf8');
 const js = fs.readFileSync(require.resolve('../public/trading.js'), 'utf8');
+const nexus = fs.readFileSync(require.resolve('../public/quant-nexus.js'), 'utf8');
 const exchangeService = fs.readFileSync(require.resolve('../lib/exchanges.js'), 'utf8');
 
 test('Exchange Hub hanya menampilkan Binance dan memuat akun otomatis tanpa token atau tombol Connect', () => {
   assert.match(html, /data-exchange-tab="Binance"/);
-  assert.match(html, /\/trading\.js\?v=v2\.4\.2/);
+  assert.match(html, /\/trading\.js\?v=v2\.4\.3/);
   assert.doesNotMatch(html, /Bybit|bybit|exchange-access-token|connect-exchange|refresh-account|refresh-exchange-status/);
   assert.doesNotMatch(html, /menunggu autentikasi|terkunci/i);
   assert.doesNotMatch(js, /localStorage|sessionStorage|x-exchange-access-token|EXCHANGE_ACCESS_TOKEN/);
@@ -80,4 +81,12 @@ test('Exchange Hub menampilkan saldo utama di atas dengan pembaruan real time da
   assert.match(js, /60000/);
   assert.match(js, /30000/);
   assert.match(js, /renderPrimaryBalance/);
+});
+
+test('NEXUS Quant dispatch and Exchange preflight remain wired to authenticated Task Queue actions', () => {
+  assert.match(nexus, /action:'quant_analyze'/);
+  assert.match(nexus, /action:'quant_task_status'/);
+  assert.match(nexus, /action:'exchange_preflight'/);
+  assert.match(nexus, /action:'exchange_preflight_status'/);
+  assert.match(nexus, /preflightButton\.addEventListener\('click',runPreflight\)/);
 });

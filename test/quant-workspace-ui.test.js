@@ -14,6 +14,9 @@ test('Quant workspace exposes research, strategy, validation, paper, risk and pr
  for(const id of ['research','strategies','validation','paper','risk','activity'])assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(html,/Statistical Arbitrage \/ Pairs Trading/);
  assert.match(html,/LIVE LOCKED/);
+ assert.equal((html.match(/<section id=\"nexus-quant-bridge\"/g)||[]).length,1,'Quant NEXUS bridge must not be duplicated');
+ assert.equal(html.split('quant-nexus.js').length-1,1,'NEXUS browser bridge must be loaded once');
+ assert.match(html,/id=\"nexus-exchange-preflight\"/);
 });
 test('Research execution remains locked until backend job runtime and artifact store are built',()=>{
  assert.match(html,/<button id="quant-run"[^>]*disabled/);

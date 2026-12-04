@@ -5,7 +5,8 @@ const KEY='sb_publishable_-5cPA89hiblo_l4M15-j5A_crDNuBXK';
 const SESSION='radar-nexus-session-v1';
 const $=id=>document.getElementById(id);
 const button=$('nexus-quant-run'),status=$('nexus-quant-status'),result=$('nexus-quant-result');
-let busy=false,activeTaskId=null;
+const preflightButton=$('nexus-exchange-preflight'),preflightStatus=$('nexus-exchange-preflight-status'),preflightResult=$('nexus-exchange-preflight-result');
+let busy=false,preflightBusy=false,activeTaskId=null;
 function readSession(){try{return JSON.parse(sessionStorage.getItem(SESSION)||'null')}catch{return null}}
 function saveSession(value){try{sessionStorage.setItem(SESSION,JSON.stringify(value))}catch{}}
 async function request(path,options={},token=''){
@@ -75,6 +76,65 @@ async function pollTask(taskId,token){
  }
  return task;
 }
+function showPreflight(task){
+ preflightResult.replaceChildren();
+ const output=typeof task.output_ref==='string'&&task.output_ref.startsWith('exchange.preflight:')
+  ?(()=>{try{return JSON.parse(task.output_ref.slice('exchange.preflight:'.length))}catch{return null}})():null;
+ if(!output){preflightResult.append(node('p','quant-note','Preflight '+task.status.toUpperCase()+' · '+task.task_id));return;}
+ const summary=node('div','quant-nexus-summary');
+ const metrics=[
+  ['ADAPTER',output.adapter_present?'AVAILABLE':'MISSING'],
+  ['ENVIRONMENT',output.environment],
+  ['TESTNET CREDENTIALS',output.configured?'CONFIGURED':'NOT CONFIGURED'],
+  ['TESTNET GATE',output.enabled?'ON':'OFF'],
+  ['READY',output.ready?'YES':'NO'],
+  ['LIVE ORDERS',output.live_orders_supported?'SUPPORTED':'DISABLED'],
+  ['LIVE TRADING',output.live_trading_enabled?'ON':'OFF']
+ ];
+ for(const [label,value] of metrics){const item=node('article');item.append(node('small','',label),node('strong','',value));summary.append(item);}
+ preflightResult.append(summary);
+ if(Array.isArray(output.blockers)&&output.blockers.length){
+  const list=node('ul','quant-nexus-blockers');
+  for(const blocker of output.blockers)list.append(node('li','',blocker));
+  preflightResult.append(list);
+ }
+ preflightResult.append(node('p','quant-note','Pemeriksaan hanya baca status. Tidak ada order yang dikirim. Live trading dan withdrawal tetap OFF.'));
+}
+async function pollPreflight(taskId,token){
+ let task=null;
+ for(let i=0;i<10;i++){
+  const data=await call({action:'exchange_preflight_status',task_id:taskId},token);
+  task=data.task;
+  if(!task)throw new Error('Preflight tidak ditemukan atau bukan milik sesi ini.');
+  if(['succeeded','failed','dead_letter','cancelled'].includes(task.status))return task;
+  preflightStatus.textContent='Preflight '+task.status+' · menunggu worker NEXUS…';
+  await new Promise(resolve=>setTimeout(resolve,1500));
+ }
+ return task;
+}
+async function runPreflight(){
+ if(preflightBusy||!preflightButton)return;
+ preflightBusy=true;preflightButton.disabled=true;preflightResult.replaceChildren();
+ try{
+  const session=await ensureSession();
+  preflightStatus.textContent='Mengirim pemeriksaan read-only ke NEXUS Task Queue…';
+  const response=await call({action:'exchange_preflight'},session.access_token);
+  let task=response.task;
+  const taskId=task?.task_id||response.task_id||null;
+  if(!task&&taskId)task=await pollPreflight(taskId,session.access_token);
+  else if(task&&['queued','running'].includes(task.status))task=await pollPreflight(task.task_id,session.access_token);
+  if(!task)throw new Error(response.error||'NEXUS tidak mengembalikan status preflight.');
+  preflightStatus.textContent='Preflight '+task.status.toUpperCase()+' · '+task.task_id;
+  if(task.status==='succeeded')showPreflight(task);
+  else preflightResult.append(node('p','quant-note','Preflight belum selesai. Status tersimpan di NEXUS Task Queue.'));
+ }catch(error){
+  preflightStatus.textContent=String(error.message||error);
+  preflightResult.append(node('a','quant-button secondary','Buka NEXUS untuk autentikasi'));
+  preflightResult.firstChild.href='/nexus.html';
+ }finally{
+  preflightBusy=false;preflightButton.disabled=false;
+ }
+}
 async function run(){
  if(busy)return;
  busy=true;button.disabled=true;result.replaceChildren();
@@ -82,9 +142,8 @@ async function run(){
   const session=await ensureSession();
   const symbol=$('nexus-quant-symbol').value;
   const timeframe=$('nexus-quant-timeframe').value;
-  const requestId=crypto.randomUUID();
   status.textContent='Mengirim tugas ke NEXUS Task Queue…';
-  const response=await call({action:'quant_analyze',symbol,timeframe,request_id:requestId},session.access_token);
+  const response=await call({action:'quant_analyze',symbol,timeframe},session.access_token);
   let task=response.task;
   activeTaskId=task?.task_id||response.task_id||null;
   if(!task&&activeTaskId)task=await pollTask(activeTaskId,session.access_token);
@@ -104,9 +163,15 @@ async function run(){
 function init(){
  if(!button||!status||!result)return;
  const session=readSession();
- if(session?.access_token){button.disabled=false;status.textContent='Sesi NEXUS ditemukan. Quant Agent siap menerima tugas.'}
- else{button.disabled=true;status.textContent='Belum ada sesi NEXUS di tab ini. Masuk ke NEXUS terlebih dahulu.'}
+ if(session?.access_token){
+  button.disabled=false;status.textContent='Sesi NEXUS ditemukan. Quant Agent siap menerima tugas.';
+  if(preflightButton){preflightButton.disabled=false;preflightStatus.textContent='Sesi NEXUS ditemukan. Pemeriksaan Exchange read-only siap.'}
+ }else{
+  button.disabled=true;status.textContent='Belum ada sesi NEXUS di tab ini. Masuk ke NEXUS terlebih dahulu.';
+  if(preflightButton){preflightButton.disabled=true;preflightStatus.textContent='Masuk ke NEXUS terlebih dahulu.'}
+ }
  button.addEventListener('click',run);
+ if(preflightButton)preflightButton.addEventListener('click',runPreflight);
 }
 init();
 })();

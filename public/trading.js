@@ -225,6 +225,42 @@ function renderAccount(data                )       {
     : 'Saldo terbaca; data posisi belum lengkap.';
 }
 
+function renderOrderAdapterStatus(adapter) {
+  const status = byId('order-adapter-status');
+  const details = byId('order-adapter-details');
+  const note = byId('order-adapter-note');
+  if (!status || !details || !note) return;
+  details.replaceChildren();
+  if (!adapter) {
+    status.textContent = 'BELUM TERSEDIA';
+    status.classList.add('account-warning');
+    const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Backend LIVE belum memuat Exchange Order Adapter.';
+    details.append(p);
+    note.textContent = 'Order tidak dapat dikirim. Periksa deployment Hostless sebelum melanjutkan.';
+    return;
+  }
+  const ready = adapter.ready === true;
+  status.textContent = ready ? 'TESTNET SIAP' : 'TERDETEKSI · NONAKTIF';
+  status.classList.toggle('account-warning', !ready);
+  const rows = [
+    ['Environment', String(adapter.environment || '—').toUpperCase()],
+    ['Testnet credentials', adapter.configured === true ? 'CONFIGURED' : 'NOT CONFIGURED'],
+    ['Testnet order gate', adapter.enabled === true ? 'ON' : 'OFF'],
+    ['Adapter ready', ready ? 'YES' : 'NO'],
+    ['Live orders', adapter.live_orders_supported === true ? 'SUPPORTED' : 'NOT SUPPORTED'],
+    ['Live trading', adapter.live_trading_enabled === true ? 'ON' : 'OFF'],
+    ['Max notional', Number.isFinite(Number(adapter.max_notional_usdt)) ? money(Number(adapter.max_notional_usdt)) : '—']
+  ];
+  details.append(table(['Pemeriksaan', 'Status'], rows));
+  const blockers = [];
+  if (adapter.configured !== true) blockers.push('kredensial Futures Testnet belum dikonfigurasi');
+  if (adapter.enabled !== true) blockers.push('gerbang order Testnet masih OFF');
+  if (adapter.ready !== true) blockers.push('adapter belum siap menerima order');
+  note.textContent = blockers.length
+    ? 'Aman: tidak ada order yang dikirim. Penghambat: ' + blockers.join('; ') + '. Live trading dan withdrawal tetap OFF.'
+    : 'Adapter Testnet siap. Ini bukan izin untuk mengaktifkan live trading atau withdrawal.';
+}
+
 async function loadExchangeStatus()                {
   try {
     const response = await fetch('/api/exchanges/status', { cache: 'no-store' });
@@ -232,7 +268,9 @@ async function loadExchangeStatus()                {
     if (!response.ok || body.status !== 'success') throw new Error('Status API tidak tersedia.');
     Object.assign(exchangeConfigs, body.exchanges || {});
     updateConnectionUi();
+    renderOrderAdapterStatus(exchangeConfigs.binance && exchangeConfigs.binance.order_adapter);
   } catch {
+    renderOrderAdapterStatus(null);
     feedback.textContent = 'Tidak dapat memeriksa backend.';
     byId('api-state').textContent = 'Backend exchange belum tersedia';
   }

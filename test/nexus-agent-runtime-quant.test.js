@@ -2,6 +2,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { formatQuantOutput } = require('../supabase/functions/nexus-agent-runtime/quant-output.js');
+const fs = require('node:fs');
+const runtimeSource = fs.readFileSync(require.resolve('../supabase/functions/nexus-agent-runtime/index.ts'), 'utf8');
 
 function result(overrides = {}) {
   return {
@@ -36,4 +38,15 @@ test('NEXUS rejects any quant response that does not explicitly keep order gates
 
 test('NEXUS rejects oversized persisted quant output', () => {
   assert.throws(() => formatQuantOutput(result({ snapshot: { signal_state: 'NO_SIGNAL', blockers: ['X'.repeat(2200)] } })), /quant_result_too_large/);
+});
+
+test('NEXUS worker performs only a read-only Testnet adapter preflight for exchange healthcheck tasks',()=>{
+ assert.match(runtimeSource,/exchange_preflight/);
+ assert.match(runtimeSource,/https:\/\/radar-ai-v2\.hostless\.app\/api\/exchanges\/status/);
+ assert.match(runtimeSource,/adapter\.environment !== "testnet"/);
+ assert.match(runtimeSource,/adapter\.live_orders_supported !== false/);
+ assert.match(runtimeSource,/adapter\.live_trading_enabled !== false/);
+ assert.match(runtimeSource,/TESTNET_CREDENTIALS_NOT_CONFIGURED/);
+ assert.match(runtimeSource,/exchange\.preflight:/);
+ assert.doesNotMatch(runtimeSource,/api\/exchanges\/binance\/testnet\/orders/);
 });
