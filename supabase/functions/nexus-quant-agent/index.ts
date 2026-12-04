@@ -114,7 +114,7 @@ Deno.serve(async (req: Request) => {
     });
     const evaluated = snapshot.formulas.filter((formula) => formula.raw !== null).length;
     return reply({
-      schema_version: "quant-agent-result.v1", status: "analysis_complete", symbol, timeframe,
+      schema_version: "quant-agent-result.v1", status: "analysis_complete", symbol, timeframe, as_of: signal.as_of,
       source: "binance-usdm-public-rest",
       engine: {
         formula_count: snapshot.formulas.length, evaluated_count: evaluated,
