@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const ingest = require('./lib/ingest');
 const { createExchangeService, ExchangeError } = require('./lib/exchanges');
 const { createExchangeHubRoutes } = require('./lib/exchange-hub/routes');
+const { createBinanceTestnetOrderAdapter, OrderAdapterError } = require('./lib/exchange-hub/order-adapter');
 const sources = require('./lib/sources');
 const { createSolscanService, SolscanError } = require('./lib/solscan');
 const { createMarketIntelligenceService } = require('./lib/market-intelligence');
@@ -60,6 +61,7 @@ function createRateLimiter({ limit = 60, windowMs = 60000, maxKeys = 5000, sweep
 
 function createApp({ cfg = ingest.loadConfig(), src = sources, state, exchangeService, solscanService, marketIntelligenceService, derivativesService, dexScreenerService, goPlusService } = {}) {
   const exchangeApi = exchangeService || createExchangeService();
+  const orderApi = createBinanceTestnetOrderAdapter();
   const solscanApi = solscanService || createSolscanService();
   const marketIntelligence = marketIntelligenceService || createMarketIntelligenceService({ apiKey: cfg.cgKey });
   const derivatives = derivativesService || createDerivativesService();
@@ -159,6 +161,7 @@ function createApp({ cfg = ingest.loadConfig(), src = sources, state, exchangeSe
   // and is compiled to this JavaScript artifact by scripts/build-exchange.js.
   const handleExchangeHub = createExchangeHubRoutes({
     send, exchangeApi, ExchangeError, accountLimited: exchangeAccountLimited, activeExchange: ACTIVE_EXCHANGE,
+    orderApi, OrderAdapterError, hasValidAdminToken,
   });
 
   const server = http.createServer((req, res) => {
