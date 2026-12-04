@@ -150,7 +150,8 @@ Deno.serve(async(req:Request)=>{
     registered_agents:(platformOverview.agents??[]).map((a:Record<string,unknown>)=>({division:a.division_code,name:a.name,status:a.status,version:a.version})),
     task_queue:(platformOverview.tasks??[]).reduce((acc:Record<string,number>,t:Record<string,unknown>)=>{const k=String(t.type)+":"+String(t.status);acc[k]=(acc[k]??0)+1;return acc;},{}),
     quant_signal_mode:"PROPOSAL_ONLY_NO_ORDERS",
-     exchange_order_adapter:"NOT_REGISTERED_OR_AUTHORIZED_IN_NEXUS",
+     exchange_order_adapter:"TESTNET_ONLY_READ_ONLY_PREFLIGHT_AVAILABLE_NO_ORDER_DISPATCH",
+    exchange_preflight_mode:"READ_ONLY_PREFLIGHT_ONLY_NO_ORDERS",
     exchange_credentials:"NO_NEXUS_SCOPED_ORDER_CREDENTIALS_VERIFIED",
     live_orders:"OFF",withdrawals:"PROHIBITED"
   };
