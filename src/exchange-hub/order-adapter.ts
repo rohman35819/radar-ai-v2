@@ -11,7 +11,7 @@ class OrderAdapterError extends Error {
 function createBinanceTestnetOrderAdapter({ env = process.env, fetchImpl = globalThis.fetch, now = Date.now } = {}) {
   const enabled = () => env.BINANCE_TESTNET_ENABLED === '1' && env.BINANCE_TESTNET_TRADING_ENABLED === '1';
   const configured = () => Boolean(env.BINANCE_TESTNET_API_KEY && env.BINANCE_TESTNET_API_SECRET);
-  const base = String(env.BINANCE_FUTURES_TESTNET_BASE || 'https://testnet.binancefuture.com').replace(/\/+$/, '');
+  const base = 'https://testnet.binancefuture.com';
   const maxNotional = Number(env.BINANCE_TESTNET_MAX_NOTIONAL_USDT || 25);
   const request = async (method, pathname, params = {}, signed = false) => {
     const query = new URLSearchParams();

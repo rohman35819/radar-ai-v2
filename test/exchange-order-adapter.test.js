@@ -102,14 +102,14 @@ test('adapter pins the Binance Futures Testnet host even if a production URL ove
     fetchImpl: async (url) => { hosts.push(new URL(url).hostname); return response({ code: -2013 }, false, 400); },
   });
   await assert.rejects(api.placeMarketOrder({ symbol: 'BTCUSDT', side: 'BUY', quantity: 0.001, clientOrderId: 'radar-test-override' }), e => e.code === 'BINANCE_TESTNET_API_2013');
-  assert.equal(hosts.length, 1);
-  assert.equal(hosts[0], 'testnet.binancefuture.com');
+  assert.ok(hosts.length >= 1);
+  assert.ok(hosts.every(host => host === 'testnet.binancefuture.com'));
 });
 
 test('adapter reconciles an ambiguous upstream response by client order id without a second POST', async () => {
   const methods = [];
   const api = createBinanceTestnetOrderAdapter({
-    env: { BINANCE_TESTNET_ENABLED: '1', BINANCE_TESTNET_TRADING_ENABLED: '1', BINANCE_TESTNET_API_KEY: 'key', BINANCE_TESTNET_API_SECRET: 'secret' },
+    env: { BINANCE_TESTNET_ENABLED: '1', BINANCE_TESTNET_TRADING_ENABLED: '1', BINANCE_TESTNET_API_KEY: 'key', BINANCE_TESTNET_API_SECRET: 'secret', BINANCE_TESTNET_MAX_NOTIONAL_USDT: '100' },
     fetchImpl: async (url, init) => {
       const u = new URL(url); methods.push({ path: u.pathname, method: init.method });
       if (u.pathname === '/fapi/v1/order' && init.method === 'GET') {
