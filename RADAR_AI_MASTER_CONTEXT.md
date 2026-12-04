@@ -3492,3 +3492,13 @@ BOS memberikan kewenangan tetap kepada AI untuk mengusulkan dan menetapkan tamba
 - Moved `/api/quant/binance` ahead of the global limiter and gave it a dedicated 120 req/min limiter (`QUANT_BINANCE_LOCAL_RATE_LIMITED`); reduced browser polling to ticker 30 s and klines 300 s; bundle bumped to `quant-live.js?v=3`.
 - No auth/login, live trading, withdrawal or menu change. `node --check server.js` OK and `npm test` run separately before merge.
 
+
+
+## EXCHANGE ORDER ADAPTER — TESTNET FOUNDATION (4 DECEMBER 2026)
+- Root cause of the missing adapter: main's Exchange Hub contains only a Binance read-only account/market service and GET-only routes. The Binance key previously configured by BOS is documented as reading-only; it cannot submit orders. No order adapter, order endpoint, or NEXUS/Task Queue order bridge existed.
+- Implemented on isolated branch `hotfix/exchange-order-adapter-testnet` from `main`: `src/exchange-hub/order-adapter.ts` and generated `lib/exchange-hub/order-adapter.js`, Binance USD-M Futures Testnet only. The adapter is hard-fail-closed unless both `BINANCE_TESTNET_ENABLED=1` and `BINANCE_TESTNET_TRADING_ENABLED=1`, plus dedicated Testnet API credentials are supplied. Default notional cap is USDT 25 (hard maximum configurable cap USDT 100); live endpoint is not implemented.
+- Added authenticated `POST /api/exchanges/binance/testnet/orders` using existing ADMIN_TOKEN timing-safe validation, 10 KB body cap, symbol/side/quantity/clientOrderId validation, exchangeInfo lot-size/min-notional checks, Testnet ticker notional cap, Binance signed server-side request, and clientOrderId lookup before submission. Ambiguous network failure is looked up by clientOrderId; adapter never blindly retries a POST.
+- Existing production Binance read-only adapter remains unchanged. No production API key permission change, live order, withdrawal, NEXUS Task Queue connection, SL/TP/bracket order, durable order ledger, or production activation.
+- Files changed: `src/exchange-hub/order-adapter.ts`, `lib/exchange-hub/order-adapter.js`, `src/exchange-hub/routes.ts`, `lib/exchange-hub/routes.js`, `server.js`, `scripts/build-exchange.js`, `.env.example`, `test/exchange-order-adapter.test.js`.
+- Test status: automated adapter tests and HTTP auth/gate regression test added; not yet run in this environment. GitHub Actions exact-head status pending. Hostless Build and LIVE not changed or verified.
+- NEXT: validate build artifact parity and run full npm test/security CI; fix failures; then wire NEXUS Task Queue only after queue permission/approval, durable idempotency/audit, SL/TP, risk gate, kill switch, and testnet end-to-end checks are implemented.
