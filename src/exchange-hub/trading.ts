@@ -264,7 +264,7 @@ function renderOrderAdapterStatus(adapter: Record<string, any> | null): void {
 async function loadExchangeStatus(): Promise<void> {
   try {
     const response = await fetch('/api/exchanges/status', { cache: 'no-store' });
-    const body = await response.json() as { status?: string; exchanges?: Record<string, { configured: boolean }> };
+    const body = await response.json() as { status?: string; exchanges?: Record<string, any> };
     if (!response.ok || body.status !== 'success') throw new Error('Status API tidak tersedia.');
     Object.assign(exchangeConfigs, body.exchanges || {});
     updateConnectionUi();
