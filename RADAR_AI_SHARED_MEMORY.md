@@ -48,6 +48,13 @@
 - Next Batch39: audit remaining RET catalogue rows for a distinct, mathematically defensible estimator supported by existing candle inputs; avoid duplicates and formula-count padding. Unsupported options, quote+trade, liquidation, TWAP and multi-strategy rows stay BLOCKED_INPUT until real contracts exist.
 
 
+## Protection Engine / Issue #280 — 4 December 2026
+- PR #279 head `5efa561daab0bf710d03ed3cc999253cdd28b2d7`: security hardening, SQL atomic durable store + leased fenced worker, Binance Algo Order API trailing/CONDITIONAL support, testnet drill harness; additive migration 004 applies only to disposable PostgreSQL in CI. Full evidence: `docs/protection-engine-v2-handoff.md` §7 and master context §232.
+- Verified locally: protection tests 37/37; full npm test 483/483; strict TypeScript clean; diff check clean; no committed secrets. Manual divisional review: not performed (temporary override); written Divisi 01/05 sign-offs still OPEN.
+- Issue #280 gate status: items 1, 2, 4, 5, 6 prepared/automated; item 3 (real testnet drill) credential-gated and NOT executed. Run `RADAR_TESTNET_DRILL=1 node scripts/protection-testnet-drill.mjs --armed` only with ephemeral server-side testnet credentials. Live trading/withdrawals/paid resources and production deploy remain OFF.
+- NEXT: verify exact-head CI on `5efa561`, complete testnet drill, obtain written divisional sign-offs, then decide PR #279 → develop merge. APM (`feat/autonomous-position-manager-p0`) follows after this baseline is verified.
+
+
 ## Quant status — Batch39, 4 Dec 2026
 - PR #278 / branch feat/quant-formula-batch39 adds monte_carlo_path_risk_filter: 2,048 deterministic seeded Gaussian paths, 24-bar horizon, p95 maximum peak-to-trough drawdown. This is path-dependent risk, not one-period VaR or a calibrated account limit; no fees/funding/slippage/liquidity/jump/volatility clustering.
 - Registry target 184 (20 core +164 batch); exact catalogue coverage 160/228, 68 remain; four helpers outside catalogue. Public BTC/ETH M5 report on source head 56fbb9b shows 184 registered /136 active; Batch39 active on that fixture only.

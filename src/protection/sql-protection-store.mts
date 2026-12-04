@@ -1,0 +1,184 @@
+/**
+ * Server-side durable storage adapter for the protection engine (Divisi 06).
+ *
+ * The SQL backend is injected. All mutations go through additive RPCs from
+ * db/migrations/004_protection_durable_state.sql: compare-and-swap revision,
+ * lease/fencing token, first-ack-wins idempotency and append-only audit.
+ *
+ * The engine's StorageAdapter is synchronous, so reads use a cache loaded at
+ * startup and writes are queued; flush() must be awaited by the worker after
+ * each tick. A queued write is not reported durable until flush() resolves.
+ */
+import type { AuditEvent, ProtectionRecord } from './contracts.mts';
+import { isProtectionRecord, scrubString } from './contracts.mts';
+import type { StorageAdapter } from './durable-store.mts';
+
+export interface SqlExecutor {
+  query(text: string, params: readonly unknown[]): Promise<readonly Record<string, unknown>[]>;
+}
+
+export interface LeaseGrant {
+  readonly token: number;
+  readonly worker: string;
+  readonly key: string;
+  readonly expires_at_ms: number;
+}
+
+/** jsonb may arrive as an object or as text depending on the driver. */
+function asJson(value: unknown): unknown {
+  if (typeof value === 'string') {
+    try { return JSON.parse(value); } catch { return null; }
+  }
+  return value ?? null;
+}
+
+function canonicalRecord(value: unknown): string | null {
+  const parsed = asJson(value);
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+  const text = typeof value === 'string' ? value : JSON.stringify(parsed);
+  return isProtectionRecord(parsed) ? text : null;
+}
+
+export class SqlProtectionStore implements StorageAdapter {
+  private readonly executor: SqlExecutor;
+  private readonly cache = new Map<string, string | null>();
+  private readonly revisions = new Map<string, number>();
+  private pending: Array<() => Promise<void>> = [];
+
+  constructor(executor: SqlExecutor) { this.executor = executor; }
+
+  /** Load authoritative state before the engine boots; corrupt state is rejected. */
+  async load(key: string): Promise<ProtectionRecord | null> {
+    const rows = await this.executor.query(
+      'SELECT radar_protection.load_checkpoint($1) AS checkpoint', [key]);
+    const checkpoint = asJson(rows[0]?.checkpoint);
+    if (checkpoint === null || typeof checkpoint !== 'object' || Array.isArray(checkpoint)) {
+      this.cache.set(key, null);
+      this.revisions.set(key, 0);
+      return null;
+    }
+    const raw = (checkpoint as Record<string, unknown>).state;
+    const text = canonicalRecord(raw);
+    const revision = Number((checkpoint as Record<string, unknown>).revision ?? 0);
+    this.cache.set(key, text);
+    this.revisions.set(key, Number.isFinite(revision) && revision >= 0 ? revision : 0);
+    if (text === null) return null;
+    return JSON.parse(text) as ProtectionRecord;
+  }
+
+  /**
+   * Bootstrap a genuinely new position with a validated record. Never used to
+   * replace corrupt or missing state: boot() must fail closed in that case.
+   */
+  async initialize(key: string, record: ProtectionRecord): Promise<boolean> {
+    if (!isProtectionRecord(record) || record.position_key !== key) {
+      throw new Error('REFUSE_TO_INITIALIZE_INVALID_STATE');
+    }
+    const rows = await this.executor.query(
+      'SELECT radar_protection.initialize_state($1,$2::jsonb) AS ok', [key, JSON.stringify(record)]);
+    const ok = rows[0]?.ok === true;
+    if (ok) {
+      this.cache.set(key, JSON.stringify(record));
+      this.revisions.set(key, 0);
+      this.revisions.set(`${key}:initialized`, 1);
+    }
+    return ok;
+  }
+
+  read(key: string): string | null { return this.cache.get(key) ?? null; }
+
+  write(key: string, value: string): void {
+    this.cache.set(key, value);
+    const expected = this.revisions.get(key) ?? 0;
+    // Reserve the next revision now so several writes queued before flush are
+    // applied in order instead of racing on the same expected revision.
+    this.revisions.set(key, expected + 1);
+    this.pending.push(async () => {
+      if (expected === 0 && !this.revisions.has(`${key}:initialized`)) {
+        const init = await this.executor.query(
+          'SELECT radar_protection.initialize_state($1,$2::jsonb) AS ok', [key, value]);
+        if (init[0]?.ok !== true && init[0]?.ok !== false) throw new Error('STATE_INIT_FAILED');
+        if (init[0]?.ok === false) throw new Error('CAS_REVISION_CONFLICT');
+        this.revisions.set(`${key}:initialized`, 1);
+      }
+      const rows = await this.executor.query(
+        'SELECT radar_protection.save_state($1, $2::jsonb, $3) AS revision', [key, value, expected]);
+      const revision = rows[0]?.revision;
+      if (revision === null || revision === undefined) throw new Error('CAS_REVISION_CONFLICT');
+      this.revisions.set(key, Number(revision));
+    });
+  }
+
+  /**
+   * Persist queued writes in order. On any failure the cache and revision are
+   * resynchronised from the authoritative store before the error is rethrown,
+   * so a retry can never overwrite newer state with a stale revision.
+   */
+  async flush(): Promise<void> {
+    const queued = this.pending;
+    this.pending = [];
+    for (const write of queued) {
+      try { await write(); }
+      catch (error) {
+        await this.resyncAll();
+        throw error;
+      }
+    }
+  }
+
+  private async resyncAll(): Promise<void> {
+    for (const key of this.cache.keys()) await this.load(key);
+  }
+
+  get pending_writes(): number { return this.pending.length; }
+
+  async claim(key: string, worker: string, leaseSeconds: number, nowMs: number): Promise<LeaseGrant | null> {
+    const rows = await this.executor.query(
+      'SELECT radar_protection.claim_position($1, $2, $3) AS fencing_token', [key, worker, leaseSeconds]);
+    const token = rows[0]?.fencing_token;
+    if (token === null || token === undefined) return null;
+    return { token: Number(token), worker, key, expires_at_ms: nowMs + leaseSeconds * 1000 };
+  }
+
+  async heartbeat(key: string, worker: string, token: number, leaseSeconds: number): Promise<boolean> {
+    const rows = await this.executor.query(
+      'SELECT radar_protection.heartbeat_position($1, $2, $3, $4) AS ok', [key, worker, token, leaseSeconds]);
+    return rows[0]?.ok === true;
+  }
+
+  async release(key: string, worker: string, token: number): Promise<boolean> {
+    const rows = await this.executor.query(
+      'SELECT radar_protection.release_position($1, $2, $3) AS ok', [key, worker, token]);
+    return rows[0]?.ok === true;
+  }
+
+  /** First acknowledgement wins: duplicate client order IDs never overwrite. */
+  async markIdempotency(key: string, clientOrderId: string, generation: number,
+    role: string, status: 'pending' | 'completed' | 'failed', ack: unknown): Promise<boolean> {
+    const payload = scrubString(JSON.stringify(ack ?? null));
+    const rows = await this.executor.query(
+      'SELECT radar_protection.mark_idempotency($1,$2,$3,$4,$5,$6::jsonb) AS ok',
+      [key, clientOrderId, generation, role, status, payload]);
+    return rows[0]?.ok === true;
+  }
+
+  /** Append-only, always redacted, always bound to the actual position key. */
+  async appendAudit(key: string, event: AuditEvent): Promise<boolean> {
+    if (event.redacted !== true) throw new Error('AUDIT_NOT_REDACTED');
+    const rows = await this.executor.query(
+      'SELECT radar_protection.append_audit($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12::jsonb,$13) AS ok',
+      [event.event_id, key, event.at, event.actor, event.state_from, event.state_to,
+        event.policy_id, event.request_id, event.action, event.decision,
+        JSON.stringify(event.reasons), JSON.stringify(event.evidence ?? null),
+        scrubString(event.provenance_ref)]);
+    return rows[0]?.ok === true;
+  }
+
+  /** Dead-letter entries are scrubbed: exchange errors must not leak secrets. */
+  async deadLetter(key: string, code: string, summary: string, state: string | null): Promise<boolean> {
+    const rows = await this.executor.query(
+      'SELECT radar_protection.dead_letter($1,$2,$3,$4::jsonb) AS ok',
+      [key, scrubString(code), scrubString(summary), state === null ? 'null' : scrubString(state)]);
+    return rows[0]?.ok === true;
+  }
+}
