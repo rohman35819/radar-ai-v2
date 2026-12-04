@@ -81,5 +81,5 @@
 ## 4 Dec 2026 — NEXUS Quant Agent bridge
 - Branch `feat/nexus-quant-agent-bridge-20261204` adds explicit Chat dispatch → `quant.analyze` queue → registered Division 04 Quant agent → scheduled worker → existing TypeScript Quant engine.
 - Public Binance USD-M data only, BTCUSDT/ETHUSDT. One-shot run reports `WARMUP_REQUIRED`; no actionable signal, paper/testnet/live order, private account access or withdrawal.
-- Proposal-only Stage 1, Rp0, concurrency 1. PR/CI and production deployment pending.
+- Proposal-only Stage 1, Rp0, concurrency 1. PR #294 code head 15e11e7 passed Node/TS/Deno/Python/Postgres smoke, security scans and branch policy; docs-only status update will trigger a new exact-head run. Production deployment and Hostless verification pending.
 - APM remains separate; testnet drill still requires ephemeral credentials and explicit authorization.

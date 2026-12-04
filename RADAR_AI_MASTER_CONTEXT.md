@@ -4734,10 +4734,16 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - This is contract-level evidence only. It does not claim worker activation, offline autonomy, live execution or deployment. NEXT: BOS must provision ephemeral testnet credentials for the real drill and decide whether a future authorised trading task type may enter the canonical worker; until then APM stays simulation-only.
 
 
-## 2026-12-04 — NEXUS Quant Agent Bridge (PR pending)
-- Added a proposal-only `Quant Trading Agent` registry identity for Division 04, reusing the existing `src/quant/quantEngine.ts` and formula batches 24–41; no duplicate strategy engine.
-- Added a bounded `quant.analyze` task path from explicit NEXUS Chat commands through durable `nexus.tasks` and the canonical scheduled worker.
-- Quant Edge Function reads Binance USD-M public data only (BTCUSDT/ETHUSDT). No private account data, credentials, order endpoints or exchange execution.
-- One-shot invocation has no persisted rolling formula history; it reports a research snapshot with `WARMUP_REQUIRED` and emits no directional signal, paper order, testnet order, live order or withdrawal.
-- Proposed migration sets Stage 1 proposal-only; daily budget USD 0, concurrency 1. APM and Exchange Order Adapter remain disconnected.
-- Branch `feat/nexus-quant-agent-bridge-20261204`; exact-head CI and production deployment remain pending. Do not claim live integration until deployed and smoke-tested.
+## 2026-12-04 — NEXUS Quant Agent Bridge (PR #294, validated candidate)
+- Root cause: NEXUS Chat v23 had the Quant responsibility in its role prompt, but the live registry had 0 agents and the canonical worker allowlist was only `system.healthcheck` and `knowledge.ingest`; there was no queue-to-Quant execution path.
+- Reused the existing TypeScript Quant engine (`src/quant/quantEngine.ts` and formula batches 24–41) rather than rebuilding the engine.
+- PR: https://github.com/rohman35819/radar-ai-v2/pull/294; branch `feat/nexus-quant-agent-bridge-20261204`; validated code head before this docs-only status refresh: `15e11e7dcb77b6a0bb42b48de0b846bd285c9262`.
+- Exact-head GitHub Actions at that code head: RADAR AI tests #3758 passed (Node suite, strict TypeScript, Deno checks for NEXUS Chat/runtime/Quant Agent, Python research tests, disposable PostgreSQL migrations and Quant queue/claim/start/finish smoke); RADAR AI security scans #1445 passed; branch source policy passed.
+- The migration registers Division 04 Quant Trading Agent with public-market research/evaluation only. `propose_signal=false`, `paper_trade=false`, `read_private_account=false`, `execute_trade=false`, `withdraw=false`.
+- Explicit NEXUS Chat run commands enqueue idempotent `quant.analyze` tasks; scheduled worker invokes a service-role-protected Edge Function that reads Binance USD-M public data for BTCUSDT/ETHUSDT. Task retry limit 3 and deadline 15 minutes.
+- One-shot engine invocation has no persisted rolling formula history; result is a research snapshot marked `WARMUP_REQUIRED`, with no directional signal or order. This is not automated trading.
+- Migration raises runtime to Stage 1 only if production controls are already worker-enabled, unpaused, kill-switch-off, Rp0 and concurrency 1. Disposable CI remains fail-closed; migration smoke explicitly enables Stage 1 only inside a rollback transaction.
+- Current production status at time of writing: registry still empty, runtime Stage 0, new Quant Edge Function not deployed, migration not applied, NEXUS Chat/runtime not updated. No production behavior change claimed.
+- Hostless Build/LIVE status: not verified. No Hostless deployment claimed.
+- Open PR queue is above the normal 3-PR planning limit; PR #285 was closed as superseded by #294. This integration is a priority exception because BOS explicitly requested the missing NEXUS→Queue→Quant path and no existing PR provided it. No unrelated PRs were closed.
+- NEXT TASK: rerun exact-head CI after this documentation update, merge PR #294 when green, deploy `nexus-quant-agent` → `nexus-agent-runtime`, apply migration, deploy `nexus-chat`, then run one read-only BTCUSDT/H1 end-to-end task. Next engineering task after that: persist rolling formula history and connect the existing paper simulator; keep exchange orders OFF.
