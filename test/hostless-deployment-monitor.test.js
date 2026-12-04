@@ -6,7 +6,7 @@ test('Hostless deployment monitor records API HTTP failures as UNKNOWN and conti
  assert.match(workflow,/Deployment metadata is not verified/);
  assert.match(workflow,/Required key scope/);
  assert.match(workflow,/deployments:read/);
- assert.match(workflow,/hostless_app: process\\.env\\.HOSTLESS_APP_NAME/);
+ assert.ok(workflow.includes('hostless_app: process.env.HOSTLESS_APP_NAME'));
  assert.doesNotMatch(workflow,/hostless_app: app/);
  assert.match(workflow,/Independent LIVE readiness and snapshot checks continue/);
  assert.doesNotMatch(workflow,/curl --fail --silent --show-error --retry 2/);
