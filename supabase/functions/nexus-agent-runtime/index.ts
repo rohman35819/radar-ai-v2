@@ -7,6 +7,7 @@ const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const db = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
 
 const ALLOWED_WORKER_TASKS = new Set(["system.healthcheck", "knowledge.ingest", "quant.analyze"]);
+const EXCHANGE_STATUS_URL = "https://radar-ai-v2.hostless.app/api/exchanges/status";
 const response = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
@@ -133,8 +134,41 @@ Deno.serve(async (req: Request) => {
     if (!ALLOWED_WORKER_TASKS.has(task.task_type)) throw new Error("task_type_not_allowed");
 
     if (task.task_type === "system.healthcheck") {
+      const parsed = JSON.parse(task.input_ref ?? "{}") as Record<string, unknown>;
+      if (parsed.kind === "exchange_preflight") {
+        const upstream = await fetch(EXCHANGE_STATUS_URL, {
+          method: "GET",
+          headers: { "accept": "application/json", "cache-control": "no-cache" },
+          signal: AbortSignal.timeout(12000),
+        });
+        const payload = await upstream.json().catch(() => ({})) as Record<string, unknown>;
+        const exchanges = payload.exchanges as Record<string, unknown> | undefined;
+        const binance = exchanges?.binance as Record<string, unknown> | undefined;
+        const adapter = binance?.order_adapter as Record<string, unknown> | undefined;
+        if (!upstream.ok || payload.status !== "success" || !adapter) throw new Error("exchange_adapter_status_unavailable");
+        if (adapter.environment !== "testnet" || adapter.live_orders_supported !== false || adapter.live_trading_enabled !== false) {
+          throw new Error("exchange_adapter_safety_contract_failed");
+        }
+        const blockers: string[] = [];
+        if (adapter.configured !== true) blockers.push("TESTNET_CREDENTIALS_NOT_CONFIGURED");
+        if (adapter.enabled !== true) blockers.push("TESTNET_ORDER_GATE_CLOSED");
+        if (adapter.ready !== true) blockers.push("TESTNET_ADAPTER_NOT_READY");
+        detail = "exchange.preflight:" + JSON.stringify({
+          status: "complete",
+          adapter_present: true,
+          environment: "testnet",
+          configured: adapter.configured === true,
+          enabled: adapter.enabled === true,
+          ready: adapter.ready === true,
+          live_orders_supported: false,
+          live_trading_enabled: false,
+          orders_ready: adapter.configured === true && adapter.enabled === true && adapter.ready === true,
+          blockers,
+        });
+      } else {
+        detail = "NEXUS Edge worker healthcheck OK";
+      }
       succeeded = true;
-      detail = "NEXUS Edge worker healthcheck OK";
     } else if (task.task_type === "knowledge.ingest") {
       const parsed = JSON.parse(task.input_ref ?? "{}") as Record<string, unknown>;
       const { data, error } = await db.rpc("nexus_ingest_knowledge_task", {
