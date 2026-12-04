@@ -3502,3 +3502,9 @@ BOS memberikan kewenangan tetap kepada AI untuk mengusulkan dan menetapkan tamba
 - Files changed: `src/exchange-hub/order-adapter.ts`, `lib/exchange-hub/order-adapter.js`, `src/exchange-hub/routes.ts`, `lib/exchange-hub/routes.js`, `server.js`, `scripts/build-exchange.js`, `.env.example`, `test/exchange-order-adapter.test.js`.
 - Test status: automated adapter tests and HTTP auth/gate regression test added; not yet run in this environment. GitHub Actions exact-head status pending. Hostless Build and LIVE not changed or verified.
 - NEXT: validate build artifact parity and run full npm test/security CI; fix failures; then wire NEXUS Task Queue only after queue permission/approval, durable idempotency/audit, SL/TP, risk gate, kill switch, and testnet end-to-end checks are implemented.
+
+### Verification update — 4 December 2026
+- Exact-head PR checks on commit `4821b157284d850f4eab2b4d52bcc935f4f88d13`: GitHub Actions `RADAR AI tests` run 47298930828 passed; `npm test` reported 239/239 pass, 0 fail, 0 skipped. Branch source policy passed. Security run 47298930752 passed both Trivy and Gitleaks.
+- Two earlier test runs exposed generated-artifact parity issues; the source/artifact and regression-test mismatches were corrected before the passing run. Preserve the passing exact-head SHA above.
+- PR #293 remains draft/open; no merge or Hostless deployment. Hostless Build/LIVE therefore remain unchanged and unverified for this work.
+- QA scope not yet completed: real Binance Futures Testnet sandbox execution, clientOrderId recovery behavior against actual Testnet, SL/TP and protective close, durable audit ledger, NEXUS Task Queue integration, and independent risk/kill-switch gate.
