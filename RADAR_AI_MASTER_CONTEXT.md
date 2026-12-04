@@ -3532,3 +3532,9 @@ BOS memberikan kewenangan tetap kepada AI untuk mengusulkan dan menetapkan tamba
 - Hostless LIVE monitor after the merge still reports exchange_order_adapter.present=false; the deployed Hostless runtime has not yet been verified to contain the merged adapter. Quant workspace UI probe is present from the previous deployment.
 - Hostless deployment metadata step still fails; PR #303 adds sanitized deployment ID/status/commit logging so the next monitor run can distinguish API permission, failed build, stale commit or pending deployment.
 - No Testnet credentials have been configured; no NEXUS order-task bridge, durable order ledger, risk/kill-switch integration or protective SL/TP order management. No Testnet/live orders or withdrawals.
+
+## 4 December 2026 — Hostless deployment diagnostic logging merged
+- PR #304 merged to main at 8584fe2dfc3cd65186d3a4f29514d0402285eae9. The Hostless monitor now logs sanitized app/deployment ID/status and deployed-vs-expected commit; no tokens or raw payloads.
+- Last verified LIVE probe: Quant workspace page and script return HTTP 200 and all NEXUS dispatch/status markers are present. Exchange Hub status returns HTTP 200 but has no `exchanges.binance.order_adapter` field yet.
+- Therefore Quant UI is LIVE, but Exchange Order Adapter is still not present in Hostless LIVE despite PR #302 being merged to main. Hostless deployment commit/status remains unverified pending next monitor run.
+- If metadata shows stale deployment or failed build, resolve Hostless GitHub integration/build. If API returns 401/403, update GitHub Actions `HOSTLESS_API_KEY` with a least-privilege `deployments:read` key; never paste it into chat.
