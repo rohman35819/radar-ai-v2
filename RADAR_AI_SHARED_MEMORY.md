@@ -78,8 +78,11 @@
 - Exact source-head checks passed on c9a19d0; CI-generated report commit 885917ae has action_required runs; latest branch after docs updates needs full exact-head validation before merge.
 - Live orders/withdrawals and paid services OFF; production main/Hostless unchanged/unverified.
 
-## 4 Dec 2026 — NEXUS Quant Agent bridge
-- Branch `feat/nexus-quant-agent-bridge-20261204` adds explicit Chat dispatch → `quant.analyze` queue → registered Division 04 Quant agent → scheduled worker → existing TypeScript Quant engine.
-- Public Binance USD-M data only, BTCUSDT/ETHUSDT. One-shot run reports `WARMUP_REQUIRED`; no actionable signal, paper/testnet/live order, private account access or withdrawal.
-- Proposal-only Stage 1, Rp0, concurrency 1. PR #294 code head 15e11e7 passed Node/TS/Deno/Python/Postgres smoke, security scans and branch policy; docs-only status update will trigger a new exact-head run. Production deployment and Hostless verification pending.
-- APM remains separate; testnet drill still requires ephemeral credentials and explicit authorization.
+## 4 Dec 2026 — NEXUS Quant Agent bridge (production verified)
+- PR #294 merged: `f8546a1cfd5969dd2f5d911d16dc00129cb189e8`. Supabase migration `nexus_quant_agent_dispatch_20261204` applied.
+- Edge Functions ACTIVE: Quant Agent v1, Agent Runtime v16, NEXUS Chat v24; scheduler v14; Cron every minute.
+- Quant Agent Division 04 approved, public market + engine only. Signal proposal, paper trade, private account, execution and withdrawal all disabled.
+- Runtime Stage 1 proposal-only; Rp0 budget, concurrency 1, kill switch off.
+- Production task `5a425a93-1535-4da1-a6a0-95bb9bc5841b` BTCUSDT/H1 succeeded via queue → worker → Quant engine. 186 registered, 134 evaluated, 52 unavailable; `WARMUP_REQUIRED`, no signal/order.
+- Authenticated BOS Chat dispatch still needs one UI session check. Hostless not verified.
+- Next: persist formula history, integrate paper simulator/risk gates, then testnet order/fill reconciliation. Live orders and withdrawals remain OFF.
