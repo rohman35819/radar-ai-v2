@@ -37,3 +37,16 @@ test("NEXUS preserves Rp0 and sensitive-action approval gates", () => {
   assert.match(source, /Live trading and withdrawals remain OFF/);
   assert.match(source, /explicit owner approval/);
 });
+
+test("NEXUS treats automated trading as a first-class responsibility with hard boundaries", () => {
+  assert.match(source, /Quant Trading and Automated Execution Control/);
+  assert.match(source, /AUTOMATED TRADING SAFETY CONTRACT/);
+  assert.match(source, /market-data validation/);
+  assert.match(source, /portfolio sizing and risk checks/);
+  assert.match(source, /order submission\/cancellation/);
+  assert.match(source, /fill and position reconciliation/);
+  assert.match(source, /live trading\/orders are OFF/);
+  assert.match(source, /withdrawals are prohibited/);
+  assert.match(source, /NOT DISPATCHED \/ NOT EXECUTABLE/);
+  assert.match(source, /LLM prediction alone must never directly create an order/);
+});
