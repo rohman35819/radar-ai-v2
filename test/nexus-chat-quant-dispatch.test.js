@@ -20,6 +20,10 @@ test('NEXUS treats deterministic SL/TP output as a proposal and never as an orde
   assert.match(source,/action==="quant_analyze"/);
   assert.match(source,/action==="quant_task_status"/);
   assert.match(source,/nexus_get_task_status/);
+  assert.match(source,/p_task_type:"quant\\.analyze"/);
+  assert.match(source,/action==="quant_analyze"/);
+  assert.match(source,/action==="quant_task_status"/);
+  assert.match(source,/nexus_get_task_status/);
   assert.match(source,/exchange_order_adapter:"NOT_REGISTERED_OR_AUTHORIZED_IN_NEXUS"/);
   assert.match(source,/exchange_credentials:"NO_NEXUS_SCOPED_ORDER_CREDENTIALS_VERIFIED"/);
   assert.match(source,/live_orders:"OFF",withdrawals:"PROHIBITED"/);
