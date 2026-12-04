@@ -270,3 +270,11 @@ Snapshot yang diverifikasi pada 22 November 2026:
 - Included modules: scientific stack, public Binance OHLCV + provenance, M5 research runner, pair qualification, M5 factors/volatility/PCA, advanced quant formulas and tests. Monte Carlo GBM remains separate pending calibration/OOS; no duplicated module.
 - Release branch exact-head CI/security pending. After checks, open/merge the P0 selected-scope release PR to main, then manually dispatch BTCUSDT/ETHUSDT M5 workflow and inspect artifacts.
 - Manual workflow is not scheduled. No worker, paper ledger, live trading, private API, paid resource, or Hostless deployment is active/verified.
+
+
+## 4 December 2026 — Division 03 read-only bridge deployment handoff
+- PR #308 merged to main at `0311a11e8f8d52ad7a690a74a869a6ef2c34f4df`; exact-head CI 265/265 and security scans passed.
+- Supabase `radar-nexus-core`: migration `nexus_exchange_preflight_status_20261204` applied; `nexus-agent-runtime` v18 ACTIVE; `nexus-chat` v27 ACTIVE; both verify JWT. Owner-scoped service-role-only status RPC tested; wrong owner returns NULL.
+- Cron-driven preflight task `6a5def18-f885-4275-846b-351dc8c40f41` succeeded; audit chain claim/start/heartbeat/finish verified. Adapter status: present=true, environment=testnet, configured=false, enabled=false, ready=false, live_orders_supported=false, live_trading_enabled=false. No orders submitted.
+- Do not overstate: Division03 is connected only for read-only Exchange adapter preflight. Division03 is not yet a separate approved agent in `nexus.agents`; current registry has Division04 only. NEXUS browser-session click-through still needs BOS E2E verification.
+- NEXT: (1) verify BOS-authenticated Quant workspace preflight click → `exchange_preflight` → owner-scoped status in browser; (2) design/register a Division03 read-only agent only when its dispatch/runtime contract is explicit; (3) obtain separate Binance Futures Testnet credentials via secure server-side secret storage, never reuse production read-only key; (4) implement durable order intent/idempotency/audit, risk sizing, protective SL/TP and Testnet fill reconciliation before any Testnet order request. Live trading remains OFF and withdrawals prohibited.
