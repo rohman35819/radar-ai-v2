@@ -23,6 +23,7 @@ AS $$
   FROM nexus.tasks AS t
   WHERE t.id = p_task_id
     AND t.requested_by = p_owner_subject
+    AND t.task_type = 'quant.analyze'
     AND p_owner_subject IS NOT NULL
     AND p_task_id IS NOT NULL;
 $$;
