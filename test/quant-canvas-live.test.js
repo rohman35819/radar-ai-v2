@@ -17,7 +17,7 @@ test('Quant Canvas is added to the existing workspace without changing its contr
   assert.match(html, /href="#market-pulse"/);
   assert.match(html, /<script src="\/quant\.js\?v=1"><\/script>/);
   assert.match(html, /<script type="module" src="\/quant-live\.js\?v=3"><\/script>/);
-  assert.match(html, /quant\.css\?v=2/);
+  assert.match(html, /quant\.css\?v=3/);
   assert.match(html, /<link rel="stylesheet" href="\/quant-canvas\.css\?v=1">/);
   assert.match(css, /\.quant-canvas-section/);
   assert.match(fs.readFileSync(require.resolve('../public/quant-canvas.css'), 'utf8'), /\.nq-overlay-tf/);
