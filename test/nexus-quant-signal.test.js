@@ -18,7 +18,7 @@ const candles = [{ openTime: 1_700_000_000_000 }];
 test('warmup gate blocks signal until enough rolling formula observations exist', () => {
   const value = buildQuantSignal({
     snapshot: snapshot({ formulas: Array.from({ length: 60 }, (_, i) => ({ id: 'f' + i, raw: 0.2, samples: 3 })) }),
-    candles, ticker: { bidPrice: 49999, askPrice: 50001 }, now: 1_700_000_010_000, intervalMs: 60_000,
+    candles, ticker: { bidPrice: 49999, askPrice: 50001 }, now: 1_700_000_070_000, intervalMs: 60_000,
   });
   assert.equal(value.signal_state, 'WARMUP_REQUIRED');
   assert.ok(value.blockers.includes('FORMULA_HISTORY_WARMUP_REQUIRED'));
@@ -28,7 +28,7 @@ test('warmup gate blocks signal until enough rolling formula observations exist'
 test('signal proposal requires fresh data, formula coverage, direction, risk, spread and liquidity gates', () => {
   const value = buildQuantSignal({
     snapshot: snapshot({ riskFilterStrength: 0.3, diagnostics: { atr: 100, microstructure: { spreadPass: false, liquidityPass: false } } }),
-    candles, ticker: { bidPrice: 49999, askPrice: 50001 }, now: 1_700_000_010_000, intervalMs: 60_000,
+    candles, ticker: { bidPrice: 49999, askPrice: 50001 }, now: 1_700_000_070_000, intervalMs: 60_000,
   });
   assert.equal(value.signal_state, 'NO_SIGNAL');
   assert.ok(value.blockers.includes('RISK_FILTER_REJECTED'));
@@ -40,7 +40,7 @@ test('signal proposal requires fresh data, formula coverage, direction, risk, sp
 test('valid LONG signal returns proposal-only ATR stop and 1R/2R/3R targets', () => {
   const value = buildQuantSignal({
     snapshot: snapshot(), candles, ticker: { bidPrice: 49999, askPrice: 50001 },
-    now: 1_700_000_010_000, intervalMs: 60_000,
+    now: 1_700_000_070_000, intervalMs: 60_000,
   });
   assert.equal(value.signal_state, 'SIGNAL_READY');
   assert.equal(value.trade_plan.direction, 'LONG');
