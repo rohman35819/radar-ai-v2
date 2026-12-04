@@ -75,3 +75,28 @@ This verifies the live Cron → scheduled Edge Worker → runtime → persistent
 3. Divisi 05 independently validates runtime controls and failure behavior.
 4. Divisi 01 reviews Vault, worker-token validation, service-role forwarding and least privilege.
 5. Only after the above, request approval for a bounded three-task Stage 0/1 observation pilot. Keep execute_trade=false and withdraw=false.
+
+
+## 4 December 2026 — Division 03 Exchange preflight E2E addendum
+
+### Merged code and deployment
+- PR #308 merged to main at `0311a11e8f8d52ad7a690a74a869a6ef2c34f4df`.
+- Exact-head CI: 265/265 tests passed; Trivy and Gitleaks passed; branch-source policy passed.
+- Applied migration `nexus_exchange_preflight_status_20261204` to `radar-nexus-core`.
+- Deployed `nexus-agent-runtime` v18 ACTIVE and `nexus-chat` v27 ACTIVE, verify_jwt=true.
+
+### Read-only Exchange preflight task
+- Task ID: `6a5def18-f885-4275-846b-351dc8c40f41`
+- Type: `system.healthcheck`; requested_by: `BOS`; status: `succeeded`; attempt: 1.
+- Trigger: active Supabase Cron `nexus-edge-worker-tick` → scheduled worker → agent runtime.
+- Audit: `task.claim`, `task.start`, `task.heartbeat`, `task.finish`, `worker.tick` all succeeded.
+- Adapter result: present=true; environment=testnet; configured=false; enabled=false; ready=false; live_orders_supported=false; live_trading_enabled=false.
+- Blockers: `TESTNET_CREDENTIALS_NOT_CONFIGURED`, `TESTNET_ORDER_GATE_CLOSED`, `TESTNET_ADAPTER_NOT_READY`.
+- RPC security: anon/authenticated cannot execute; service_role can execute; correct owner returns status; wrong owner returns NULL.
+
+### Scope and remaining gates
+- Division03 read-only preflight is now connected to NEXUS Task Queue and scheduled worker.
+- Division03 is not yet a separately registered/approved agent; registry still contains Division04 only.
+- Authenticated browser-session click-through remains to be verified by BOS. UI static regression tests cover the event binding and preserve Quant dispatch/status actions.
+- No order POST occurred. No Testnet credentials are configured; Testnet order gate remains OFF. Live trading OFF; withdrawals prohibited.
+- Next: BOS browser E2E → Division03 agent registry/runtime contract → separate Testnet credentials in secure server-side storage → durable order ledger, risk controls, protective SL/TP and fill reconciliation. Do not activate orders before all gates pass.
