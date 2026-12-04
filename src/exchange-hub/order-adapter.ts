@@ -1,6 +1,7 @@
 'use strict';
 
-// Binance USD-M Futures TESTNET only. This adapter intentionally has no live endpoint.
+// TypeScript source for the Binance USD-M Futures TESTNET order adapter.
+// Compiled to lib/exchange-hub/order-adapter.js by scripts/build-exchange.js.
 const crypto = require('crypto');
 
 class OrderAdapterError extends Error {
