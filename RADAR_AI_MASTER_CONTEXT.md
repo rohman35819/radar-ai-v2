@@ -4831,5 +4831,15 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - BOS-facing communication changes to outcome-first: normally report only after full task closure; send an interim message only for a critical blocker or a precise approval/access requirement. Never claim commit, merge, CI, Hostless Build, LIVE or worker execution without separate evidence.
 - Scope and safety remain bounded: this policy does not authorize paid spend, credential/admin changes, destructive production operations, risky migrations, live trading, withdrawals, transfers, or V2-to-V3 LIVE replacement. Existing explicit BOS approval requirements remain unchanged.
 - Files changed in this policy branch: AGENTS.md, RADAR_AI_MASTER_CONTEXT.md. No application code, secrets, production data, runtime settings or deployment configuration changed.
-- GitHub branch: docs/end-to-end-task-completion-policy-20261205, based on current develop. PR, exact-head CI, merge and deployment status are pending and must be checked independently before calling this policy integrated.
+- GitHub: PR #324 merged into develop as bcb4dd235b04c2f3483e0cc2e84a8ee718f64800. Exact PR-head checks passed: npm test, strict TypeScript, disposable PostgreSQL/NEXUS integration checks, branch source policy, Gitleaks and Trivy. Post-merge develop push checks also completed successfully (test + security scans). Hostless deployment was not required for this documentation-only policy change.
 - NEXT: open the documentation-only PR to develop, verify exact-head required checks, merge only when all gates pass, then confirm the policy is present on the latest develop. No Hostless deployment is required for this documentation-only policy change.
+
+
+## 244. TASK COMPLETION POLICY — MERGE AND POST-MERGE VERIFICATION (5 DECEMBER 2026)
+
+- PR #324 merged successfully to develop at bcb4dd235b04c2f3483e0cc2e84a8ee718f64800.
+- Verified latest develop HEAD equals the merge commit. The policy section is present in AGENTS.md and the governance record is present in RADAR_AI_MASTER_CONTEXT.md.
+- Exact PR-head required checks all passed: test (including npm test, strict TypeScript and disposable PostgreSQL/NEXUS integration checks), Branch source policy, Gitleaks, and Trivy.
+- Post-merge push workflows on the merge SHA also completed successfully: RADAR AI tests and RADAR AI security scans. No failing steps were reported.
+- This was a documentation/governance-only change. No Hostless deployment, application runtime change, secret, production data, trading or financial action was involved or required.
+- NEXT: every active AI contributor must follow the new end-to-end ownership standard on the next accepted task; validate actual adherence through completed-task evidence, not by assuming documentation alone enforces runtime behavior.
