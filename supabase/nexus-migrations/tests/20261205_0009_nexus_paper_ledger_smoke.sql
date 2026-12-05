@@ -31,7 +31,50 @@ begin
   insert into nexus.tasks(id,task_type,requested_by,assigned_agent_id,status,autonomy_stage,input_ref,
     idempotency_key,attempt_count,max_attempts,lease_owner,lease_expires_at,fencing_token,output_ref)
   values(v_source,'quant.analyze','paper-ledger-smoke',v_agent,'succeeded','propose',
-    '{"symbol":"BTCUSDT","timeframe":"H1"}','paper-source-smoke',1,3,null,null,0,'quant.analyze:fixture');
+    '{"symbol":"BTCUSDT","timeframe":"H1"}','paper-source-smoke',1,3,null,null,0,
+    'quant.analyze:' || jsonb_build_object(
+      'symbol','BTCUSDT','timeframe','H1','signal_state','WARMUP_REQUIRED','direction','NOT_EMITTED',
+      'composite_alpha_score',null,'reference_price',100,'generated_at',clock_timestamp(),
+      'risk_filter_strength',0.9,'diagnostics',jsonb_build_object('atr',0.2),
+      'market',jsonb_build_object('symbol','BTCUSDT','lastPrice',100,
+        'updatedAt',(extract(epoch from clock_timestamp())*1000)::bigint,
+        'ticker',jsonb_build_object('bidPrice',99.99,'askPrice',100.01),
+        'orderBook',jsonb_build_object('bids',jsonb_build_array(1,2,3,4,5),
+          'asks',jsonb_build_array(1,2,3,4,5))))::text);
+
+  begin
+    perform public.nexus_enqueue_paper_cycle_from_quant(v_source,4,1);
+    raise exception 'warmup-required Quant output unexpectedly enqueued paper cycle';
+  exception when others then
+    if sqlerrm = 'warmup-required Quant output unexpectedly enqueued paper cycle' then raise; end if;
+    if sqlerrm <> 'paper_cycle_enqueue_signal_or_market_not_ready' then raise; end if;
+  end;
+  if exists(select 1 from nexus.tasks where idempotency_key='paper-cycle:' || v_source::text) then
+    raise exception 'warmup-required Quant output created a paper task';
+  end if;
+
+  update nexus.tasks set output_ref = 'quant.analyze:' || jsonb_build_object(
+    'symbol','BTCUSDT','timeframe','H1','signal_state','SIGNAL_CONFIRMED','direction','LONG',
+    'composite_alpha_score',0.9,'reference_price',100,'generated_at',clock_timestamp(),
+    'risk_filter_strength',0.9,'diagnostics',jsonb_build_object('atr',0.2),
+    'market',jsonb_build_object('symbol','BTCUSDT','lastPrice',100,
+      'updatedAt',(extract(epoch from clock_timestamp())*1000)::bigint,
+      'ticker',jsonb_build_object('bidPrice',99.99,'askPrice',100.01),
+      'orderBook',jsonb_build_object('bids',jsonb_build_array(
+        jsonb_build_object('price',99.9,'qty',10000),jsonb_build_object('price',99.8,'qty',10000),
+        jsonb_build_object('price',99.7,'qty',10000),jsonb_build_object('price',99.6,'qty',10000),
+        jsonb_build_object('price',99.5,'qty',10000)),
+        'asks',jsonb_build_array(
+        jsonb_build_object('price',100.1,'qty',10000),jsonb_build_object('price',100.2,'qty',10000),
+        jsonb_build_object('price',100.3,'qty',10000),jsonb_build_object('price',100.4,'qty',10000),
+        jsonb_build_object('price',100.5,'qty',10000)))))::text
+   where id=v_source;
+  v_result := public.nexus_enqueue_paper_cycle_from_quant(v_source,4,1);
+  if v_result->>'status' <> 'enqueued'
+     or not exists(select 1 from nexus.tasks where id=(v_result->>'task_id')::uuid
+       and task_type='paper.cycle' and status='queued') then
+    raise exception 'verified directional Quant output did not enqueue paper cycle';
+  end if;
 
   v_input := jsonb_build_object('schema_version','paper-cycle.v1','signal',jsonb_build_object(
     'task_id',v_task::text,'symbol','BTCUSDT','direction','LONG','compositeAlphaScore',0.9,
