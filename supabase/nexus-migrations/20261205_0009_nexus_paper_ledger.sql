@@ -92,6 +92,24 @@ begin
   end loop;
 end $$;
 
+-- Intent/order/fill/ledger history is append-only even for privileged worker paths.
+create or replace function nexus.reject_paper_history_mutation()
+returns trigger language plpgsql set search_path = pg_catalog
+as $function$
+begin
+  raise exception 'paper_history_is_append_only';
+end
+$function$;
+revoke all on function nexus.reject_paper_history_mutation() from public,anon,authenticated,service_role;
+create trigger paper_intents_append_only before update or delete on nexus.paper_intents
+  for each row execute function nexus.reject_paper_history_mutation();
+create trigger paper_orders_append_only before update or delete on nexus.paper_orders
+  for each row execute function nexus.reject_paper_history_mutation();
+create trigger paper_fills_append_only before update or delete on nexus.paper_fills
+  for each row execute function nexus.reject_paper_history_mutation();
+create trigger paper_ledger_append_only before update or delete on nexus.paper_ledger
+  for each row execute function nexus.reject_paper_history_mutation();
+
 create or replace function public.nexus_commit_paper_cycle(
   p_task_id uuid, p_worker text, p_fencing_token bigint,
   p_intent jsonb, p_fill jsonb, p_state jsonb
@@ -152,7 +170,11 @@ begin
      and capability_manifest->>'withdraw' = 'false';
   if not found then raise exception 'paper_cycle_agent_capability_denied'; end if;
 
-  begin v_signal := (v_task.input_ref::jsonb)->'signal';
+  begin
+    if (v_task.input_ref::jsonb)->>'schema_version' is distinct from 'paper-cycle.v1' then
+      raise exception 'paper_cycle_contract_version_invalid';
+    end if;
+    v_signal := (v_task.input_ref::jsonb)->'signal';
   exception when others then raise exception 'paper_cycle_task_input_invalid'; end;
   if jsonb_typeof(v_signal) is distinct from 'object'
      or v_signal->>'task_id' is distinct from p_task_id::text
