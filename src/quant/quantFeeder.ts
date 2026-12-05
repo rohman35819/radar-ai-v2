@@ -719,6 +719,16 @@ export class PaperExecutionEngine {
 
   public constructor(config: Partial<PaperConfig> = {}) {
     this.config = { ...DEFAULT_PAPER_CONFIG, ...config };
+    this.validateExecutionConfig(this.config);
+  }
+
+  private validateExecutionConfig(config: PaperConfig): void {
+    if (!Number.isFinite(config.leverage) || config.leverage <= 0 || config.leverage > 10
+      || !Number.isFinite(config.feeBpsPerSide) || config.feeBpsPerSide < 0 || config.feeBpsPerSide > 10
+      || !Number.isFinite(config.slippageBpsPerSide) || config.slippageBpsPerSide < 0 || config.slippageBpsPerSide > 10
+      || !Number.isFinite(config.maxNotionalFraction) || config.maxNotionalFraction <= 0 || config.maxNotionalFraction > 0.1) {
+      throw new Error('PAPER_CONFIG_INVALID_EXECUTION_COST_OR_EXPOSURE');
+    }
   }
 
   public getConfig(): PaperConfig {
@@ -726,7 +736,9 @@ export class PaperExecutionEngine {
   }
 
   public setConfig(patch: Partial<PaperConfig>): void {
-    this.config = { ...this.config, ...patch };
+    const next = { ...this.config, ...patch };
+    this.validateExecutionConfig(next);
+    this.config = next;
   }
 
   /** Event stream untuk visualizer; tidak ada efek samping jaringan/order. */
@@ -926,6 +938,13 @@ export class PaperExecutionEngine {
     }
     this.positions = remaining;
     this.recordEquityPoint(now);
+    // One task may commit one fill only. Do not close and reopen in one tick.
+    if (emitted.some((event) => event.type === 'EXIT_TP' || event.type === 'EXIT_SL')) {
+      this.status = 'SCANNING';
+      this.firstEvaluation = false;
+      this.recordEquityPoint(now);
+      return emitted;
+    }
 
     // 2) SCANNING: tanpa skor >= threshold + filter lolos, tidak ada petir/posisi.
     const score = Math.abs(snapshot.compositeAlphaScore);
@@ -1059,8 +1078,8 @@ export class PaperExecutionEngine {
     const notionalUsd = marginUsd * leverage;
     const entryPrice = this.applySlippage(price, side, true);
     const quantity = notionalUsd / entryPrice;
-    const entryFeeUsd = entryPrice * quantity * (this.config.feeBpsPerSide / 10_000);
-    const entrySlippageUsd = Math.abs(entryPrice - price) * quantity;
+    const entryFeeUsd = Math.round(entryPrice * quantity * (this.config.feeBpsPerSide / 10_000) * 1e8) / 1e8;
+    const entrySlippageUsd = Math.round(Math.abs(entryPrice - price) * quantity * 1e8) / 1e8;
     const atrPct = price > 0 ? snapshot.diagnostics.atr / price : 0;
     const takeProfitPct = this.config.useAtrTakeProfit && atrPct > 0
       ? Math.max(this.config.takeProfitPct, atrPct * this.config.atrMultiplier)
