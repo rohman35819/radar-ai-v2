@@ -154,3 +154,11 @@
 - Post-merge: 586 Node tests pass /0 fail; Python offline 60 tests with 8 optional-dependency skips; Gitleaks and Trivy pass. Exact PR-head strict TS, NEXUS Edge, disposable PostgreSQL and browser bundle/report pass.
 - DCC-GARCH Batch45 uses 2-step constrained-grid GARCH(1,1)+DCC(1,1), closed timestamp-aligned asset histories, and outputs 1 minus mean absolute latest pair correlation (1 = lower correlation risk). Public BTC/ETH fixture score 0.1056787635; report 192 registered /142 active, Batch45 active.
 - Browser bundle 195,329 bytes, cache key 20261205-b45. Catalogue coverage 168/228; 60 remain. Stage1 NEXT Batch46. No main/Hostless deployment or order/withdrawal activation.
+
+
+## P0 Paper Ledger — 5 Dec 2026
+- Draft PR #342: https://github.com/rohman35819/radar-ai-v2/pull/342, branch `feat/paper-ledger-atomic-v2-20261205`.
+- Private Supabase ledger tables and a service-role-only atomic `nexus_commit_paper_cycle` transaction added. RLS is forced, direct table access is revoked, task ownership and risk limits are validated, and simulated order/fill/positions/account/ledger/task finalization/audit commit in one transaction. Replays require the full durable effect.
+- Implementation checks passed on the prior source head: npm tests, strict TS, Edge Deno, Python, disposable PostgreSQL migration and smoke, Trivy and branch-source policy. The latest change moves privileged logic into the private schema behind a service-role-only invoker RPC bridge; CI must pass again on the new head.
+- Not merged/deployed/applied to production. `paper.cycle` remains absent from enqueue/claim allowlists; manifest and runtime controls unchanged; no exchange/live/withdrawal/paid capability.
+- Next: wire one bounded canonical Edge Worker invocation, gate admission on `paper_trade=true` and succeeded Quant provenance, add lease/kill-switch/crash fault tests, independent Divisi 01/05 review. Current develop Quant response may be `WARMUP_REQUIRED` / `NOT_EMITTED`; never invent a directional signal.
