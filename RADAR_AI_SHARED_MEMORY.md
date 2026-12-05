@@ -159,3 +159,9 @@
 ## P0 runner/engine reconciliation — 5 Dec 2026
 - Draft PR #344: https://github.com/rohman35819/radar-ai-v2/pull/344. Alpha score no longer maps to exposure/quantity; runner risk gate uses explicit isolated-margin fraction. Engine-derived ENTRY/EXIT fills use real position quantity, adverse simulated price and aligned per-side fee; synthetic duplicate cost path removed.
 - Exact-head CI pending at checkpoint. SQL ledger PR #343 still uses notional cap that must be reconciled with engine margin × leverage before worker integration. No production changes or trading activation.
+
+
+## P0 Paper runner reconciliation — CI verified 5 Dec 2026
+- Draft PR #344 exact code head `c32bee1b0b8b6d5f0c76224dc749f403f43f5d9a`: npm, strict TS, Edge Deno, Python, disposable PostgreSQL/security smoke and branch policy passed. PR: https://github.com/rohman35819/radar-ai-v2/pull/344.
+- Margin default 3% under 10% cap, aligned to default 3x leverage / 9% notional. Alpha score is never quantity. Actual engine ENTRY/EXIT fills include position sizing metadata; adverse execution and SQL rounding aligned.
+- Current Quant Agent still returns WARMUP_REQUIRED / NOT_EMITTED; no paper cycle admission. Next: SQL payload adapter contract, then bounded worker + fault tests. No production activation.
