@@ -120,13 +120,14 @@ function largestSymmetricEigenvector(input: Matrix): number[] | null {
   const a = input.map((row) => [...row]);
   const vectors: Matrix = Array.from({ length: n }, (_, i) =>
     Array.from({ length: n }, (_, j) => i === j ? 1 : 0));
+  let converged = false;
   for (let iteration = 0; iteration < 100 * n * n; iteration += 1) {
     let p = 0, q = 1, largest = 0;
     for (let i = 0; i < n; i += 1) for (let j = i + 1; j < n; j += 1) {
       const magnitude = Math.abs(a[i]![j]!);
       if (magnitude > largest) { largest = magnitude; p = i; q = j; }
     }
-    if (largest <= 1e-12) break;
+    if (largest <= 1e-12) { converged = true; break; }
     const app = a[p]![p]!, aqq = a[q]![q]!, apq = a[p]![q]!;
     const tau = (aqq - app) / (2 * apq);
     const t = (tau >= 0 ? 1 : -1) / (Math.abs(tau) + Math.sqrt(1 + tau * tau));
@@ -148,8 +149,11 @@ function largestSymmetricEigenvector(input: Matrix): number[] | null {
       vectors[k]![q] = sine * vkp + cosine * vkq;
     }
   }
+  if (!converged) return null;
   let index = 0;
   for (let i = 1; i < n; i += 1) if (a[i]![i]! > a[index]![index]!) index = i;
+  const eigenvalue = a[index]![index]!;
+  if (!(eigenvalue > 0) || eigenvalue > 1 + 1e-6) return null;
   const result = vectors.map((row) => row[index]!);
   return finite(result) ? result : null;
 }
