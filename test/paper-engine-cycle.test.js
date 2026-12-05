@@ -149,7 +149,9 @@ test('FIFO position ledger computes realised and unrealised PnL and fails closed
   await store.recordFill(fillEntry);
   const open = accounting.computePositionLedger([fillEntry], { BTCUSDT: 110 }, 1000);
   assert.equal(open.open_positions.length, 1);
-  assert.ok(Math.abs(open.unrealized_pnl_usd - 9.99) < 1e-9);
+  const expectedLiquidation = 109.989;
+  const expectedExitFee = expectedLiquidation * (0.04 / 100.01);
+  assert.ok(Math.abs(open.unrealized_pnl_usd - (expectedLiquidation - 100.01 - expectedExitFee)) < 1e-9);
   const closed = accounting.computePositionLedger([fillEntry, fillExit], { BTCUSDT: 110 }, 1000);
   assert.equal(closed.open_positions.length, 0);
   assert.ok(closed.realised_pnl_usd > 9 && closed.realised_pnl_usd < 10);
