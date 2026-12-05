@@ -148,7 +148,7 @@ test('192 formulas including batches 1–45 evaluate on checksum-verified public
   assert.equal(batch43.length, 1);
   assert.equal(batch44.length, 2);
   assert.equal(batch45.length, 1);
-  assert.ok(batch45.every((item) => item.role === 'RISK_FILTER' && (item.raw === null || Number.isFinite(item.raw))));
+  assert.ok(batch45.every((item) => item.role === 'RISK_FILTER' && item.raw !== null && Number.isFinite(item.raw)), 'DCC-GARCH must activate on aligned BTC/ETH public history');
   assert.ok(batch42.every((item) => item.role === 'SIZING' && (item.raw === null || Number.isFinite(item.raw))));
   assert.ok(batch43.every((item) => item.role === 'RISK_FILTER' && (item.raw === null || Number.isFinite(item.raw))));
   assert.ok(batch44.every((item) => (item.role === 'RISK_FILTER' || item.role === 'SIGNAL') && (item.raw === null || Number.isFinite(item.raw))));
