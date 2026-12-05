@@ -52,11 +52,11 @@ async function evaluate() {
   return { quant, engine, snapshot, btc, eth };
 }
 
-test('188 formulas including batches 1–42 evaluate on checksum-verified public M5 candles', async () => {
+test('189 formulas including batches 1–43 evaluate on checksum-verified public M5 candles', async () => {
   const { quant, engine, snapshot, btc, eth } = await evaluate();
-  assert.equal(engine.listFormulas().length, 188);
+  assert.equal(engine.listFormulas().length, 189);
   assert.ok(btc.candles.length >= 100 && eth.candles.length >= 100);
-  assert.equal(snapshot.formulas.length, 188);
+  assert.equal(snapshot.formulas.length, 189);
   assert.ok(snapshot.formulas.filter((item) => item.raw !== null).length >= 116);
   const batch = snapshot.formulas.filter((item) => quant.BATCH1_FORMULA_IDS.includes(item.id));
   const batch2 = snapshot.formulas.filter((item) => quant.BATCH2_FORMULA_IDS.includes(item.id));
@@ -231,7 +231,7 @@ test('public-data report matches the reproducible offline check', async () => {
   assert.equal(report.live_trading, false);
   assert.equal(report.source.checksum_sha256, btc.provenance.checksum_sha256);
   assert.equal(report.source.peer_checksum_sha256, eth.provenance.checksum_sha256);
-  assert.equal(report.engine.registered, 188);
+  assert.equal(report.engine.registered, 189);
   assert.equal(report.engine.batch24, 3);
   assert.equal(report.engine.active_batch24, batch24.filter((item) => item.raw !== null).length);
   assert.deepEqual(report.batch24_formulas, batch24.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })));

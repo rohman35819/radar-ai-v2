@@ -59,8 +59,8 @@ test('Batch 40 registers Antithetic Variates as a distinct RISK_FILTER', async (
   assert.equal(isolated.listFormulas()[0].role, 'RISK_FILTER');
   const ids = engine.createDefaultEngine().listFormulas().map((item) => item.id);
   assert.ok(ids.includes('antithetic_variates_drawdown_risk_filter'));
-  assert.equal(ids.length, 188);
-  assert.equal(new Set(ids).size, 188);
+  assert.equal(ids.length, 189);
+  assert.equal(new Set(ids).size, 189);
 });
 
 test('Antithetic Variates uses negatively correlated paired drawdowns and returns a deterministic bounded score', async () => {

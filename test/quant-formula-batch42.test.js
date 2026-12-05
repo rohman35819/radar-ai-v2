@@ -66,8 +66,8 @@ test('Batch 42 registers two distinct SIZING evaluators without changing the exi
   assert.equal(isolated.listFormulas().length, 2);
   assert.deepEqual(isolated.listFormulas().map((item) => item.role), ['SIZING', 'SIZING']);
   const ids = engine.createDefaultEngine().listFormulas().map((item) => item.id);
-  assert.equal(ids.length, 188);
-  assert.equal(new Set(ids).size, 188);
+  assert.equal(ids.length, 189);
+  assert.equal(new Set(ids).size, 189);
   for (const id of batch.BATCH42_FORMULA_IDS) assert.ok(ids.includes(id));
 });
 
