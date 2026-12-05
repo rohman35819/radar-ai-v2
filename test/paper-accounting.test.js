@@ -46,15 +46,20 @@ function makeFill(id, side, reference, execution, quantity, fee, slip, pnl = 0) 
 
 test('entry and exit execution costs are deterministic and fail closed', async () => {
   const { accounting } = await modules();
-  const entry = accounting.computeExecution(100, 1, 'ENTRY', 4, 1);
+  const entry = accounting.computeExecution(100, 1, 'ENTRY_LONG', 4, 1);
   const exit = accounting.computeExecution(110, 1, 'EXIT', 4, 1);
   assert.equal(entry.execution_price, 100.01);
   assert.ok(Math.abs(exit.execution_price - 109.989) < 1e-9);
   assert.ok(Math.abs(entry.fee_usd - 0.040004) < 1e-9);
   assert.ok(Math.abs(entry.slippage_usd - 0.01) < 1e-9);
-  assert.equal(accounting.computeExecution(0, 1, 'ENTRY', 4, 1), null);
-  assert.equal(accounting.computeExecution(100, 1, 'ENTRY', -1, 1), null);
+  assert.equal(accounting.computeExecution(0, 1, 'ENTRY_LONG', 4, 1), null);
+  assert.equal(accounting.computeExecution(100, 1, 'ENTRY_LONG', -1, 1), null);
   assert.equal(accounting.computeExecution(100, 1, 'BUY', 4, 1), null);
+  const shortEntry = accounting.computeExecution(100, 1, 'ENTRY_SHORT', 4, 1);
+  const shortExit = accounting.computeExecution(100, 1, 'EXIT', 4, 1, 'SHORT');
+  assert.equal(shortEntry.execution_price, 99.99);
+  assert.equal(shortExit.execution_price, 100.01);
+  assert.ok(shortEntry.fee_usd > 0 && shortExit.fee_usd > 0);
 });
 
 test('account summary computes cash, fees, slippage, PnL and rejects double fills', async () => {
