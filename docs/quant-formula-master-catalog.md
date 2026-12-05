@@ -50,7 +50,7 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - Batch 41: 1 Joe-Kuo 24-dimensional Sobol QMC expected-drawdown RISK_FILTER (2,048-point digitally shifted net; no repeated or synthetic dimensions).
 - Batch 43: 1 Newey-West Phillips-Perron stationarity RISK_FILTER from log-price residuals; score only, no p-value or full critical-value test.
 - Batch 44: 1 Zivot-Andrews one-break stationarity RISK_FILTER (Model C regression with lagged level and full OLS covariance t-statistic) and 1 HAR-RV volatility-scaled momentum SIGNAL.
-- Batch 45: 1 DCC-GARCH RISK_FILTER using exact timestamp-aligned 2–8 asset returns, two-step constrained-grid GARCH(1,1) standardization and DCC(1,1) conditional correlation; emits mean absolute latest pair correlation, not a p-value or calibrated risk limit.
+- Batch 45: 1 DCC-GARCH RISK_FILTER using exact timestamp-aligned 2–8 asset returns, two-step constrained-grid GARCH(1,1) standardization and DCC(1,1) conditional correlation; emits 1 minus mean absolute latest pair correlation (1 = lower correlation risk, 0 = higher), not a p-value or calibrated risk limit.
 - Batch 42: 2 SIZING evaluators from exact-time-aligned pair data (Total Least Squares hedge ratio on log prices; rolling 60-return OLS beta). Non-directional, dimensionless magnitudes; no capital recommendation.
 - Batch 16: 4 explicit SIZING evaluators (Continuous Kelly/Thorp, Fractional Kelly using strategy EQ, Volatility Targeting and ATR-Based Position Sizing).
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
