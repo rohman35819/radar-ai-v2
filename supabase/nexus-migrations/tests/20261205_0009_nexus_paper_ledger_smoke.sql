@@ -45,7 +45,7 @@ begin
     'execution_price',100.01,'fee_usd',0.00040004,'slippage_usd',0.0001,
     'realized_pnl_usd',0,'provenance_ref',v_source::text);
 
-  v_result := public.nexus_commit_paper_cycle(v_task,'paper-smoke-worker',7,v_intent,v_fill,v_state);
+  v_result := nexus.nexus_commit_paper_cycle(v_task,'paper-smoke-worker',7,v_intent,v_fill,v_state);
   if v_result->>'status' <> 'completed' or (v_result->>'revision')::bigint <> 1 then
     raise exception 'atomic paper cycle did not complete';
   end if;
@@ -95,7 +95,7 @@ begin
   if has_table_privilege('anon','nexus.paper_accounts','select')
      or has_table_privilege('authenticated','nexus.paper_accounts','select')
      or has_table_privilege('service_role','nexus.paper_accounts','select')
-     or has_function_privilege('anon','public.nexus_commit_paper_cycle(uuid,text,bigint,jsonb,jsonb,jsonb)','execute')
+     or has_function_privilege('anon','nexus.nexus_commit_paper_cycle(uuid,text,bigint,jsonb,jsonb,jsonb)','execute')
      or has_function_privilege('authenticated','public.nexus_commit_paper_cycle(uuid,text,bigint,jsonb,jsonb,jsonb)','execute')
      or not has_function_privilege('service_role','public.nexus_commit_paper_cycle(uuid,text,bigint,jsonb,jsonb,jsonb)','execute') then
     raise exception 'paper ledger privilege boundary failed';
