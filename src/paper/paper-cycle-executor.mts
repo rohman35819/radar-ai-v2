@@ -36,10 +36,15 @@ function snapshot(symbol: string, direction: 'LONG' | 'SHORT' | 'NEUTRAL', score
   };
 }
 
+function round(value: number, scale: number): number {
+  const factor = 10 ** scale;
+  return Math.round((value + Number.EPSILON) * factor) / factor;
+}
+
 function adversePrice(reference: number, side: 'LONG' | 'SHORT', action: 'ENTRY' | 'EXIT', bps: number): number {
   const rate = bps / 10_000;
   const buy = (action === 'ENTRY' && side === 'LONG') || (action === 'EXIT' && side === 'SHORT');
-  return reference * (buy ? 1 + rate : 1 - rate);
+  return round(reference * (buy ? 1 + rate : 1 - rate), 10);
 }
 
 function toFills(
@@ -57,8 +62,8 @@ function toFills(
       ? after.openPositions.find((item) => item.id === event.tradeId)
       : before.openPositions.find((item) => item.id === event.tradeId);
     if (!position || !(position.quantity > 0) || !(event.price > 0)) throw new Error('PAPER_ENGINE_EVENT_POSITION_MISSING');
-    const fee = event.price * position.quantity * feeRate;
-    const slippage = Math.abs(event.price - request.signal.reference_price) * position.quantity;
+    const fee = round(event.price * position.quantity * feeRate, 8);
+    const slippage = round(request.signal.reference_price * position.quantity * (request.slippage_bps / 10_000), 8);
     const closed = side === 'EXIT' ? after.log.find((item) => item.id === event.tradeId && item.closedAt === event.timestamp) : undefined;
     fills.push({
       fill_id: `${request.signal.task_id}:paper-fill:${side.toLowerCase()}`,
