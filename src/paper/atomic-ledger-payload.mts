@@ -34,8 +34,10 @@ function fail(code: string): never { throw new Error(code); }
 export function buildAtomicPaperPayload(input: AtomicPaperPayloadInput): AtomicPaperPayload {
   if (!input || !UUID.test(input.task_id) || !UUID.test(input.source_task_id)) fail('PAPER_RPC_TASK_UUID_INVALID');
   const { signal, fill, state } = input;
-  if (!signal || signal.task_id !== input.task_id || signal.provenance_ref !== input.source_task_id
-    || !signal.valid || !UUID.test(signal.provenance_ref)) fail('PAPER_RPC_SOURCE_PROVENANCE_INVALID');
+  if (!signal || signal.task_id !== input.task_id || signal.source_task_id !== input.source_task_id
+    || signal.provenance_ref !== input.source_task_id || !signal.valid || !UUID.test(signal.provenance_ref)) {
+    fail('PAPER_RPC_SOURCE_PROVENANCE_INVALID');
+  }
   if (!fill || fill.intent_id !== input.task_id || fill.symbol !== signal.symbol
     || fill.provenance_ref !== input.source_task_id || fill.reference_price !== signal.reference_price) {
     fail('PAPER_RPC_FILL_PROVENANCE_MISMATCH');
