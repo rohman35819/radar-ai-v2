@@ -614,6 +614,9 @@ export interface PaperConfig extends MicrostructureConfig {
   readonly minFractionWhenConfirmed: number;
   readonly minMarginUsd: number;
   readonly feeBpsPerSide: number;
+  readonly slippageBpsPerSide: number;
+  /** Maximum gross notional as a fraction of starting equity (not margin). */
+  readonly maxNotionalFraction: number;
   readonly signalThreshold: number;
   readonly requireOrderBook: boolean;
   /** Tolak entry bila data pasar lebih tua dari batas ini. */
@@ -633,6 +636,8 @@ export const DEFAULT_PAPER_CONFIG: PaperConfig = {
   minFractionWhenConfirmed: 0.01,
   minMarginUsd: 20,
   feeBpsPerSide: 4,
+  slippageBpsPerSide: 1,
+  maxNotionalFraction: 0.1,
   signalThreshold: 0.65,
   maxSpreadBps: 10,
   minBookLiquidityUsd: 250_000,
@@ -655,6 +660,10 @@ export interface PaperPosition {
   readonly score: number;
   readonly kellyFraction: number;
   readonly marginMode: 'ISOLATED';
+  readonly leverage: number;
+  readonly referenceEntryPrice: number;
+  readonly entryFeeUsd: number;
+  readonly entrySlippageUsd: number;
 }
 
 export interface PaperTradeLog {
@@ -671,6 +680,16 @@ export interface PaperTradeLog {
   readonly openedAt: number;
   readonly closedAt: number;
   readonly score: number;
+  readonly quantity: number;
+  readonly leverage: number;
+  readonly notionalUsd: number;
+  readonly referenceExitPrice: number;
+  readonly grossPnlUsd: number;
+  readonly entryFeeUsd: number;
+  readonly exitFeeUsd: number;
+  readonly feeUsd: number;
+  readonly slippageUsd: number;
+  readonly exitSlippageUsd: number;
 }
 
 export interface PaperState {
@@ -755,6 +774,10 @@ export class PaperExecutionEngine {
         || !positive(p.takeProfitPrice) || !positive(p.stopLossPrice) || !finite(p.openedAt)
         || !finite(p.score) || !finite(p.kellyFraction) || p.kellyFraction < 0 || p.kellyFraction > 1
         || p.marginMode !== 'ISOLATED'
+        || !positive(p.leverage ?? this.config.leverage)
+        || !positive(p.referenceEntryPrice ?? p.entryPrice)
+        || !finite(p.entryFeeUsd ?? 0) || (p.entryFeeUsd ?? 0) < 0
+        || !finite(p.entrySlippageUsd ?? 0) || (p.entrySlippageUsd ?? 0) < 0
         || (p.side === 'LONG' && p.stopLossPrice >= p.entryPrice)
         || (p.side === 'SHORT' && p.stopLossPrice <= p.entryPrice)) throw paperHydrateError('PAPER_HYDRATE_INVALID_POSITION');
     }
@@ -764,7 +787,13 @@ export class PaperExecutionEngine {
         || !positive(trade.entryPrice) || !positive(trade.exitPrice) || !positive(trade.marginUsd)
         || !finite(trade.pnlUsd) || !finite(trade.pnlPctOnMargin)
         || (trade.reason !== 'TAKE_PROFIT' && trade.reason !== 'STOP_LOSS')
-        || !finite(trade.openedAt) || !finite(trade.closedAt) || !finite(trade.score)) throw paperHydrateError('PAPER_HYDRATE_INVALID_LOG');
+        || !finite(trade.openedAt) || !finite(trade.closedAt) || !finite(trade.score)
+        || !positive(trade.quantity ?? 1) || !positive(trade.leverage ?? this.config.leverage)
+        || !positive(trade.notionalUsd ?? trade.marginUsd * this.config.leverage)
+        || !positive(trade.referenceExitPrice ?? trade.exitPrice)
+        || !finite(trade.grossPnlUsd ?? trade.pnlUsd) || !finite(trade.entryFeeUsd ?? 0)
+        || !finite(trade.exitFeeUsd ?? 0) || !finite(trade.feeUsd ?? 0)
+        || !finite(trade.slippageUsd ?? 0) || !finite(trade.exitSlippageUsd ?? 0)) throw paperHydrateError('PAPER_HYDRATE_INVALID_LOG');
     }
     let previous = Number.NEGATIVE_INFINITY;
     for (const point of s.equityCurve) {
@@ -775,8 +804,24 @@ export class PaperExecutionEngine {
     }
     const ids = s.openPositions.map((p) => p.id);
     if (new Set(ids).size !== ids.length) throw paperHydrateError('PAPER_HYDRATE_DUPLICATE_POSITION');
-    this.positions = s.openPositions.map((p) => ({ ...p }));
-    this.log = s.log.map((trade) => ({ ...trade }));
+    this.positions = s.openPositions.map((p) => ({ ...p,
+      leverage: p.leverage ?? this.config.leverage,
+      referenceEntryPrice: p.referenceEntryPrice ?? p.entryPrice,
+      entryFeeUsd: p.entryFeeUsd ?? p.notionalUsd * this.config.feeBpsPerSide / 10_000,
+      entrySlippageUsd: p.entrySlippageUsd ?? 0,
+    }));
+    this.log = s.log.map((trade) => ({ ...trade,
+      quantity: trade.quantity ?? trade.notionalUsd / trade.entryPrice,
+      leverage: trade.leverage ?? this.config.leverage,
+      notionalUsd: trade.notionalUsd ?? trade.marginUsd * this.config.leverage,
+      referenceExitPrice: trade.referenceExitPrice ?? trade.exitPrice,
+      grossPnlUsd: trade.grossPnlUsd ?? trade.pnlUsd,
+      entryFeeUsd: trade.entryFeeUsd ?? 0,
+      exitFeeUsd: trade.exitFeeUsd ?? 0,
+      feeUsd: trade.feeUsd ?? 0,
+      slippageUsd: trade.slippageUsd ?? 0,
+      exitSlippageUsd: trade.exitSlippageUsd ?? 0,
+    }));
     this.realisedPnlUsd = s.realisedPnlUsd;
     this.equityCurve.length = 0;
     for (const point of s.equityCurve) this.equityCurve.push({ ...point });
@@ -836,7 +881,8 @@ export class PaperExecutionEngine {
         continue;
       }
       const reason = hitTakeProfit ? 'TAKE_PROFIT' : 'STOP_LOSS';
-      const pnlUsd = this.calculatePnl(position, price);
+      const exit = this.calculateExit(position, price);
+      const pnlUsd = exit.pnlUsd;
       this.realisedPnlUsd += pnlUsd;
       this.log.push({
         id: position.id,
@@ -844,7 +890,7 @@ export class PaperExecutionEngine {
         timeframe: position.timeframe,
         side: position.side,
         entryPrice: position.entryPrice,
-        exitPrice: price,
+        exitPrice: exit.executionPrice,
         marginUsd: position.marginUsd,
         pnlUsd,
         pnlPctOnMargin: position.marginUsd > 0 ? (pnlUsd / position.marginUsd) * 100 : 0,
@@ -852,6 +898,16 @@ export class PaperExecutionEngine {
         openedAt: position.openedAt,
         closedAt: now,
         score: position.score,
+        quantity: position.quantity,
+        leverage: position.leverage,
+        notionalUsd: position.notionalUsd,
+        referenceExitPrice: price,
+        grossPnlUsd: exit.grossPnlUsd,
+        entryFeeUsd: position.entryFeeUsd,
+        exitFeeUsd: exit.feeUsd,
+        feeUsd: position.entryFeeUsd + exit.feeUsd,
+        slippageUsd: position.entrySlippageUsd + exit.slippageUsd,
+        exitSlippageUsd: exit.slippageUsd,
       });
       if (this.log.length > 200) this.log.splice(0, this.log.length - 200);
       this.cooldownUntil.set(position.symbol, now + this.config.cooldownMs);
@@ -981,8 +1037,13 @@ export class PaperExecutionEngine {
       this.config.maxMarginFractionPerTrade,
     );
     const equity = this.calculateEquity();
-    const marginUsd = Math.max(this.config.minMarginUsd, equity * fraction);
-    if (marginUsd > equity) {
+    const leverage = this.config.leverage;
+    const maxNotionalUsd = this.config.startingEquityUsd * this.config.maxNotionalFraction;
+    const maxMarginUsd = maxNotionalUsd / leverage;
+    const requestedMarginUsd = Math.max(this.config.minMarginUsd, equity * fraction);
+    const marginUsd = Math.min(requestedMarginUsd, maxMarginUsd);
+    if (!Number.isFinite(leverage) || leverage <= 0 || !Number.isFinite(maxNotionalUsd)
+      || maxNotionalUsd <= 0 || marginUsd < this.config.minMarginUsd || marginUsd > equity) {
       emit({
         type: 'SIGNAL_REJECTED',
         symbol: snapshot.symbol,
@@ -995,7 +1056,11 @@ export class PaperExecutionEngine {
       });
       return emitted;
     }
-    const notionalUsd = marginUsd * this.config.leverage;
+    const notionalUsd = marginUsd * leverage;
+    const entryPrice = this.applySlippage(price, side, true);
+    const quantity = notionalUsd / entryPrice;
+    const entryFeeUsd = entryPrice * quantity * (this.config.feeBpsPerSide / 10_000);
+    const entrySlippageUsd = Math.abs(entryPrice - price) * quantity;
     const atrPct = price > 0 ? snapshot.diagnostics.atr / price : 0;
     const takeProfitPct = this.config.useAtrTakeProfit && atrPct > 0
       ? Math.max(this.config.takeProfitPct, atrPct * this.config.atrMultiplier)
@@ -1006,16 +1071,20 @@ export class PaperExecutionEngine {
       symbol: snapshot.symbol,
       timeframe: snapshot.timeframe,
       side,
-      entryPrice: price,
+      entryPrice,
       marginUsd,
       notionalUsd,
-      quantity: notionalUsd / price,
-      takeProfitPrice: price * (1 + directionSign * takeProfitPct),
-      stopLossPrice: price * (1 - directionSign * this.config.stopLossPct),
+      quantity,
+      takeProfitPrice: entryPrice * (1 + directionSign * takeProfitPct),
+      stopLossPrice: entryPrice * (1 - directionSign * this.config.stopLossPct),
       openedAt: now,
       score: snapshot.compositeAlphaScore,
       kellyFraction,
       marginMode: 'ISOLATED',
+      leverage,
+      referenceEntryPrice: price,
+      entryFeeUsd,
+      entrySlippageUsd,
     };
     this.positions.push(position);
     this.recordEquityPoint(now);
@@ -1032,12 +1101,23 @@ export class PaperExecutionEngine {
     return emitted;
   }
 
-  private calculatePnl(position: PaperPosition, exitPrice: number): number {
-    const priceMove = position.side === 'LONG'
-      ? (exitPrice - position.entryPrice) / position.entryPrice
-      : (position.entryPrice - exitPrice) / position.entryPrice;
-    const feeRate = (this.config.feeBpsPerSide * 2) / 10_000;
-    return position.notionalUsd * priceMove - position.notionalUsd * feeRate;
+  private applySlippage(referencePrice: number, side: 'LONG' | 'SHORT', entry: boolean): number {
+    const rate = this.config.slippageBpsPerSide / 10_000;
+    const adverse = (side === 'LONG' && entry) || (side === 'SHORT' && !entry);
+    const raw = referencePrice * (adverse ? 1 + rate : 1 - rate);
+    return Math.round(raw * 1e10) / 1e10;
+  }
+
+  private calculateExit(position: PaperPosition, referenceExitPrice: number): {
+    executionPrice: number; feeUsd: number; slippageUsd: number; grossPnlUsd: number; pnlUsd: number;
+  } {
+    const executionPrice = this.applySlippage(referenceExitPrice, position.side, false);
+    const feeUsd = Math.round(executionPrice * position.quantity * this.config.feeBpsPerSide / 10_000 * 1e8) / 1e8;
+    const slippageUsd = Math.round(Math.abs(executionPrice - referenceExitPrice) * position.quantity * 1e8) / 1e8;
+    const grossPnlUsd = (position.side === 'LONG' ? 1 : -1)
+      * (executionPrice - position.entryPrice) * position.quantity;
+    const pnlUsd = grossPnlUsd - position.entryFeeUsd - feeUsd;
+    return { executionPrice, feeUsd, slippageUsd, grossPnlUsd, pnlUsd };
   }
 
   private calculateEquity(): number {
@@ -1045,11 +1125,8 @@ export class PaperExecutionEngine {
     for (const position of this.positions) {
       const mark = this.latestPrices.get(position.symbol);
       if (mark === undefined || !(mark > 0)) continue;
-      const priceMove = position.side === 'LONG'
-        ? (mark - position.entryPrice) / position.entryPrice
-        : (position.entryPrice - mark) / position.entryPrice;
-      const entryFee = position.notionalUsd * (this.config.feeBpsPerSide / 10_000);
-      equity += position.notionalUsd * priceMove - entryFee;
+      const liquidation = this.calculateExit(position, mark);
+      equity += liquidation.pnlUsd;
     }
     return Number.isFinite(equity) ? Math.max(0, equity) : this.config.startingEquityUsd;
   }
