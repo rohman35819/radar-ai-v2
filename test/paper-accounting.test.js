@@ -135,8 +135,11 @@ test('paper runner persists an idempotent fee/slippage fill on a completed cycle
         openPositions: [], log: [], equityCurve: [], lastEvaluatedAt: NOW,
         paperOnly: true, liveTrading: false,
       },
-      fills: [makeFill(`${request.signal.task_id}:paper-fill:entry`, 'ENTRY',
-        request.signal.reference_price, request.signal.reference_price * 1.0001, 0.5, 0.002, 0.005)],
+      fills: [{
+        ...makeFill(`${request.signal.task_id}:paper-fill:entry`, 'ENTRY',
+          request.signal.reference_price, request.signal.reference_price * 1.0001, 0.5, 0.002, 0.005),
+        provenance_ref: request.signal.provenance_ref,
+      }],
     }),
   });
   const signal = {
