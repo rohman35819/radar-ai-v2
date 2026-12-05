@@ -65,8 +65,8 @@ test('Batch44 registers two distinct RET evaluators without registry regression'
   batch.registerBatch44Formulas(instance);
   assert.deepEqual(instance.listFormulas().map((item) => item.role), ['RISK_FILTER', 'SIGNAL']);
   const ids = engine.createDefaultEngine().listFormulas().map((item) => item.id);
-  assert.equal(ids.length, 191);
-  assert.equal(new Set(ids).size, 191);
+  assert.equal(ids.length, 192);
+  assert.equal(new Set(ids).size, 192);
   for (const id of batch.BATCH44_FORMULA_IDS) assert.ok(ids.includes(id));
 });
 

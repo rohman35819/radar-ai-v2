@@ -4895,3 +4895,14 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Exact catalogue coverage after Batch44: 167/228, 61 remain. Stage 1 remains active; NEXT is Batch45. Stages 2–7 remain gated by Issue #287 acceptance criteria.
 - Safety/release: this integration is develop-only research code. No main release, Hostless deployment, production Supabase mutation, Testnet order, live order, withdrawal, credential change or paid resource activation occurred. Live trading/withdrawal remain OFF.
 - Manual divisional review was not performed under the active temporary QA override; self-review and all exact-head automated gates are recorded. No independent review is claimed.
+
+
+## 249. QUANT BATCH45 — DCC-GARCH CONDITIONAL CORRELATION RISK FILTER (5 DECEMBER 2026)
+
+- Implemented the remaining data-ready DCC-GARCH catalogue row as dcc_garch_correlation_risk_filter. It uses 2–8 exact timestamp-aligned asset close histories, 100–250 returns, strict interval/future/duplicate/flat guards and fail-closed behavior.
+- Stage 1 estimates each asset's conditional variance with a deterministic constrained-grid GARCH(1,1) profile-QMLE; Stage 2 estimates DCC(1,1) parameters by a deterministic constrained-grid two-step profile-QMLE over standardized residuals.
+- The RISK_FILTER output is mean absolute latest conditional correlation across valid asset pairs, bounded [0,1]. It is not a directional alpha, p-value, calibrated risk limit or full continuous MLE. Walk-forward/OOS and fees-aware portfolio validation remain mandatory.
+- Added source and NEXUS Edge runtime registration, deterministic correlated-vs-independent tests, fail-closed data-alignment tests, public fixture per-batch reporting, registry/canvas/UI cache-bust updates and browser bundle generation.
+- Exact catalogue coverage target after Batch45: 168/228, 60 remain; registry 192 (20 core +172 batch), four helpers outside catalogue. Generated public fixture active counts are recorded only after CI regeneration.
+- Safety: research/proposal-only; no orders, withdrawals, Testnet/live activation, production data changes, credentials, paid services or Hostless/main deployment.
+- NEXT: continue Stage 1 with Batch46, prioritizing only mathematically distinct formulas whose exact inputs exist. Keep option-chain, quote+trade, liquidation/margin, basis-history, multi-strategy and TWAP-schedule rows BLOCKED_INPUT until real contracts exist.

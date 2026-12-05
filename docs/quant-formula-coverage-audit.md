@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The current branch after Batch44 registers **191 evaluators**: 20 pre-existing core evaluators plus 171 batch evaluators across Batches 1–44. The registry is a dynamic Map, has unique-ID validation, and no fixed formula-count cap. Exact catalogue coverage is **167/228**; **61 rows remain**. Four research helpers remain outside the catalogue. The NEXUS Edge runtime mirror now registers Batch42–44 as well; a dedicated parity test guards this path.
+The current branch after Batch45 registers **192 evaluators**: 20 pre-existing core evaluators plus 172 batch evaluators across Batches 1–45. The registry is a dynamic Map, has unique-ID validation, and no fixed formula-count cap. Exact catalogue coverage is **168/228**; **60 rows remain**. Four research helpers remain outside the catalogue. The NEXUS Edge runtime mirror now registers Batch42–44 as well; a dedicated parity test guards this path.
 
 ### 20 pre-existing core evaluators
 
@@ -715,4 +715,14 @@ The generated Batch 22 bundle is committed separately as `880104f486ffeb1c919600
 - Batch44 has deterministic tests for constant log-price translation invariance, structural-break input, malformed/flat/short samples, bounded roles and repeatability. The statistic is not a p-value or full critical-value test; neither formula proves predictive edge.
 - Exact catalogue coverage 167/228, 61 remain; registry 191 (20 core +171 batch), four helpers outside catalogue. Public BTC/ETH M5 fixture: 191 registered /141 active.
 - NEXUS Edge runtime now registers Batch42, Batch43 and Batch44, fixing the previous 186 runtime evaluators vs 189 source evaluators before this slice.
+- Live orders, withdrawals, paid resources and production deployment remain OFF/unverified.
+
+
+## Batch 45 — DCC-GARCH conditional correlation risk — 5 December 2026
+
+- Added dcc_garch_correlation_risk_filter using exact timestamp-aligned close histories for 2–8 assets. It fails closed on absent, short, flat, duplicate, future, misaligned or irregular candle inputs; it does not substitute OHLCV proxies for missing peers.
+- Stage one: each asset uses a deterministic constrained-grid GARCH(1,1) profile-QMLE to estimate conditional variance and standardized residuals.
+- Stage two: pairwise DCC(1,1) conditional correlations use a deterministic constrained-grid profile-QMLE. Output is the mean absolute latest conditional correlation across valid asset pairs, in [0,1], as a RISK_FILTER.
+- This is a two-step grid-QMLE research implementation, not full continuous MLE, a p-value, a calibrated risk limit or a directional signal. Require walk-forward/OOS stability and fees-aware portfolio validation before strategy promotion.
+- Exact catalogue coverage 168/228; 60 remain. Registry 192 (20 core +172 batch), four helpers outside catalogue. NEXUS Edge runtime registers Batch45 and the browser bundle/report are regenerated in CI.
 - Live orders, withdrawals, paid resources and production deployment remain OFF/unverified.
