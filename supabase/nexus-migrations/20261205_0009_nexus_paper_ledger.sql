@@ -323,6 +323,7 @@ begin
        or (v_trade->>'exitPrice')::numeric is distinct from v_execution
        or (v_trade->>'grossPnlUsd')::numeric is distinct from v_expected_gross
        or (v_trade->>'entryFeeUsd')::numeric is distinct from coalesce((v_position->>'entryFeeUsd')::numeric,0)
+       or (v_trade->>'entrySlippageUsd')::numeric is distinct from coalesce((v_position->>'entrySlippageUsd')::numeric,0)
        or (v_trade->>'exitFeeUsd')::numeric is distinct from v_fee
        or (v_trade->>'exitSlippageUsd')::numeric is distinct from v_slippage
        or abs((v_trade->>'feeUsd')::numeric
