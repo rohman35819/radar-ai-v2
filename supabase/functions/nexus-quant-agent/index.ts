@@ -1,7 +1,13 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { createDefaultEngine, TIMEFRAME_META, type Candle, type TimeframeId, type BookTicker, type OrderBook } from "./quant/quantEngine.ts";
 
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+const db = supabaseUrl && serviceKey ? createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } }) : null;
+const ENGINE_VERSION = "quant-engine-b45-v1";
+const MIN_READY_SIGNAL_FORMULAS = 20;
+const MIN_READY_SIGNAL_WEIGHT_COVERAGE = 0.5;
 const ALLOWED_SYMBOLS = new Set(["BTCUSDT", "ETHUSDT"]);
 const ALLOWED_TIMEFRAMES = new Set(["M5", "M15", "M30", "H1", "H4", "D1"]);
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -67,8 +73,15 @@ Deno.serve(async (req: Request) => {
 
   const symbol = typeof body.symbol === "string" ? body.symbol.toUpperCase() : "BTCUSDT";
   const timeframe = typeof body.timeframe === "string" ? body.timeframe.toUpperCase() : "H1";
+  const taskId = typeof body.task_id === "string" ? body.task_id : "";
+  const worker = typeof body.worker === "string" ? body.worker : "";
+  const fencingToken = typeof body.fencing_token === "number" ? body.fencing_token : 0;
   if (!ALLOWED_SYMBOLS.has(symbol)) return reply({ error: "SYMBOL_NOT_ALLOWED" }, 400);
   if (!ALLOWED_TIMEFRAMES.has(timeframe)) return reply({ error: "TIMEFRAME_NOT_ALLOWED" }, 400);
+  if (!db || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(taskId)
+    || !/^[A-Za-z0-9._:-]{1,128}$/.test(worker) || !Number.isInteger(fencingToken) || fencingToken < 1) {
+    return reply({ error: "QUANT_TASK_LEASE_REQUIRED" }, 400);
+  }
 
   try {
     const interval = TIMEFRAME_META[timeframe as TimeframeId].binanceInterval;
@@ -85,13 +98,46 @@ Deno.serve(async (req: Request) => {
     const candles = symbol === "BTCUSDT" ? btc : eth;
     const ticker = parseTicker(tickerRaw, symbol);
     const orderBook = parseOrderBook(depthRaw);
-    const snapshot = createDefaultEngine().evaluateAll({
+    const engine = createDefaultEngine();
+    const { data: historyRow, error: historyLoadError } = await db.rpc("nexus_load_quant_formula_history", {
+      p_symbol: symbol, p_timeframe: timeframe, p_engine_version: ENGINE_VERSION,
+    });
+    if (historyLoadError || !historyRow || typeof historyRow !== "object") {
+      throw new Error("QUANT_HISTORY_LOAD_FAILED");
+    }
+    const history = historyRow as Record<string, unknown>;
+    const revision = typeof history.revision === "number" ? history.revision : Number(history.revision ?? 0);
+    if (!Number.isInteger(revision) || revision < 0) throw new Error("QUANT_HISTORY_REVISION_INVALID");
+    engine.hydrateHistory(history.history ?? {});
+    const sourceBarAsOf = new Date(candles[candles.length - 1]!.openTime + intervalMs).toISOString();
+    const previousBarAsOf = typeof history.last_bar_as_of === "string" ? Date.parse(history.last_bar_as_of) : 0;
+    const sourceBarTime = Date.parse(sourceBarAsOf);
+    const isNewSourceBar = !Number.isFinite(previousBarAsOf) || sourceBarTime > previousBarAsOf;
+    const snapshot = engine.evaluateAll({
       symbol, timeframe: timeframe as TimeframeId, candles, benchmarkCandles: btc,
       peerCandles: { BTCUSDT: btc, ETHUSDT: eth },
       ticker, orderBook, now,
-    });
+    }, { recordHistory: isNewSourceBar });
+    if (isNewSourceBar) {
+      const { error: historySaveError } = await db.rpc("nexus_save_quant_formula_history", {
+        p_symbol: symbol, p_timeframe: timeframe, p_engine_version: ENGINE_VERSION,
+        p_expected_revision: revision, p_last_bar_as_of: sourceBarAsOf,
+        p_history: engine.exportHistory(), p_task_id: taskId, p_worker: worker,
+        p_fencing_token: fencingToken,
+      });
+      if (historySaveError) throw new Error("QUANT_HISTORY_SAVE_FAILED");
+    }
     const evaluated = snapshot.formulas.filter((formula) => formula.raw !== null).length;
-    const sourceBarAsOf = new Date(candles[candles.length - 1]!.openTime + intervalMs).toISOString();
+    const directionalFormulas = snapshot.formulas.filter((formula) => formula.role === "SIGNAL" || formula.role === "RET");
+    const readyFormulas = directionalFormulas.filter((formula) => formula.raw !== null
+      && formula.samples >= engine.getConfig().minSamples);
+    const totalDirectionalWeight = directionalFormulas.reduce((sum, formula) => sum + formula.weight, 0);
+    const readyDirectionalWeight = readyFormulas.reduce((sum, formula) => sum + formula.weight, 0);
+    const readyWeightCoverage = totalDirectionalWeight > 0 ? readyDirectionalWeight / totalDirectionalWeight : 0;
+    const historyReady = readyFormulas.length >= MIN_READY_SIGNAL_FORMULAS
+      && readyWeightCoverage >= MIN_READY_SIGNAL_WEIGHT_COVERAGE;
+    const signalState = !historyReady ? "WARMUP_REQUIRED"
+      : snapshot.direction === "NEUTRAL" ? "NO_DIRECTION" : "RESEARCH_SIGNAL";
     // Signal evaluation time is distinct from the source bar close; the worker
     // validates the generated signal and the market snapshot independently.
     const asOf = new Date(now).toISOString();
@@ -108,7 +154,15 @@ Deno.serve(async (req: Request) => {
       source: "binance-usdm-public-rest",
       engine: { formula_count: snapshot.formulas.length, evaluated_count: evaluated, unavailable_count: snapshot.formulas.length - evaluated },
       snapshot: {
-        signal_state: "WARMUP_REQUIRED", direction: "NOT_EMITTED", composite_alpha_score: null,
+        signal_state: signalState,
+        direction: historyReady ? snapshot.direction : "NOT_EMITTED",
+        composite_alpha_score: historyReady ? snapshot.compositeAlphaScore : null,
+        history: {
+          engine_version: ENGINE_VERSION, revision, source_bar_as_of: sourceBarAsOf,
+          persisted_new_bar: isNewSourceBar, ready_formula_count: readyFormulas.length,
+          directional_formula_count: directionalFormulas.length,
+          ready_weight_coverage: readyWeightCoverage,
+        },
         risk_filter_strength: snapshot.riskFilterStrength,
         diagnostics: {
           realised_volatility: snapshot.diagnostics.realisedVolatility,
@@ -121,14 +175,14 @@ Deno.serve(async (req: Request) => {
       },
       safety: { paper_only: true, live_trading: false, withdrawal: false, orders_created: false },
       limitations: [
-        "No persisted rolling formula history; this invocation emits no directional signal.",
+        "Directional output is research-only until independent walk-forward/OOS and multiple-testing validation; paper enqueue remains blocked.",
         "Public market data only; no private account data, credentials or positions.",
         "No paper execution, exchange order or withdrawal capability.",
       ],
     });
   } catch (error) {
     const code = error instanceof Error ? error.message : "QUANT_ANALYSIS_FAILED";
-    const known = new Set(["PUBLIC_MARKET_DATA_UNAVAILABLE","KLINE_SCHEMA_INVALID","KLINE_VALUE_INVALID","INSUFFICIENT_CLOSED_CANDLES","KLINE_INTERVAL_GAP","BOOK_TICKER_INVALID","ORDER_BOOK_INVALID"]);
+    const known = new Set(["PUBLIC_MARKET_DATA_UNAVAILABLE","KLINE_SCHEMA_INVALID","KLINE_VALUE_INVALID","INSUFFICIENT_CLOSED_CANDLES","KLINE_INTERVAL_GAP","BOOK_TICKER_INVALID","ORDER_BOOK_INVALID","QUANT_HISTORY_LOAD_FAILED","QUANT_HISTORY_REVISION_INVALID","QUANT_HISTORY_SAVE_FAILED"]);
     return reply({ error: known.has(code) ? code : "QUANT_ANALYSIS_FAILED" }, 503);
   }
 });
