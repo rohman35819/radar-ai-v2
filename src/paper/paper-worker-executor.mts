@@ -57,6 +57,7 @@ function validateInput(input: PaperWorkerExecutionInput): void {
     || !/^[A-Z0-9]{5,20}$/.test(s.symbol) || !['LONG','SHORT','NEUTRAL'].includes(s.direction)
     || !finitePositive(s.reference_price) || !Number.isFinite(Date.parse(s.as_of))
     || !/(?:Z|[+-]\d{2}:\d{2})$/.test(s.as_of)
+    || input.now_ms - Date.parse(s.as_of) < 0 || input.now_ms - Date.parse(s.as_of) > 90_000
     || !Number.isFinite(s.compositeAlphaScore) || Math.abs(s.compositeAlphaScore) > 1
     || !Number.isFinite(s.risk_filter_strength) || s.risk_filter_strength < 0 || s.risk_filter_strength > 1
     || !Number.isFinite(s.atr) || s.atr < 0
