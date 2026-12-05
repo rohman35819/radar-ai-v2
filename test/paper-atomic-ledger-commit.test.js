@@ -19,7 +19,7 @@ function input() {
     signal: {
       task_id: TASK, symbol: 'BTCUSDT', direction: 'LONG', compositeAlphaScore: 0.9,
       reference_price: 100, as_of: new Date(1_760_000_000_000).toISOString(),
-      provenance_ref: SOURCE, valid: true,
+      source_task_id: SOURCE, provenance_ref: SOURCE, valid: true,
     },
     fill: {
       fill_id: `${TASK}:paper-fill:entry`, intent_id: TASK, symbol: 'BTCUSDT', side: 'ENTRY',
