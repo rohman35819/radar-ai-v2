@@ -686,6 +686,7 @@ export interface PaperTradeLog {
   readonly referenceExitPrice: number;
   readonly grossPnlUsd: number;
   readonly entryFeeUsd: number;
+  readonly entrySlippageUsd: number;
   readonly exitFeeUsd: number;
   readonly feeUsd: number;
   readonly slippageUsd: number;
@@ -804,7 +805,7 @@ export class PaperExecutionEngine {
         || !positive(trade.notionalUsd ?? trade.marginUsd * this.config.leverage)
         || !positive(trade.referenceExitPrice ?? trade.exitPrice)
         || !finite(trade.grossPnlUsd ?? trade.pnlUsd) || !finite(trade.entryFeeUsd ?? 0)
-        || !finite(trade.exitFeeUsd ?? 0) || !finite(trade.feeUsd ?? 0)
+        || !finite(trade.entrySlippageUsd ?? 0) || !finite(trade.exitFeeUsd ?? 0) || !finite(trade.feeUsd ?? 0)
         || !finite(trade.slippageUsd ?? 0) || !finite(trade.exitSlippageUsd ?? 0)) throw paperHydrateError('PAPER_HYDRATE_INVALID_LOG');
     }
     let previous = Number.NEGATIVE_INFINITY;
@@ -829,6 +830,7 @@ export class PaperExecutionEngine {
       referenceExitPrice: trade.referenceExitPrice ?? trade.exitPrice,
       grossPnlUsd: trade.grossPnlUsd ?? trade.pnlUsd,
       entryFeeUsd: trade.entryFeeUsd ?? 0,
+      entrySlippageUsd: trade.entrySlippageUsd ?? 0,
       exitFeeUsd: trade.exitFeeUsd ?? 0,
       feeUsd: trade.feeUsd ?? 0,
       slippageUsd: trade.slippageUsd ?? 0,
@@ -916,6 +918,7 @@ export class PaperExecutionEngine {
         referenceExitPrice: price,
         grossPnlUsd: exit.grossPnlUsd,
         entryFeeUsd: position.entryFeeUsd,
+        entrySlippageUsd: position.entrySlippageUsd,
         exitFeeUsd: exit.feeUsd,
         feeUsd: position.entryFeeUsd + exit.feeUsd,
         slippageUsd: position.entrySlippageUsd + exit.slippageUsd,
