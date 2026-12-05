@@ -380,6 +380,36 @@ $function$;
 revoke all on function public.nexus_commit_paper_cycle(uuid,text,bigint,jsonb,jsonb,jsonb) from public,anon,authenticated;
 grant execute on function public.nexus_commit_paper_cycle(uuid,text,bigint,jsonb,jsonb,jsonb) to service_role;
 
+-- Worker-only read path for restart-safe engine hydration. The account tables remain private.
+create or replace function nexus.nexus_read_paper_state()
+returns jsonb
+language sql
+security definer
+set search_path = pg_catalog, nexus
+as $function$
+  select jsonb_build_object(
+    'state', state,
+    'revision', revision,
+    'starting_cash_usd', starting_cash_usd,
+    'equity_usd', equity_usd
+  )
+  from nexus.paper_accounts
+  where id = true;
+$function$;
+revoke all on function nexus.nexus_read_paper_state() from public,anon,authenticated,service_role;
+grant execute on function nexus.nexus_read_paper_state() to service_role;
+
+create or replace function public.nexus_read_paper_state()
+returns jsonb
+language sql
+security invoker
+set search_path = pg_catalog, nexus
+as $function$
+  select nexus.nexus_read_paper_state();
+$function$;
+revoke all on function public.nexus_read_paper_state() from public,anon,authenticated;
+grant execute on function public.nexus_read_paper_state() to service_role;
+
 comment on table nexus.paper_accounts is 'Single private paper-only account state; never represents an exchange account.';
 comment on table nexus.paper_intents is 'Immutable idempotent paper intents, one per canonical task.';
 comment on table nexus.paper_orders is 'Simulated orders only; this table has no exchange dispatch semantics.';
