@@ -242,7 +242,9 @@ Deno.serve(async (req: Request) => {
       const upstream = await fetch(url + "/functions/v1/nexus-quant-agent", {
         method: "POST",
         headers: { "Authorization": "Bearer " + service, "apikey": service, "Content-Type": "application/json" },
-        body: JSON.stringify({ symbol, timeframe }),
+        body: JSON.stringify({
+          symbol, timeframe, task_id: task.id, worker, fencing_token: task.fencing_token,
+        }),
         signal: AbortSignal.timeout(25000),
       });
       const result = await upstream.json().catch(() => ({})) as Record<string, unknown>;
