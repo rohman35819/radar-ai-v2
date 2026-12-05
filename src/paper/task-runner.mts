@@ -11,6 +11,7 @@ import { evaluateTaskAdmission } from '../platform/task-policy.mts';
 import { evaluatePaperRisk } from '../quant/risk.mts';
 import type { PaperState } from '../quant/quantFeeder.ts';
 import type { PaperDurableStore, PaperIntent } from './durable-store.mts';
+import { computeExecution } from './accounting.mts';
 
 export const PAPER_TASK_TYPE = 'paper.cycle';
 
@@ -46,6 +47,8 @@ export interface PaperTaskRunnerConfig {
   readonly executor: PaperCycleExecutor;
   readonly max_exposure?: number;
   readonly max_age_ms?: number;
+  readonly fee_bps?: number;
+  readonly slippage_bps?: number;
   readonly worker_id?: string;
   readonly lease_seconds?: number;
   readonly now?: () => number;
@@ -82,7 +85,11 @@ export class PaperTaskRunner {
     if (!Number.isFinite(maxAge) || maxAge <= 0) throw new Error('PAPER_RUNNER_INVALID_MAX_AGE');
     const lease = config.lease_seconds ?? 90;
     if (!Number.isInteger(lease) || lease < 30 || lease > 300) throw new Error('PAPER_RUNNER_INVALID_LEASE');
-    this.config = { ...config, max_exposure: maxExposure, max_age_ms: maxAge };
+    const feeBps = config.fee_bps ?? 4;
+    const slippageBps = config.slippage_bps ?? 1;
+    if (!Number.isFinite(feeBps) || feeBps < 0 || feeBps > 100
+      || !Number.isFinite(slippageBps) || slippageBps < 0 || slippageBps > 100) throw new Error('PAPER_RUNNER_INVALID_COST');
+    this.config = { ...config, max_exposure: maxExposure, max_age_ms: maxAge, fee_bps: feeBps, slippage_bps: slippageBps };
     this.now = config.now ?? Date.now;
     this.worker = config.worker_id ?? 'paper-cycle-worker';
     this.leaseSeconds = lease;
@@ -192,9 +199,26 @@ export class PaperTaskRunner {
         await this.audit(taskId, 'paper.execution_failed', 'failure', 'EXECUTION_FAILED');
         return { status: 'failure', reasons: ['EXECUTION_FAILED'], task_id: taskId, revision: null };
       }
+      const cost = computeExecution(signal.reference_price, exposure > 0 ? exposure : 1,
+        signal.direction === 'NEUTRAL' ? 'EXIT' : 'ENTRY',
+        this.config.fee_bps ?? 4, this.config.slippage_bps ?? 1);
+      if (!cost) {
+        await this.config.rpc.finish(task, this.worker, task.fencing_token, false, 'COST_MODEL_INVALID', null, nowMs);
+        await this.audit(taskId, 'paper.execution_failed', 'failure', 'COST_MODEL_INVALID');
+        return { status: 'failure', reasons: ['COST_MODEL_INVALID'], task_id: taskId, revision: null };
+      }
+      const fill = {
+        fill_id: `${taskId}:paper-fill`, intent_id: taskId, symbol: signal.symbol,
+        side: signal.direction === 'NEUTRAL' ? 'EXIT' as const : 'ENTRY' as const,
+        quantity: exposure > 0 ? exposure : 1,
+        reference_price: signal.reference_price,
+        execution_price: cost.execution_price, fee_usd: cost.fee_usd, slippage_usd: cost.slippage_usd,
+        realized_pnl_usd: 0, timestamp: new Date(nowMs).toISOString(), provenance_ref: signal.provenance_ref,
+      };
+      await this.config.store.recordFill(fill);
       const revision = await this.config.store.save(state);
       await this.config.rpc.finish(task, this.worker, task.fencing_token, true, `revision:${revision}`, null, nowMs);
-      await this.audit(taskId, 'paper.cycle_completed', 'success', `revision:${revision}`);
+      await this.audit(taskId, 'paper.cycle_completed', 'success', `revision:${revision};fee=${cost.fee_usd};slippage=${cost.slippage_usd}`);
       return { status: 'completed', reasons: [], task_id: taskId, revision };
     } catch (error) {
       const reason = error instanceof Error ? error.message.slice(0, 120) : 'UNKNOWN_ERROR';
