@@ -26,7 +26,7 @@ function formatQuantTaskOutput(raw){
   if(result.trade_plan)lines.push('Trade plan proposal: '+JSON.stringify(result.trade_plan));
   else lines.push('Trade plan: tidak tersedia; jangan memaksakan entry.');
   lines.push('Mode: proposal only · Tidak ada order yang dibuat.');
-  return lines.join('\\n');
+  return lines.join('\n');
  }catch{return text;}
 }
 async function monitorQuantTask(taskId){
