@@ -154,3 +154,8 @@
 - Post-merge: 586 Node tests pass /0 fail; Python offline 60 tests with 8 optional-dependency skips; Gitleaks and Trivy pass. Exact PR-head strict TS, NEXUS Edge, disposable PostgreSQL and browser bundle/report pass.
 - DCC-GARCH Batch45 uses 2-step constrained-grid GARCH(1,1)+DCC(1,1), closed timestamp-aligned asset histories, and outputs 1 minus mean absolute latest pair correlation (1 = lower correlation risk). Public BTC/ETH fixture score 0.1056787635; report 192 registered /142 active, Batch45 active.
 - Browser bundle 195,329 bytes, cache key 20261205-b45. Catalogue coverage 168/228; 60 remain. Stage1 NEXT Batch46. No main/Hostless deployment or order/withdrawal activation.
+
+
+## P0 runner/engine reconciliation — 5 Dec 2026
+- Draft PR #344: https://github.com/rohman35819/radar-ai-v2/pull/344. Alpha score no longer maps to exposure/quantity; runner risk gate uses explicit isolated-margin fraction. Engine-derived ENTRY/EXIT fills use real position quantity, adverse simulated price and aligned per-side fee; synthetic duplicate cost path removed.
+- Exact-head CI pending at checkpoint. SQL ledger PR #343 still uses notional cap that must be reconciled with engine margin × leverage before worker integration. No production changes or trading activation.
