@@ -208,7 +208,7 @@ export function registerBatch45Formulas(engine: QuantFormulaEngine): void {
   engine.registerFormula({
     id: BATCH45_FORMULA_IDS[0]!,
     name: 'Dynamic Conditional Correlation GARCH(1,1) Risk',
-    category: 'statistical_risk',
+    category: 'simulation_greeks_risk',
     role: 'RISK_FILTER',
     weight: 0.85,
     evaluate: dccGarchCorrelationRisk,
