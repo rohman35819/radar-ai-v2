@@ -5,8 +5,8 @@ import type { Candle, FormulaContext, QuantFormulaEngine, TimeframeId } from './
  *
  * Each asset receives a deterministic constrained-grid GARCH(1,1) QMLE fit;
  * standardized residuals then feed a two-step DCC(1,1) profile-QMLE grid.
- * The output is mean absolute latest conditional correlation across available
- * asset pairs. It is a correlation-risk diagnostic, not a direction, p-value,
+ * The output is one minus mean absolute latest conditional correlation across
+ * available asset pairs (1 = lower correlation risk, 0 = higher). It is a risk-approval diagnostic, not a direction, p-value,
  * portfolio VaR, or calibrated trading limit. Missing/misaligned/flat inputs
  * fail closed; no OHLCV proxy is substituted for another asset's history.
  */
@@ -199,7 +199,7 @@ export function dccGarchCorrelationRisk(ctx: FormulaContext): number | null {
     }
   }
   if (pairScores.length === 0 || !finiteSeries(pairScores)) return null;
-  return Math.min(1, Math.max(0, mean(pairScores)));
+  return Math.min(1, Math.max(0, 1 - mean(pairScores)));
 }
 
 export const BATCH45_FORMULA_IDS: readonly string[] = ['dcc_garch_correlation_risk_filter'];
