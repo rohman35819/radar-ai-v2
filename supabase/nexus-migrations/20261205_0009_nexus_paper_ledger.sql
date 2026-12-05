@@ -280,7 +280,7 @@ begin
      or v_notional is null or abs(v_notional - v_margin * v_leverage) > 0.00000001 then
     raise exception 'paper_cycle_position_sizing_mismatch';
   end if;
-  if v_side <> 'EXIT' and v_notional > v_starting_cash * 0.10 then
+  if v_side <> 'EXIT' and v_notional > v_starting_cash * 0.10 + 0.00000001 then
     raise exception 'paper_cycle_exposure_limit_exceeded';
   end if;
 
@@ -291,7 +291,7 @@ begin
     else v_reference * (1 + v_slippage_bps / 10000)
   end,10);
   v_fee := round(v_execution * v_quantity * v_fee_bps / 10000,8);
-  v_slippage := round(v_reference * v_quantity * v_slippage_bps / 10000,8);
+  v_slippage := round(abs(v_execution - v_reference) * v_quantity,8);
   if (p_fill->>'execution_price')::numeric is distinct from v_execution
      or (p_fill->>'fee_usd')::numeric is distinct from v_fee
      or (p_fill->>'slippage_usd')::numeric is distinct from v_slippage then
