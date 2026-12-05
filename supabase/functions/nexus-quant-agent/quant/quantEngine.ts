@@ -946,12 +946,39 @@ export class QuantFormulaEngine {
     return this.history.get(id) ?? [];
   }
 
+  /** Deterministic JSON-safe rolling raw values for durable per-symbol/timeframe storage. */
+  public exportHistory(): Readonly<Record<string, readonly number[]>> {
+    const result: Record<string, readonly number[]> = {};
+    for (const id of [...this.formulas.keys()].sort()) {
+      result[id] = [...(this.history.get(id) ?? [])].slice(-Math.max(2, this.config.zWindow));
+    }
+    return result;
+  }
+
+  /** Restore only registered formula IDs; malformed or incompatible history fails closed. */
+  public hydrateHistory(value: unknown): void {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('FORMULA_HISTORY_INVALID');
+    const entries = Object.entries(value as Record<string, unknown>);
+    if (entries.length > this.formulas.size) throw new Error('FORMULA_HISTORY_TOO_MANY_FORMULAS');
+    const restored = new Map<string, number[]>();
+    for (const [id, samples] of entries) {
+      if (!this.formulas.has(id)) throw new Error('FORMULA_HISTORY_UNKNOWN_ID');
+      if (!Array.isArray(samples) || samples.length > Math.max(2, this.config.zWindow)
+        || samples.some((sample) => typeof sample !== 'number' || !Number.isFinite(sample))) {
+        throw new Error('FORMULA_HISTORY_SAMPLES_INVALID');
+      }
+      restored.set(id, [...samples]);
+    }
+    for (const id of this.formulas.keys()) this.history.set(id, restored.get(id) ?? []);
+  }
+
   public resetHistory(): void {
     for (const id of this.formulas.keys()) this.history.set(id, []);
   }
 
-  public evaluateAll(input: FormulaInput): QuantSnapshot {
+  public evaluateAll(input: FormulaInput, options: { readonly recordHistory?: boolean } = {}): QuantSnapshot {
     const config = this.config;
+    const recordHistory = options.recordHistory !== false;
     const features = deriveFeatures(input, config);
     const advanced = deriveAdvanced(features, config, input.now);
     const context: FormulaContext = { ...input, config, features, advanced };
@@ -986,7 +1013,7 @@ export class QuantFormulaEngine {
       const role: FormulaRole = definition.role ?? 'SIGNAL';
       const previous = this.history.get(definition.id) ?? [];
       const window = [...previous, ...(raw === null ? [] : [raw])].slice(-Math.max(2, config.zWindow));
-      this.history.set(definition.id, window);
+      if (recordHistory) this.history.set(definition.id, window);
       // RISK_FILTER sudah berupa kekuatan [0,1]; jangan di-Z-scorekan menjadi negatif.
       const normalized = raw === null
         ? 0
