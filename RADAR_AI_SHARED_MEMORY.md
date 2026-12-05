@@ -162,3 +162,5 @@
 - Exact-head CI on PR #343 passed npm tests, strict TS, Edge Deno, Python, disposable PostgreSQL migration and ledger smoke, Gitleaks, Trivy and branch-source policy. The privileged implementation lives in the private schema behind a service-role-only invoker RPC bridge.
 - Not merged/deployed/applied to production. `paper.cycle` remains absent from enqueue/claim allowlists; manifest and runtime controls unchanged; no exchange access, live trading, withdrawals or paid capability.
 - Next: wire one bounded canonical Edge Worker invocation, gate admission on `paper_trade=true` and succeeded Quant provenance, add lease-expiry, kill-switch and crash fault tests, independent Divisi 01/05 review. Current develop Quant response may be `WARMUP_REQUIRED` / `NOT_EMITTED`; never invent a directional signal.
+
+- Compatibility gate before runtime wiring: current runner has separate intent/fill/state writes and incorrectly uses alpha-score fraction as quantity; engine default is 10% margin × 3x leverage, while ledger cap is 10% notional. Reconcile actual fill quantities, margin/notional, long/short/exit costs and TP/SL events before worker admission.
