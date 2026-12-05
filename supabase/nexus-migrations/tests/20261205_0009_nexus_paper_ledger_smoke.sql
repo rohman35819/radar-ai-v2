@@ -225,6 +225,12 @@ begin
      or has_function_privilege('anon','nexus.nexus_read_paper_state()','execute')
      or has_function_privilege('authenticated','nexus.nexus_read_paper_state()','execute')
      or not has_function_privilege('service_role','nexus.nexus_read_paper_state()','execute')
+     or has_function_privilege('anon','public.nexus_enqueue_paper_cycle_from_quant(uuid,numeric,numeric)','execute')
+     or has_function_privilege('authenticated','public.nexus_enqueue_paper_cycle_from_quant(uuid,numeric,numeric)','execute')
+     or not has_function_privilege('service_role','public.nexus_enqueue_paper_cycle_from_quant(uuid,numeric,numeric)','execute')
+     or has_function_privilege('anon','nexus.nexus_enqueue_paper_cycle_from_quant(uuid,numeric,numeric)','execute')
+     or has_function_privilege('authenticated','nexus.nexus_enqueue_paper_cycle_from_quant(uuid,numeric,numeric)','execute')
+     or not has_function_privilege('service_role','nexus.nexus_enqueue_paper_cycle_from_quant(uuid,numeric,numeric)','execute')
      or (select prosecdef from pg_proc where oid='public.nexus_commit_paper_cycle(uuid,text,bigint,jsonb,jsonb,jsonb)'::regprocedure) then
     raise exception 'paper ledger privilege boundary failed';
   end if;
