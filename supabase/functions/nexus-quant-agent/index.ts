@@ -78,7 +78,8 @@ Deno.serve(async (req: Request) => {
   const fencingToken = typeof body.fencing_token === "number" ? body.fencing_token : 0;
   if (!ALLOWED_SYMBOLS.has(symbol)) return reply({ error: "SYMBOL_NOT_ALLOWED" }, 400);
   if (!ALLOWED_TIMEFRAMES.has(timeframe)) return reply({ error: "TIMEFRAME_NOT_ALLOWED" }, 400);
-  if (!db || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(taskId)
+  if (!db) return reply({ error: "QUANT_HISTORY_STORE_UNAVAILABLE" }, 503);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(taskId)
     || !/^[A-Za-z0-9._:-]{1,128}$/.test(worker) || !Number.isInteger(fencingToken) || fencingToken < 1) {
     return reply({ error: "QUANT_TASK_LEASE_REQUIRED" }, 400);
   }
