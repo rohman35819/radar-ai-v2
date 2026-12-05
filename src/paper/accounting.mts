@@ -111,7 +111,7 @@ export function summarizeAccount(fills: readonly unknown[], startingCashUsd: num
     cash_usd: cash,
     fees_usd: fees,
     slippage_usd: slippage,
-    realised_pnl_usd: realised,
+    realised_pnl_usd: realised - fees,
     open_notional_usd: Math.max(0, openNotional),
     equity_usd: cash + Math.max(0, openMargin),
     fill_count: fills.length,
@@ -180,7 +180,6 @@ export function computePositionLedger(
         side: fill.side === 'ENTRY_LONG' ? 'LONG' : 'SHORT', margin, entryFee: fill.fee_usd });
       continue;
     }
-    const exitMargin = typeof fill.margin_usd === 'number' && fill.margin_usd > 0 ? fill.margin_usd : notional;
     let remaining = fill.quantity;
     while (remaining > 1e-9) {
       const lot = lots[0];
