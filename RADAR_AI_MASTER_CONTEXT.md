@@ -4843,3 +4843,14 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Post-merge push workflows on the merge SHA also completed successfully: RADAR AI tests and RADAR AI security scans. No failing steps were reported.
 - This was a documentation/governance-only change. No Hostless deployment, application runtime change, secret, production data, trading or financial action was involved or required.
 - NEXT: every active AI contributor must follow the new end-to-end ownership standard on the next accepted task; validate actual adherence through completed-task evidence, not by assuming documentation alone enforces runtime behavior.
+
+
+## 245. BOS DIRECTIVE — OUTCOME-ONLY COMMUNICATION (5 DECEMBER 2026)
+
+- BOS clarified the operating expectation: agents own the process end-to-end; BOS wants the requested result, not progress narration or routine waiting/blocked reports.
+- Added a mandatory communication rule to AGENTS.md for all AI agents, divisions, workers, and contributors: work silently through normal implementation, retries, tests, review, merge, deployment and verification; do not report drafts, branches, commits, open PRs, pending checks, failed builds or unverified releases as outcomes.
+- Interrupt BOS before completion only for an explicit owner-only authorization/decision under existing policy, or an immediate critical risk. Such interruption must state the exact decision/action and consequence, not routine process status.
+- Agents must resolve ordinary technical blockers, continue safe parallel work, prevent abandoned WIP, and communicate only the verified outcome at task closure. Never bypass CI/security/branch protection or invent success.
+- This is a documentation/governance-only change; it does not itself change runtime automation or grant new permissions.
+- Current verified base before this amendment: develop HEAD 21fb8bd3d26218a89c3878b3b6cc872a8d85796b; prior policy PR #324 is merged as bcb4dd235b04c2f3483e0cc2e84a8ee718f64800.
+- NEXT: validate exact-head CI, integrate this amendment into develop, and verify the final policy text on develop. No Hostless deployment is required for docs-only governance.
