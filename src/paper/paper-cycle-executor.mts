@@ -25,13 +25,13 @@ function market(symbol: string, price: number, timestamp: number): Record<string
   };
 }
 
-function snapshot(symbol: string, direction: 'LONG' | 'SHORT' | 'NEUTRAL', score: number, timestamp: number): Record<string, unknown> {
+function snapshot(symbol: string, direction: 'LONG' | 'SHORT' | 'NEUTRAL', score: number, timestamp: number, kellyFraction: number): Record<string, unknown> {
   return {
     symbol, timeframe: 'M5', compositeAlphaScore: score,
     categoryScores: { return_momentum_volatility: 0, mean_reversion_statarb: 0, simulation_greeks_risk: 0 },
     roleScores: { SIGNAL: 0, RISK_FILTER: 1, RET: 0, SIZING: 0 },
     riskFilterStrength: 1, sizingScore: 0, formulas: [],
-    diagnostics: { atr: 0.2, kellyFraction: 0.05 },
+    diagnostics: { atr: 0.2, kellyFraction },
     direction, evaluatedAt: timestamp, paperOnly: true, liveTrading: false,
   };
 }
@@ -98,7 +98,7 @@ export function createEngineBackedPaperExecutor(config: PaperExecutorConfig): Pa
     const before = engine.getState();
     const existing = before.openPositions.find((position) => position.symbol === signal.symbol);
     const intendedFraction = Math.min(currentConfig.maxMarginFractionPerTrade,
-      Math.max(currentConfig.minFractionWhenConfirmed, 0.05));
+      Math.max(currentConfig.minFractionWhenConfirmed, request.requested_margin_fraction));
     const expectedMargin = Math.max(currentConfig.minMarginUsd, before.equityUsd * intendedFraction);
     if (signal.direction !== 'NEUTRAL' && expectedMargin > before.equityUsd * request.max_exposure) {
       throw new Error('PAPER_MARGIN_CAP_EXCEEDED');
@@ -113,7 +113,8 @@ export function createEngineBackedPaperExecutor(config: PaperExecutorConfig): Pa
       : signal.reference_price;
     const score = signal.direction === 'NEUTRAL' ? 0 : Math.abs(signal.compositeAlphaScore);
     const events = engine.evaluate(
-       snapshot(signal.symbol, engineDirection, engineDirection === 'NEUTRAL' ? 0 : score, request.nowMs) as never,
+       snapshot(signal.symbol, engineDirection, engineDirection === 'NEUTRAL' ? 0 : score, request.nowMs,
+        request.requested_margin_fraction) as never,
       market(signal.symbol, executionPrice, request.nowMs) as never,
     );
     if (!Array.isArray(events)) throw new Error('PAPER_ENGINE_EVENTS_INVALID');
