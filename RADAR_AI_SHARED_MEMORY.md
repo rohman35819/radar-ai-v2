@@ -117,3 +117,8 @@
 - `feat/paper-engine-cycle-p0` wires the real `PaperExecutionEngine` into `PaperTaskRunner` via durable hydration, and adds FIFO position PnL/mark-to-market with fail-closed ledger validation. Targets develop.
 - Local evidence: engine-cycle tests 3/3, full `npm test` 569/569 (after one transient external ECONNRESET rerun), strict TypeScript clean.
 - Simulated lifecycle is now closed end-to-end. Real NEXUS queue wiring and Testnet drill remain OPEN; live/withdrawal OFF.
+
+## NEXUS worker RPC adapter — 5 Dec 2026
+- `feat/nexus-worker-rpc-adapter` maps existing NEXUS lifecycle RPCs to `WorkerRpc` for paper cycles; controls injected and fail-closed, effects/audit reuse durable store, no second queue or schema change. Targets develop.
+- Local evidence: adapter tests 5/5, full `npm test` 574/574, strict TypeScript clean, including runner integration through the adapter.
+- Not a live Supabase/queue activation. No scheduler, credentials, main write, deploy, live order or withdrawal.
