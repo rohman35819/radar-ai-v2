@@ -52,7 +52,7 @@ export interface PaperTaskRunnerConfig {
   readonly executor: PaperCycleExecutor;
   /** Isolated-margin fraction cap; default 10%. Not a score threshold or leveraged notional. */
   readonly max_exposure?: number;
-  /** Expected requested margin fraction for the pre-execution gate; default 5%. */
+  /** Expected requested margin fraction for the pre-execution gate; default 3%. */
   readonly requested_margin_fraction?: number;
   readonly max_age_ms?: number;
   readonly fee_bps?: number;
