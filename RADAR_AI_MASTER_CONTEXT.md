@@ -4919,3 +4919,12 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Exact catalogue coverage: **168/228**, **60 remain**. Stage 1 remains active; NEXT TASK Batch46. Stages 2–7 remain gated by Issue #287.
 - Safety: develop-only research integration. No main release, Hostless deployment, production Supabase mutation, Testnet/live order, withdrawal, credential change or paid resource activation. Live trading and withdrawals remain OFF.
 - Self-review performed. Manual divisional review not performed under active temporary QA override; no independent review is claimed.
+
+
+## 245. P0 PAPER RUNNER / ENGINE RECONCILIATION — 5 DEC 2026
+- Draft PR #344: https://github.com/rohman35819/radar-ai-v2/pull/344, branch `fix/paper-runner-engine-accounting-20261205` → develop.
+- Fix: alpha score is no longer treated as exposure or quantity. Risk gate now uses explicit requested isolated-margin fraction (default 5%) under a 10% margin cap.
+- Executor returns actual engine ENTRY/EXIT events as PaperFill records, using actual position quantity and side-adverse simulated execution price. Per-side fee config is aligned with PaperExecutionEngine; removed second synthetic computeExecution path from runner.
+- Regression test proves alpha 0.9 does not become quantity 0.9. CI is pending at checkpoint creation; do not claim pass until exact head green.
+- Important unresolved compatibility: SQL ledger in draft PR #343 currently caps notional at 10% starting cash, but engine sizes isolated margin × leverage (default 3x). Must align the database policy to notional derived from actual quantity × execution price, with explicit margin cap and leverage cap, before canonical worker wiring.
+- Still no production migration/deployment, paper.cycle admission, manifest/control change, exchange call, live trade or withdrawal. Next after CI: review test evidence, reconcile SQL notional/leverage fields and add engine event edge tests; then bounded worker integration only after atomic persistence and fault tests.
