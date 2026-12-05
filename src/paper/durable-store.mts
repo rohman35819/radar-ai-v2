@@ -385,15 +385,18 @@ export function createPaperDurableStore(options: {
       });
     },
     async commitCycle(commit: PaperCycleCommit): Promise<{ revision: number; duplicate: boolean }> {
+      const marginUsd = commit?.fill?.margin_usd;
+      const leverage = commit?.fill?.leverage;
+      const notionalUsd = commit?.fill?.notional_usd;
       if (!commit || !isIntent(commit.intent) || !isFill(commit.fill) || !isPaperState(commit.state)
         || commit.intent.status !== 'recorded' || commit.intent.intent_id !== commit.fill.intent_id
         || commit.intent.symbol !== commit.fill.symbol || commit.intent.side !== commit.fill.side
         || commit.intent.reference_price !== commit.fill.reference_price
         || commit.intent.quantity !== commit.fill.quantity
-        || typeof commit.fill.margin_usd !== 'number' || !Number.isFinite(commit.fill.margin_usd) || commit.fill.margin_usd <= 0
-        || typeof commit.fill.leverage !== 'number' || !Number.isFinite(commit.fill.leverage) || commit.fill.leverage <= 0
-        || typeof commit.fill.notional_usd !== 'number' || !Number.isFinite(commit.fill.notional_usd) || commit.fill.notional_usd <= 0
-        || Math.abs(commit.fill.notional_usd - commit.fill.margin_usd * commit.fill.leverage) > 1e-6) fail('PAPER_STORE_INVALID_CYCLE');
+        || typeof marginUsd !== 'number' || !Number.isFinite(marginUsd) || marginUsd <= 0
+        || typeof leverage !== 'number' || !Number.isFinite(leverage) || leverage <= 0
+        || typeof notionalUsd !== 'number' || !Number.isFinite(notionalUsd) || notionalUsd <= 0
+        || Math.abs(notionalUsd - marginUsd * leverage) > 1e-6) fail('PAPER_STORE_INVALID_CYCLE');
       return serialize(async () => {
         await fs.mkdir(dir);
         const cycles = await readCycles();
@@ -411,9 +414,9 @@ export function createPaperDurableStore(options: {
             || position.entryPrice !== commit.fill.execution_price
             || position.entryFeeUsd !== commit.fill.fee_usd
             || position.entrySlippageUsd !== commit.fill.slippage_usd
-            || Math.abs(position.marginUsd - commit.fill.margin_usd) > 1e-6
-            || Math.abs(position.notionalUsd - commit.fill.notional_usd) > 1e-6
-            || Math.abs(position.leverage - commit.fill.leverage) > 1e-9
+            || Math.abs(position.marginUsd - marginUsd) > 1e-6
+            || Math.abs(position.notionalUsd - notionalUsd) > 1e-6
+            || Math.abs(position.leverage - leverage) > 1e-9
             || (commit.fill.side === 'ENTRY_LONG' && position.side !== 'LONG')
             || (commit.fill.side === 'ENTRY_SHORT' && position.side !== 'SHORT')) fail('PAPER_STORE_CYCLE_POSITION_MISMATCH');
         } else {
@@ -425,9 +428,9 @@ export function createPaperDurableStore(options: {
             || trade.exitFeeUsd !== commit.fill.fee_usd
             || trade.exitSlippageUsd !== commit.fill.slippage_usd
             || trade.grossPnlUsd !== commit.fill.realized_pnl_usd
-            || Math.abs(trade.marginUsd - commit.fill.margin_usd) > 1e-6
-            || Math.abs(trade.notionalUsd - commit.fill.notional_usd) > 1e-6
-            || Math.abs(trade.leverage - commit.fill.leverage) > 1e-9) fail('PAPER_STORE_CYCLE_POSITION_MISMATCH');
+            || Math.abs(trade.marginUsd - marginUsd) > 1e-6
+            || Math.abs(trade.notionalUsd - notionalUsd) > 1e-6
+            || Math.abs(trade.leverage - leverage) > 1e-9) fail('PAPER_STORE_CYCLE_POSITION_MISMATCH');
         }
         const previous = await read(statePath, 'PAPER_STORE_STATE_CORRUPT');
         const stateRevision = previous && typeof previous === 'object' && !Array.isArray(previous)
