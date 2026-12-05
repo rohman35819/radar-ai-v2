@@ -55,9 +55,9 @@ test("NEXUS dispatch intent recognizes explicit connect Quant automation request
 });
 
 
-test("NEXUS Quant runtime registers the complete Batch 42-45 formula slice", async () => {
+test("NEXUS Quant runtime registers the complete Batch 42-46 formula slice", async () => {
   const runtime = await import("../supabase/functions/nexus-quant-agent/quant/quantEngine.ts");
   const ids = runtime.createDefaultEngine().listFormulas().map((formula) => formula.id);
-  assert.equal(ids.length, 192);
-  for (const id of ["total_least_squares_hedge_ratio_sizing","rolling_beta_hedge_ratio_sizing","phillips_perron_stationarity_risk_filter","zivot_andrews_stationarity_risk_filter","har_realized_volatility_signal","dcc_garch_correlation_risk_filter"]) assert.ok(ids.includes(id), `NEXUS Quant runtime missing ${id}`);
+  assert.equal(ids.length, 193)
+  for (const id of ["total_least_squares_hedge_ratio_sizing","rolling_beta_hedge_ratio_sizing","phillips_perron_stationarity_risk_filter","zivot_andrews_stationarity_risk_filter","har_realized_volatility_signal","dcc_garch_correlation_risk_filter","johansen_basket_weights_sizing"]) assert.ok(ids.includes(id), `NEXUS Quant runtime missing ${id}`);
 });
