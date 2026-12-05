@@ -184,9 +184,12 @@ function fitDccLatestCorrelation(left: readonly number[], right: readonly number
 export function dccGarchCorrelationRisk(ctx: FormulaContext): number | null {
   const assets = alignedAssetReturns(ctx);
   if (!assets || assets.length < 2) return null;
-  const standardized = assets.map((returns) => fitGarchStandardized(returns));
-  if (standardized.some((series) => series === null)) return null;
-  const residuals = standardized as number[][];
+  const residuals: number[][] = [];
+  for (const returns of assets) {
+    const standardized = fitGarchStandardized(returns);
+    if (!standardized) return null;
+    residuals.push(standardized);
+  }
   const pairScores: number[] = [];
   for (let left = 0; left < residuals.length; left += 1) {
     for (let right = left + 1; right < residuals.length; right += 1) {
