@@ -44,15 +44,15 @@ function finitePositive(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0;
 }
 
-/** Entry pays slippage up, exit receives slippage down; fee is charged on execution notional. */
+/** Legacy pure cost helper. PaperTaskRunner no longer calls this; PaperExecutionEngine is authoritative. */
 export function computeExecution(
   referencePrice: number, quantity: number, side: 'ENTRY' | 'EXIT',
   feeBps: number, slippageBps: number,
 ): ExecutionCost | null {
   if (!finitePositive(referencePrice) || !finitePositive(quantity)
     || (side !== 'ENTRY' && side !== 'EXIT')
-    || typeof feeBps !== 'number' || !Number.isFinite(feeBps) || feeBps < 0 || feeBps > 100
-    || typeof slippageBps !== 'number' || !Number.isFinite(slippageBps) || slippageBps < 0 || slippageBps > 100) {
+    || typeof feeBps !== 'number' || !Number.isFinite(feeBps) || feeBps < 0 || feeBps > 10
+    || typeof slippageBps !== 'number' || !Number.isFinite(slippageBps) || slippageBps < 0 || slippageBps > 10) {
     return null;
   }
   const slip = slippageBps / 10_000;
@@ -75,7 +75,7 @@ function isFill(value: unknown): value is PaperFill {
     && typeof f.realized_pnl_usd === 'number' && Number.isFinite(f.realized_pnl_usd);
 }
 
-/** Cash is reduced by entry notional+fees and increased by exit notional-fees. */
+/** Isolated-margin summary: reserve/release margin, book gross PnL and deduct each fill fee once. */
 export function summarizeAccount(fills: readonly unknown[], startingCashUsd: number): AccountSummary | null {
   if (!Array.isArray(fills) || fills.length > 500 || !finitePositive(startingCashUsd) || !fills.every(isFill)) return null;
   const seen = new Set<string>();
@@ -182,8 +182,9 @@ export function computePositionLedger(
     }
     let remaining = fill.quantity;
     while (remaining > 1e-9) {
-      const lot = lots[0];
-      if (!lot || lot.symbol !== fill.symbol) return null;
+      const lotIndex = lots.findIndex((candidate) => candidate.symbol === fill.symbol);
+      const lot = lots[lotIndex];
+      if (!lot) return null;
       const used = Math.min(remaining, lot.quantity);
       const ratio = used / lot.quantity;
       const releasedMargin = lot.margin * ratio;
@@ -195,7 +196,7 @@ export function computePositionLedger(
       lot.entryFee -= entryFee;
       lot.quantity -= used;
       remaining -= used;
-      if (lot.quantity <= 1e-9) lots.shift();
+      if (lot.quantity <= 1e-9) lots.splice(lotIndex, 1);
       continue;
     }
     cash -= fill.fee_usd;
