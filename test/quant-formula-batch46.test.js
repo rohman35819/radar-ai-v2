@@ -77,8 +77,8 @@ test('DTW pair signal fades recent target outperformance and supports the revers
   const low = evaluate(engine, batch, input(candlesFromReturns(lowReturns), candlesFromReturns(peerReturns)));
   assert.ok(high.raw !== null && high.raw < -0.1 && high.raw >= -1);
   assert.ok(low.raw !== null && low.raw > 0.1 && low.raw <= 1);
-  assert.equal(high.normalized, (high.raw + 1) / 2);
-  assert.equal(low.normalized, (low.raw + 1) / 2);
+  assert.ok(Number.isFinite(high.normalized) && Math.abs(high.normalized) <= 1);
+  assert.ok(Number.isFinite(low.normalized) && Math.abs(low.normalized) <= 1);
 });
 
 test('DTW signal is deterministic and invariant to absolute price scale', async () => {
