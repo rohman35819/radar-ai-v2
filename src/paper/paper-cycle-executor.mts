@@ -71,6 +71,11 @@ function toFills(
       fee_usd: fee,
       slippage_usd: slippage,
       realized_pnl_usd: closed?.pnlUsd ?? 0,
+      position_id: position.id,
+      position_side: position.side,
+      margin_usd: position.marginUsd,
+      leverage: position.leverage,
+      notional_usd: position.notionalUsd,
       timestamp: new Date(request.nowMs).toISOString(),
       provenance_ref: request.signal.provenance_ref,
     });
@@ -100,8 +105,13 @@ export function createEngineBackedPaperExecutor(config: PaperExecutorConfig): Pa
     const intendedFraction = Math.min(currentConfig.maxMarginFractionPerTrade,
       Math.max(currentConfig.minFractionWhenConfirmed, request.requested_margin_fraction));
     const expectedMargin = Math.max(currentConfig.minMarginUsd, before.equityUsd * intendedFraction);
+    const expectedNotional = expectedMargin * currentConfig.leverage;
     if (signal.direction !== 'NEUTRAL' && expectedMargin > before.equityUsd * request.max_exposure) {
       throw new Error('PAPER_MARGIN_CAP_EXCEEDED');
+    }
+    // The SQL ledger currently caps entry notional at 10% of starting cash.
+    if (signal.direction !== 'NEUTRAL' && expectedNotional > currentConfig.startingEquityUsd * 0.10) {
+      throw new Error('PAPER_NOTIONAL_CAP_EXCEEDED');
     }
     // Never pyramid or reverse a symbol in one cycle. Existing positions are managed
     // only by the engine's TP/SL exit logic; a fresh entry needs a later task.
