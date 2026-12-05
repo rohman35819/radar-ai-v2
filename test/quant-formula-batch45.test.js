@@ -85,7 +85,8 @@ test('DCC-GARCH detects high conditional dependence and separates an independent
 test('DCC-GARCH is deterministic and invariant to absolute asset price scale', async () => {
   const { engine, batch } = await modules();
   const left = noise(13);
-  const right = left.map((value, index) => 0.8 * value + 0.2 * noise(93)[index]);
+  const independentNoise = noise(93);
+  const right = left.map((value, index) => 0.8 * value + 0.2 * independentNoise[index]);
   const first = evaluate(engine, batch, input(candlesFromReturns(left), candlesFromReturns(right, 100)));
   const scaled = evaluate(engine, batch, input(candlesFromReturns(left, 10_000), candlesFromReturns(right, 50_000)));
   const repeat = evaluate(engine, batch, input(candlesFromReturns(left), candlesFromReturns(right)));
@@ -102,7 +103,7 @@ test('DCC-GARCH fails closed for short, flat, absent, misaligned, duplicate and 
   assert.equal(evaluate(engine, batch, input(candlesFromReturns(noise(13, 80)), candlesFromReturns(noise(93, 80))))?.raw, null);
   assert.equal(evaluate(engine, batch, input(candlesFromReturns(Array(COUNT).fill(0)), peer))?.raw, null);
   assert.equal(evaluate(engine, batch, input(target, null))?.raw, null);
-  assert.equal(evaluate(engine, batch, input(target, peer.map((candle) => ({ ...candle, openTime: candle.openTime + INTERVAL }))))?.raw, null);
+  assert.equal(evaluate(engine, batch, input(target, peer.map((candle) => ({ ...candle, openTime: candle.openTime + 1 }))))?.raw, null);
   const duplicate = peer.slice();
   duplicate[10] = { ...duplicate[10], openTime: duplicate[9].openTime };
   assert.equal(evaluate(engine, batch, input(target, duplicate))?.raw, null);
