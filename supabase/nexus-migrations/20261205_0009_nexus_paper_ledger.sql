@@ -110,7 +110,9 @@ create trigger paper_fills_append_only before update or delete on nexus.paper_fi
 create trigger paper_ledger_append_only before update or delete on nexus.paper_ledger
   for each row execute function nexus.reject_paper_history_mutation();
 
-create or replace function public.nexus_commit_paper_cycle(
+grant usage on schema nexus to service_role;
+
+create or replace function nexus.nexus_commit_paper_cycle(
   p_task_id uuid, p_worker text, p_fencing_token bigint,
   p_intent jsonb, p_fill jsonb, p_state jsonb
 ) returns jsonb
@@ -295,8 +297,8 @@ begin
 end
 $function$;
 
-revoke all on function public.nexus_commit_paper_cycle(uuid,text,bigint,jsonb,jsonb,jsonb) from public,anon,authenticated;
-grant execute on function public.nexus_commit_paper_cycle(uuid,text,bigint,jsonb,jsonb,jsonb) to service_role;
+revoke all on function nexus.nexus_commit_paper_cycle(uuid,text,bigint,jsonb,jsonb,jsonb) from public,anon,authenticated;
+grant execute on function nexus.nexus_commit_paper_cycle(uuid,text,bigint,jsonb,jsonb,jsonb) to service_role;
 
 comment on table nexus.paper_accounts is 'Single private paper-only account state; never represents an exchange account.';
 comment on table nexus.paper_intents is 'Immutable idempotent paper intents, one per canonical task.';
@@ -304,6 +306,6 @@ comment on table nexus.paper_orders is 'Simulated orders only; this table has no
 comment on table nexus.paper_positions is 'Current paper positions materialized atomically from the paper engine state.';
 comment on table nexus.paper_fills is 'Immutable simulated fills, atomically committed with account state.';
 comment on table nexus.paper_ledger is 'Append-only paper ledger; one commit event per task.';
-comment on function public.nexus_commit_paper_cycle(uuid,text,bigint,jsonb,jsonb,jsonb) is
+comment on function nexus.nexus_commit_paper_cycle(uuid,text,bigint,jsonb,jsonb,jsonb) is
   'Atomically validates a claimed paper.cycle and commits intent, simulated order/fill, positions, account state, ledger, task finalization and audit. Service-role only; no exchange order path.';
 commit;
