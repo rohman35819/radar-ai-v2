@@ -10,8 +10,7 @@ import type { WorkerAudit, WorkerRpc } from '../apm/worker-path.mts';
 import { evaluateTaskAdmission } from '../platform/task-policy.mts';
 import { evaluatePaperRisk } from '../quant/risk.mts';
 import type { PaperState } from '../quant/quantFeeder.ts';
-import type { PaperDurableStore, PaperIntent } from './durable-store.mts';
-import { computeExecution } from './accounting.mts';
+import type { PaperDurableStore, PaperFill, PaperIntent } from './durable-store.mts';
 
 export const PAPER_TASK_TYPE = 'paper.cycle';
 
@@ -29,10 +28,18 @@ export interface PaperCycleSignal {
 export interface PaperCycleRequest {
   readonly signal: PaperCycleSignal;
   readonly nowMs: number;
+  /** Gross notional cap as a fraction of starting paper equity. */
   readonly max_exposure: number;
+  readonly fee_bps: number;
+  readonly slippage_bps: number;
 }
 
-export type PaperCycleExecutor = (request: PaperCycleRequest) => Promise<PaperState | null>;
+export interface PaperCycleExecution {
+  readonly state: PaperState;
+  readonly fill: PaperFill;
+}
+
+export type PaperCycleExecutor = (request: PaperCycleRequest) => Promise<PaperCycleExecution | null>;
 
 export interface PaperTaskRunResult {
   readonly status: 'idle' | 'completed' | 'replayed' | 'retried' | 'dead_letter' | 'denied' | 'failure';
@@ -81,7 +88,7 @@ export class PaperTaskRunner {
     }
     const maxExposure = config.max_exposure ?? 0.1;
     const maxAge = config.max_age_ms ?? 90_000;
-    if (!Number.isFinite(maxExposure) || maxExposure <= 0 || maxExposure > 1) throw new Error('PAPER_RUNNER_INVALID_EXPOSURE');
+    if (!Number.isFinite(maxExposure) || maxExposure <= 0 || maxExposure > 0.1) throw new Error('PAPER_RUNNER_INVALID_EXPOSURE');
     if (!Number.isFinite(maxAge) || maxAge <= 0) throw new Error('PAPER_RUNNER_INVALID_MAX_AGE');
     const lease = config.lease_seconds ?? 90;
     if (!Number.isInteger(lease) || lease < 30 || lease > 300) throw new Error('PAPER_RUNNER_INVALID_LEASE');
@@ -147,9 +154,18 @@ export class PaperTaskRunner {
     const idempotencyKey = `${taskId}:paper-cycle`;
     const existing = (await this.config.store.listIntents()).find((row) => row.idempotency_key === idempotencyKey);
     if (existing) {
-      await this.config.rpc.finish(task, this.worker, task.fencing_token, true, existing.intent_id, null, nowMs);
-      await this.audit(taskId, 'paper.replayed', 'success', existing.idempotency_key);
-      return { status: 'replayed', reasons: [], task_id: taskId, revision: null };
+      const priorFill = (await this.config.store.listFills()).find((row) => row.intent_id === existing.intent_id);
+      const priorState = await this.config.store.load();
+      if (existing.status === 'recorded' && priorFill && priorState) {
+        await this.config.rpc.finish(task, this.worker, task.fencing_token, true, existing.intent_id, null, nowMs);
+        await this.audit(taskId, 'paper.replayed', 'success', existing.idempotency_key);
+        return { status: 'replayed', reasons: [], task_id: taskId, revision: priorState.revision };
+      }
+      if (existing.status === 'rejected') {
+        await this.config.rpc.finish(task, this.worker, task.fencing_token, false, 'PRIOR_RISK_DENIAL', null, nowMs);
+        return { status: 'denied', reasons: ['PRIOR_RISK_DENIAL'], task_id: taskId, revision: null };
+      }
+      return await this.deny(taskId, 'paper.partial_commit_detected', ['PAPER_PARTIAL_COMMIT_DETECTED']);
     }
     if (!isSignal(signal) || signal.task_id !== taskId) {
       await this.config.rpc.finish(task, this.worker, task.fencing_token, false, 'SIGNAL_CONTRACT_INVALID', null, nowMs);
@@ -166,59 +182,55 @@ export class PaperTaskRunner {
 
     const age = nowMs - Date.parse(signal.as_of);
     const stale = !Number.isFinite(age) || age < 0 || age > (this.config.max_age_ms ?? 90_000);
-    const exposure = signal.direction === 'NEUTRAL' ? 0 : Math.min(1, Math.abs(signal.compositeAlphaScore));
+    const maxExposure = this.config.max_exposure ?? 0.1;
     const decision = evaluatePaperRisk({
       kill_switch: controls.kill_switch || durable.kill_switch,
       stale,
       signal_valid: signal.valid,
-      max_exposure: this.config.max_exposure ?? 0.1,
-      requested_exposure: exposure,
+      max_exposure: maxExposure,
+      // Alpha is a confidence score, not a position size. Actual notional is
+      // bounded by PaperExecutionEngine and checked again by the atomic ledger.
+      requested_exposure: maxExposure,
     });
-    const intent: PaperIntent = {
-      idempotency_key: idempotencyKey,
-      intent_id: taskId,
-      symbol: signal.symbol,
-      side: signal.direction === 'NEUTRAL' ? 'EXIT' : 'ENTRY',
-      reference_price: signal.reference_price,
-      quantity: exposure > 0 ? exposure : 1,
-      created_at: new Date(nowMs).toISOString(),
-      provenance_ref: signal.provenance_ref,
-      status: decision.allow ? 'recorded' : 'rejected',
-    };
-    await this.config.store.recordIntent(intent);
     if (!decision.allow) {
+      const rejected: PaperIntent = {
+        idempotency_key: idempotencyKey, intent_id: taskId, symbol: signal.symbol,
+        side: signal.direction === 'SHORT' ? 'ENTRY_SHORT' : signal.direction === 'NEUTRAL' ? 'EXIT' : 'ENTRY_LONG',
+        reference_price: signal.reference_price, quantity: 0, created_at: new Date(nowMs).toISOString(),
+        provenance_ref: signal.provenance_ref, status: 'rejected',
+      };
+      await this.config.store.recordIntent(rejected);
       await this.config.rpc.finish(task, this.worker, task.fencing_token, false, `RISK_DENIED:${decision.reasons.join(',')}`, null, nowMs);
       await this.audit(taskId, 'paper.risk_denied', 'denied', decision.reasons.join(','));
       return { status: 'denied', reasons: decision.reasons, task_id: taskId, revision: null };
     }
 
     try {
-      const state = await this.config.executor({ signal, nowMs, max_exposure: this.config.max_exposure ?? 0.1 });
-      if (!state) {
+      const execution = await this.config.executor({
+        signal, nowMs, max_exposure: maxExposure,
+        fee_bps: this.config.fee_bps ?? 4, slippage_bps: this.config.slippage_bps ?? 1,
+      });
+      if (!execution) {
         await this.config.rpc.finish(task, this.worker, task.fencing_token, false, 'EXECUTION_FAILED', null, nowMs);
         await this.audit(taskId, 'paper.execution_failed', 'failure', 'EXECUTION_FAILED');
         return { status: 'failure', reasons: ['EXECUTION_FAILED'], task_id: taskId, revision: null };
       }
-      const cost = computeExecution(signal.reference_price, exposure > 0 ? exposure : 1,
-        signal.direction === 'NEUTRAL' ? 'EXIT' : 'ENTRY',
-        this.config.fee_bps ?? 4, this.config.slippage_bps ?? 1);
-      if (!cost) {
-        await this.config.rpc.finish(task, this.worker, task.fencing_token, false, 'COST_MODEL_INVALID', null, nowMs);
-        await this.audit(taskId, 'paper.execution_failed', 'failure', 'COST_MODEL_INVALID');
-        return { status: 'failure', reasons: ['COST_MODEL_INVALID'], task_id: taskId, revision: null };
+      const { state, fill } = execution;
+      if (fill.intent_id !== taskId || fill.fill_id !== `${taskId}:paper-fill`
+        || fill.symbol !== signal.symbol || fill.reference_price !== signal.reference_price
+        || fill.provenance_ref !== signal.provenance_ref || fill.quantity <= 0
+        || !Number.isFinite(fill.execution_price) || fill.execution_price <= 0) {
+        throw new Error('PAPER_EXECUTION_FILL_CONTRACT_INVALID');
       }
-      const fill = {
-        fill_id: `${taskId}:paper-fill`, intent_id: taskId, symbol: signal.symbol,
-        side: signal.direction === 'NEUTRAL' ? 'EXIT' as const : 'ENTRY' as const,
-        quantity: exposure > 0 ? exposure : 1,
-        reference_price: signal.reference_price,
-        execution_price: cost.execution_price, fee_usd: cost.fee_usd, slippage_usd: cost.slippage_usd,
-        realized_pnl_usd: 0, timestamp: new Date(nowMs).toISOString(), provenance_ref: signal.provenance_ref,
+      const intent: PaperIntent = {
+        idempotency_key: idempotencyKey, intent_id: taskId, symbol: fill.symbol,
+        side: fill.side, reference_price: fill.reference_price, quantity: fill.quantity,
+        created_at: new Date(nowMs).toISOString(), provenance_ref: fill.provenance_ref, status: 'recorded',
       };
-      await this.config.store.recordFill(fill);
-      const revision = await this.config.store.save(state);
+      const committed = await this.config.store.commitCycle({ intent, fill, state });
+      const revision = committed.revision;
       await this.config.rpc.finish(task, this.worker, task.fencing_token, true, `revision:${revision}`, null, nowMs);
-      await this.audit(taskId, 'paper.cycle_completed', 'success', `revision:${revision};fee=${cost.fee_usd};slippage=${cost.slippage_usd}`);
+      await this.audit(taskId, 'paper.cycle_completed', 'success', `revision:${revision};side=${fill.side};qty=${fill.quantity};fee=${fill.fee_usd};slippage=${fill.slippage_usd}`);
       return { status: 'completed', reasons: [], task_id: taskId, revision };
     } catch (error) {
       const reason = error instanceof Error ? error.message.slice(0, 120) : 'UNKNOWN_ERROR';
