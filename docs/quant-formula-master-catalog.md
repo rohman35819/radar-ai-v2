@@ -5,8 +5,8 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 ## Verified count
 
 - Entries present in the pasted list: **228**, not 230. The message says 230 but two entries are not present in the pasted text. Do not invent the missing two.
-- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **165**.
-- Remaining entries not registered as distinct evaluators: **63**.
+- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **167**.
+- Remaining entries not registered as distinct evaluators: **61**.
 - Batch 1: 33/33 Trend & Momentum entries.
 - Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
 - Batch 3: 3 return-based statistical risk filters (Hurst R/S, Lo-MacKinlay Variance Ratio, Vol-of-Vol).
@@ -49,12 +49,13 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - Batch 40: 1 Antithetic Variates expected-maximum-drawdown RISK_FILTER (1,024 antithetic pairs; only emits when paired payoff covariance is negative).
 - Batch 41: 1 Joe-Kuo 24-dimensional Sobol QMC expected-drawdown RISK_FILTER (2,048-point digitally shifted net; no repeated or synthetic dimensions).
 - Batch 43: 1 Newey-West Phillips-Perron stationarity RISK_FILTER from log-price residuals; score only, no p-value or full critical-value test.
+- Batch 44: 1 Zivot-Andrews one-break stationarity RISK_FILTER (Model C regression with lagged level and full OLS covariance t-statistic) and 1 HAR-RV volatility-scaled momentum SIGNAL.
 - Batch 42: 2 SIZING evaluators from exact-time-aligned pair data (Total Least Squares hedge ratio on log prices; rolling 60-return OLS beta). Non-directional, dimensionless magnitudes; no capital recommendation.
 - Batch 16: 4 explicit SIZING evaluators (Continuous Kelly/Thorp, Fractional Kelly using strategy EQ, Volatility Targeting and ATR-Based Position Sizing).
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
-- Current `develop` baseline includes Batch37 at `5e9f44bc85f6e42b97958ffa7d5f4a9933b85081`: 158/228 exact catalogue evaluators and registry 182. Batch38 PR #275 targets 159/228 (69 remaining) and registry 183. The public OHLCV fixture reports 183 registered /135 active; CIR is correctly unavailable on that sample because its conditional-moment fit fails closed. Production `main`, Hostless and LIVE are unchanged/unverified.
+- Current develop baseline after Batch44: **167/228** exact catalogue evaluators, **61 remain**, and **191** registered evaluators (20 core +171 batch); four research helpers remain outside the 228-row catalogue. The checksum-verified public BTC/ETH M5 fixture reports 191 registered /141 active. Registration is not evidence of OOS profitability or permission to trade. Batch44 is research-only and fail-closed; production main, Hostless and LIVE remain separate release gates.
 
-## Already registered (159 exact catalogue entries)
+## Already registered (167 exact catalogue entries)
 
 **Group 1 — all 33 installed:** SMA, EMA, WMA, DEMA, TEMA, HMA, KAMA, VWMA, MACD, PPO, ADX/DMI, Aroon, Parabolic SAR, Supertrend, Ichimoku Cloud, Donchian Channel Breakout, Keltner Channel Breakout, RSI Wilder, Stochastic, Stochastic RSI, CCI, Williams %R, ROC, TRIX, Awesome Oscillator, Vortex, Coppock Curve, KST, Linear Regression Slope, Kalman Filter Trend, TSMOM, Cross-Sectional Momentum, Heikin-Ashi Trend.
 

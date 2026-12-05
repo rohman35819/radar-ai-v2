@@ -69,8 +69,8 @@ test('Batch 25 registers distinct GBM and fixed-fractional formulas with catalog
   assert.equal(new Set(definitions.map((item) => item.id)).size, 2);
   const defaults = engine.createDefaultEngine().listFormulas().map((item) => item.id);
   for (const id of batch.BATCH25_FORMULA_IDS) assert.ok(defaults.includes(id), id);
-  assert.equal(defaults.length, 189);
-  assert.equal(new Set(defaults).size, 189);
+  assert.equal(defaults.length, 191);
+  assert.equal(new Set(defaults).size, 191);
 });
 
 test('GBM estimates a bounded drift signal from strictly timestamped log returns', async () => {

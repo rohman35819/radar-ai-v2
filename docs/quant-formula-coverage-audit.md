@@ -1,6 +1,6 @@
 # Quant Formula Coverage Audit — BOS/Grok Formula Set
 
-**Audit date:** 4 December 2026 (Asia/Jakarta)  
+**Audit date:** 5 December 2026 (Asia/Jakarta)  
 **Target branch:** `develop`  
 **Scope:** Compare the formula families supplied by BOS with code that is actually present in the repository. This document is an implementation/readiness audit, not a claim that every listed formula is active.
 
@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The current branch after Batch42 registers **189 evaluators**: 20 pre-existing core evaluators plus 169 batch evaluators across Batches 1–43. The registry is a dynamic `Map`, has unique-ID validation, and no fixed formula-count cap. Exact catalogue coverage is **165/228**; **63 rows remain**. Four research helpers remain outside the catalogue.
+The current branch after Batch44 registers **191 evaluators**: 20 pre-existing core evaluators plus 171 batch evaluators across Batches 1–44. The registry is a dynamic Map, has unique-ID validation, and no fixed formula-count cap. Exact catalogue coverage is **167/228**; **61 rows remain**. Four research helpers remain outside the catalogue. The NEXUS Edge runtime mirror now registers Batch42–44 as well; a dedicated parity test guards this path.
 
 ### 20 pre-existing core evaluators
 
@@ -705,3 +705,14 @@ The generated Batch 22 bundle is committed separately as `880104f486ffeb1c919600
 - Registry **189**; exact catalogue coverage **165/228**, **63 remain**; four helpers outside catalogue. Checksum-verified BTC/ETH M5 report: **189 registered /139 active**.
 - Verification: `node --test test/quant-formula-batch43.test.js` **3/3**; `npm test` **577/577**; strict TypeScript clean; browser bundle regenerated.
 - Live orders/withdrawals/paid services and production deployment remain OFF/unverified.
+
+
+## Batch 44 — Zivot-Andrews Model C and HAR-RV — 5 December 2026
+
+- Added zivot_andrews_stationarity_risk_filter using the one-break intercept-and-trend (Model C) ADF regression. The lagged log-price level is an explicit regressor; the statistic is the minimum t-statistic for its coefficient across the 15%-85% break window.
+- Corrected the prior draft defect: it had regressed returns on a time trend and lagged return, then labelled the trend coefficient as the unit-root statistic. The corrected implementation uses the lagged level and the full OLS covariance diagonal for its standard error. Singular break fits are skipped; all-invalid samples fail closed.
+- Added har_realized_volatility_signal, an OLS HAR-RV one-step forecast from daily, weekly and monthly squared-return aggregates, emitted only as volatility-scaled last-return momentum.
+- Batch44 has deterministic tests for constant log-price translation invariance, structural-break input, malformed/flat/short samples, bounded roles and repeatability. The statistic is not a p-value or full critical-value test; neither formula proves predictive edge.
+- Exact catalogue coverage 167/228, 61 remain; registry 191 (20 core +171 batch), four helpers outside catalogue. Public BTC/ETH M5 fixture: 191 registered /141 active.
+- NEXUS Edge runtime now registers Batch42, Batch43 and Batch44, fixing the previous 186 runtime evaluators vs 189 source evaluators before this slice.
+- Live orders, withdrawals, paid resources and production deployment remain OFF/unverified.
