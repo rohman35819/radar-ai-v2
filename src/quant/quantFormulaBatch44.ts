@@ -75,15 +75,15 @@ function coefficientTStatistic(rows: readonly (readonly number[])[], responses: 
   const p=rows[0]?.length??0,n=rows.length;
   if(p<=0||coefficientIndex<0||coefficientIndex>=p||n!==responses.length||n<=p||rows.some(r=>r.length!==p||!finiteSeries(r))||!finiteSeries(responses))return null;
   const a=Array.from({length:p},(_,i)=>Array.from({length:2*p+1},(_,j)=>j<p?0:j<2*p?(j-p===i?1:0):0));
-  for(let r=0;r<n;r++){const x=rows[r]!,y=responses[r]!;for(let i=0;i<p;i++){a[i]![2*p]+=x[i]!*y;for(let j=0;j<p;j++)a[i]![j]+=x[i]!*x[j]!;}}
+  for(let r=0;r<n;r++){const x=rows[r]!,y=responses[r]!;for(let i=0;i<p;i++){a[i]![2*p]=(a[i]![2*p]??0)+x[i]!*y;for(let j=0;j<p;j++)a[i]![j]=(a[i]![j]??0)+x[i]!*x[j]!;}}
   const scale=Math.max(...a.map((r,i)=>Math.abs(r[i]??0)));
   if(!Number.isFinite(scale)||scale<=0)return null;
   for(let c=0;c<p;c++){
     let pivot=c;for(let r=c+1;r<p;r++)if(Math.abs(a[r]![c]!)>Math.abs(a[pivot]![c]!))pivot=r;
     if(Math.abs(a[pivot]![c]!)<=scale*1e-12)return null;
     [a[c],a[pivot]]=[a[pivot]!,a[c]!];
-    const divisor=a[c]![c]!;for(let j=0;j<2*p+1;j++)a[c]![j]/=divisor;
-    for(let r=0;r<p;r++){if(r===c)continue;const m=a[r]![c]!;for(let j=0;j<2*p+1;j++)a[r]![j]-=m*a[c]![j]!;}
+    const divisor=a[c]![c]!;for(let j=0;j<2*p+1;j++)a[c]![j]=(a[c]![j]??0)/divisor;
+    for(let r=0;r<p;r++){if(r===c)continue;const m=a[r]![c]!;for(let j=0;j<2*p+1;j++)a[r]![j]=(a[r]![j]??0)-m*(a[c]![j]??0);}
   }
   const beta=a.map(r=>r[2*p]!);let ssr=0;
   for(let i=0;i<n;i++){const fitted=rows[i]!.reduce((sum,x,j)=>sum+x*beta[j]!,0);ssr+=(responses[i]!-fitted)**2;}
