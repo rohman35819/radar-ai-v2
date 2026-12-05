@@ -97,7 +97,8 @@ test('DTW fails closed for short, flat, absent, misaligned, duplicate, future an
   const peerReturns = noise(23);
   const target = candlesFromReturns(peerReturns.map((value, index) => value + (index >= 229 ? 0.002 : 0)));
   const peer = candlesFromReturns(peerReturns);
-  assert.equal(evaluate(engine, batch, input(candlesFromReturns(noise(23, 60)), candlesFromReturns(noise(93, 60)))?.raw, null);
+  const shortResult = evaluate(engine, batch, input(candlesFromReturns(noise(23, 60)), candlesFromReturns(noise(93, 60))));
+  assert.equal(shortResult?.raw, null);
   assert.equal(evaluate(engine, batch, input(candlesFromReturns(Array(COUNT).fill(0)), peer))?.raw, null);
   assert.equal(evaluate(engine, batch, input(target, null))?.raw, null);
   assert.equal(evaluate(engine, batch, input(target, peer.map((candle) => ({ ...candle, openTime: candle.openTime + 1 }))))?.raw, null);
