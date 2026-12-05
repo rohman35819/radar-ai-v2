@@ -58,6 +58,12 @@ export interface PaperFill {
   readonly fee_usd: number;
   readonly slippage_usd: number;
   readonly realized_pnl_usd: number;
+  /** Engine position metadata required by the atomic SQL ledger adapter. */
+  readonly position_id?: string;
+  readonly position_side?: 'LONG' | 'SHORT';
+  readonly margin_usd?: number;
+  readonly leverage?: number;
+  readonly notional_usd?: number;
   readonly timestamp: string;
   readonly provenance_ref: string;
 }
