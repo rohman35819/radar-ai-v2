@@ -5,8 +5,8 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 ## Verified count
 
 - Entries present in the pasted list: **228**, not 230. The message says 230 but two entries are not present in the pasted text. Do not invent the missing two.
-- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **165**.
-- Remaining entries not registered as distinct evaluators: **63**.
+- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **167**.
+- Remaining entries not registered as distinct evaluators: **61**.
 - Batch 1: 33/33 Trend & Momentum entries.
 - Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
 - Batch 3: 3 return-based statistical risk filters (Hurst R/S, Lo-MacKinlay Variance Ratio, Vol-of-Vol).
@@ -48,6 +48,7 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - Batch 39: 1 path-dependent Monte Carlo maximum-drawdown RISK_FILTER (24-bar Gaussian paths; deterministic seeded simulation).
 - Batch 40: 1 Antithetic Variates expected-maximum-drawdown RISK_FILTER (1,024 antithetic pairs; only emits when paired payoff covariance is negative).
 - Batch 41: 1 Joe-Kuo 24-dimensional Sobol QMC expected-drawdown RISK_FILTER (2,048-point digitally shifted net; no repeated or synthetic dimensions).
+- Batch 44: 1 Zivot-Andrews one-break stationarity RISK_FILTER and 1 HAR-RV volatility-scaled momentum SIGNAL (RET-only).
 - Batch 43: 1 Newey-West Phillips-Perron stationarity RISK_FILTER from log-price residuals; score only, no p-value or full critical-value test.
 - Batch 42: 2 SIZING evaluators from exact-time-aligned pair data (Total Least Squares hedge ratio on log prices; rolling 60-return OLS beta). Non-directional, dimensionless magnitudes; no capital recommendation.
 - Batch 16: 4 explicit SIZING evaluators (Continuous Kelly/Thorp, Fractional Kelly using strategy EQ, Volatility Targeting and ATR-Based Position Sizing).
@@ -514,7 +515,7 @@ Exact catalogue coverage after Batch 20: 125/228; 103 remain pending. Default re
 - Added `geometric_brownian_motion_signal`: estimates per-bar log-return drift and sample variance from at least 60 strictly timestamped, equally spaced observations, applies the GBM log-drift correction (μ − σ²/2), and scales the forecast over the configured Monte Carlo horizon. Output is a bounded research signal, not evidence that crypto returns follow GBM.
 - Added `fixed_fractional_sizing`: exposes the configured risk-budget fraction of strategy equity, capped by the configured Kelly ceiling. This is a risk-budget fraction, not a position notional, order, or capital instruction.
 - Both reject invalid configuration; GBM also fails closed on insufficient, flat, malformed, irregular, future-dated and non-finite inputs. SIZING remains separate from directional alpha.
-- Exact catalogue coverage after Batch 25: **140/228**; **88 remain**. Default registry: **165** (20 legacy core +144 batch evaluators), with four research helpers outside the catalogue.
+- Exact catalogue coverage after Batch 25: **140/228**; **88 remain**. Default registry: **167** (20 legacy core +144 batch evaluators), with four research helpers outside the catalogue.
 - Research-only. Unit and fixture tests do not establish predictive edge; walk-forward/OOS, fee/slippage and regime validation remain required. Live trading and withdrawals remain OFF.
 
 

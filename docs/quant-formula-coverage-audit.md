@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The current branch after Batch42 registers **189 evaluators**: 20 pre-existing core evaluators plus 169 batch evaluators across Batches 1–43. The registry is a dynamic `Map`, has unique-ID validation, and no fixed formula-count cap. Exact catalogue coverage is **165/228**; **63 rows remain**. Four research helpers remain outside the catalogue.
+The current branch after Batch42 registers **191 evaluators**: 20 pre-existing core evaluators plus 171 batch evaluators across Batches 1–44. The registry is a dynamic `Map`, has unique-ID validation, and no fixed formula-count cap. Exact catalogue coverage is **167/228**; **61 rows remain**. Four research helpers remain outside the catalogue.
 
 ### 20 pre-existing core evaluators
 
@@ -689,7 +689,7 @@ The generated Batch 22 bundle is committed separately as `880104f486ffeb1c919600
 - Added `rolling_beta_hedge_ratio_sizing`: ordinary least-squares slope of target on peer **log returns** using only the most recent 60 aligned observations. This is distinct from the full-sample price-level OLS hedge beta and from the stability diagnostic.
 - Both emit a bounded, non-directional magnitude `|beta| / (1 + |beta|)` in [0,1] through the separate SIZING path. They are research sizing inputs, never alpha, never a capital recommendation and never connected to order execution.
 - Strict input contract: >=257 candles per side, exact openTime equality, strictly increasing timeframe-spaced timestamps, no future or duplicate candles, positive finite closes, non-degenerate return variance and a benchmark peer series. Missing/misaligned/flat/short data fails closed.
-- Registry **188** (20 core +168 batch); exact catalogue coverage **165/228**, **64 remain**; four helpers outside the catalogue. Offline checksum-verified BTC/ETH M5 fixture: **188 registered /138 active**; the two new formulas are unavailable on that two-asset sample because it does not satisfy their strict alignment/sample contract. No in-sample score is claimed for them.
+- Registry **188** (20 core +168 batch); exact catalogue coverage **167/228**, **64 remain**; four helpers outside the catalogue. Offline checksum-verified BTC/ETH M5 fixture: **188 registered /138 active**; the two new formulas are unavailable on that two-asset sample because it does not satisfy their strict alignment/sample contract. No in-sample score is claimed for them.
 - Verification: `node --test test/quant-formula-batch42.test.js` 5/5, including a synthetic noise-in-both-series test where TLS is closer to the true slope than OLS, a rolling-window beta test, sign-invariance and fail-closed cases. Local `npm test` on the working head: **543/543 passed**. Strict TypeScript clean. Remote security/scientific/PostgreSQL/browser gates must still pass on the pushed exact head before merge.
 - Live orders, withdrawals, paid services and production deployment remain OFF/unverified.
 - Direction-number provenance: Joe & Kuo (2008), new-joe-kuo-6.21201, BSD-3-Clause; SciPy's QMC Sobol implementation and published Joe-Kuo reference data used for independent validation.
@@ -702,6 +702,16 @@ The generated Batch 22 bundle is committed separately as `880104f486ffeb1c919600
 - Added `phillips_perron_stationarity_risk_filter` (RISK_FILTER): one-lag ADF-style regression on the last 250 log prices with a Bartlett/Newey-West HAC variance correction. Bounded logistic score against an approximate 5% reference; explicitly NOT a MacKinnon p-value, full critical-value test, causal claim or predictive edge.
 - Distinct from `augmented_adf_stationarity_risk_filter`: the PP evaluator corrects the t-statistic for residual autocorrelation and heteroskedasticity rather than using the simple ADF statistic.
 - Requires 100+ finite positive closes, non-degenerate variance, finite HAC variance; flat/short/malformed/singular input fails closed.
-- Registry **189**; exact catalogue coverage **165/228**, **63 remain**; four helpers outside catalogue. Checksum-verified BTC/ETH M5 report: **189 registered /139 active**.
+- Registry **189**; exact catalogue coverage **167/228**, **63 remain**; four helpers outside catalogue. Checksum-verified BTC/ETH M5 report: **189 registered /139 active**.
 - Verification: `node --test test/quant-formula-batch43.test.js` **3/3**; `npm test` **577/577**; strict TypeScript clean; browser bundle regenerated.
 - Live orders/withdrawals/paid services and production deployment remain OFF/unverified.
+
+
+## Batch 44 — Zivot-Andrews and HAR-RV — 5 December 2026
+
+- Added `zivot_andrews_stationarity_risk_filter` (RISK_FILTER): minimum ADF-style t-statistic over a grid of one allowed structural break in log prices (15%-85% of sample), with break-dummy trend detrending. Bounded score; not a p-value, exact critical-value test or predictive claim. Distinct from ADF/Phillips-Perron.
+- Added `har_realized_volatility_signal` (SIGNAL): heterogeneous autoregressive one-step realized-volatility forecast from squared returns (daily/weekly/monthly components), emitted as volatility-scaled momentum `-1..1`. Research heuristic only; not a calibrated forecast or edge.
+- Both RET-only, no new data contract. Strict finite/bounded/monotone guards; short, flat, malformed or singular data fails closed.
+- Registry **191**; exact catalogue coverage **167/228**, **61 remain**; four helpers outside catalogue. Offline public fixture **191 registered /141 active**.
+- Verification: Batch44 **4/4**, `npm test` **581/581**, strict TypeScript clean, bundle/report regenerated.
+- Live orders/withdrawals/paid services and deployment remain OFF/unverified.

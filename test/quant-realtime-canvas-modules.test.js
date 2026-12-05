@@ -64,7 +64,7 @@ test('quant engine registers 20 core + 33 batch-1 + 15 batch-2 + 3 batch-3 + 3 b
   const { engine: quant } = await loadModules();
   const instance = quant.createDefaultEngine();
   const ids = instance.listFormulas().map((formula) => formula.id);
-  assert.equal(ids.length, 189);
+  assert.equal(ids.length, 191);
   assert.equal(new Set(ids).size, ids.length);
   for (const id of [...quant.BATCH1_FORMULA_IDS, ...quant.BATCH2_FORMULA_IDS, ...quant.BATCH3_FORMULA_IDS, ...quant.BATCH4_FORMULA_IDS, ...quant.BATCH5_FORMULA_IDS, ...quant.BATCH6_FORMULA_IDS, ...quant.BATCH7_FORMULA_IDS, ...quant.BATCH8_FORMULA_IDS, ...quant.BATCH9_FORMULA_IDS, ...quant.BATCH10_FORMULA_IDS, ...quant.BATCH11_FORMULA_IDS, ...quant.BATCH12_FORMULA_IDS, ...quant.BATCH13_FORMULA_IDS, ...quant.BATCH14_FORMULA_IDS, ...quant.BATCH15_FORMULA_IDS, ...quant.BATCH16_FORMULA_IDS, ...quant.BATCH17_FORMULA_IDS, ...quant.BATCH18_FORMULA_IDS, ...quant.BATCH19_FORMULA_IDS, ...quant.BATCH20_FORMULA_IDS, ...quant.BATCH21_FORMULA_IDS, ...quant.BATCH22_FORMULA_IDS, ...quant.BATCH23_FORMULA_IDS, ...quant.BATCH24_FORMULA_IDS, ...quant.BATCH25_FORMULA_IDS, ...quant.BATCH26_FORMULA_IDS, ...quant.BATCH27_FORMULA_IDS, ...quant.BATCH28_FORMULA_IDS, ...quant.BATCH29_FORMULA_IDS, ...quant.BATCH30_FORMULA_IDS, ...quant.BATCH31_FORMULA_IDS, ...quant.BATCH32_FORMULA_IDS, ...quant.BATCH33_FORMULA_IDS, ...quant.BATCH34_FORMULA_IDS, ...quant.BATCH35_FORMULA_IDS, ...quant.BATCH36_FORMULA_IDS, ...quant.BATCH37_FORMULA_IDS, ...quant.BATCH38_FORMULA_IDS, ...quant.BATCH39_FORMULA_IDS, ...quant.BATCH40_FORMULA_IDS, ...quant.BATCH41_FORMULA_IDS]) {
     assert.ok(ids.includes(id), `${id} harus terdaftar pada engine default`);

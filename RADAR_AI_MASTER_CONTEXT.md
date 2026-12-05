@@ -4818,3 +4818,12 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Registry **189** (20 core +169 batch); exact catalogue coverage **165/228**, **63 remain**; four helpers outside catalogue. Regenerated public report: **189 registered /139 active** (in-sample diagnostic only).
 - Verification: Batch43 **3/3**, full `npm test` **577/577**, strict TypeScript clean, browser bundle regenerated with pinned esbuild 0.25.12, `git diff --check` clean.
 - Live trading, withdrawals, paid services and production deployment remain OFF/unverified.
+
+
+## 243. Quant Batch 44 — Zivot-Andrews and HAR-RV (5 December 2026)
+
+- Branch `feat/quant-formula-batch44` from `develop` `3a0af9e` (after PR #319); targets `develop`. No main/Hostless/LIVE/order/paid change.
+- Added `src/quant/quantFormulaBatch44.ts` + Edge mirror: `zivot_andrews_stationarity_risk_filter` (one-break detrended ADF minimum t-statistic, bounded score) and `har_realized_volatility_signal` (HAR-RV forecast from squared returns, volatility-scaled momentum in [-1,1]). Both RET-only, no new data contract, fail-closed. Neither is a p-value, calibrated risk limit, causal proof or validated edge.
+- Registry **191** (20 core +171 batch); exact catalogue coverage **167/228**, **61 remain**; four helpers outside catalogue. Generated public report **191 registered /141 active**.
+- Verification: Batch44 **4/4**, full `npm test` **581/581**, strict TypeScript clean, browser bundle/report regenerated with pinned tools, `git diff --check` clean.
+- Live trading, withdrawals, paid services and production deployment remain OFF/unverified.
