@@ -169,7 +169,7 @@
 
 ## 245. P0 PAPER EXECUTION CONTRACT — RECONCILIATION SELESAI (5 DESEMBER 2026)
 
-- PR #343 tetap draft pada branch `feat/paper-ledger-atomic-v3-20261205`; exact tested code head: `f31fd8cb3162a95f01e3353fc399df4d7e8c74d8`.
+- PR #343 tetap draft pada branch `feat/paper-ledger-atomic-v3-20261205`; exact tested code head: `f0cf9f427d4add7c9d0546edfdb4e2c62e41132b`.
 - **Masalah 1 — intent/fill/state terpisah:** `PaperDurableStore.commitCycle()` menulis satu envelope berisi intent, fill, dan state melalui satu atomic temp-file + rename. `load()`, `listIntents()`, dan `listFills()` membaca transaksi ini sebagai sumber historis; replay first-wins dan konflik ditolak. `PaperTaskRunner` tidak lagi melakukan tiga write terpisah.
 - **Masalah 2 — quantity bukan posisi aktual:** `PaperExecutionEngine` kini menjadi sumber fill. ENTRY mengambil quantity dari `PaperPosition.quantity`; EXIT mengambil quantity dari `PaperTradeLog.quantity`. Runner membentuk intent dari fill aktual setelah transisi engine. Alpha score dipakai sebagai confidence, bukan ukuran quantity. Siklus tanpa event fill menjadi `no_action`, tanpa intent/fill buatan.
 - **Masalah 3 — margin/leverage/fee/slippage:** kebijakan diseragamkan menjadi gross notional maksimum 10% dari starting paper equity per posisi; `margin = notional / leverage`; `quantity = notional / actual execution price`. Engine membatasi leverage maksimum 10x, fee dan slippage 0–10 bps per sisi. Entry/exit memakai adverse slippage yang benar untuk LONG dan SHORT; fee dihitung pada execution notional; PnL tertutup = gross PnL dikurangi fee entry dan exit; equity posisi terbuka memakai estimasi liquidation price setelah exit slippage dan exit fee. Fill menyimpan quantity, margin, leverage, notional, fee, slippage, position ID, dan gross realized PnL.
@@ -185,14 +185,14 @@
 - The local atomic store enforces the same $1,000 maximum notional as the 10% / $10,000 paper-capital SQL policy. It also verifies quantity × actual entry execution price = notional for both entry and closed trade.
 - SQL RPC now validates gross realized exit PnL from the stored position and execution price, then validates the state’s net realized-PnL delta after entry fee and exit fee. Missing realized-PnL fields are rejected.
 - The diagnostic accounting helper is side-aware for LONG/SHORT entries and exits. Open-position ledger marks use estimated liquidation execution, exit slippage and exit fee rather than gross mark price alone.
-- Final code head verified: `f31fd8cb3162a95f01e3353fc399df4d7e8c74d8`. Exact-head CI: **593/593 Node tests pass; strict TypeScript, canonical Edge Deno, Python offline suite, disposable PostgreSQL migrations + paper ledger smoke, Gitleaks, Trivy, browser bundle, and branch-source policy all pass**.
+- Final code head verified: `f0cf9f427d4add7c9d0546edfdb4e2c62e41132b`. Exact-head CI: **593/593 Node tests pass; strict TypeScript, canonical Edge Deno, Python offline suite, disposable PostgreSQL migrations + paper ledger smoke, Gitleaks, Trivy, browser bundle, and branch-source policy all pass**.
 - No production activation: PR #343 remains draft/unmerged; Edge Worker code path exists but remains disabled and undeployed.
 
 - Final close-log parity: closed trades persist entry and exit slippage separately; both local atomic commit and SQL RPC verify the closed trade log, cumulative fees/slippage, gross PnL, and net realized-PnL delta against the prior position and actual exit fill.
 
 
 ## P0 Paper worker path — 5 Dec 2026
-- PR #343 exact head `f31fd8cb3162a95f01e3353fc399df4d7e8c74d8` CI green. Atomic ledger + `nexus_read_paper_state`, `nexus_commit_paper_cycle`, dormant opt-in Edge worker, real market snapshot validation and service-role-only Quant-to-paper enqueue gate are implemented.
+- PR #343 exact head `f0cf9f427d4add7c9d0546edfdb4e2c62e41132b` CI green. Atomic ledger + `nexus_read_paper_state`, `nexus_commit_paper_cycle`, dormant opt-in Edge worker, real market snapshot validation and service-role-only Quant-to-paper enqueue gate are implemented.
 - Worker flag remains unset/false; production `paper_trade` manifest false; Quant Agent still WARMUP_REQUIRED / NOT_EMITTED. No `paper.cycle` tasks, production migration/deploy, exchange order or withdrawal. Next: fix Quant warmup/history, then Div01/Div05 QA and crash/lease/kill-switch tests.
 
 ### Worker path — implemented in code, still disabled
@@ -200,3 +200,5 @@
 - `supabase/functions/nexus-agent-runtime/index.ts` memiliki branch `paper.cycle` yang memanggil `nexus_commit_paper_cycle` (atomic RPC). Auto-enqueue dari Quant hanya setelah task `quant.analyze` sukses dan signal confirmed, dan hanya bila `NEXUS_PAPER_WORKER_ENABLED === "true"`.
 - `nexus_enqueue_paper_cycle_from_quant` memeriksa runtime controls serta manifest Division 04: `paper_trade=true`, `execute_trade=false`, `withdraw=false`. Generic enqueue API tetap menolak `paper.cycle`.
 - Ini baru kode di PR, bukan worker aktif: saya tidak mengatur flag, tidak deploy Edge Function, tidak mengubah scheduler/runtime controls, dan tidak membuat task.
+
+- Smoke fault coverage now includes expired-lease/fencing rejection, kill-switch/runtime-control rejection, and assertions that failed paper cycles leave no partial intent/fill/ledger effects; the disposable DB resets the kill switch without enabling the worker.
