@@ -449,7 +449,7 @@ Do not report offline autonomy until scheduler, durable queue/state, worker runt
 
 ## 245. P0 PAPER EXECUTION CONTRACT — RECONCILIATION SELESAI (5 DESEMBER 2026)
 
-- PR #343 tetap draft pada branch `feat/paper-ledger-atomic-v3-20261205`; exact tested code head: `f31fd8cb3162a95f01e3353fc399df4d7e8c74d8`.
+- PR #343 tetap draft pada branch `feat/paper-ledger-atomic-v3-20261205`; exact tested code head: `f0cf9f427d4add7c9d0546edfdb4e2c62e41132b`.
 - **Masalah 1 — intent/fill/state terpisah:** `PaperDurableStore.commitCycle()` menulis satu envelope berisi intent, fill, dan state melalui satu atomic temp-file + rename. `load()`, `listIntents()`, dan `listFills()` membaca transaksi ini sebagai sumber historis; replay first-wins dan konflik ditolak. `PaperTaskRunner` tidak lagi melakukan tiga write terpisah.
 - **Masalah 2 — quantity bukan posisi aktual:** `PaperExecutionEngine` kini menjadi sumber fill. ENTRY mengambil quantity dari `PaperPosition.quantity`; EXIT mengambil quantity dari `PaperTradeLog.quantity`. Runner membentuk intent dari fill aktual setelah transisi engine. Alpha score dipakai sebagai confidence, bukan ukuran quantity. Siklus tanpa event fill menjadi `no_action`, tanpa intent/fill buatan.
 - **Masalah 3 — margin/leverage/fee/slippage:** kebijakan diseragamkan menjadi gross notional maksimum 10% dari starting paper equity per posisi; `margin = notional / leverage`; `quantity = notional / actual execution price`. Engine membatasi leverage maksimum 10x, fee dan slippage 0–10 bps per sisi. Entry/exit memakai adverse slippage yang benar untuk LONG dan SHORT; fee dihitung pada execution notional; PnL tertutup = gross PnL dikurangi fee entry dan exit; equity posisi terbuka memakai estimasi liquidation price setelah exit slippage dan exit fee. Fill menyimpan quantity, margin, leverage, notional, fee, slippage, position ID, dan gross realized PnL.
@@ -465,14 +465,14 @@ Do not report offline autonomy until scheduler, durable queue/state, worker runt
 - The local atomic store enforces the same $1,000 maximum notional as the 10% / $10,000 paper-capital SQL policy. It also verifies quantity × actual entry execution price = notional for both entry and closed trade.
 - SQL RPC now validates gross realized exit PnL from the stored position and execution price, then validates the state’s net realized-PnL delta after entry fee and exit fee. Missing realized-PnL fields are rejected.
 - The diagnostic accounting helper is side-aware for LONG/SHORT entries and exits. Open-position ledger marks use estimated liquidation execution, exit slippage and exit fee rather than gross mark price alone.
-- Final code head verified: `f31fd8cb3162a95f01e3353fc399df4d7e8c74d8`. Exact-head CI: **593/593 Node tests pass; strict TypeScript, canonical Edge Deno, Python offline suite, disposable PostgreSQL migrations + paper ledger smoke, Gitleaks, Trivy, browser bundle, and branch-source policy all pass**.
+- Final code head verified: `f0cf9f427d4add7c9d0546edfdb4e2c62e41132b`. Exact-head CI: **593/593 Node tests pass; strict TypeScript, canonical Edge Deno, Python offline suite, disposable PostgreSQL migrations + paper ledger smoke, Gitleaks, Trivy, browser bundle, and branch-source policy all pass**.
 - No production activation: PR #343 remains draft/unmerged; Edge Worker code path exists but remains disabled and undeployed.
 
 - Final close-log parity: closed trades persist entry and exit slippage separately; both local atomic commit and SQL RPC verify the closed trade log, cumulative fees/slippage, gross PnL, and net realized-PnL delta against the prior position and actual exit fill.
 
 
 ## Handoff — Paper Worker vertical slice (5 Dec 2026)
-- Canonical draft PR #343: https://github.com/rohman35819/radar-ai-v2/pull/343. Exact code head `f31fd8cb3162a95f01e3353fc399df4d7e8c74d8` passed Node, strict TS, Edge Deno, Python, full disposable PostgreSQL migration/smoke, Gitleaks, Trivy and source policy.
+- Canonical draft PR #343: https://github.com/rohman35819/radar-ai-v2/pull/343. Exact code head `f0cf9f427d4add7c9d0546edfdb4e2c62e41132b` passed Node, strict TS, Edge Deno, Python, full disposable PostgreSQL migration/smoke, Gitleaks, Trivy and source policy.
 - Edge worker branch is implemented but opt-in only (`NEXUS_PAPER_WORKER_ENABLED=true`, currently unset/false). It reads private paper state via RPC, validates actual fresh ticker/orderbook, runs PaperExecutionEngine, and commits via one atomic SQL RPC that writes state/ledger and finalizes task.
 - Quant Agent output includes generated_at, source bar time, reference price and compact public market snapshot; runtime persists this in succeeded Quant task output. After finalization, the dormant hook can call `nexus_enqueue_paper_cycle_from_quant`. SQL gate requires approved Division04 manifest `paper_trade=true`, execute_trade=false, withdraw=false, succeeded Quant task, fresh SIGNAL_CONFIRMED direction and market snapshot. Smoke proves WARMUP_REQUIRED is rejected and a confirmed fixture can enqueue.
 - Current production remains safe: worker flag false, manifest paper_trade false, Quant Agent returns WARMUP_REQUIRED / NOT_EMITTED. No paper task, migration, deployment or live capability activated.
@@ -483,3 +483,5 @@ Do not report offline autonomy until scheduler, durable queue/state, worker runt
 - `supabase/functions/nexus-agent-runtime/index.ts` memiliki branch `paper.cycle` yang memanggil `nexus_commit_paper_cycle` (atomic RPC). Auto-enqueue dari Quant hanya setelah task `quant.analyze` sukses dan signal confirmed, dan hanya bila `NEXUS_PAPER_WORKER_ENABLED === "true"`.
 - `nexus_enqueue_paper_cycle_from_quant` memeriksa runtime controls serta manifest Division 04: `paper_trade=true`, `execute_trade=false`, `withdraw=false`. Generic enqueue API tetap menolak `paper.cycle`.
 - Ini baru kode di PR, bukan worker aktif: saya tidak mengatur flag, tidak deploy Edge Function, tidak mengubah scheduler/runtime controls, dan tidak membuat task.
+
+- Smoke fault coverage now includes expired-lease/fencing rejection, kill-switch/runtime-control rejection, and assertions that failed paper cycles leave no partial intent/fill/ledger effects; the disposable DB resets the kill switch without enabling the worker.
