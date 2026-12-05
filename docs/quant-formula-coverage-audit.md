@@ -726,3 +726,10 @@ The generated Batch 22 bundle is committed separately as `880104f486ffeb1c919600
 - This is a two-step grid-QMLE research implementation, not full continuous MLE, a p-value, a calibrated risk limit or a directional signal. Require walk-forward/OOS stability and fees-aware portfolio validation before strategy promotion.
 - Exact catalogue coverage 168/228; 60 remain. Registry 192 (20 core +172 batch), four helpers outside catalogue. NEXUS Edge runtime registers Batch45 and the browser bundle/report are regenerated in CI.
 - Live orders, withdrawals, paid resources and production deployment remain OFF/unverified.
+
+
+### Batch45 integration verification — 5 December 2026
+- PR #331 merged to develop at 4be49ae31bbfbff11902081aa975b9e8c7d56013; exact PR head 297f9be38046fd2abc4971e24bbf163ae3543af5.
+- Post-merge CI: 586 Node tests passed /0 failed; Python offline 60 tests with 8 optional-dependency skips; Gitleaks and Trivy passed. Exact-head strict TypeScript, NEXUS Edge, disposable PostgreSQL and browser bundle/report passed.
+- Public BTC/ETH fixture: 192 registered /142 active; Batch45 active 1/1 with risk-approval score 0.1056787635 (higher conditional correlation reduces the score).
+- Generated bundle 195,329 bytes, cache key 20261205-b45. Exact catalogue coverage 168/228; 60 remain. NEXT Batch46.
