@@ -4883,3 +4883,15 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Quant browser bundle workflow run 47500389269 completed successfully and synchronized the corrected source to this branch as generated-artifact commit f125e42f0c7f9e0fc1a4b94065eb49debcf95127.
 - Generated public/quant-live.js: 192,163 bytes, Git blob SHA f4d1275bcae727a4502fd8b67e42b760065a6dde.
 - Regenerated checksum-verified public fixture report: 191 registered /141 active; Batch42 2 registered /0 active on this two-asset fixture, Batch43 1/1, Batch44 2/2. These are evaluator-availability diagnostics, not performance evidence.
+
+
+## 248. QUANT BATCH44 — MERGE AND POST-MERGE VERIFICATION (5 DECEMBER 2026)
+
+- PR #329 merged into develop as 78a1b9b67e2a030ac555372c082ff1138b0c132a from exact head bb59e84df49402253880ee1ce59f9627bc06243a. Superseded PR #323 was closed after preserving its useful work in the corrected replacement.
+- Exact PR-head checks: npm test 582 passed / 0 failed; strict TypeScript and canonical NEXUS Edge worker type-check passed; disposable PostgreSQL Agent Platform/NEXUS migrations and queue semantics passed; Quant Scientific CI passed; Gitleaks and Trivy passed; Quant browser bundle regeneration passed.
+- Post-merge develop SHA 78a1b9b67e2a030ac555372c082ff1138b0c132a: RADAR AI tests passed (582 Node tests, 0 failures; Python offline suite 60 tests, 8 optional-dependency skips, no failures); Gitleaks and Trivy passed.
+- Verified generated assets on develop: public/quant-live.js is 192,218 bytes (blob 7762db80c3b8923a26038632472f81238d59f4bd), cache reference quant-live.js?v=20261205-b44; checksum-verified report blob 39f5a58446de78efb6e8adfb21f14b729eef8029 records 191 registered /141 active, Batch42 2, Batch43 1, Batch44 2. Active counts describe fixture evaluability only, not strategy performance.
+- Verified NEXUS Edge quantEngine imports and registers Batch42, Batch43 and Batch44. The new regression test asserts 191 registered formulas and checks the added IDs.
+- Exact catalogue coverage after Batch44: 167/228, 61 remain. Stage 1 remains active; NEXT is Batch45. Stages 2–7 remain gated by Issue #287 acceptance criteria.
+- Safety/release: this integration is develop-only research code. No main release, Hostless deployment, production Supabase mutation, Testnet order, live order, withdrawal, credential change or paid resource activation occurred. Live trading/withdrawal remain OFF.
+- Manual divisional review was not performed under the active temporary QA override; self-review and all exact-head automated gates are recorded. No independent review is claimed.
