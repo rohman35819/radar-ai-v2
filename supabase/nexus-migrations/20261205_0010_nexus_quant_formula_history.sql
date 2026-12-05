@@ -106,7 +106,8 @@ begin
     raise exception 'quant_history_task_lease_invalid';
   end if;
 
-  if jsonb_object_length(p_history) > 228 then
+  if jsonb_typeof(p_history) is distinct from 'object'
+     or (select count(*) from jsonb_object_keys(p_history)) > 228 then
     raise exception 'quant_history_formula_count_invalid';
   end if;
   for v_key,v_values in select key,value from jsonb_each(p_history) loop
