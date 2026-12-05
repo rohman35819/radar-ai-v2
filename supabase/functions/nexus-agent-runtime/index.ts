@@ -135,6 +135,7 @@ Deno.serve(async (req: Request) => {
 
   let succeeded = false;
   let detail = "";
+  let paperEnqueueReady = false;
   try {
     if (!isAllowedWorkerTask(task.task_type)) throw new Error("task_type_not_allowed");
 
@@ -262,6 +263,8 @@ Deno.serve(async (req: Request) => {
         diagnostics, market: marketResult,
       });
       if (detail.length > 1900) throw new Error("quant_result_too_large");
+      paperEnqueueReady = PAPER_WORKER_ENABLED && snapshot.signal_state === "SIGNAL_CONFIRMED"
+        && (snapshot.direction === "LONG" || snapshot.direction === "SHORT" || snapshot.direction === "NEUTRAL");
       succeeded = true;
     }
   } catch (error) {
@@ -300,6 +303,20 @@ Deno.serve(async (req: Request) => {
       // A failed audit write must never be treated as a completed task.
     }
     return response({ error: "task_finalize_rejected", task_id: task.id }, 409);
+  }
+
+  if (succeeded && task.task_type === "quant.analyze" && paperEnqueueReady) {
+    const { data: enqueueResult, error: enqueueError } = await db.rpc("nexus_enqueue_paper_cycle_from_quant", {
+      p_source_task_id: task.id,
+      p_fee_bps: 4,
+      p_slippage_bps: 1,
+    });
+    if (enqueueError || !enqueueResult || typeof enqueueResult !== "object") {
+      detail += ";paper_enqueue=denied";
+    } else {
+      const enqueueStatus = (enqueueResult as Record<string, unknown>).status;
+      detail += ";paper_enqueue=" + (enqueueStatus === "enqueued" || enqueueStatus === "existing" ? String(enqueueStatus) : "denied");
+    }
   }
 
   try {
