@@ -47,7 +47,8 @@ begin
   end if;
 
   begin
-    perform public.nexus_save_quant_formula_history('BTCUSDT','H1','quant-engine-b45-v1',1,
+    -- Expected revision 0 is stale after the first successful save advanced it to 1.
+    perform public.nexus_save_quant_formula_history('BTCUSDT','H1','quant-engine-b45-v1',0,
       v_now,'{"history_probe":[1,2,3,4]}'::jsonb,v_task,'quant-history-worker',7);
     raise exception 'stale fencing revision unexpectedly saved';
   exception when others then
