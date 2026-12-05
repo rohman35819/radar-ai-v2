@@ -80,6 +80,13 @@ begin
     raise exception 'paper duplicate delivery was not idempotent';
   end if;
 
+  v_result := public.nexus_read_paper_state();
+  if v_result->>'revision' <> '1'
+     or v_result->'state' <> v_entry_state
+     or (v_result->>'starting_cash_usd')::numeric <> 10000 then
+    raise exception 'paper state read RPC did not return the committed state';
+  end if;
+
   -- Close the actual LONG position: exit slippage is adverse (sell below mark),
   -- and the same engine-derived quantity, margin, leverage and notional must match.
   v_exit_execution := round(112::numeric * (1 - 1::numeric / 10000),10);
@@ -165,6 +172,12 @@ begin
      or has_function_privilege('anon','nexus.nexus_commit_paper_cycle(uuid,text,bigint,jsonb,jsonb,jsonb)','execute')
      or has_function_privilege('authenticated','nexus.nexus_commit_paper_cycle(uuid,text,bigint,jsonb,jsonb,jsonb)','execute')
      or not has_function_privilege('service_role','nexus.nexus_commit_paper_cycle(uuid,text,bigint,jsonb,jsonb,jsonb)','execute')
+     or has_function_privilege('anon','public.nexus_read_paper_state()','execute')
+     or has_function_privilege('authenticated','public.nexus_read_paper_state()','execute')
+     or not has_function_privilege('service_role','public.nexus_read_paper_state()','execute')
+     or has_function_privilege('anon','nexus.nexus_read_paper_state()','execute')
+     or has_function_privilege('authenticated','nexus.nexus_read_paper_state()','execute')
+     or not has_function_privilege('service_role','nexus.nexus_read_paper_state()','execute')
      or (select prosecdef from pg_proc where oid='public.nexus_commit_paper_cycle(uuid,text,bigint,jsonb,jsonb,jsonb)'::regprocedure) then
     raise exception 'paper ledger privilege boundary failed';
   end if;
