@@ -1,14 +1,10 @@
 /**
- * Real paper-cycle executor backed by the existing PaperExecutionEngine.
- *
- * No exchange client, credentials or live order path. On first use the engine
- * is hydrated from the durable store, so a Termux/server restart resumes the
- * same positions, SL/TP levels, realised PnL and cooldowns. The runner owns
- * the final state save; this factory only reads durable state.
+ * PaperExecutionEngine adapter. Emits durable fills from actual ENTRY/EXIT events,
+ * position quantity and closed-trade records; no synthetic score-as-quantity path.
  */
-import { PaperExecutionEngine, type PaperState } from '../quant/quantFeeder.ts';
-import type { PaperCycleExecutor } from './task-runner.mts';
-import type { PaperDurableStore } from './durable-store.mts';
+import { PaperExecutionEngine, type PaperState, type ExecutionEvent } from '../quant/quantFeeder.ts';
+import type { PaperCycleExecutor, PaperCycleExecution } from './task-runner.mts';
+import type { PaperDurableStore, PaperFill } from './durable-store.mts';
 
 export interface PaperExecutorConfig {
   readonly store: PaperDurableStore;
@@ -40,30 +36,82 @@ function snapshot(symbol: string, direction: 'LONG' | 'SHORT' | 'NEUTRAL', score
   };
 }
 
+function adversePrice(reference: number, side: 'LONG' | 'SHORT', action: 'ENTRY' | 'EXIT', bps: number): number {
+  const rate = bps / 10_000;
+  const buy = (action === 'ENTRY' && side === 'LONG') || (action === 'EXIT' && side === 'SHORT');
+  return reference * (buy ? 1 + rate : 1 - rate);
+}
+
+function toFills(
+  events: readonly ExecutionEvent[],
+  before: PaperState,
+  after: PaperState,
+  request: Parameters<PaperCycleExecutor>[0],
+): PaperFill[] {
+  const fills: PaperFill[] = [];
+  const feeRate = request.fee_bps / 10_000;
+  for (const event of events) {
+    if (event.type !== 'ENTRY' && event.type !== 'EXIT_TP' && event.type !== 'EXIT_SL') continue;
+    const side = event.type === 'ENTRY' ? 'ENTRY' as const : 'EXIT' as const;
+    const position = side === 'ENTRY'
+      ? after.openPositions.find((item) => item.id === event.tradeId)
+      : before.openPositions.find((item) => item.id === event.tradeId);
+    if (!position || !(position.quantity > 0) || !(event.price > 0)) throw new Error('PAPER_ENGINE_EVENT_POSITION_MISSING');
+    const fee = event.price * position.quantity * feeRate;
+    const slippage = Math.abs(event.price - request.signal.reference_price) * position.quantity;
+    const closed = side === 'EXIT' ? after.log.find((item) => item.id === event.tradeId && item.closedAt === event.timestamp) : undefined;
+    fills.push({
+      fill_id: `${request.signal.task_id}:paper-fill:${side.toLowerCase()}`,
+      intent_id: request.signal.task_id,
+      symbol: position.symbol,
+      side,
+      quantity: position.quantity,
+      reference_price: request.signal.reference_price,
+      execution_price: event.price,
+      fee_usd: fee,
+      slippage_usd: slippage,
+      realized_pnl_usd: closed?.pnlUsd ?? 0,
+      timestamp: new Date(request.nowMs).toISOString(),
+      provenance_ref: request.signal.provenance_ref,
+    });
+  }
+  return fills;
+}
+
 export function createEngineBackedPaperExecutor(config: PaperExecutorConfig): PaperCycleExecutor {
   if (!config || !config.store || typeof config.store.load !== 'function') throw new Error('PAPER_EXECUTOR_INVALID_CONFIG');
   let engine: PaperExecutionEngine | null = null;
-  return async (request) => {
-    if (!request || !request.signal) return null;
+  return async (request): Promise<PaperCycleExecution> => {
+    if (!request || !request.signal) throw new Error('PAPER_EXECUTOR_INVALID_REQUEST');
     const signal = request.signal;
-    if (!Number.isFinite(signal.reference_price) || signal.reference_price <= 0) return null;
+    if (!Number.isFinite(signal.reference_price) || signal.reference_price <= 0) throw new Error('PAPER_EXECUTOR_INVALID_PRICE');
     if (!engine) {
       engine = new PaperExecutionEngine(config.engineConfig);
       const durable = await config.store.load();
       if (durable && durable.state) engine.hydrate(durable.state);
     }
-    const direction = signal.direction === 'NEUTRAL' ? 'NEUTRAL' : signal.direction;
-    const score = direction === 'NEUTRAL' ? 0 : Math.min(1, Math.abs(scoreOf(signal.compositeAlphaScore)));
+    const currentConfig = engine.getConfig();
+    engine.setConfig({
+      feeBpsPerSide: request.fee_bps,
+      maxMarginFractionPerTrade: Math.min(currentConfig.maxMarginFractionPerTrade, request.max_exposure),
+    });
+    const before = engine.getState();
+    const existing = before.openPositions.find((position) => position.symbol === signal.symbol);
+    const positionSide = signal.direction === 'NEUTRAL' ? existing?.side : signal.direction;
+    const action = signal.direction === 'NEUTRAL' ? 'EXIT' as const : 'ENTRY' as const;
+    const executionPrice = positionSide
+      ? adversePrice(signal.reference_price, positionSide, action, request.slippage_bps)
+      : signal.reference_price;
+    const score = signal.direction === 'NEUTRAL' ? 0 : Math.abs(signal.compositeAlphaScore);
     const events = engine.evaluate(
-      snapshot(signal.symbol, direction, score, request.nowMs) as never,
-      market(signal.symbol, signal.reference_price, request.nowMs) as never,
+      snapshot(signal.symbol, signal.direction, score, request.nowMs) as never,
+      market(signal.symbol, executionPrice, request.nowMs) as never,
     );
-    if (!Array.isArray(events)) return null;
-    const state: PaperState = engine.getState();
-    return state.paperOnly === true && state.liveTrading === false ? state : null;
+    if (!Array.isArray(events)) throw new Error('PAPER_ENGINE_EVENTS_INVALID');
+    const state = engine.getState();
+    if (state.paperOnly !== true || state.liveTrading !== false) throw new Error('PAPER_ENGINE_LIVE_STATE_REJECTED');
+    const fills = toFills(events, before, state, request);
+    if (fills.length > 1) throw new Error('PAPER_ENGINE_MULTIPLE_EVENTS_UNSUPPORTED');
+    return { state, fills };
   };
-}
-
-function scoreOf(value: number): number {
-  return Number.isFinite(value) ? value : 0;
 }
