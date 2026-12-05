@@ -142,7 +142,8 @@ test('paper runner persists an idempotent fee/slippage fill on a completed cycle
   const signal = {
     task_id: TASK_ID, symbol: 'BTCUSDT', direction: 'LONG', compositeAlphaScore: 0.05,
     reference_price: 100, as_of: new Date(NOW - 1_000).toISOString(),
-    provenance_ref: 'issue-287', valid: true,
+    source_task_id: '99999999-9999-4999-8999-999999999999',
+    provenance_ref: '99999999-9999-4999-8999-999999999999', valid: true,
   };
   assert.equal((await runner.run(signal)).status, 'completed');
   const fills = await store.listFills();
