@@ -1,24 +1,23 @@
-export type PriorMessage = { role?: string; content?: string };
-const SYMBOL_PATTERN = /\\b([A-Z0-9]{2,15})\\s*(?:\\/|-)??\\s*USDT\\b/i;
-const TIMEFRAME_PATTERNS: Array<[RegExp, string]> = [
+const SYMBOL_PATTERN = /\\b([A-Z0-9]{2,15})\\s*(?:\\/|-)?\\s*USDT\\b/i;
+const TIMEFRAME_PATTERNS = [
   [/\\b(M5|M15|M30|H1|H4|D1)\\b/i, "token"],
   [/\\b(5|15|30)\\s*(?:m|min|mins|minute|minutes|menit)\\b/i, "minutes"],
   [/\\btime\\s*(?:frame|prime)\\s*(5|15|30)\\b/i, "minutes"],
 ];
-function extractSymbol(value: string): string | null {
+function extractSymbol(value) {
   const match = value.match(SYMBOL_PATTERN);
   return match ? (match[1] + "USDT").toUpperCase() : null;
 }
-function extractTimeframe(value: string): string | null {
+function extractTimeframe(value) {
   for (const [pattern, kind] of TIMEFRAME_PATTERNS) {
     const match = value.match(pattern);
     if (!match) continue;
-    if (kind === "token") return match[1]!.toUpperCase();
+    if (kind === "token") return match[1].toUpperCase();
     return "M" + match[1];
   }
   return null;
 }
-export function extractQuantRequest(content: string, priorMessages: PriorMessage[] = []) {
+export function extractQuantRequest(content, priorMessages = []) {
   const directSymbol = extractSymbol(content);
   const directTimeframe = extractTimeframe(content);
   const hasAnalysisIntent = /\\b(long|short|buy|sell|beli|jual|arah|sinyal|signal|analisis|analisa|scan|evaluasi|cek|lihat)\\b/i.test(content);
