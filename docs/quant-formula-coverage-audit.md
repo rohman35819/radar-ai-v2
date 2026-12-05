@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The current branch after Batch41 registers **186 evaluators**: 20 pre-existing core evaluators plus 166 batch evaluators across Batches 1–41. The registry is a dynamic `Map`, has unique-ID validation, and no fixed formula-count cap. Exact catalogue coverage is **162/228**; **66 rows remain**. Four research helpers remain outside the catalogue.
+The current branch after Batch42 registers **188 evaluators**: 20 pre-existing core evaluators plus 168 batch evaluators across Batches 1–42. The registry is a dynamic `Map`, has unique-ID validation, and no fixed formula-count cap. Exact catalogue coverage is **164/228**; **64 rows remain**. Four research helpers remain outside the catalogue.
 
 ### 20 pre-existing core evaluators
 
@@ -681,6 +681,17 @@ The generated Batch 22 bundle is committed separately as `880104f486ffeb1c919600
 - Tests lock canonical Joe-Kuo 2D prefix points, 24D stratification under digital shifts, inverse-normal quantiles, deterministic output, malformed/short/flat/irregular/future data rejection, and a 12-replicate smooth 24D integral variance comparison against pseudo-random Monte Carlo.
 - Public checksum-verified BTC/ETH M5 fixture: **186 registered /138 active**; Batch41 raw 0.6098334706 on this sample. In-sample diagnostic only, not return or profitability.
 - Exact catalogue coverage **162/228**, **66 remain**; registry **186** (20 core +166 batch), four helpers outside catalogue. Sobol now covered; other catalogue entries remain to be audited and implemented or explicitly marked BLOCKED_INPUT.
+
+
+## Batch 42 — Pair hedge-ratio SIZING evaluators — 5 December 2026
+
+- Added `total_least_squares_hedge_ratio_sizing`: Deming/orthogonal (TLS) hedge ratio estimated from exact-time-aligned **log price levels** of the target and the configured `benchmarkSymbol`. The closed-form equal-error-variance eigen solution corrects the OLS attenuation caused by noise in both series. This is distinct from the existing price-level OLS `hedge_ratio_beta` and the `rolling_ols_hedge_stability_risk_filter` diagnostic.
+- Added `rolling_beta_hedge_ratio_sizing`: ordinary least-squares slope of target on peer **log returns** using only the most recent 60 aligned observations. This is distinct from the full-sample price-level OLS hedge beta and from the stability diagnostic.
+- Both emit a bounded, non-directional magnitude `|beta| / (1 + |beta|)` in [0,1] through the separate SIZING path. They are research sizing inputs, never alpha, never a capital recommendation and never connected to order execution.
+- Strict input contract: >=257 candles per side, exact openTime equality, strictly increasing timeframe-spaced timestamps, no future or duplicate candles, positive finite closes, non-degenerate return variance and a benchmark peer series. Missing/misaligned/flat/short data fails closed.
+- Registry **188** (20 core +168 batch); exact catalogue coverage **164/228**, **64 remain**; four helpers outside the catalogue. Offline checksum-verified BTC/ETH M5 fixture: **188 registered /138 active**; the two new formulas are unavailable on that two-asset sample because it does not satisfy their strict alignment/sample contract. No in-sample score is claimed for them.
+- Verification: `node --test test/quant-formula-batch42.test.js` 5/5, including a synthetic noise-in-both-series test where TLS is closer to the true slope than OLS, a rolling-window beta test, sign-invariance and fail-closed cases. Local `npm test` on the working head: **543/543 passed**. Strict TypeScript clean. Remote security/scientific/PostgreSQL/browser gates must still pass on the pushed exact head before merge.
+- Live orders, withdrawals, paid services and production deployment remain OFF/unverified.
 - Direction-number provenance: Joe & Kuo (2008), new-joe-kuo-6.21201, BSD-3-Clause; SciPy's QMC Sobol implementation and published Joe-Kuo reference data used for independent validation.
 - Exact-head CI for original code commit c9a19d0fe734ecb1622e4273ecb4d2b1bf2a851b passed all test/security/scientific/browser workflows; a CI-generated public-report commit followed. Re-run all checks on the latest branch head before merge.
 - Live trading/orders/withdrawals and paid resources remain OFF; production main/Hostless unchanged/unverified.
