@@ -83,15 +83,28 @@ Deno.serve(async (req: Request) => {
     ]);
     const btc = parseCandles(btcRaw, intervalMs, now), eth = parseCandles(ethRaw, intervalMs, now);
     const candles = symbol === "BTCUSDT" ? btc : eth;
+    const ticker = parseTicker(tickerRaw, symbol);
+    const orderBook = parseOrderBook(depthRaw);
     const snapshot = createDefaultEngine().evaluateAll({
       symbol, timeframe: timeframe as TimeframeId, candles, benchmarkCandles: btc,
       peerCandles: { BTCUSDT: btc, ETHUSDT: eth },
-      ticker: parseTicker(tickerRaw, symbol), orderBook: parseOrderBook(depthRaw), now,
+      ticker, orderBook, now,
     });
     const evaluated = snapshot.formulas.filter((formula) => formula.raw !== null).length;
-    const asOf = new Date(candles[candles.length - 1]!.openTime + intervalMs).toISOString();
+    const sourceBarAsOf = new Date(candles[candles.length - 1]!.openTime + intervalMs).toISOString();
+    // Signal evaluation time is distinct from the source bar close; the worker
+    // validates the generated signal and the market snapshot independently.
+    const asOf = new Date(now).toISOString();
+    const referencePrice = (ticker.bidPrice + ticker.askPrice) / 2;
+    const market = {
+      symbol, ticker,
+      orderBook: { bids: orderBook.bids.slice(0, 10), asks: orderBook.asks.slice(0, 10) },
+      lastPrice: referencePrice, updatedAt: now,
+    };
     return reply({
-      schema_version: "quant-agent-result.v1", status: "analysis_complete", symbol, timeframe, as_of: asOf,
+      schema_version: "quant-agent-result.v1", status: "analysis_complete", symbol, timeframe,
+      as_of: asOf, generated_at: asOf, source_bar_as_of: sourceBarAsOf, reference_price: referencePrice,
+      market,
       source: "binance-usdm-public-rest",
       engine: { formula_count: snapshot.formulas.length, evaluated_count: evaluated, unavailable_count: snapshot.formulas.length - evaluated },
       snapshot: {
