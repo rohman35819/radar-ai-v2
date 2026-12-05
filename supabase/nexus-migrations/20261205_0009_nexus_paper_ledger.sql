@@ -496,10 +496,10 @@ begin
      or (v_market->>'updatedAt') is null
      or (v_market->>'updatedAt')::numeric > v_now_ms
      or (v_now_ms - (v_market->>'updatedAt')::numeric) > 90000
-     or case when jsonb_typeof(v_market->'orderBook'->'bids') = 'array'
-       then jsonb_array_length(v_market->'orderBook'->'bids') < 5 else true end
-     or case when jsonb_typeof(v_market->'orderBook'->'asks') = 'array'
-       then jsonb_array_length(v_market->'orderBook'->'asks') < 5 else true end
+     or (case when jsonb_typeof(v_market->'orderBook'->'bids') = 'array'
+       then jsonb_array_length(v_market->'orderBook'->'bids') < 5 else true end)
+     or (case when jsonb_typeof(v_market->'orderBook'->'asks') = 'array'
+       then jsonb_array_length(v_market->'orderBook'->'asks') < 5 else true end)
      or (v_market->'ticker'->>'bidPrice') is null
      or (v_market->'ticker'->>'askPrice') is null
      or (v_market->'ticker'->>'bidPrice')::numeric <= 0
