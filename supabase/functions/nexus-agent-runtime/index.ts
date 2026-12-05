@@ -10,10 +10,9 @@ const db = createClient(url, service, { auth: { persistSession: false, autoRefre
 // Opt-in only. The environment flag is deliberately absent from production until
 // Divisi 01/05 approval, Quant directional signal readiness and Testnet-free paper drills.
 const PAPER_WORKER_ENABLED = Deno.env.get("NEXUS_PAPER_WORKER_ENABLED") === "true";
-const ALLOWED_WORKER_TASKS = new Set([
-  "system.healthcheck", "knowledge.ingest", "quant.analyze",
-  ...(PAPER_WORKER_ENABLED ? ["paper.cycle"] : []),
-]);
+const ALLOWED_WORKER_TASKS = new Set(["system.healthcheck", "knowledge.ingest", "quant.analyze"]);
+const isAllowedWorkerTask = (taskType: string) =>
+  ALLOWED_WORKER_TASKS.has(taskType) || (taskType === "paper.cycle" && PAPER_WORKER_ENABLED);
 const response = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
@@ -137,7 +136,7 @@ Deno.serve(async (req: Request) => {
   let succeeded = false;
   let detail = "";
   try {
-    if (!ALLOWED_WORKER_TASKS.has(task.task_type)) throw new Error("task_type_not_allowed");
+    if (!isAllowedWorkerTask(task.task_type)) throw new Error("task_type_not_allowed");
 
     if (task.task_type === "system.healthcheck") {
       succeeded = true;
