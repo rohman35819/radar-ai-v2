@@ -1,33 +1,27 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { extractQuantRequest } = require('../supabase/functions/nexus-chat/quant-request.mjs');
+let extractQuantRequest;
+test.before(async () => { ({ extractQuantRequest } = await import('../supabase/functions/nexus-chat/quant-request.mjs')); });
 
 test('parses ACTUSDT and the Indonesian phrase time prime 15', () => {
   assert.deepEqual(extractQuantRequest('koin actusdt long apa short untuk time prime 15'), {
     shouldDispatch: true, symbol: 'ACTUSDT', timeframe: 'M15', reason: 'explicit_market_analysis'
   });
 });
-
 test('does not dispatch a market task for general automation discussion', () => {
   const result = extractQuantRequest('kenapa harus membuat tugas dulu, saya mau trading manual sambil menunggu otomatisasi trading');
   assert.equal(result.shouldDispatch, false);
 });
-
 test('a short confirmation reuses the exact prior assistant Quant offer', () => {
-  const prior = [
-    { role: 'assistant', content: 'Apakah saya dapat memulai tugas quant.analyze untuk ACT/USDT 15 menit?' }
-  ];
+  const prior = [{ role: 'assistant', content: 'Apakah saya dapat memulai tugas quant.analyze untuk ACT/USDT 15 menit?' }];
   assert.deepEqual(extractQuantRequest('coba, saya mau liat', prior), {
     shouldDispatch: true, symbol: 'ACTUSDT', timeframe: 'M15', reason: 'confirmed_prior_quant_offer'
   });
 });
-
 test('does not infer a coin from an unrelated previous conversation', () => {
-  const prior = [{ role: 'assistant', content: 'Saya siap membantu RADAR AI.' }];
-  assert.equal(extractQuantRequest('coba', prior).shouldDispatch, false);
+  assert.equal(extractQuantRequest('coba', [{ role: 'assistant', content: 'Saya siap membantu RADAR AI.' }]).shouldDispatch, false);
 });
-
 test('accepts common explicit timeframe forms', () => {
   assert.equal(extractQuantRequest('ACTUSDT short M15').timeframe, 'M15');
   assert.equal(extractQuantRequest('ACT/USDT long 15 menit').timeframe, 'M15');
