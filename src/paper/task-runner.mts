@@ -42,7 +42,7 @@ export interface PaperCycleExecution {
 export type PaperCycleExecutor = (request: PaperCycleRequest) => Promise<PaperCycleExecution | null>;
 
 export interface PaperTaskRunResult {
-  readonly status: 'idle' | 'completed' | 'replayed' | 'retried' | 'dead_letter' | 'denied' | 'failure';
+  readonly status: 'idle' | 'completed' | 'no_action' | 'replayed' | 'retried' | 'dead_letter' | 'denied' | 'failure';
   readonly reasons: readonly string[];
   readonly task_id: string | null;
   readonly revision: number | null;
@@ -94,8 +94,8 @@ export class PaperTaskRunner {
     if (!Number.isInteger(lease) || lease < 30 || lease > 300) throw new Error('PAPER_RUNNER_INVALID_LEASE');
     const feeBps = config.fee_bps ?? 4;
     const slippageBps = config.slippage_bps ?? 1;
-    if (!Number.isFinite(feeBps) || feeBps < 0 || feeBps > 100
-      || !Number.isFinite(slippageBps) || slippageBps < 0 || slippageBps > 100) throw new Error('PAPER_RUNNER_INVALID_COST');
+    if (!Number.isFinite(feeBps) || feeBps < 0 || feeBps > 10
+      || !Number.isFinite(slippageBps) || slippageBps < 0 || slippageBps > 10) throw new Error('PAPER_RUNNER_INVALID_COST');
     this.config = { ...config, max_exposure: maxExposure, max_age_ms: maxAge, fee_bps: feeBps, slippage_bps: slippageBps };
     this.now = config.now ?? Date.now;
     this.worker = config.worker_id ?? 'paper-cycle-worker';
@@ -211,9 +211,11 @@ export class PaperTaskRunner {
         fee_bps: this.config.fee_bps ?? 4, slippage_bps: this.config.slippage_bps ?? 1,
       });
       if (!execution) {
-        await this.config.rpc.finish(task, this.worker, task.fencing_token, false, 'EXECUTION_FAILED', null, nowMs);
-        await this.audit(taskId, 'paper.execution_failed', 'failure', 'EXECUTION_FAILED');
-        return { status: 'failure', reasons: ['EXECUTION_FAILED'], task_id: taskId, revision: null };
+        // A valid signal may produce no transition (position cap/cooldown/filters).
+        // Finalize as a no-op; never invent an intent or synthetic fill.
+        await this.config.rpc.finish(task, this.worker, task.fencing_token, true, 'paper.no_action', null, nowMs);
+        await this.audit(taskId, 'paper.no_action', 'success', 'NO_ENGINE_FILL_EVENT');
+        return { status: 'no_action', reasons: ['NO_ENGINE_FILL_EVENT'], task_id: taskId, revision: null };
       }
       const { state, fill } = execution;
       if (fill.intent_id !== taskId || fill.fill_id !== `${taskId}:paper-fill`
