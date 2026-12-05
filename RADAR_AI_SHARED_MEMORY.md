@@ -107,3 +107,8 @@
 - `feat/github-task-relay-p0`: reuse existing `WorkerRpc` + `evaluateTaskAdmission`; GitHub issues are task descriptors, not a second queue. Strict allowlisted contract rejects spoofed/unauthorized/expired/injection/path-escape/secret-like tasks. Foreground script is `--once --dry-run` only and never prints the gh token.
 - Local evidence: relay tests 6/6, full `npm test` 561/561, strict TypeScript clean, script syntax clean.
 - Device round-trip NOT run. Background/Doze persistence NOT claimed. No merge/deploy/secret/order/withdrawal. Report channel in this PR is a PR/branch artifact, not issue comments: the available token cannot write issue comments (403).
+
+## Paper fee/slippage ledger — 5 Dec 2026
+- Branch `feat/paper-fee-ledger-p0` adds deterministic fee/slippage accounting, reconciliation and an idempotent durable fill ledger; runner records one fill per completed cycle. Targets develop after PR #311.
+- Local evidence: accounting tests 5/5, full `npm test` 560/560, strict TypeScript clean.
+- Still OPEN: position-level entry/exit PnL matching, live-price reconciliation, NEXUS queue wiring, Testnet drill. No live/withdrawal activation.

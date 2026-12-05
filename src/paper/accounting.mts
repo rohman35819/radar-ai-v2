@@ -1,0 +1,139 @@
+/**
+ * Deterministic paper accounting and ledger reconciliation (Divisi 03/05/07).
+ * Pure functions: no network, no credentials, no order submission. All outputs
+ * are fail-closed on malformed or bounded-input-violating data.
+ */
+import type { PaperFill, PaperIntent } from './durable-store.mts';
+
+export interface ExecutionCost {
+  readonly execution_price: number;
+  readonly fee_usd: number;
+  readonly slippage_usd: number;
+}
+
+export interface AccountSummary {
+  readonly starting_cash_usd: number;
+  readonly cash_usd: number;
+  readonly fees_usd: number;
+  readonly slippage_usd: number;
+  readonly realised_pnl_usd: number;
+  readonly open_notional_usd: number;
+  readonly equity_usd: number;
+  readonly fill_count: number;
+}
+
+export interface LedgerReconciliation {
+  readonly matched: readonly string[];
+  readonly missing: readonly string[];
+  readonly unexpected: readonly string[];
+  readonly mismatched: readonly { intent_id: string; fields: readonly string[] }[];
+  readonly balanced: boolean;
+}
+
+function finitePositive(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0;
+}
+
+/** Entry pays slippage up, exit receives slippage down; fee is charged on execution notional. */
+export function computeExecution(
+  referencePrice: number, quantity: number, side: 'ENTRY' | 'EXIT',
+  feeBps: number, slippageBps: number,
+): ExecutionCost | null {
+  if (!finitePositive(referencePrice) || !finitePositive(quantity)
+    || (side !== 'ENTRY' && side !== 'EXIT')
+    || typeof feeBps !== 'number' || !Number.isFinite(feeBps) || feeBps < 0 || feeBps > 100
+    || typeof slippageBps !== 'number' || !Number.isFinite(slippageBps) || slippageBps < 0 || slippageBps > 100) {
+    return null;
+  }
+  const slip = slippageBps / 10_000;
+  const fee = feeBps / 10_000;
+  const executionPrice = side === 'ENTRY' ? referencePrice * (1 + slip) : referencePrice * (1 - slip);
+  const feeUsd = executionPrice * quantity * fee;
+  const slippageUsd = referencePrice * quantity * slip;
+  if (![executionPrice, feeUsd, slippageUsd].every((value) => Number.isFinite(value) && value >= 0)) return null;
+  return { execution_price: executionPrice, fee_usd: feeUsd, slippage_usd: slippageUsd };
+}
+
+function isFill(value: unknown): value is PaperFill {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const f = value as Record<string, unknown>;
+  return typeof f.fill_id === 'string' && typeof f.intent_id === 'string'
+    && (f.side === 'ENTRY' || f.side === 'EXIT')
+    && finitePositive(f.quantity) && finitePositive(f.reference_price) && finitePositive(f.execution_price)
+    && typeof f.fee_usd === 'number' && Number.isFinite(f.fee_usd) && f.fee_usd >= 0
+    && typeof f.slippage_usd === 'number' && Number.isFinite(f.slippage_usd) && f.slippage_usd >= 0
+    && typeof f.realized_pnl_usd === 'number' && Number.isFinite(f.realized_pnl_usd);
+}
+
+/** Cash is reduced by entry notional+fees and increased by exit notional-fees. */
+export function summarizeAccount(fills: readonly unknown[], startingCashUsd: number): AccountSummary | null {
+  if (!Array.isArray(fills) || fills.length > 500 || !finitePositive(startingCashUsd) || !fills.every(isFill)) return null;
+  const seen = new Set<string>();
+  let cash = startingCashUsd;
+  let fees = 0;
+  let slippage = 0;
+  let realised = 0;
+  let entryNotional = 0;
+  let exitNotional = 0;
+  let openQuantity = 0;
+  for (const fill of fills) {
+    if (seen.has(fill.fill_id)) return null;
+    seen.add(fill.fill_id);
+    const notional = fill.execution_price * fill.quantity;
+    if (!Number.isFinite(notional) || notional <= 0) return null;
+    cash += fill.side === 'ENTRY' ? -(notional + fill.fee_usd) : (notional - fill.fee_usd);
+    fees += fill.fee_usd;
+    slippage += fill.slippage_usd;
+    realised += fill.realized_pnl_usd;
+    if (fill.side === 'ENTRY') { entryNotional += notional; openQuantity += fill.quantity; }
+    else { exitNotional += notional; openQuantity -= fill.quantity; }
+    if (![cash, fees, slippage, realised, entryNotional, exitNotional, openQuantity].every(Number.isFinite)) return null;
+  }
+  if (openQuantity < -1e-9) return null;
+  const openNotional = openQuantity > 1e-9 ? Math.max(0, entryNotional - exitNotional) : 0;
+  return {
+    starting_cash_usd: startingCashUsd,
+    cash_usd: cash,
+    fees_usd: fees,
+    slippage_usd: slippage,
+    realised_pnl_usd: realised,
+    open_notional_usd: Math.max(0, openNotional),
+    equity_usd: cash + Math.max(0, openNotional),
+    fill_count: fills.length,
+  };
+}
+
+/** Compares durable intents against durable fills by intent_id and side. */
+export function reconcileLedger(intents: readonly unknown[], fills: readonly unknown[]): LedgerReconciliation | null {
+  if (!Array.isArray(intents) || !Array.isArray(fills) || intents.length > 500 || fills.length > 500) return null;
+  const validIntents = intents.filter((value): value is PaperIntent => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+    const i = value as Record<string, unknown>;
+    return typeof i.idempotency_key === 'string' && typeof i.intent_id === 'string'
+      && (i.side === 'ENTRY' || i.side === 'EXIT') && finitePositive(i.reference_price);
+  });
+  if (validIntents.length !== intents.length || !fills.every(isFill)) return null;
+  const byIntent = new Map(validIntents.map((intent) => [intent.intent_id, intent]));
+  const seenFills = new Set<string>();
+  const matched: string[] = [];
+  const unexpected: string[] = [];
+  const mismatched: { intent_id: string; fields: string[] }[] = [];
+  for (const fill of fills) {
+    if (seenFills.has(fill.intent_id)) {
+      mismatched.push({ intent_id: fill.intent_id, fields: ['duplicate_fill'] });
+      continue;
+    }
+    seenFills.add(fill.intent_id);
+    const intent = byIntent.get(fill.intent_id);
+    if (!intent) { unexpected.push(fill.intent_id); continue; }
+    const fields: string[] = [];
+    if (intent.side !== fill.side) fields.push('side');
+    if (intent.symbol !== fill.symbol) fields.push('symbol');
+    if (intent.reference_price !== fill.reference_price) fields.push('reference_price');
+    if (fields.length > 0) mismatched.push({ intent_id: intent.intent_id, fields });
+    else matched.push(intent.intent_id);
+  }
+  const missing = validIntents.map((intent) => intent.intent_id).filter((id) => !seenFills.has(id));
+  const balanced = missing.length === 0 && unexpected.length === 0 && mismatched.length === 0;
+  return { matched: matched.sort(), missing: missing.sort(), unexpected: unexpected.sort(), mismatched, balanced };
+}

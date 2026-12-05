@@ -47,6 +47,21 @@ export interface PaperIntent {
   readonly status: 'recorded' | 'rejected';
 }
 
+export interface PaperFill {
+  readonly fill_id: string;
+  readonly intent_id: string;
+  readonly symbol: string;
+  readonly side: 'ENTRY' | 'EXIT';
+  readonly quantity: number;
+  readonly reference_price: number;
+  readonly execution_price: number;
+  readonly fee_usd: number;
+  readonly slippage_usd: number;
+  readonly realized_pnl_usd: number;
+  readonly timestamp: string;
+  readonly provenance_ref: string;
+}
+
 export interface PaperAuditEvent {
   readonly id: string;
   readonly timestamp: string;
@@ -108,6 +123,23 @@ function isIntent(value: unknown): value is PaperIntent {
     && !SECRET.test(i.provenance_ref) && (i.status === 'recorded' || i.status === 'rejected');
 }
 
+function isFill(value: unknown): value is PaperFill {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const f = value as Record<string, unknown>;
+  return typeof f.fill_id === 'string' && /^[A-Za-z0-9._:-]{1,96}$/.test(f.fill_id)
+    && typeof f.intent_id === 'string' && /^[A-Za-z0-9._:-]{1,96}$/.test(f.intent_id)
+    && typeof f.symbol === 'string' && /^[A-Z0-9]{5,20}$/.test(f.symbol)
+    && (f.side === 'ENTRY' || f.side === 'EXIT')
+    && typeof f.quantity === 'number' && Number.isFinite(f.quantity) && f.quantity > 0
+    && typeof f.reference_price === 'number' && Number.isFinite(f.reference_price) && f.reference_price > 0
+    && typeof f.execution_price === 'number' && Number.isFinite(f.execution_price) && f.execution_price > 0
+    && typeof f.fee_usd === 'number' && Number.isFinite(f.fee_usd) && f.fee_usd >= 0
+    && typeof f.slippage_usd === 'number' && Number.isFinite(f.slippage_usd) && f.slippage_usd >= 0
+    && typeof f.realized_pnl_usd === 'number' && Number.isFinite(f.realized_pnl_usd)
+    && isIso(f.timestamp) && typeof f.provenance_ref === 'string' && f.provenance_ref.length <= 512
+    && !SECRET.test(f.provenance_ref);
+}
+
 function isAudit(value: unknown): value is PaperAuditEvent {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const a = value as Record<string, unknown>;
@@ -129,6 +161,8 @@ export interface PaperDurableStore {
   setControl(patch: { paused?: boolean; kill_switch?: boolean }, actor: string, reason: string): Promise<PaperControl>;
   recordIntent(intent: PaperIntent): Promise<{ record: PaperIntent; duplicate: boolean }>;
   listIntents(): Promise<readonly PaperIntent[]>;
+  recordFill(fill: PaperFill): Promise<{ record: PaperFill; duplicate: boolean }>;
+  listFills(): Promise<readonly PaperFill[]>;
   appendAudit(event: PaperAuditEvent): Promise<void>;
   listAudit(): Promise<readonly PaperAuditEvent[]>;
 }
@@ -147,6 +181,7 @@ export function createPaperDurableStore(options: {
   const statePath = `${dir}/paper-state.json`;
   const controlPath = `${dir}/paper-control.json`;
   const intentsPath = `${dir}/paper-intents.json`;
+  const fillsPath = `${dir}/paper-fills.json`;
   const auditPath = `${dir}/paper-audit.json`;
   let chain: Promise<unknown> = Promise.resolve();
   let tempCounter = 0;
@@ -270,6 +305,36 @@ export function createPaperDurableStore(options: {
         if (value === null) return [];
         if (!Array.isArray(value) || !value.every(isIntent)) fail('PAPER_STORE_INTENTS_CORRUPT');
         return value as PaperIntent[];
+      });
+    },
+    async recordFill(fill: PaperFill) {
+      if (!isFill(fill)) fail('PAPER_STORE_INVALID_FILL');
+      return serialize(async () => {
+        await fs.mkdir(dir);
+        const value = await read(fillsPath, 'PAPER_STORE_FILLS_CORRUPT');
+        const rows: PaperFill[] = value === null ? [] : Array.isArray(value) && value.every(isFill)
+          ? value as PaperFill[] : fail('PAPER_STORE_FILLS_CORRUPT');
+        if (rows.length >= MAX_INTENTS) fail('PAPER_STORE_FILLS_FULL');
+        const existing = rows.find((row) => row.fill_id === fill.fill_id);
+        if (existing) {
+          if (existing.intent_id !== fill.intent_id || existing.symbol !== fill.symbol
+            || existing.side !== fill.side || existing.execution_price !== fill.execution_price
+            || existing.quantity !== fill.quantity || existing.fee_usd !== fill.fee_usd) {
+            fail('PAPER_STORE_FILL_CONFLICT');
+          }
+          return { record: existing, duplicate: true };
+        }
+        const next = [...rows, fill];
+        await write(fillsPath, next);
+        return { record: fill, duplicate: false };
+      });
+    },
+    async listFills(): Promise<readonly PaperFill[]> {
+      return serialize(async () => {
+        const value = await read(fillsPath, 'PAPER_STORE_FILLS_CORRUPT');
+        if (value === null) return [];
+        if (!Array.isArray(value) || !value.every(isFill)) fail('PAPER_STORE_FILLS_CORRUPT');
+        return value as PaperFill[];
       });
     },
     async appendAudit(event: PaperAuditEvent): Promise<void> {
