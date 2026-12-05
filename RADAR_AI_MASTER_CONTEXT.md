@@ -4774,6 +4774,16 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Scope limit: executor is injected; this PR proves the lifecycle and safety gates, not a live NEXUS queue integration, not fee/slippage accounting on the ledger and not Testnet. Live trading/withdrawal remain OFF.
 
 
+## 239. GitHub task relay bootstrap — Stage 2 framework (5 December 2026)
+
+- Branch `feat/github-task-relay-p0` from `develop` `28a40d3`; target `develop`, later synchronized onto the current develop head. No main write, deployment, production mutation, secret access, order or withdrawal.
+- Audit first: no existing GitHub poller exists on `develop`. Reusable contracts are `WorkerRpc` (`src/apm/worker-path.mts`: claim/start/heartbeat/finish, fencing, first-wins effects, audit), `evaluateTaskAdmission` (`src/platform/task-policy.mts`: Rp0 budget 0, concurrency 1, stage 0/1, paused/kill switch), and the canonical NEXUS worker lifecycle migration. **No second queue was created**: GitHub issues are only a task DESCRIPTOR source; leases/effects/audit stay on the existing worker contract.
+- Added `src/relay/task-contract.mts`: only a fenced `radar-task` JSON block is parsed. Owner-authored, labelled, unexpired, allowlisted task types (`repository.read_only`, `docs.patch`), `develop` base only, `relay/<uuid-prefix>` branch, bounded allowed paths, timeout, retry, approval level `stage2_isolated`. Rejects spoofed author, unknown type, wrong repository/base, path escape, prompt-injection patterns, secret-like content and expiry. Issue text is data, never shell/prompt input.
+- Added `src/relay/github-relay.mts`: `GitHubTaskRelay` uses the existing `WorkerRpc` + admission policy, bounded polling, task-id match, lease/fencing checks, workflow allowlist, bounded timeout, first-wins report effect, structured redacted report and audit. No merge/deploy/secret/order path.
+- Added `scripts/relay-foreground.mjs` and `scripts/relay-termux-bootstrap.sh`: one setup command `bash scripts/relay-termux-bootstrap.sh`. It verifies `gh auth status` without printing the token, then runs only `--once --dry-run`, fetching labelled issues and printing a redacted validation summary. No write, commit, push or PR in this bootstrap.
+- Verification: `node --test test/github-task-relay.test.js` **6/6** (authorization, spoofing, path escape, prompt injection, secret redaction, expiry, duplicate replay, expired lease, kill switch, timeout/shutdown); full `npm test` **561/561**; strict TypeScript clean; script syntax checks clean.
+- Device status: **NOT RUN on BOS's Termux device.** No claim of a real GitHub round-trip, background/Doze survival, or always-on operation. Next device-side steps are owner-run: authenticate `gh`, run the bootstrap, create one labelled benign task, then wire an authorised Stage 2 OpenCode worker to a canonical `WorkerRpc` adapter before any docs-only isolated PR.
+
 ## 238. Paper fee/slippage ledger and reconciliation (5 December 2026)
 
 - Branch `feat/paper-fee-ledger-p0` from `develop` `28a40d3` (after PR #311); targets `develop`. No main/Hostless/LIVE/order/paid change.
