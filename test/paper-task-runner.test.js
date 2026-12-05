@@ -1,0 +1,151 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const realFs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+
+const NOW = 1_760_000_000_000;
+const TASK_ID = '11111111-1111-4111-8111-111111111111';
+
+async function setup(options = {}) {
+  const [{ PaperTaskRunner }, { createPaperDurableStore }] = await Promise.all([
+    import('../src/paper/task-runner.mts'),
+    import('../src/paper/durable-store.mts'),
+  ]);
+  const dir = await realFs.mkdtemp(path.join(os.tmpdir(), 'radar-paper-runner-'));
+  const store = createPaperDurableStore({
+    dir,
+    fs: {
+      readFile: (p) => realFs.readFile(p, 'utf8'),
+      writeFile: (p, d) => realFs.writeFile(p, d, 'utf8'),
+      rename: (p, t) => realFs.rename(p, t),
+      mkdir: (p) => realFs.mkdir(p, { recursive: true }),
+    },
+    now: () => new Date(NOW).toISOString(),
+  });
+  await store.initialize();
+  if (options.killSwitch !== true) await store.setControl({ paused: false, kill_switch: false }, 'bos', 'paper cycle test');
+
+  const calls = { claim: 0, start: 0, heartbeat: 0, finish: [], audit: [], effects: [] };
+  let executorCalls = 0;
+  const task = {
+    task_id: TASK_ID, task_type: options.taskType || 'paper.cycle',
+    autonomy_stage: 'observe', fencing_token: 7, lease_owner: '',
+    lease_expires_at_ms: options.leaseExpired ? NOW : NOW + 90_000,
+    attempt_count: 1, max_attempts: 3, status: 'claimed',
+  };
+  const rpc = {
+    calls,
+    async controls() {
+      return {
+        worker_enabled: true, paused: false, kill_switch: false,
+        autonomy_stage: 0, daily_budget_usd: 0, max_concurrency: 1,
+      };
+    },
+    async claim() { calls.claim += 1; return options.noTask ? null : { ...task }; },
+    async start(t, w, token) { calls.start += 1; return token === t.fencing_token; },
+    async heartbeat(t, w, token) { calls.heartbeat += 1; return token === t.fencing_token; },
+    async finish(t, w, token, success, outputRef, error) {
+      calls.finish.push({ success, outputRef, error });
+      return token === t.fencing_token;
+    },
+    async hasEffect() { return false; },
+    async recordEffect() { return true; },
+    async audit(event) { calls.audit.push(event); },
+  };
+  const executor = async () => {
+    executorCalls += 1;
+    return {
+      status: 'SCANNING', equityUsd: 100, realisedPnlUsd: 0,
+      openPositions: [], log: [], equityCurve: [], lastEvaluatedAt: NOW,
+      paperOnly: true, liveTrading: false,
+    };
+  };
+  const runner = new PaperTaskRunner({
+    rpc, store, executor, now: () => NOW, max_exposure: 0.1, max_age_ms: 90_000,
+  });
+  const signal = {
+    task_id: TASK_ID, symbol: 'BTCUSDT', direction: 'LONG',
+    compositeAlphaScore: 0.05, reference_price: 100,
+    as_of: new Date(options.stale ? NOW - 200_000 : NOW - 1_000).toISOString(),
+    provenance_ref: 'https://github.com/rohman35819/radar-ai-v2/issues/287',
+    valid: options.invalidSignal ? false : true,
+  };
+  return { runner, store, rpc, calls, executor, getExecutorCalls: () => executorCalls, signal, PaperTaskRunner };
+}
+
+test('paper cycle runs through admission, lease, risk gate and durable ledger', async () => {
+  const ctx = await setup();
+  const result = await ctx.runner.run(ctx.signal);
+  assert.equal(result.status, 'completed');
+  assert.equal(result.task_id, TASK_ID);
+  assert.equal(result.revision, 1);
+  assert.equal(ctx.getExecutorCalls(), 1);
+  assert.equal(ctx.calls.claim, 1);
+  assert.equal(ctx.calls.start, 1);
+  assert.equal(ctx.calls.heartbeat, 1);
+  assert.equal(ctx.calls.finish[0].success, true);
+  assert.equal((await ctx.store.load()).revision, 1);
+  const intents = await ctx.store.listIntents();
+  assert.equal(intents.length, 1);
+  assert.equal(intents[0].status, 'recorded');
+  assert.equal(intents[0].idempotency_key, `${TASK_ID}:paper-cycle`);
+  assert.ok(ctx.calls.audit.some((event) => event.action === 'paper.cycle_completed'));
+});
+
+test('replayed task is not executed twice and reports replayed', async () => {
+  const ctx = await setup();
+  assert.equal((await ctx.runner.run(ctx.signal)).status, 'completed');
+  const replay = await ctx.runner.run(ctx.signal);
+  assert.equal(replay.status, 'replayed');
+  assert.equal(ctx.getExecutorCalls(), 1);
+  assert.equal((await ctx.store.listIntents()).length, 1);
+  assert.equal((await ctx.store.load()).revision, 1);
+});
+
+test('stale signal is denied by the risk gate and writes no paper state', async () => {
+  const ctx = await setup({ stale: true });
+  const result = await ctx.runner.run(ctx.signal);
+  assert.equal(result.status, 'denied');
+  assert.ok(result.reasons.includes('STALE_DATA'));
+  assert.equal(ctx.getExecutorCalls(), 0);
+  assert.equal(await ctx.store.load(), null);
+  assert.equal((await ctx.store.listIntents())[0].status, 'rejected');
+  assert.match(ctx.calls.finish[0].outputRef, /RISK_DENIED/);
+});
+
+test('durable kill switch denies before any task is claimed', async () => {
+  const ctx = await setup({ killSwitch: true });
+  const result = await ctx.runner.run(ctx.signal);
+  assert.equal(result.status, 'denied');
+  assert.ok(result.reasons.includes('KILL_SWITCH_ON'));
+  assert.equal(ctx.calls.claim, 0);
+  assert.equal(ctx.getExecutorCalls(), 0);
+});
+
+test('non-paper task type and expired lease fail closed', async () => {
+  const wrongType = await setup({ taskType: 'trade.live' });
+  const deniedType = await wrongType.runner.run(wrongType.signal);
+  assert.equal(deniedType.status, 'denied');
+  assert.ok(deniedType.reasons.includes('TASK_TYPE_NOT_ALLOWED'));
+  assert.equal(wrongType.getExecutorCalls(), 0);
+  assert.equal(wrongType.calls.finish[0].success, false);
+
+  const expired = await setup({ leaseExpired: true });
+  const deniedLease = await expired.runner.run(expired.signal);
+  assert.equal(deniedLease.status, 'denied');
+  assert.ok(deniedLease.reasons.includes('LEASE_EXPIRED'));
+  assert.equal(expired.getExecutorCalls(), 0);
+});
+
+test('malformed signal and invalid configuration cannot start a cycle', async () => {
+  const ctx = await setup();
+  const denied = await ctx.runner.run({ ...ctx.signal, task_id: 'wrong-task' });
+  assert.equal(denied.status, 'denied');
+  assert.ok(denied.reasons.includes('SIGNAL_CONTRACT_INVALID'));
+  assert.equal(ctx.getExecutorCalls(), 0);
+  const { PaperTaskRunner } = ctx;
+  assert.throws(() => new PaperTaskRunner({}), /PAPER_RUNNER_INVALID_CONFIG/);
+});
