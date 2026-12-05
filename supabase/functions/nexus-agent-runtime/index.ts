@@ -181,7 +181,7 @@ Deno.serve(async (req: Request) => {
         candlesByTimeframe: { M5: [], M15: [], M30: [], H1: [], H4: [], D1: [] },
         lastPrice: rawMarket.lastPrice,
         updatedAt: rawMarket.updatedAt,
-      } as SymbolMarketData;
+      } as unknown as SymbolMarketData;
       const execution = parsed.execution && typeof parsed.execution === "object"
         ? parsed.execution as Record<string, unknown> : {};
       const feeBps = typeof execution.fee_bps === "number" ? execution.fee_bps : 4;
