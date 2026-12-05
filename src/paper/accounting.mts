@@ -155,7 +155,7 @@ export function reconcileLedger(intents: readonly unknown[], fills: readonly unk
   return { matched: matched.sort(), missing: missing.sort(), unexpected: unexpected.sort(), mismatched, balanced };
 }
 
-interface OpenLot { quantity: number; price: number; symbol: string; side: 'LONG' | 'SHORT'; margin: number; entryFee: number; }
+interface OpenLot { quantity: number; price: number; symbol: string; side: 'LONG' | 'SHORT'; margin: number; entryFee: number; feeRate: number; slippageRate: number; }
 
 /** FIFO position ledger: realised PnL on exit, unrealised PnL from supplied marks. */
 export function computePositionLedger(
@@ -179,7 +179,9 @@ export function computePositionLedger(
       const margin = typeof fill.margin_usd === 'number' && fill.margin_usd > 0 ? fill.margin_usd : notional;
       cash -= margin + fill.fee_usd;
       lots.push({ quantity: fill.quantity, price: fill.execution_price, symbol: fill.symbol,
-        side: fill.side === 'ENTRY_LONG' ? 'LONG' : 'SHORT', margin, entryFee: fill.fee_usd });
+        side: fill.side === 'ENTRY_LONG' ? 'LONG' : 'SHORT', margin, entryFee: fill.fee_usd,
+        feeRate: fill.execution_price * fill.quantity > 0 ? fill.fee_usd / (fill.execution_price * fill.quantity) : 0,
+        slippageRate: fill.reference_price * fill.quantity > 0 ? fill.slippage_usd / (fill.reference_price * fill.quantity) : 0 });
       continue;
     }
     let remaining = fill.quantity;
@@ -210,7 +212,9 @@ export function computePositionLedger(
   for (const lot of lots) {
     const mark = marks[lot.symbol];
     if (!finitePositive(mark)) return null;
-    unrealised += (mark - lot.price) * lot.quantity * (lot.side === 'LONG' ? 1 : -1);
+    const liquidationPrice = Math.round(mark * (lot.side === 'LONG' ? 1 - lot.slippageRate : 1 + lot.slippageRate) * 1e10) / 1e10;
+    const estimatedExitFee = Math.round(liquidationPrice * lot.quantity * lot.feeRate * 1e8) / 1e8;
+    unrealised += (liquidationPrice - lot.price) * lot.quantity * (lot.side === 'LONG' ? 1 : -1) - estimatedExitFee;
     const entry = grouped.get(lot.symbol) ?? { quantity: 0, cost: 0 };
     entry.quantity += lot.quantity;
     entry.cost += lot.price * lot.quantity;
