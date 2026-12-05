@@ -127,10 +127,19 @@ test('PaperTaskRunner can run one cycle through the canonical RPC adapter', asyn
   });
   const runner = new runnerModule.PaperTaskRunner({
     rpc, store, now: () => NOW, max_exposure: 1,
-    executor: async () => ({
-      status: 'SCANNING', equityUsd: 100, realisedPnlUsd: 0,
-      openPositions: [], log: [], equityCurve: [], lastEvaluatedAt: NOW,
-      paperOnly: true, liveTrading: false,
+    executor: async (request) => ({
+      state: {
+        status: 'SCANNING', equityUsd: 100, realisedPnlUsd: 0,
+        openPositions: [], log: [], equityCurve: [], lastEvaluatedAt: NOW,
+        paperOnly: true, liveTrading: false,
+      },
+      fills: [{
+        fill_id: `${request.signal.task_id}:paper-fill:entry`, intent_id: request.signal.task_id,
+        symbol: request.signal.symbol, side: 'ENTRY', quantity: 0.5,
+        reference_price: request.signal.reference_price, execution_price: request.signal.reference_price * 1.0001,
+        fee_usd: 0.002, slippage_usd: 0.005, realized_pnl_usd: 0,
+        timestamp: new Date(request.nowMs).toISOString(), provenance_ref: request.signal.provenance_ref,
+      }],
     }),
   });
   const result = await runner.run({
