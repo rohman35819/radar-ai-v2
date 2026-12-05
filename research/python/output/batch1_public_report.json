@@ -16,7 +16,7 @@
     "peer_checksum_sha256": "8fe9f87d2ac61492ed78069c24a37c6bedff4d0225b3f7ead348837886ecaccc"
   },
   "engine": {
-    "registered": 189,
+    "registered": 191,
     "batch1": 33,
     "batch2": 15,
     "batch3": 3,
@@ -58,7 +58,10 @@
     "batch39": 1,
     "batch40": 1,
     "batch41": 1,
-    "active": 139,
+    "batch42": 2,
+    "batch43": 1,
+    "batch44": 2,
+    "active": 141,
     "active_batch1": 33,
     "active_batch2": 15,
     "active_batch3": 3,
@@ -100,10 +103,13 @@
     "active_batch39": 1,
     "active_batch40": 1,
     "active_batch41": 1,
+    "active_batch42": 0,
+    "active_batch43": 1,
+    "active_batch44": 2,
     "composite_alpha_score": 0,
     "role_scores": {
       "SIGNAL": 0,
-      "RISK_FILTER": 0.5051384793030678,
+      "RISK_FILTER": 0.5105915254014436,
       "RET": 0,
       "SIZING": 0.4146694695055599
     }
@@ -370,6 +376,42 @@
       "role": "RISK_FILTER",
       "raw": 0.609833470622062,
       "normalized": 0.609833470622062
+    }
+  ],
+  "batch42_formulas": [
+    {
+      "id": "total_least_squares_hedge_ratio_sizing",
+      "role": "SIZING",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "rolling_beta_hedge_ratio_sizing",
+      "role": "SIZING",
+      "raw": null,
+      "normalized": 0
+    }
+  ],
+  "batch43_formulas": [
+    {
+      "id": "phillips_perron_stationarity_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.23267130989949436,
+      "normalized": 0.23267130989949436
+    }
+  ],
+  "batch44_formulas": [
+    {
+      "id": "zivot_andrews_stationarity_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.8323212452056185,
+      "normalized": 0.8323212452056185
+    },
+    {
+      "id": "har_realized_volatility_signal",
+      "role": "SIGNAL",
+      "raw": 0.47301899537857656,
+      "normalized": 0
     }
   ],
   "batch20_formulas": [
@@ -911,7 +953,7 @@
     }
   ],
   "risk_filter": {
-    "full_window_strength": 0.5101913504462963,
+    "full_window_strength": 0.5156052982573774,
     "rolling_window_size": 80,
     "rolling_step": 5,
     "windows": 44,
