@@ -469,3 +469,11 @@ Do not report offline autonomy until scheduler, durable queue/state, worker runt
 - No production activation: PR #343 remains draft/unmerged; production migration and Edge Worker wiring remain OFF.
 
 - Final close-log parity: closed trades persist entry and exit slippage separately; both local atomic commit and SQL RPC verify the closed trade log, cumulative fees/slippage, gross PnL, and net realized-PnL delta against the prior position and actual exit fill.
+
+
+## Handoff — Paper Worker vertical slice (5 Dec 2026)
+- Canonical draft PR #343: https://github.com/rohman35819/radar-ai-v2/pull/343. Exact code head `f31fd8cb3162a95f01e3353fc399df4d7e8c74d8` passed Node, strict TS, Edge Deno, Python, full disposable PostgreSQL migration/smoke, Gitleaks, Trivy and source policy.
+- Edge worker branch is implemented but opt-in only (`NEXUS_PAPER_WORKER_ENABLED=true`, currently unset/false). It reads private paper state via RPC, validates actual fresh ticker/orderbook, runs PaperExecutionEngine, and commits via one atomic SQL RPC that writes state/ledger and finalizes task.
+- Quant Agent output includes generated_at, source bar time, reference price and compact public market snapshot; runtime persists this in succeeded Quant task output. After finalization, the dormant hook can call `nexus_enqueue_paper_cycle_from_quant`. SQL gate requires approved Division04 manifest `paper_trade=true`, execute_trade=false, withdraw=false, succeeded Quant task, fresh SIGNAL_CONFIRMED direction and market snapshot. Smoke proves WARMUP_REQUIRED is rejected and a confirmed fixture can enqueue.
+- Current production remains safe: worker flag false, manifest paper_trade false, Quant Agent returns WARMUP_REQUIRED / NOT_EMITTED. No paper task, migration, deployment or live capability activated.
+- Next: solve Quant rolling-history/warmup so real directional signals can be emitted; validate walk-forward/leakage and source provenance; Divisi 01 security + Divisi 05 QA fault tests (lease/fencing, duplicate, kill switch, crash/restart, stale market). Only after approvals can controlled paper rollout be considered. Binance Futures Testnet remains separate; Live/withdrawals OFF.
