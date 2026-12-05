@@ -125,7 +125,7 @@ declare
   v_starting_cash numeric(24,8) := 10000; v_equity numeric(24,8); v_prior_equity numeric(24,8); v_revision bigint;
   v_fee_bps numeric; v_slippage_bps numeric; v_reference numeric; v_quantity numeric;
   v_execution numeric; v_fee numeric; v_slippage numeric; v_side text; v_symbol text;
-  v_provenance text; v_position jsonb; v_position_side text; v_margin numeric;
+  v_provenance text; v_position jsonb; v_trade jsonb; v_position_side text; v_margin numeric;
   v_leverage numeric; v_notional numeric; v_entry_execution numeric; v_expected_gross numeric;
   v_prior_state jsonb; v_prior_realised numeric; v_output text;
 begin
@@ -258,6 +258,9 @@ begin
     v_leverage := (v_position->>'leverage')::numeric;
     v_notional := (v_position->>'notionalUsd')::numeric;
     v_entry_execution := (v_position->>'entryPrice')::numeric;
+    select value into v_trade from jsonb_array_elements(p_state->'log')
+     where value->>'id' = p_fill->>'position_id';
+    if not found then raise exception 'paper_cycle_exit_trade_log_missing'; end if;
     if exists(select 1 from jsonb_array_elements(p_state->'openPositions') x
       where x->>'id' = p_fill->>'position_id') then
       raise exception 'paper_cycle_exit_position_still_open';
@@ -311,6 +314,19 @@ begin
       then (v_execution - v_entry_execution) * v_quantity
       else (v_entry_execution - v_execution) * v_quantity end;
     if abs(coalesce((p_fill->>'realized_pnl_usd')::numeric,0) - v_expected_gross) > 0.00000001
+       or (v_trade->>'entryPrice')::numeric is distinct from v_entry_execution
+       or (v_trade->>'quantity')::numeric is distinct from v_quantity
+       or (v_trade->>'marginUsd')::numeric is distinct from v_margin
+       or (v_trade->>'leverage')::numeric is distinct from v_leverage
+       or (v_trade->>'notionalUsd')::numeric is distinct from v_notional
+       or (v_trade->>'referenceExitPrice')::numeric is distinct from v_reference
+       or (v_trade->>'exitPrice')::numeric is distinct from v_execution
+       or (v_trade->>'grossPnlUsd')::numeric is distinct from v_expected_gross
+       or (v_trade->>'entryFeeUsd')::numeric is distinct from coalesce((v_position->>'entryFeeUsd')::numeric,0)
+       or (v_trade->>'exitFeeUsd')::numeric is distinct from v_fee
+       or (v_trade->>'exitSlippageUsd')::numeric is distinct from v_slippage
+       or abs((v_trade->>'pnlUsd')::numeric
+         - (v_expected_gross - coalesce((v_position->>'entryFeeUsd')::numeric,0) - v_fee)) > 0.00000001
        or abs(coalesce((p_state->>'realisedPnlUsd')::numeric,0) - v_prior_realised
          - (v_expected_gross - coalesce((v_position->>'entryFeeUsd')::numeric,0) - v_fee)) > 0.00000001 then
       raise exception 'paper_cycle_realized_pnl_mismatch';
