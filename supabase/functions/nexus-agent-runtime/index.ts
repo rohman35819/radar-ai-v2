@@ -238,11 +238,16 @@ Deno.serve(async (req: Request) => {
       const snapshot = result.snapshot && typeof result.snapshot === "object" ? result.snapshot as Record<string, unknown> : {};
       const diagnostics = snapshot.diagnostics && typeof snapshot.diagnostics === "object"
         ? snapshot.diagnostics as Record<string, unknown> : {};
+      const marketResult = result.market && typeof result.market === "object"
+        ? result.market as Record<string, unknown> : null;
       detail = "quant.analyze:" + JSON.stringify({
         symbol: result.symbol, timeframe: result.timeframe, as_of: result.as_of,
+        generated_at: result.generated_at, source_bar_as_of: result.source_bar_as_of,
+        direction: snapshot.direction, composite_alpha_score: snapshot.composite_alpha_score,
+        reference_price: result.reference_price,
         formula_count: engine.formula_count, evaluated_count: engine.evaluated_count,
         risk_filter_strength: snapshot.risk_filter_strength, signal_state: snapshot.signal_state,
-        diagnostics,
+        diagnostics, market: marketResult,
       });
       if (detail.length > 1900) throw new Error("quant_result_too_large");
       succeeded = true;
