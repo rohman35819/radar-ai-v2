@@ -189,3 +189,8 @@
 - No production activation: PR #343 remains draft/unmerged; production migration and Edge Worker wiring remain OFF.
 
 - Final close-log parity: closed trades persist entry and exit slippage separately; both local atomic commit and SQL RPC verify the closed trade log, cumulative fees/slippage, gross PnL, and net realized-PnL delta against the prior position and actual exit fill.
+
+
+## P0 Paper worker path — 5 Dec 2026
+- PR #343 exact head `f31fd8cb3162a95f01e3353fc399df4d7e8c74d8` CI green. Atomic ledger + `nexus_read_paper_state`, `nexus_commit_paper_cycle`, dormant opt-in Edge worker, real market snapshot validation and service-role-only Quant-to-paper enqueue gate are implemented.
+- Worker flag remains unset/false; production `paper_trade` manifest false; Quant Agent still WARMUP_REQUIRED / NOT_EMITTED. No `paper.cycle` tasks, production migration/deploy, exchange order or withdrawal. Next: fix Quant warmup/history, then Div01/Div05 QA and crash/lease/kill-switch tests.
