@@ -165,3 +165,7 @@
 - Draft PR #344 exact code head `c32bee1b0b8b6d5f0c76224dc749f403f43f5d9a`: npm, strict TS, Edge Deno, Python, disposable PostgreSQL/security smoke and branch policy passed. PR: https://github.com/rohman35819/radar-ai-v2/pull/344.
 - Margin default 3% under 10% cap, aligned to default 3x leverage / 9% notional. Alpha score is never quantity. Actual engine ENTRY/EXIT fills include position sizing metadata; adverse execution and SQL rounding aligned.
 - Current Quant Agent still returns WARMUP_REQUIRED / NOT_EMITTED; no paper cycle admission. Next: SQL payload adapter contract, then bounded worker + fault tests. No production activation.
+
+
+## Atomic paper RPC mapper — 5 Dec 2026
+- PR #344 adds pure SQL payload mapper and tests. It translates engine fills to SQL side vocabulary, canonical task/fill IDs, source Quant UUID provenance and actual position sizing metadata; validates notional/cost/state consistency. Exact code head `cddd394fc721601a2b9e010baa5331e35dd799dc` passed CI. Not wired to deployed worker. Current Quant Agent emits WARMUP_REQUIRED / NOT_EMITTED; no Paper cycle admission.
