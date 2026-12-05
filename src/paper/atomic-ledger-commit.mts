@@ -19,13 +19,18 @@ export interface AtomicPaperCommitResult {
 export async function commitAtomicPaperCycle(
   client: PaperLedgerRpcClient,
   input: AtomicPaperPayloadInput,
+  lease: { readonly worker: string; readonly fencing_token: number },
 ): Promise<AtomicPaperCommitResult> {
   if (!client || typeof client.rpc !== 'function') throw new Error('PAPER_RPC_CLIENT_INVALID');
+  if (!lease || typeof lease.worker !== 'string' || !/^[A-Za-z0-9._:-]{1,128}$/.test(lease.worker)
+    || !Number.isInteger(lease.fencing_token) || lease.fencing_token < 1) {
+    throw new Error('PAPER_RPC_LEASE_INVALID');
+  }
   const payload: AtomicPaperPayload = buildAtomicPaperPayload(input);
   const { data, error } = await client.rpc('nexus_commit_paper_cycle', {
     p_task_id: payload.p_task_id,
-    p_worker: 'nexus-edge-worker',
-    p_fencing_token: 1,
+    p_worker: lease.worker,
+    p_fencing_token: lease.fencing_token,
     p_intent: payload.p_intent,
     p_fill: payload.p_fill,
     p_state: payload.p_state,
