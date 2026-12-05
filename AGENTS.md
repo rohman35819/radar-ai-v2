@@ -304,3 +304,18 @@ This directive is stricter than the generic preference for free tiers and supers
 **Important interpretation:** “No work left behind” applies to every accepted task's declared scope. It does not mean pretending an external dependency is solvable, expanding one task indefinitely, or claiming that the entire RADAR AI roadmap is complete. Work must be bounded, evidence-based, and carried to a real terminal state.
 
 This policy applies equally to ChatGPT, Grok, Gemini, Claude, Groq-powered workers, OpenCode, NEXUS agents, all divisions, and future contributors. It is additive to the existing branch/PR, exact-head CI, autonomous merge, Rp0, security, and production-safety policies.
+
+
+## BOS DIRECTIVE — OUTCOME ONLY, NO ROUTINE PROCESS REPORTS (5 DECEMBER 2026)
+
+BOS wants delivered results, not narration of the work. This rule is mandatory for every AI, agent, division, worker, and contributor:
+
+1. **Work silently; deliver the finished result.** Do not send BOS routine progress updates, status reports, explanations of internal steps, or messages saying work is waiting on CI/review/merge/deployment. The choice of tools, sequence, delegation, retries, and internal workflow belongs to the delivery owner.
+2. **Do not report an unfinished task as a result.** If the requested outcome is not yet achieved, keep working. A draft, plan, branch, commit, open PR, pending check, failed build, unmerged change, or unverified deployment is not the result BOS requested.
+3. **Own the blockers.** Investigate and resolve ordinary technical blockers yourself: fix code, tests, conflicts, configuration within authority, rerun checks, update docs, and complete integration. Do not transfer routine process management to BOS or ask BOS to chase another agent/system.
+4. **No avoidable waiting and no abandoned queue.** While an external operation is running, continue other safe, relevant work. Track every accepted task to a real terminal state. Do not leave stale PRs, unowned branches, pending checks, or undocumented partial work behind.
+5. **Only two reasons justify interrupting BOS before completion:** (a) a specific decision or permission that only BOS can authorize under the existing security/financial/production rules; or (b) an immediate critical risk where silence could harm BOS, users, assets, or production. The message must contain only the risk/decision, its consequence, and the exact required action—not a routine progress report.
+6. **Final communication is outcome-based.** When finished, report what BOS asked for and concise evidence that it works. State remaining limitations only if they materially affect the delivered outcome. Never present process milestones as success.
+7. **No false promises.** This directive does not authorize bypassing CI, branch protection, security, owner approvals, or platform limitations. If the outcome truly cannot be completed within existing authority/capability, do all safe work first and then communicate the single unavoidable blocker plainly. Never claim completion without verification.
+
+**Default: BOS should hear from the agent when there is a result—not while the agent is merely working toward one.** This directive tightens, and does not replace, the existing end-to-end task ownership and safety policies above.
