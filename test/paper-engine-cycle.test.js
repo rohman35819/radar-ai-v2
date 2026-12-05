@@ -84,7 +84,11 @@ test('engine-backed executor opens, protects and closes a paper position with du
   assert.equal(afterEntry.state.openPositions[0].symbol, 'BTCUSDT');
   assert.ok(afterEntry.state.openPositions[0].stopLossPrice < afterEntry.state.openPositions[0].entryPrice);
   assert.ok(afterEntry.state.openPositions[0].takeProfitPrice > afterEntry.state.openPositions[0].entryPrice);
-  assert.equal((await store.listFills()).length, 1);
+  const entryFills = await store.listFills();
+  assert.equal(entryFills.length, 1);
+  assert.equal(entryFills[0].quantity, afterEntry.state.openPositions[0].quantity);
+  assert.ok(entryFills[0].execution_price > entryFills[0].reference_price);
+  assert.ok(entryFills[0].fee_usd > 0);
 
   const exitTask = '55555555-5555-4555-8555-555555555555';
   const exited = await new runnerModule.PaperTaskRunner({
@@ -97,7 +101,12 @@ test('engine-backed executor opens, protects and closes a paper position with du
   assert.equal(afterExit.state.log.length, 1);
   assert.ok(afterExit.state.realisedPnlUsd > 0);
   assert.equal(afterExit.state.log[0].reason, 'TAKE_PROFIT');
-  assert.equal((await store.listFills()).length, 2);
+  const allFills = await store.listFills();
+  assert.equal(allFills.length, 2);
+  assert.equal(allFills[1].side, 'EXIT');
+  assert.equal(allFills[1].quantity, entryFills[0].quantity);
+  assert.ok(allFills[1].execution_price < allFills[1].reference_price);
+  assert.ok(allFills[1].realized_pnl_usd > 0);
 });
 
 test('restart hydrates the same engine and does not invent a new entry', async () => {
