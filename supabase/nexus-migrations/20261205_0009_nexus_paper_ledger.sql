@@ -164,7 +164,7 @@ begin
   if not found then raise exception 'paper_cycle_lease_or_fence_invalid'; end if;
 
   select * into v_agent from nexus.agents
-   where id = v_task.assigned_agent_id and status = 'approved'
+   where id = v_task.assigned_agent_id and division_code = '04' and status = 'approved'
      and capability_manifest->>'paper_trade' = 'true'
      and capability_manifest->>'execute_trade' = 'false'
      and capability_manifest->>'withdraw' = 'false';
@@ -192,7 +192,8 @@ begin
    where id = (v_signal->>'source_task_id')::uuid and task_type = 'quant.analyze'
      and status = 'succeeded' and output_ref like 'quant.analyze:%';
   if not found then raise exception 'paper_cycle_source_task_unverified'; end if;
-  if (v_source.input_ref::jsonb->>'symbol') is distinct from (v_signal->>'symbol')
+  if v_source.assigned_agent_id is distinct from v_task.assigned_agent_id
+     or (v_source.input_ref::jsonb->>'symbol') is distinct from (v_signal->>'symbol')
      or v_signal->>'provenance_ref' is distinct from v_signal->>'source_task_id' then
     raise exception 'paper_cycle_source_provenance_mismatch';
   end if;
