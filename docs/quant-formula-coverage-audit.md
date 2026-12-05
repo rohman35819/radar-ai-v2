@@ -733,3 +733,13 @@ The generated Batch 22 bundle is committed separately as `880104f486ffeb1c919600
 - Post-merge CI: 586 Node tests passed /0 failed; Python offline 60 tests with 8 optional-dependency skips; Gitleaks and Trivy passed. Exact-head strict TypeScript, NEXUS Edge, disposable PostgreSQL and browser bundle/report passed.
 - Public BTC/ETH fixture: 192 registered /142 active; Batch45 active 1/1 with risk-approval score 0.1056787635 (higher conditional correlation reduces the score).
 - Generated bundle 195,329 bytes, cache key 20261205-b45. Exact catalogue coverage 168/228; 60 remain. NEXT Batch46.
+
+
+## Batch 46 — Johansen VECM rank-one basket sizing — 5 December 2026
+
+- Added `johansen_basket_weights_sizing` (SIZING) for 3–5 exact-time-aligned asset log-price histories. It computes the largest generalized eigenvector of the Johansen VECM covariance system: S10·S00⁻¹·S01·v = λ·S11·v.
+- Numerical path: covariance construction, pivoted Gauss-Jordan inverse of S00, Cholesky whitening of S11, symmetric Jacobi eigensolver, back-substitution and absolute L1 normalization. Singular covariance, non-convergence, non-positive or >1 eigenvalues, invalid/future/duplicate/misaligned/irregular/flat/short inputs fail closed.
+- Output is the current asset's absolute coefficient share [0,1] through the separate SIZING role. It is not a capital allocation, order instruction, p-value, proof of cointegration or validated trading edge.
+- Requires >=100 and <=250 closed returns across >=3 assets with exact timestamps and interval spacing. BTC/ETH two-asset public fixture intentionally reports unavailable.
+- Candidate coverage: 169/228; 59 remain; registry target 193 (20 core +173 batch). Source/Edge wiring and generated browser artifact require exact-head CI before integration.
+- No main/Hostless deployment, paper order, Testnet/live order, withdrawal, credential or paid-service change.
