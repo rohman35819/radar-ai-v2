@@ -4937,3 +4937,10 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Existing positions only use TP/SL management; no same-cycle pyramid/reversal. Replay rejects intent-only/partial effects and rejected intents.
 - Critical runtime blocker remains: deployed Quant Agent emits `WARMUP_REQUIRED / NOT_EMITTED`; no valid directional source task exists to drive paper.cycle. Do not enqueue Paper cycles until succeeded fresh directional Quant output is verified.
 - Next code slice: pure canonical SQL payload adapter + contract tests (map ENTRY + position_side to ENTRY_LONG/ENTRY_SHORT; preserve source Quant task UUID; include position_id, margin, leverage and notional). Then bounded canonical Edge Worker invocation and crash/lease/kill-switch tests. PR #343 atomic Supabase ledger remains draft foundation. No production migration/deploy, queue admission, manifest/control change, exchange order or withdrawal.
+
+
+## 247. ATOMIC LEDGER PAYLOAD CONTRACT — CI VERIFIED
+- Draft PR #344 now includes `src/paper/atomic-ledger-payload.mts` and `test/paper-atomic-ledger-payload.test.js`.
+- Pure `buildAtomicPaperPayload` maps engine ENTRY + LONG/SHORT to SQL `ENTRY_LONG`/`ENTRY_SHORT`, maps EXIT, canonicalizes `${task_id}:paper-fill`, includes position_id/side/margin/leverage/notional and British-spelled `realised_pnl_usd`, binds source Quant task UUID, and checks cost rounding/notional cap/state position.
+- Exact code head `cddd394fc721601a2b9e010baa5331e35dd799dc` CI passed npm, strict TS, Deno, Python, full disposable PostgreSQL/security suite and branch policy.
+- This is still a pure mapper; it is not called by production Edge Worker. Quant source currently WARMUP_REQUIRED / NOT_EMITTED. Next is worker integration only after fresh directional source and fault tests. No production activation.
