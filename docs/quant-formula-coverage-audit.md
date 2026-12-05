@@ -722,7 +722,7 @@ The generated Batch 22 bundle is committed separately as `880104f486ffeb1c919600
 
 - Added dcc_garch_correlation_risk_filter using exact timestamp-aligned close histories for 2–8 assets. It fails closed on absent, short, flat, duplicate, future, misaligned or irregular candle inputs; it does not substitute OHLCV proxies for missing peers.
 - Stage one: each asset uses a deterministic constrained-grid GARCH(1,1) profile-QMLE to estimate conditional variance and standardized residuals.
-- Stage two: pairwise DCC(1,1) conditional correlations use a deterministic constrained-grid profile-QMLE. Output is the mean absolute latest conditional correlation across valid asset pairs, in [0,1], as a RISK_FILTER.
+- Stage two: pairwise DCC(1,1) conditional correlations use a deterministic constrained-grid profile-QMLE. Output is one minus mean absolute latest conditional correlation across valid asset pairs, in [0,1], as a RISK_FILTER (1 = lower correlation risk; 0 = higher).
 - This is a two-step grid-QMLE research implementation, not full continuous MLE, a p-value, a calibrated risk limit or a directional signal. Require walk-forward/OOS stability and fees-aware portfolio validation before strategy promotion.
 - Exact catalogue coverage 168/228; 60 remain. Registry 192 (20 core +172 batch), four helpers outside catalogue. NEXUS Edge runtime registers Batch45 and the browser bundle/report are regenerated in CI.
 - Live orders, withdrawals, paid resources and production deployment remain OFF/unverified.
