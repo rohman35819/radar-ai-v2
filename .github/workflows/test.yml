@@ -131,6 +131,14 @@ jobs:
         run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/20261204_0008_nexus_quant_agent_dispatch.sql
       - name: Verify proposal-only Quant agent queue admission
         run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261204_0008_nexus_quant_agent_dispatch_smoke.sql
+      - name: Apply atomic private Paper Trading ledger (disposable PostgreSQL only)
+        run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/20261205_0009_nexus_paper_ledger.sql
+      - name: Verify atomic Paper Trading ledger, replay, risk and privilege boundaries
+        run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261205_0009_nexus_paper_ledger_smoke.sql
+      - name: Apply private Quant rolling formula history (disposable PostgreSQL only)
+        run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/20261205_0010_nexus_quant_formula_history.sql
+      - name: Verify Quant history CAS, source-bar dedupe, lease and RLS gates
+        run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261205_0010_nexus_quant_formula_history_smoke.sql
       - name: Apply market-data storage schema (disposable PostgreSQL only)
         run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < db/migrations/003_market_data.sql
       - name: Verify market-data provenance, idempotency, RLS and OHLCV partitions

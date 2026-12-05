@@ -55,12 +55,29 @@ async function setup(options = {}) {
     async recordEffect() { return true; },
     async audit(event) { calls.audit.push(event); },
   };
-  const executor = async () => {
+  const executor = async (request) => {
     executorCalls += 1;
+    const position = {
+      id: 'paper-position-1', symbol: 'BTCUSDT', timeframe: 'M5', side: 'LONG',
+      entryPrice: 100.01, marginUsd: 1, notionalUsd: 3, quantity: 3 / 100.01,
+      takeProfitPrice: 110, stopLossPrice: 95, openedAt: NOW, score: 0.9,
+      kellyFraction: 0.05, marginMode: 'ISOLATED', leverage: 3,
+      referenceEntryPrice: 100, entryFeeUsd: 0.0012, entrySlippageUsd: 0.003,
+    };
     return {
-      status: 'SCANNING', equityUsd: 100, realisedPnlUsd: 0,
-      openPositions: [], log: [], equityCurve: [], lastEvaluatedAt: NOW,
-      paperOnly: true, liveTrading: false,
+      state: {
+        status: 'SIGNAL_CONFIRMED', equityUsd: 100, realisedPnlUsd: 0,
+        openPositions: [position], log: [], equityCurve: [], lastEvaluatedAt: NOW,
+        paperOnly: true, liveTrading: false,
+      },
+      fill: {
+        fill_id: request.signal.task_id + ':paper-fill', intent_id: request.signal.task_id, symbol: 'BTCUSDT',
+        side: 'ENTRY_LONG', quantity: position.quantity, reference_price: 100,
+        execution_price: 100.01, fee_usd: 0.0012, slippage_usd: 0.003,
+        realized_pnl_usd: 0, margin_usd: 1, leverage: 3, notional_usd: 3,
+        position_id: position.id, timestamp: new Date(NOW).toISOString(),
+        provenance_ref: request.signal.provenance_ref,
+      },
     };
   };
   const runner = new PaperTaskRunner({
@@ -68,7 +85,7 @@ async function setup(options = {}) {
   });
   const signal = {
     task_id: TASK_ID, symbol: 'BTCUSDT', direction: 'LONG',
-    compositeAlphaScore: 0.05, reference_price: 100,
+    compositeAlphaScore: 0.9, reference_price: 100,
     as_of: new Date(options.stale ? NOW - 200_000 : NOW - 1_000).toISOString(),
     provenance_ref: 'https://github.com/rohman35819/radar-ai-v2/issues/287',
     valid: options.invalidSignal ? false : true,
@@ -148,4 +165,23 @@ test('malformed signal and invalid configuration cannot start a cycle', async ()
   assert.equal(ctx.getExecutorCalls(), 0);
   const { PaperTaskRunner } = ctx;
   assert.throws(() => new PaperTaskRunner({}), /PAPER_RUNNER_INVALID_CONFIG/);
+});
+
+
+test('legacy split intent fill and state are not accepted as an atomic replay', async () => {
+  const ctx = await setup();
+  const execution = await ctx.executor({ signal: ctx.signal });
+  await ctx.store.recordIntent({
+    idempotency_key: TASK_ID + ':paper-cycle', intent_id: TASK_ID, symbol: 'BTCUSDT',
+    side: 'ENTRY_LONG', reference_price: 100, quantity: execution.fill.quantity,
+    created_at: new Date(NOW).toISOString(), provenance_ref: ctx.signal.provenance_ref, status: 'recorded',
+  });
+  await ctx.store.recordFill(execution.fill);
+  await ctx.store.save(execution.state);
+  const result = await ctx.runner.run(ctx.signal);
+  assert.equal(result.status, 'denied');
+  assert.ok(result.reasons.includes('PAPER_PARTIAL_COMMIT_DETECTED'));
+  assert.equal(ctx.getExecutorCalls(), 1);
+  assert.equal(ctx.calls.finish.at(-1).success, false);
+  assert.equal(await ctx.store.getCommittedCycle(TASK_ID + ':paper-cycle'), null);
 });

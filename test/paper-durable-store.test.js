@@ -67,7 +67,7 @@ function snapshot(timestamp, direction = 'LONG') {
 
 function intent(key, overrides = {}) {
   return {
-    idempotency_key: key, intent_id: key.slice(0, 20), symbol: 'BTCUSDT', side: 'ENTRY',
+    idempotency_key: key, intent_id: key.slice(0, 20), symbol: 'BTCUSDT', side: 'ENTRY_LONG',
     reference_price: 100, quantity: 0.01, created_at: '2026-12-05T00:00:00.000Z',
     provenance_ref: 'https://github.com/rohman35819/radar-ai-v2/issues/287',
     status: 'recorded', ...overrides,
@@ -183,4 +183,98 @@ test('atomic write failure leaves the previous durable state intact', async () =
   const loaded = await store.load();
   assert.equal(loaded.state.equityUsd, 100);
   assert.equal(loaded.revision, 1);
+});
+
+test('paper cycle commit atomically persists matching intent, actual fill and engine state across process restart', async () => {
+  const { dir, store } = await tempStore();
+  const { feeder } = await modules();
+  const start = 1_700_000_000_000;
+  const engine = new feeder.PaperExecutionEngine(CONFIG);
+  engine.evaluate(snapshot(start), market(100, start));
+  const state = engine.getState();
+  const position = state.openPositions[0];
+  const taskId = 'atomic-paper-task-001';
+  const intentRow = {
+    idempotency_key: taskId + ':paper-cycle', intent_id: taskId, symbol: position.symbol,
+    side: 'ENTRY_LONG', reference_price: 100, quantity: position.quantity,
+    created_at: '2026-12-05T00:00:00.000Z', provenance_ref: 'issue-287', status: 'recorded',
+  };
+  const fill = {
+    fill_id: taskId + ':paper-fill', intent_id: taskId, symbol: position.symbol,
+    side: 'ENTRY_LONG', quantity: position.quantity, reference_price: 100,
+    execution_price: position.entryPrice, fee_usd: position.entryFeeUsd,
+    slippage_usd: position.entrySlippageUsd, realized_pnl_usd: 0,
+    margin_usd: position.marginUsd, leverage: position.leverage, notional_usd: position.notionalUsd,
+    position_id: position.id, timestamp: '2026-12-05T00:00:00.000Z', provenance_ref: 'issue-287',
+  };
+  const committed = await store.commitCycle({ intent: intentRow, fill, state });
+  assert.equal(committed.revision, 1);
+  assert.equal(committed.duplicate, false);
+  const loaded = await store.load();
+  assert.equal(loaded.revision, 1);
+  assert.equal(loaded.state.openPositions[0].quantity, fill.quantity);
+  assert.equal((await store.listIntents()).length, 1);
+  assert.equal((await store.listFills()).length, 1);
+  // Simulate a process restart: create a fresh store instance over the same durable directory.
+  const { storeModule } = await modules();
+  const restarted = storeModule.createPaperDurableStore({
+    dir, fs: fsAdapter(), now: () => '2026-12-05T00:01:00.000Z',
+  });
+  const recovered = await restarted.load();
+  assert.equal(recovered.revision, 1);
+  assert.equal(recovered.state.openPositions[0].id, position.id);
+  assert.equal((await restarted.getCommittedCycle(taskId + ':paper-cycle')).fill.fill_id, taskId + ':paper-fill');
+  assert.equal((await restarted.listIntents()).length, 1);
+  assert.equal((await restarted.listFills()).length, 1);
+  const replay = await restarted.commitCycle({ intent: intentRow, fill, state });
+  assert.deepEqual(replay, { revision: 1, duplicate: true });
+});
+
+test('failed atomic paper cycle write leaves no intent, fill or state behind', async () => {
+  let failNextRename = false;
+  const failingFs = fsAdapter({
+    rename: async (from, to) => {
+      if (failNextRename) { failNextRename = false; throw new Error('DISK_FULL'); }
+      return realFs.rename(from, to);
+    },
+  });
+  const dir = await realFs.mkdtemp(path.join(os.tmpdir(), 'radar-paper-atomic-'));
+  const { storeModule, feeder } = await modules();
+  const store = storeModule.createPaperDurableStore({
+    dir, fs: failingFs, now: () => '2026-12-05T00:00:00.000Z',
+  });
+  await store.initialize();
+  const start = 1_700_000_000_000;
+  const engine = new feeder.PaperExecutionEngine(CONFIG);
+  engine.evaluate(snapshot(start), market(100, start));
+  const state = engine.getState();
+  const position = state.openPositions[0];
+  const taskId = 'atomic-paper-task-002';
+  const intentRow = {
+    idempotency_key: taskId + ':paper-cycle', intent_id: taskId, symbol: position.symbol,
+    side: 'ENTRY_LONG', reference_price: 100, quantity: position.quantity,
+    created_at: '2026-12-05T00:00:00.000Z', provenance_ref: 'issue-287', status: 'recorded',
+  };
+  const fill = {
+    fill_id: taskId + ':paper-fill', intent_id: taskId, symbol: position.symbol,
+    side: 'ENTRY_LONG', quantity: position.quantity, reference_price: 100,
+    execution_price: position.entryPrice, fee_usd: position.entryFeeUsd,
+    slippage_usd: position.entrySlippageUsd, realized_pnl_usd: 0,
+    margin_usd: position.marginUsd, leverage: position.leverage, notional_usd: position.notionalUsd,
+    position_id: position.id, timestamp: '2026-12-05T00:00:00.000Z', provenance_ref: 'issue-287',
+  };
+  failNextRename = true;
+  await assert.rejects(() => store.commitCycle({ intent: intentRow, fill, state }),
+    (error) => error.code === 'PAPER_STORE_WRITE_FAILED');
+  assert.equal(await store.load(), null);
+  assert.equal((await store.listIntents()).length, 0);
+  assert.equal((await store.listFills()).length, 0);
+
+  // A new process must also see no half-committed effects after the failed rename.
+  const restarted = storeModule.createPaperDurableStore({
+    dir, fs: fsAdapter(), now: () => '2026-12-05T00:01:00.000Z',
+  });
+  assert.equal(await restarted.load(), null);
+  assert.equal((await restarted.listIntents()).length, 0);
+  assert.equal((await restarted.listFills()).length, 0);
 });

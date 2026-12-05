@@ -125,12 +125,29 @@ test('PaperTaskRunner can run one cycle through the canonical RPC adapter', asyn
   const rpc = adapter.createNexusWorkerRpc({
     client, store, now: () => NOW, controlsProvider: async () => OPEN_CONTROLS,
   });
+  const position = {
+    id: 'paper-position-rpc', symbol: 'BTCUSDT', timeframe: 'M5', side: 'LONG',
+    entryPrice: 100.01, marginUsd: 1, notionalUsd: 3, quantity: 3 / 100.01,
+    takeProfitPrice: 110, stopLossPrice: 95, openedAt: NOW, score: 0.5,
+    kellyFraction: 0.05, marginMode: 'ISOLATED', leverage: 3,
+    referenceEntryPrice: 100, entryFeeUsd: 0.0012, entrySlippageUsd: 0.003,
+  };
   const runner = new runnerModule.PaperTaskRunner({
-    rpc, store, now: () => NOW, max_exposure: 1,
-    executor: async () => ({
-      status: 'SCANNING', equityUsd: 100, realisedPnlUsd: 0,
-      openPositions: [], log: [], equityCurve: [], lastEvaluatedAt: NOW,
-      paperOnly: true, liveTrading: false,
+    rpc, store, now: () => NOW, max_exposure: 0.1,
+    executor: async (request) => ({
+      state: {
+        status: 'SIGNAL_CONFIRMED', equityUsd: 100, realisedPnlUsd: 0,
+        openPositions: [position], log: [], equityCurve: [], lastEvaluatedAt: NOW,
+        paperOnly: true, liveTrading: false,
+      },
+      fill: {
+        fill_id: request.signal.task_id + ':paper-fill', intent_id: request.signal.task_id,
+        symbol: 'BTCUSDT', side: 'ENTRY_LONG', quantity: position.quantity,
+        reference_price: 100, execution_price: 100.01, fee_usd: 0.0012,
+        slippage_usd: 0.003, realized_pnl_usd: 0, margin_usd: 1,
+        leverage: 3, notional_usd: 3, position_id: position.id,
+        timestamp: new Date(NOW).toISOString(), provenance_ref: request.signal.provenance_ref,
+      },
     }),
   });
   const result = await runner.run({

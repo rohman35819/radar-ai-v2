@@ -1,7 +1,7 @@
 # RADAR AI — MASTER PROJECT CONTEXT
 
 > Dokumen pegangan utama proyek. Baca dokumen ini sebelum menjawab atau mengubah kode.
-> Terakhir diperbarui: 28 November 2026 (Asia/Jakarta) — rancangan organisasi Divisi 06/07 dan P1 Agent Platform.
+> Terakhir diperbarui: 5 Desember 2026 (Asia/Jakarta) — rancangan organisasi Divisi 06/07 dan P1 Agent Platform.
 > Repository: https://github.com/rohman35819/radar-ai-v2
 > Aplikasi: https://radar-ai-v2.hostless.app/
 
@@ -4919,3 +4919,66 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Exact catalogue coverage: **168/228**, **60 remain**. Stage 1 remains active; NEXT TASK Batch46. Stages 2–7 remain gated by Issue #287.
 - Safety: develop-only research integration. No main release, Hostless deployment, production Supabase mutation, Testnet/live order, withdrawal, credential change or paid resource activation. Live trading and withdrawals remain OFF.
 - Self-review performed. Manual divisional review not performed under active temporary QA override; no independent review is claimed.
+
+
+## 244. P0 PAPER LEDGER — ATOMIC SUPABASE FOUNDATION (5 DECEMBER 2026)
+
+- PR #343 opened as draft to `develop`: https://github.com/rohman35819/radar-ai-v2/pull/343
+- Branch: `feat/paper-ledger-atomic-v3-20261205`; exact current PR head is recorded on PR #343.
+- Added private `nexus.paper_accounts`, `paper_intents`, `paper_orders`, `paper_positions`, `paper_fills`, and append-only `paper_ledger`; forced RLS and revoked direct table access from public, anon, authenticated and service_role.
+- Added private-schema SECURITY DEFINER `nexus.nexus_commit_paper_cycle` plus a public SECURITY INVOKER bridge restricted to service_role. The transaction: checks Stage 1 controls, current task lease/fencing, approved paper-only capability, freshness, source Quant task provenance, bounded notional (10% of simulated starting capital), and deterministic fee/slippage; atomically commits simulated order/fill, position snapshot, account state, ledger, task finalization and audit. Duplicate delivery is accepted only when the full effect exists; partial effects fail closed.
+- Disposable PostgreSQL smoke verifies successful commit, replay idempotency, risk-cap rollback, forced RLS and function/table grants. Exact-head CI on PR #343 passed npm tests, strict TypeScript, canonical NEXUS Edge Deno check, Python suite, all disposable PostgreSQL migrations and new ledger smoke, Gitleaks, Trivy and branch-source policy.
+- PR remains DRAFT and not merged pending independent QA and canonical Edge Worker integration. The migration is NOT applied to production. No `paper.cycle` enqueue/claim admission, no production manifest/control changes, no Edge deployment, no Hostless change, no exchange calls, no live orders, no withdrawals, no paid resource.
+- Known integration constraint: current develop Quant Agent response may return `WARMUP_REQUIRED` / `NOT_EMITTED`; Paper admission must require a verified directional signal from a succeeded Quant task and must remain idle/deny otherwise.
+- NEXT: complete the bounded canonical Edge Worker paper-cycle invocation and queue admission behind `paper_trade=true`, add lease/kill-switch/crash fault-injection tests, obtain Divisi 01/05 review, then separately review and approve any production migration/deployment. Keep live trading and withdrawals OFF.
+
+- Integration compatibility gate discovered before worker wiring: current `PaperTaskRunner` persists intent, fill and state as separate writes and uses alpha-score fraction as quantity; `PaperExecutionEngine` defaults to 10% margin with 3x leverage, while ledger RPC currently caps notional at 10% of starting capital. Reconcile actual engine fill quantity, margin-versus-notional policy, long/short/exit cost semantics and TP/SL event handling before calling the RPC or admitting `paper.cycle`.
+
+
+
+## 245. P0 PAPER EXECUTION CONTRACT — RECONCILIATION SELESAI (5 DESEMBER 2026)
+
+- PR #343 tetap draft pada branch `feat/paper-ledger-atomic-v3-20261205`; exact tested code head: `f0cf9f427d4add7c9d0546edfdb4e2c62e41132b`.
+- **Masalah 1 — intent/fill/state terpisah:** `PaperDurableStore.commitCycle()` menulis satu envelope berisi intent, fill, dan state melalui satu atomic temp-file + rename. `load()`, `listIntents()`, dan `listFills()` membaca transaksi ini sebagai sumber historis; replay first-wins dan konflik ditolak. `PaperTaskRunner` tidak lagi melakukan tiga write terpisah.
+- **Masalah 2 — quantity bukan posisi aktual:** `PaperExecutionEngine` kini menjadi sumber fill. ENTRY mengambil quantity dari `PaperPosition.quantity`; EXIT mengambil quantity dari `PaperTradeLog.quantity`. Runner membentuk intent dari fill aktual setelah transisi engine. Alpha score dipakai sebagai confidence, bukan ukuran quantity. Siklus tanpa event fill menjadi `no_action`, tanpa intent/fill buatan.
+- **Masalah 3 — margin/leverage/fee/slippage:** kebijakan diseragamkan menjadi gross notional maksimum 10% dari starting paper equity per posisi; `margin = notional / leverage`; `quantity = notional / actual execution price`. Engine membatasi leverage maksimum 10x, fee dan slippage 0–10 bps per sisi. Entry/exit memakai adverse slippage yang benar untuk LONG dan SHORT; fee dihitung pada execution notional; PnL tertutup = gross PnL dikurangi fee entry dan exit; equity posisi terbuka memakai estimasi liquidation price setelah exit slippage dan exit fee. Fill menyimpan quantity, margin, leverage, notional, fee, slippage, position ID, dan gross realized PnL.
+- SQL RPC `nexus_commit_paper_cycle` sekarang mencocokkan fill terhadap posisi/trade engine, memeriksa `notional = margin × leverage`, membatasi notional 10% starting cash, memvalidasi LONG/SHORT/EXIT adverse execution price, dan menghitung slippage dari rounded execution price. Smoke PostgreSQL meliputi LONG entry, LONG exit, replay, dan over-cap rollback.
+- Perubahan utama: `src/quant/quantFeeder.ts`, `src/paper/task-runner.mts`, `src/paper/paper-cycle-executor.mts`, `src/paper/durable-store.mts`, `src/paper/accounting.mts`, `supabase/nexus-migrations/20261205_0009_nexus_paper_ledger.sql`, serta test runner/accounting/store/SQL.
+- Exact-head CI pada commit di atas: **593/593 Node tests lulus; strict TypeScript lulus; canonical NEXUS Edge Deno check lulus; Python offline suite lulus; disposable PostgreSQL migration chain + paper-ledger smoke lulus; Gitleaks, Trivy, browser bundle, dan branch-source policy lulus.**
+- **Batas penting:** PR belum merge; migration belum diterapkan ke Supabase production; tidak ada Edge Function deployment, scheduler change, task enqueue, atau aktivasi worker. Stateless executor dan branch `paper.cycle` ada di kode, tetapi dijaga oleh `NEXUS_PAPER_WORKER_ENABLED === "true"`; flag tersebut tidak saya set. Generic enqueue allowlist tetap tidak menerima `paper.cycle`; auto-enqueue hanya setelah Quant task sukses dan signal confirmed, serta SQL RPC masih mensyaratkan runtime controls dan capability Division 04 (`paper_trade=true`, `execute_trade=false`, `withdraw=false`). Tidak ada exchange call, live order, withdrawal, atau biaya baru.
+- NEXT: independent Divisi 01/05 review; tambahkan fault-injection untuk lease/fencing, kill-switch, crash/restart, replay dan auto-enqueue gate; verifikasi Supabase runtime controls serta Division 04 capability; setelah persetujuan BOS terpisah, baru deploy Edge Function/migration dan aktifkan flag opt-in. Live trading dan withdrawals tetap OFF.
+
+
+### Final hardening after first integration pass — 5 December 2026
+- Atomic replay lookup is explicit: `getCommittedCycle()` is the only basis for accepting a prior recorded intent as replayed. Legacy split intent/fill/state records without an atomic cycle are detected and denied; the runner does not mistake them for a complete commit.
+- The local atomic store enforces the same $1,000 maximum notional as the 10% / $10,000 paper-capital SQL policy. It also verifies quantity × actual entry execution price = notional for both entry and closed trade.
+- SQL RPC now validates gross realized exit PnL from the stored position and execution price, then validates the state’s net realized-PnL delta after entry fee and exit fee. Missing realized-PnL fields are rejected.
+- The diagnostic accounting helper is side-aware for LONG/SHORT entries and exits. Open-position ledger marks use estimated liquidation execution, exit slippage and exit fee rather than gross mark price alone.
+- Final code head verified: `f0cf9f427d4add7c9d0546edfdb4e2c62e41132b`. Exact-head CI: **593/593 Node tests pass; strict TypeScript, canonical Edge Deno, Python offline suite, disposable PostgreSQL migrations + paper ledger smoke, Gitleaks, Trivy, browser bundle, and branch-source policy all pass**.
+- No production activation: PR #343 remains draft/unmerged; Edge Worker code path exists but remains disabled and undeployed.
+
+- Final close-log parity: closed trades persist entry and exit slippage separately; both local atomic commit and SQL RPC verify the closed trade log, cumulative fees/slippage, gross PnL, and net realized-PnL delta against the prior position and actual exit fill.
+
+
+## 248. P0 PAPER WORKER VERTICAL SLICE — DORMANT, CI GREEN
+- Canonical PR #343: https://github.com/rohman35819/radar-ai-v2/pull/343, exact code head `f0cf9f427d4add7c9d0546edfdb4e2c62e41132b`; CI passed Node, strict TypeScript, canonical NEXUS Edge Deno, Python, complete disposable PostgreSQL migration/smoke, Gitleaks, Trivy, browser bundle and source policy.
+- `nexus-agent-runtime` now has an opt-in `paper.cycle` branch gated by `NEXUS_PAPER_WORKER_ENABLED=true`. It reads persisted state via `nexus_read_paper_state`, requires fresh real ticker/orderbook data, executes one PaperExecutionEngine cycle and commits through `nexus_commit_paper_cycle`; commit RPC atomically finalizes task and audit. No synthetic market liquidity.
+- Quant Agent result now contains `generated_at` separate from source candle close, reference price and compact public market snapshot. `quant.analyze` task output persists signal state, direction, score, market and diagnostics. After source task is succeeded, the dormant scheduler hook can call service-role-only `nexus_enqueue_paper_cycle_from_quant`.
+- SQL enqueue gate requires succeeded source Quant task, approved Division 04 paper-only manifest, fresh `SIGNAL_CONFIRMED` signal, matching symbol/timeframe, fresh ticker/depth. Smoke proves WARMUP_REQUIRED cannot enqueue and confirmed fixture can enqueue.
+- No production migration/deploy, no `NEXUS_PAPER_WORKER_ENABLED` flag, no `paper_trade=true` production manifest. Current deployed Quant Agent remains `WARMUP_REQUIRED / NOT_EMITTED`; therefore no paper task is enqueued or executed. Live/withdrawals OFF.
+- Next blocker is Quant rolling history/warmup and real directional signal validation; then independent Div01/Div05 fault/QA review before any controlled paper rollout.
+
+### Worker path — implemented in code, still disabled
+- `src/paper/paper-worker-executor.mts` menyediakan eksekusi stateless dari snapshot pasar aktual melalui `PaperExecutionEngine`; fill tetap memakai quantity, margin, leverage, fee, slippage dan PnL engine yang sama.
+- `supabase/functions/nexus-agent-runtime/index.ts` memiliki branch `paper.cycle` yang memanggil `nexus_commit_paper_cycle` (atomic RPC). Auto-enqueue dari Quant hanya setelah task `quant.analyze` sukses dan signal confirmed, dan hanya bila `NEXUS_PAPER_WORKER_ENABLED === "true"`.
+- `nexus_enqueue_paper_cycle_from_quant` memeriksa runtime controls serta manifest Division 04: `paper_trade=true`, `execute_trade=false`, `withdraw=false`. Generic enqueue API tetap menolak `paper.cycle`.
+- Ini baru kode di PR, bukan worker aktif: saya tidak mengatur flag, tidak deploy Edge Function, tidak mengubah scheduler/runtime controls, dan tidak membuat task.
+
+- Smoke fault coverage now includes expired-lease/fencing rejection, kill-switch/runtime-control rejection, and assertions that failed paper cycles leave no partial intent/fill/ledger effects; the disposable DB resets the kill switch without enabling the worker.
+
+
+## 248. PAPER ATOMIC RESTART TESTS — EXACT-HEAD CI PASS
+- Canonical PR #343 remains draft/open: https://github.com/rohman35819/radar-ai-v2/pull/343. Current implementation branch exact head `e0a5e4e227e2b45517c622e20af71a0f14cc8e42` passed Node suite, strict TS, NEXUS Edge Deno, Python offline tests, disposable PostgreSQL full migration chain (Paper ledger, Quant formula history and protection schema), Gitleaks, Trivy, browser bundle and branch-source policy. Diagnostic Hostless/news probes skipped.
+- Added fresh-store restart assertions after atomic commit: a newly created store recovers same revision/position/intent/fill and duplicate replay without drift. Injected failed atomic rename is also checked from a new store instance; no state/intent/fill partial effects survive.
+- Fixed adjacent Quant history SQL test blockers discovered by the full suite: unsupported `jsonb_object_length` replaced with a count over `jsonb_object_keys`; stale CAS smoke now supplies expected revision 0 after revision 1 exists. Disposable PostgreSQL Quant history smoke passes.
+- This is still PR-only. No production Supabase migration/deploy, Edge Function deploy, worker flag, queue admission, Division04 manifest change, exchange call, live order, withdrawal or paid spend. Independent Div01/05 review and target-environment fault/operational verification remain before any BOS approval request.

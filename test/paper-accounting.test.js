@@ -39,36 +39,42 @@ function makeFill(id, side, reference, execution, quantity, fee, slip, pnl = 0) 
   return {
     fill_id: id, intent_id: id.split(':')[0], symbol: 'BTCUSDT', side, quantity,
     reference_price: reference, execution_price: execution, fee_usd: fee, slippage_usd: slip,
-    realized_pnl_usd: pnl, timestamp: new Date(NOW).toISOString(), provenance_ref: 'issue-287',
+    realized_pnl_usd: pnl, margin_usd: 33.33666667, leverage: 3, notional_usd: 100.01,
+    position_id: 'paper-position-1', timestamp: new Date(NOW).toISOString(), provenance_ref: 'issue-287',
   };
 }
 
 test('entry and exit execution costs are deterministic and fail closed', async () => {
   const { accounting } = await modules();
-  const entry = accounting.computeExecution(100, 1, 'ENTRY', 4, 1);
+  const entry = accounting.computeExecution(100, 1, 'ENTRY_LONG', 4, 1);
   const exit = accounting.computeExecution(110, 1, 'EXIT', 4, 1);
   assert.equal(entry.execution_price, 100.01);
   assert.ok(Math.abs(exit.execution_price - 109.989) < 1e-9);
   assert.ok(Math.abs(entry.fee_usd - 0.040004) < 1e-9);
   assert.ok(Math.abs(entry.slippage_usd - 0.01) < 1e-9);
-  assert.equal(accounting.computeExecution(0, 1, 'ENTRY', 4, 1), null);
-  assert.equal(accounting.computeExecution(100, 1, 'ENTRY', -1, 1), null);
+  assert.equal(accounting.computeExecution(0, 1, 'ENTRY_LONG', 4, 1), null);
+  assert.equal(accounting.computeExecution(100, 1, 'ENTRY_LONG', -1, 1), null);
   assert.equal(accounting.computeExecution(100, 1, 'BUY', 4, 1), null);
+  const shortEntry = accounting.computeExecution(100, 1, 'ENTRY_SHORT', 4, 1);
+  const shortExit = accounting.computeExecution(100, 1, 'EXIT', 4, 1, 'SHORT');
+  assert.equal(shortEntry.execution_price, 99.99);
+  assert.equal(shortExit.execution_price, 100.01);
+  assert.ok(shortEntry.fee_usd > 0 && shortExit.fee_usd > 0);
 });
 
 test('account summary computes cash, fees, slippage, PnL and rejects double fills', async () => {
   const { accounting } = await modules();
-  const entry = accounting.computeExecution(100, 1, 'ENTRY', 4, 1);
+  const entry = accounting.computeExecution(100, 1, 'ENTRY_LONG', 4, 1);
   const exit = accounting.computeExecution(110, 1, 'EXIT', 4, 1);
   const fills = [
-    makeFill('a:paper-fill', 'ENTRY', 100, entry.execution_price, 1, entry.fee_usd, entry.slippage_usd),
-    makeFill('a:paper-fill-exit', 'EXIT', 110, exit.execution_price, 1, exit.fee_usd, exit.slippage_usd, 9.84),
+    makeFill('a:paper-fill', 'ENTRY_LONG', 100, entry.execution_price, 1, entry.fee_usd, entry.slippage_usd),
+    makeFill('a:paper-fill-exit', 'EXIT', 110, exit.execution_price, 1, exit.fee_usd, exit.slippage_usd, exit.execution_price - entry.execution_price),
   ];
   const summary = accounting.summarizeAccount(fills, 1000);
   assert.equal(summary.fill_count, 2);
   assert.ok(summary.fees_usd > 0.08 && summary.fees_usd < 0.09);
   assert.ok(Math.abs(summary.slippage_usd - 0.021) < 1e-9);
-  assert.equal(summary.realised_pnl_usd, 9.84);
+  assert.ok(summary.realised_pnl_usd > 9.8 && summary.realised_pnl_usd < 10);
   assert.ok(summary.cash_usd > 1000 && summary.cash_usd < 1010);
   assert.equal(summary.open_notional_usd, 0);
   assert.equal(accounting.summarizeAccount([...fills, fills[0]], 1000), null);
@@ -77,11 +83,11 @@ test('account summary computes cash, fees, slippage, PnL and rejects double fill
 test('reconciliation matches balanced ledger and reports missing/unexpected/mismatch', async () => {
   const { accounting } = await modules();
   const intent = {
-    idempotency_key: 'a:paper-cycle', intent_id: 'a', symbol: 'BTCUSDT', side: 'ENTRY',
+    idempotency_key: 'a:paper-cycle', intent_id: 'a', symbol: 'BTCUSDT', side: 'ENTRY_LONG',
     reference_price: 100, quantity: 1, created_at: new Date(NOW).toISOString(),
     provenance_ref: 'issue-287', status: 'recorded',
   };
-  const fill = makeFill('a:paper-fill', 'ENTRY', 100, 100.01, 1, 0.4, 0.01);
+  const fill = makeFill('a:paper-fill', 'ENTRY_LONG', 100, 100.01, 1, 0.4, 0.01);
   const balanced = accounting.reconcileLedger([intent], [fill]);
   assert.equal(balanced.balanced, true);
   assert.deepEqual(balanced.matched, ['a']);
@@ -100,7 +106,7 @@ test('reconciliation matches balanced ledger and reports missing/unexpected/mism
 test('durable fill ledger rejects replay with conflicting content', async () => {
   const { storeModule } = await modules();
   const store = await durableStore(storeModule);
-  const fill = makeFill('b:paper-fill', 'ENTRY', 100, 100.01, 1, 0.4, 0.01);
+  const fill = makeFill('b:paper-fill', 'ENTRY_LONG', 100, 100.01, 1, 0.4, 0.01);
   assert.equal((await store.recordFill(fill)).duplicate, false);
   assert.equal((await store.recordFill(fill)).duplicate, true);
   assert.equal((await store.listFills()).length, 1);
@@ -130,9 +136,21 @@ test('paper runner persists an idempotent fee/slippage fill on a completed cycle
   const runner = new runnerModule.PaperTaskRunner({
     rpc, store, now: () => NOW, fee_bps: 4, slippage_bps: 1,
     executor: async () => ({
-      status: 'SCANNING', equityUsd: 100, realisedPnlUsd: 0,
-      openPositions: [], log: [], equityCurve: [], lastEvaluatedAt: NOW,
-      paperOnly: true, liveTrading: false,
+      state: {
+        status: 'SIGNAL_CONFIRMED', equityUsd: 100, realisedPnlUsd: 0,
+        openPositions: [{ id: 'paper-position-1', symbol: 'BTCUSDT', timeframe: 'M5', side: 'LONG',
+          entryPrice: 100.01, marginUsd: 1, notionalUsd: 3, quantity: 3 / 100.01,
+          takeProfitPrice: 110, stopLossPrice: 95, openedAt: NOW, score: 0.05, kellyFraction: 0.05,
+          marginMode: 'ISOLATED', leverage: 3, referenceEntryPrice: 100, entryFeeUsd: 0.0012, entrySlippageUsd: 0.003 }],
+        log: [], equityCurve: [], lastEvaluatedAt: NOW, paperOnly: true, liveTrading: false,
+      },
+      fill: {
+        fill_id: `${TASK_ID}:paper-fill`, intent_id: TASK_ID, symbol: 'BTCUSDT', side: 'ENTRY_LONG',
+        quantity: 3 / 100.01, reference_price: 100, execution_price: 100.01,
+        fee_usd: 0.0012, slippage_usd: 0.003, realized_pnl_usd: 0,
+        margin_usd: 1, leverage: 3, notional_usd: 3, position_id: 'paper-position-1',
+        timestamp: new Date(NOW).toISOString(), provenance_ref: 'issue-287',
+      },
     }),
   });
   const signal = {
