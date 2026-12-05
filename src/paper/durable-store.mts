@@ -143,7 +143,16 @@ function isFill(value: unknown): value is PaperFill {
     && typeof f.slippage_usd === 'number' && Number.isFinite(f.slippage_usd) && f.slippage_usd >= 0
     && typeof f.realized_pnl_usd === 'number' && Number.isFinite(f.realized_pnl_usd)
     && isIso(f.timestamp) && typeof f.provenance_ref === 'string' && f.provenance_ref.length <= 512
-    && !SECRET.test(f.provenance_ref);
+    && !SECRET.test(f.provenance_ref)
+    && ((f.position_id === undefined && f.position_side === undefined && f.margin_usd === undefined
+      && f.leverage === undefined && f.notional_usd === undefined)
+      || (typeof f.position_id === 'string' && /^[A-Za-z0-9._:-]{1,96}$/.test(f.position_id)
+        && (f.position_side === 'LONG' || f.position_side === 'SHORT')
+        && typeof f.margin_usd === 'number' && Number.isFinite(f.margin_usd) && f.margin_usd > 0
+        && typeof f.leverage === 'number' && Number.isFinite(f.leverage) && f.leverage > 0 && f.leverage <= 10
+        && typeof f.notional_usd === 'number' && Number.isFinite(f.notional_usd) && f.notional_usd > 0
+        && Math.abs(f.notional_usd - f.margin_usd * f.leverage) <= 0.00000001
+        && Math.abs(f.notional_usd - f.execution_price * f.quantity) <= 0.00000001));
 }
 
 function isAudit(value: unknown): value is PaperAuditEvent {
