@@ -67,6 +67,7 @@ declare
   v_interval interval;
   v_now timestamptz := clock_timestamp();
   v_revision bigint;
+  v_formula_count integer;
 begin
   if p_symbol is null or p_symbol !~ '^[A-Z0-9]{5,20}$'
      or p_timeframe is null or p_timeframe not in ('M5','M15','M30','H1','H4','D1')
