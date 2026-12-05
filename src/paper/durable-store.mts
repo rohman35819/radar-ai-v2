@@ -407,9 +407,27 @@ export function createPaperDurableStore(options: {
         if (commit.fill.side === 'ENTRY_LONG' || commit.fill.side === 'ENTRY_SHORT') {
           const position = commit.state.openPositions.find((row) => row.id === commit.fill.position_id);
           if (!position || position.symbol !== commit.fill.symbol || position.quantity !== commit.fill.quantity
+            || position.referenceEntryPrice !== commit.fill.reference_price
+            || position.entryPrice !== commit.fill.execution_price
+            || position.entryFeeUsd !== commit.fill.fee_usd
+            || position.entrySlippageUsd !== commit.fill.slippage_usd
             || Math.abs(position.marginUsd - commit.fill.margin_usd) > 1e-6
             || Math.abs(position.notionalUsd - commit.fill.notional_usd) > 1e-6
-            || Math.abs(position.leverage - commit.fill.leverage) > 1e-9) fail('PAPER_STORE_CYCLE_POSITION_MISMATCH');
+            || Math.abs(position.leverage - commit.fill.leverage) > 1e-9
+            || (commit.fill.side === 'ENTRY_LONG' && position.side !== 'LONG')
+            || (commit.fill.side === 'ENTRY_SHORT' && position.side !== 'SHORT')) fail('PAPER_STORE_CYCLE_POSITION_MISMATCH');
+        } else {
+          const trade = commit.state.log.find((row) => row.id === commit.fill.position_id);
+          if (!trade || commit.state.openPositions.some((row) => row.id === commit.fill.position_id)
+            || trade.symbol !== commit.fill.symbol || trade.quantity !== commit.fill.quantity
+            || trade.referenceExitPrice !== commit.fill.reference_price
+            || trade.exitPrice !== commit.fill.execution_price
+            || trade.exitFeeUsd !== commit.fill.fee_usd
+            || trade.exitSlippageUsd !== commit.fill.slippage_usd
+            || trade.grossPnlUsd !== commit.fill.realized_pnl_usd
+            || Math.abs(trade.marginUsd - commit.fill.margin_usd) > 1e-6
+            || Math.abs(trade.notionalUsd - commit.fill.notional_usd) > 1e-6
+            || Math.abs(trade.leverage - commit.fill.leverage) > 1e-9) fail('PAPER_STORE_CYCLE_POSITION_MISMATCH');
         }
         const previous = await read(statePath, 'PAPER_STORE_STATE_CORRUPT');
         const stateRevision = previous && typeof previous === 'object' && !Array.isArray(previous)
