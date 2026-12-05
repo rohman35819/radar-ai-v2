@@ -17,6 +17,7 @@ export interface PaperCycleSignal {
   readonly compositeAlphaScore: number;
   readonly reference_price: number;
   readonly as_of: string;
+  readonly source_task_id: string;
   readonly provenance_ref: string;
   readonly valid: boolean;
 }
@@ -72,7 +73,9 @@ function isSignal(value: unknown): value is PaperCycleSignal {
     && typeof s.compositeAlphaScore === 'number' && Number.isFinite(s.compositeAlphaScore)
     && typeof s.reference_price === 'number' && Number.isFinite(s.reference_price) && s.reference_price > 0
     && typeof s.as_of === 'string' && /(?:Z|[+-]\d{2}:\d{2})$/.test(s.as_of) && Number.isFinite(Date.parse(s.as_of))
-    && typeof s.provenance_ref === 'string' && s.provenance_ref.length > 0 && s.provenance_ref.length <= 512
+    && typeof s.source_task_id === 'string'
+    && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(s.source_task_id)
+    && typeof s.provenance_ref === 'string' && s.provenance_ref === s.source_task_id
     && typeof s.valid === 'boolean';
 }
 
