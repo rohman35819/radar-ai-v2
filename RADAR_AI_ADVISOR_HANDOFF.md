@@ -287,3 +287,17 @@ Snapshot yang diverifikasi pada 22 November 2026:
 - Corrective task `71786cd7-33e7-41ac-985b-21dee1b52b9d` succeeded through Cron→Queue→Worker→Quant Agent with exact input ACTUSDT/M15. Result: NO_SIGNAL/NEUTRAL; composite alpha 0.2488; risk filter 0.3673; blockers direction unconfirmed, risk filter rejected, order-book liquidity rejected; no trade plan/order.
 - Chat page polls queued tasks while open; no push exists when the page is closed. Browser-session click-through and durable result persistence remain unverified/incomplete.
 - NEXT: (1) authenticated BOS browser E2E of direct ACTUSDT/M15 chat dispatch and result render; (2) persist async result messages; (3) add task status recovery. Live trading OFF, withdrawals prohibited; no order credentials or order dispatch added.
+
+
+## 2026-12-05 — BOS Result-Only Estafet Protocol
+
+BOS requested that work not stop permanently when a bounded execution session ends. The next worker should continue from the last verified checkpoint, and BOS should receive only the final report unless an approval/safety decision is required.
+
+- Design: `docs/persistent-worker-handoff-protocol.md`
+- Tracking issue: https://github.com/rohman35819/radar-ai-v2/issues/339
+- This is an in-product RADAR AI worker orchestration feature. It cannot force ChatGPT to open a new conversation or resume a previous ChatGPT session. Do not misrepresent ChatGPT chat continuity as implemented.
+- Checkpoint must be compact and versioned; include exact repo commit/branch, changed paths, completed steps/evidence, test outcomes, remaining steps, one next action, blockers/approvals, and instruction/context hashes. Do not copy full chat history.
+- Resume requires lease + fencing token, idempotency, atomic task/checkpoint/audit persistence, bounded retries/timeouts, concurrency=1, kill switch, and final-report acceptance gate.
+- Initial scope Stage 0/1 design and tests. Stage 2 only after Divisi 01 Security + Divisi 05 QA approve one low-risk isolated pilot. Rp0; no auto-merge/deploy, production mutations, secrets in checkpoints, exchange actions, live trading, or withdrawals.
+- No runtime activation or production migration was performed. Design is isolated on branch `feat/persistent-worker-handoff-20261205` pending PR review.
+- Next: Divisi 06 maps the protocol to the existing canonical NEXUS queue/worker; Divisi 07 validates provenance/versioning; Divisi 01/05 independently review. Do not build a parallel queue or broaden allowlists; keep issue #315 Paper Trading ledger separate.
