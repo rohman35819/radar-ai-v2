@@ -46,7 +46,7 @@ function context(data, now = BASE + (COUNT + 1) * INTERVAL) {
   return {
     symbol: 'BTCUSDT', timeframe: 'M5', candles: data.a,
     benchmarkCandles: data.b, peerCandles: { ETHUSDT: data.b, SOLUSDT: data.c },
-    ticker: null, orderBook: null, now,
+    ticker: null, orderBook: null, now, config: { benchmarkSymbol: 'ETHUSDT' },
   };
 }
 
@@ -96,8 +96,7 @@ test('Johansen basket rejects insufficient, misaligned, singular, and future inp
   })), null);
   const shifted = data.c.map((c, i) => ({ ...c, openTime: c.openTime + (i === 20 ? INTERVAL : 0) }));
   assert.equal(batch.estimateJohansenBasketWeights(context({ ...data, c: shifted })), null);
-  const singular = makeCandles(noise(99));
-  assert.equal(batch.estimateJohansenBasketWeights(context({ a: data.a, b: data.b, c: singular })), null);
+  assert.equal(batch.estimateJohansenBasketWeights(context({ a: data.a, b: data.b, c: data.a })), null, 'duplicate asset path must make the return covariance singular');
   assert.equal(batch.estimateJohansenBasketWeights(context(data, BASE + (COUNT - 1) * INTERVAL)), null);
 });
 
