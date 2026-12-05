@@ -4958,3 +4958,12 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - No production activation: PR #343 remains draft/unmerged; production migration and Edge Worker wiring remain OFF.
 
 - Final close-log parity: closed trades persist entry and exit slippage separately; both local atomic commit and SQL RPC verify the closed trade log, cumulative fees/slippage, gross PnL, and net realized-PnL delta against the prior position and actual exit fill.
+
+
+## 248. P0 PAPER WORKER VERTICAL SLICE — DORMANT, CI GREEN
+- Canonical PR #343: https://github.com/rohman35819/radar-ai-v2/pull/343, exact code head `f31fd8cb3162a95f01e3353fc399df4d7e8c74d8`; CI passed Node, strict TypeScript, canonical NEXUS Edge Deno, Python, complete disposable PostgreSQL migration/smoke, Gitleaks, Trivy, browser bundle and source policy.
+- `nexus-agent-runtime` now has an opt-in `paper.cycle` branch gated by `NEXUS_PAPER_WORKER_ENABLED=true`. It reads persisted state via `nexus_read_paper_state`, requires fresh real ticker/orderbook data, executes one PaperExecutionEngine cycle and commits through `nexus_commit_paper_cycle`; commit RPC atomically finalizes task and audit. No synthetic market liquidity.
+- Quant Agent result now contains `generated_at` separate from source candle close, reference price and compact public market snapshot. `quant.analyze` task output persists signal state, direction, score, market and diagnostics. After source task is succeeded, the dormant scheduler hook can call service-role-only `nexus_enqueue_paper_cycle_from_quant`.
+- SQL enqueue gate requires succeeded source Quant task, approved Division 04 paper-only manifest, fresh `SIGNAL_CONFIRMED` signal, matching symbol/timeframe, fresh ticker/depth. Smoke proves WARMUP_REQUIRED cannot enqueue and confirmed fixture can enqueue.
+- No production migration/deploy, no `NEXUS_PAPER_WORKER_ENABLED` flag, no `paper_trade=true` production manifest. Current deployed Quant Agent remains `WARMUP_REQUIRED / NOT_EMITTED`; therefore no paper task is enqueued or executed. Live/withdrawals OFF.
+- Next blocker is Quant rolling history/warmup and real directional signal validation; then independent Div01/Div05 fault/QA review before any controlled paper rollout.
