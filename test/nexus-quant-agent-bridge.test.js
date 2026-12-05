@@ -55,7 +55,7 @@ test("NEXUS dispatch intent recognizes explicit connect Quant automation request
 });
 
 
-test("NEXUS Quant runtime registers the complete Batch 42-45 formula slice", async () => {
+test("NEXUS Quant runtime registers the complete Batch 42-46 formula slice", async () => {
   const runtime = await import("../supabase/functions/nexus-quant-agent/quant/quantEngine.ts");
   const ids = runtime.createDefaultEngine().listFormulas().map((formula) => formula.id);
   assert.equal(ids.length, 192);
