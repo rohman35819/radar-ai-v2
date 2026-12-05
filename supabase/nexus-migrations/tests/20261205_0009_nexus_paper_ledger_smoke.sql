@@ -121,6 +121,9 @@ begin
 
   -- A second entry task that exceeds the notional cap must roll back every effect.
   v_state := v_entry_state;
+  v_state := jsonb_set(v_state,'{openPositions,0,quantity}',to_jsonb(20::numeric));
+  v_state := jsonb_set(v_state,'{openPositions,0,marginUsd}',to_jsonb(666.67::numeric));
+  v_state := jsonb_set(v_state,'{openPositions,0,notionalUsd}',to_jsonb(2000.01::numeric));
   v_intent := jsonb_build_object('idempotency_key',v_bad_task::text||':paper-cycle',
     'intent_id',v_bad_task::text,'symbol','BTCUSDT','side','ENTRY_LONG','quantity',20,
     'reference_price',100,'provenance_ref',v_source::text,'status','recorded');
@@ -149,7 +152,7 @@ begin
   if exists(select 1 from nexus.paper_intents where task_id=v_bad_task)
      or exists(select 1 from nexus.paper_fills where task_id=v_bad_task)
      or exists(select 1 from nexus.paper_ledger where task_id=v_bad_task)
-     or (select revision from nexus.paper_accounts where id=true) <> 1 then
+     or (select revision from nexus.paper_accounts where id=true) <> 2 then
     raise exception 'rejected paper cycle left partial writes';
   end if;
 
