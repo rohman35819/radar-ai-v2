@@ -26,6 +26,7 @@ export interface PaperCycleRequest {
   readonly nowMs: number;
   /** Maximum fraction of account equity allocated as isolated margin, not notional. */
   readonly max_exposure: number;
+  readonly requested_margin_fraction: number;
   readonly fee_bps: number;
   readonly slippage_bps: number;
 }
@@ -214,6 +215,7 @@ export class PaperTaskRunner {
     try {
       const raw = await this.config.executor({
         signal, nowMs, max_exposure: this.config.max_exposure ?? 0.1,
+        requested_margin_fraction: this.config.requested_margin_fraction ?? 0.05,
         fee_bps: this.config.fee_bps ?? 4, slippage_bps: this.config.slippage_bps ?? 1,
       });
       const result = executionParts(raw);
