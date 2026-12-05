@@ -82,11 +82,19 @@ test('engine-backed executor opens, protects and closes a paper position with du
   const afterEntry = await store.load();
   assert.equal(afterEntry.state.openPositions.length, 1);
   assert.equal(afterEntry.state.openPositions[0].symbol, 'BTCUSDT');
+  assert.equal(afterEntry.state.openPositions[0].leverage, 3);
+  assert.ok(Math.abs(afterEntry.state.openPositions[0].notionalUsd
+    - afterEntry.state.openPositions[0].marginUsd * 3) < 1e-8);
+  assert.ok(afterEntry.state.openPositions[0].notionalUsd <= 1_000);
   assert.ok(afterEntry.state.openPositions[0].stopLossPrice < afterEntry.state.openPositions[0].entryPrice);
   assert.ok(afterEntry.state.openPositions[0].takeProfitPrice > afterEntry.state.openPositions[0].entryPrice);
   const entryFills = await store.listFills();
   assert.equal(entryFills.length, 1);
   assert.equal(entryFills[0].quantity, afterEntry.state.openPositions[0].quantity);
+  assert.equal(entryFills[0].position_id, afterEntry.state.openPositions[0].id);
+  assert.equal(entryFills[0].margin_usd, afterEntry.state.openPositions[0].marginUsd);
+  assert.equal(entryFills[0].leverage, 3);
+  assert.equal(entryFills[0].notional_usd, afterEntry.state.openPositions[0].notionalUsd);
   assert.ok(entryFills[0].execution_price > entryFills[0].reference_price);
   assert.ok(entryFills[0].fee_usd > 0);
 
