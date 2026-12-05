@@ -112,7 +112,10 @@ Deno.serve(async (req: Request) => {
     const sourceBarAsOf = new Date(candles[candles.length - 1]!.openTime + intervalMs).toISOString();
     const previousBarAsOf = typeof history.last_bar_as_of === "string" ? Date.parse(history.last_bar_as_of) : 0;
     const sourceBarTime = Date.parse(sourceBarAsOf);
-    const isNewSourceBar = !Number.isFinite(previousBarAsOf) || sourceBarTime > previousBarAsOf;
+    if (Number.isFinite(previousBarAsOf) && previousBarAsOf > 0 && sourceBarTime < previousBarAsOf) {
+      throw new Error("QUANT_SOURCE_BAR_REGRESSION");
+    }
+    const isNewSourceBar = !Number.isFinite(previousBarAsOf) || previousBarAsOf === 0 || sourceBarTime > previousBarAsOf;
     const snapshot = engine.evaluateAll({
       symbol, timeframe: timeframe as TimeframeId, candles, benchmarkCandles: btc,
       peerCandles: { BTCUSDT: btc, ETHUSDT: eth },
@@ -182,7 +185,7 @@ Deno.serve(async (req: Request) => {
     });
   } catch (error) {
     const code = error instanceof Error ? error.message : "QUANT_ANALYSIS_FAILED";
-    const known = new Set(["PUBLIC_MARKET_DATA_UNAVAILABLE","KLINE_SCHEMA_INVALID","KLINE_VALUE_INVALID","INSUFFICIENT_CLOSED_CANDLES","KLINE_INTERVAL_GAP","BOOK_TICKER_INVALID","ORDER_BOOK_INVALID","QUANT_HISTORY_LOAD_FAILED","QUANT_HISTORY_REVISION_INVALID","QUANT_HISTORY_SAVE_FAILED"]);
+    const known = new Set(["PUBLIC_MARKET_DATA_UNAVAILABLE","KLINE_SCHEMA_INVALID","KLINE_VALUE_INVALID","INSUFFICIENT_CLOSED_CANDLES","KLINE_INTERVAL_GAP","BOOK_TICKER_INVALID","ORDER_BOOK_INVALID","QUANT_HISTORY_LOAD_FAILED","QUANT_HISTORY_REVISION_INVALID","QUANT_HISTORY_SAVE_FAILED","QUANT_SOURCE_BAR_REGRESSION"]);
     return reply({ error: known.has(code) ? code : "QUANT_ANALYSIS_FAILED" }, 503);
   }
 });
