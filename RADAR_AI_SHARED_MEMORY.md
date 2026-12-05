@@ -147,3 +147,10 @@
 - Output is one minus mean absolute latest pairwise conditional correlation, RISK_FILTER [0,1] (1 = lower correlation risk), not a p-value or calibrated risk limit.
 - NEXUS Edge runtime and public fixture reporting include Batch45; generated browser cache key is 20261205-b45.
 - Catalogue coverage 168/228; 60 remain. Stage1 NEXT Batch46. No main/Hostless deployment or order/withdrawal activation.
+
+
+## Quant Batch45 integration verified — 5 Dec 2026
+- PR #331 merged to develop: 4be49ae31bbfbff11902081aa975b9e8c7d56013 (source head 297f9be38046fd2abc4971e24bbf163ae3543af5).
+- Post-merge: 586 Node tests pass /0 fail; Python offline 60 tests with 8 optional-dependency skips; Gitleaks and Trivy pass. Exact PR-head strict TS, NEXUS Edge, disposable PostgreSQL and browser bundle/report pass.
+- DCC-GARCH Batch45 uses 2-step constrained-grid GARCH(1,1)+DCC(1,1), closed timestamp-aligned asset histories, and outputs 1 minus mean absolute latest pair correlation (1 = lower correlation risk). Public BTC/ETH fixture score 0.1056787635; report 192 registered /142 active, Batch45 active.
+- Browser bundle 195,329 bytes, cache key 20261205-b45. Catalogue coverage 168/228; 60 remain. Stage1 NEXT Batch46. No main/Hostless deployment or order/withdrawal activation.
