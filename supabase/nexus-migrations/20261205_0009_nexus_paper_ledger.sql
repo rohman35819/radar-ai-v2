@@ -433,6 +433,117 @@ $function$;
 revoke all on function public.nexus_read_paper_state() from public,anon,authenticated;
 grant execute on function public.nexus_read_paper_state() to service_role;
 
+-- Enqueue only from a succeeded, provenance-bearing Quant result. This RPC is
+-- service-role only; the current Division 04 manifest still has paper_trade=false.
+create or replace function nexus.nexus_enqueue_paper_cycle_from_quant(
+  p_source_task_id uuid, p_fee_bps numeric default 4, p_slippage_bps numeric default 1
+) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, nexus
+as $function$
+declare
+  v_controls nexus.runtime_controls%rowtype; v_source nexus.tasks%rowtype;
+  v_agent nexus.agents%rowtype; v_result jsonb; v_market jsonb; v_signal jsonb; v_input jsonb;
+  v_task_id uuid := gen_random_uuid(); v_existing nexus.tasks%rowtype;
+  v_symbol text; v_timeframe text; v_direction text; v_score numeric; v_reference numeric;
+  v_as_of timestamptz; v_now_ms bigint;
+begin
+  if p_source_task_id is null or p_fee_bps is null or p_fee_bps < 0 or p_fee_bps > 10
+     or p_slippage_bps is null or p_slippage_bps < 0 or p_slippage_bps > 10 then
+    raise exception 'paper_cycle_enqueue_arguments_invalid';
+  end if;
+  select * into v_controls from nexus.runtime_controls where id = true;
+  if not found or not v_controls.worker_enabled or v_controls.paused or v_controls.kill_switch
+     or v_controls.daily_budget_usd is distinct from 0::numeric
+     or v_controls.max_concurrency <> 1 or v_controls.autonomy_stage <> 1 then
+    raise exception 'paper_cycle_enqueue_runtime_controls_denied';
+  end if;
+  select * into v_source from nexus.tasks
+   where id = p_source_task_id and task_type = 'quant.analyze' and status = 'succeeded'
+     and output_ref like 'quant.analyze:%';
+  if not found then raise exception 'paper_cycle_enqueue_source_not_succeeded'; end if;
+  select * into v_agent from nexus.agents
+   where id = v_source.assigned_agent_id and division_code = '04' and status = 'approved'
+     and capability_manifest->>'paper_trade' = 'true'
+     and capability_manifest->>'execute_trade' = 'false'
+     and capability_manifest->>'withdraw' = 'false';
+  if not found then raise exception 'paper_cycle_enqueue_agent_capability_denied'; end if;
+
+  begin
+    v_result := substring(v_source.output_ref from 15)::jsonb;
+  exception when others then raise exception 'paper_cycle_enqueue_quant_output_invalid'; end;
+  v_symbol := v_result->>'symbol';
+  v_timeframe := v_result->>'timeframe';
+  v_direction := v_result->>'direction';
+  v_score := (v_result->>'composite_alpha_score')::numeric;
+  v_reference := (v_result->>'reference_price')::numeric;
+  v_as_of := (v_result->>'generated_at')::timestamptz;
+  v_market := v_result->'market';
+  v_now_ms := (extract(epoch from clock_timestamp()) * 1000)::bigint;
+  if v_result->>'signal_state' is distinct from 'SIGNAL_CONFIRMED'
+     or v_direction not in ('LONG','SHORT','NEUTRAL')
+     or v_score is null or v_score not between -1 and 1
+     or v_reference is null or v_reference <= 0
+     or v_as_of is null or v_as_of > clock_timestamp()
+     or v_as_of < clock_timestamp() - interval '90 seconds'
+     or v_symbol !~ '^[A-Z0-9]{5,20}$'
+     or v_timeframe not in ('M5','M15','M30','H1','H4','D1')
+     or (v_source.input_ref::jsonb->>'symbol') is distinct from v_symbol
+     or (v_source.input_ref::jsonb->>'timeframe') is distinct from v_timeframe
+     or jsonb_typeof(v_market) is distinct from 'object'
+     or v_market->>'symbol' is distinct from v_symbol
+     or (v_market->>'lastPrice')::numeric is distinct from v_reference
+     or (v_market->>'updatedAt')::numeric > v_now_ms
+     or (v_now_ms - (v_market->>'updatedAt')::numeric) > 90000
+     or (v_market->'orderBook'->'bids') is null
+     or jsonb_array_length(v_market->'orderBook'->'bids') < 5
+     or (v_market->'orderBook'->'asks') is null
+     or jsonb_array_length(v_market->'orderBook'->'asks') < 5
+     or (v_market->'ticker'->>'bidPrice')::numeric <= 0
+     or (v_market->'ticker'->>'askPrice')::numeric < (v_market->'ticker'->>'bidPrice')::numeric
+     or (v_result->'diagnostics'->>'atr')::numeric < 0
+     or (v_result->>'risk_filter_strength')::numeric not between 0 and 1 then
+    raise exception 'paper_cycle_enqueue_signal_or_market_not_ready';
+  end if;
+
+  select * into v_existing from nexus.tasks
+   where idempotency_key = 'paper-cycle:' || p_source_task_id::text;
+  if found then
+    return jsonb_build_object('status','existing','task_id',v_existing.id,'source_task_id',p_source_task_id);
+  end if;
+
+  v_signal := jsonb_build_object(
+    'task_id',v_task_id::text,'source_task_id',p_source_task_id::text,
+    'provenance_ref',p_source_task_id::text,'symbol',v_symbol,'timeframe',v_timeframe,
+    'direction',v_direction,'compositeAlphaScore',v_score,'reference_price',v_reference,
+    'as_of',v_as_of,'valid',true,
+    'risk_filter_strength',(v_result->>'risk_filter_strength')::numeric,
+    'atr',coalesce((v_result->'diagnostics'->>'atr')::numeric,0),
+    'kelly_fraction',0.03
+  );
+  v_input := jsonb_build_object(
+    'schema_version','paper-cycle.v1','signal',v_signal,'market',v_market,
+    'execution',jsonb_build_object('fee_bps',p_fee_bps,'slippage_bps',p_slippage_bps)
+  );
+  insert into nexus.tasks(id,task_type,requested_by,assigned_agent_id,status,autonomy_stage,input_ref,
+    idempotency_key,attempt_count,max_attempts,deadline_at)
+  values(v_task_id,'paper.cycle','nexus-quant-agent',v_source.assigned_agent_id,'queued','propose',
+    v_input::text,'paper-cycle:' || p_source_task_id::text,0,3,clock_timestamp()+interval '10 minutes');
+  return jsonb_build_object('status','enqueued','task_id',v_task_id,'source_task_id',p_source_task_id);
+end
+$function$;
+revoke all on function nexus.nexus_enqueue_paper_cycle_from_quant(uuid,numeric,numeric) from public,anon,authenticated,service_role;
+grant execute on function nexus.nexus_enqueue_paper_cycle_from_quant(uuid,numeric,numeric) to service_role;
+
+create or replace function public.nexus_enqueue_paper_cycle_from_quant(
+  p_source_task_id uuid, p_fee_bps numeric default 4, p_slippage_bps numeric default 1
+) returns jsonb
+language sql security invoker set search_path = pg_catalog, nexus
+as $function$
+  select nexus.nexus_enqueue_paper_cycle_from_quant(p_source_task_id,p_fee_bps,p_slippage_bps);
+$function$;
+revoke all on function public.nexus_enqueue_paper_cycle_from_quant(uuid,numeric,numeric) from public,anon,authenticated;
+grant execute on function public.nexus_enqueue_paper_cycle_from_quant(uuid,numeric,numeric) to service_role;
+
 comment on table nexus.paper_accounts is 'Single private paper-only account state; never represents an exchange account.';
 comment on table nexus.paper_intents is 'Immutable idempotent paper intents, one per canonical task.';
 comment on table nexus.paper_orders is 'Simulated orders only; this table has no exchange dispatch semantics.';
