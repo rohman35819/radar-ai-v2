@@ -13,6 +13,9 @@ test('NEXUS exposes an account password recovery path',()=>{
 });
 test('NEXUS recovery keeps credentials out of persistent browser storage',()=>{
  assert.match(js,/sessionStorage/);
+ assert.match(js,/\/auth\/v1\/signup/);
+ assert.match(js,/async function signInAnonymously/);
+ assert.match(js,/await showChat\(\)/);
  assert.doesNotMatch(js,/localStorage/);
  assert.match(js,/invalid_credentials/);
  assert.match(js,/Password minimal 8 karakter/);
