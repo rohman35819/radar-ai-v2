@@ -3599,3 +3599,15 @@ BOS memberikan kewenangan tetap kepada AI untuk mengusulkan dan menetapkan tamba
 - First integrated on develop by PR #324 (merge SHA bcb4dd235b04c2f3483e0cc2e84a8ee718f64800), then its merge evidence was recorded by PR #325 (merge SHA 21fb8bd3d26218a89c3878b3b6cc872a8d85796b). Exact-head tests, TypeScript, disposable PostgreSQL/NEXUS integration checks, branch source policy, Gitleaks and Trivy passed; post-merge test/security workflows passed.
 - This branch ports the same policy additively to main so agents bootstrapping from the production branch also receive it. Documentation only; no application/runtime, production data, secrets, deployment, trading or financial behavior changed.
 - NEXT: open the narrow main-release PR from this hotfix branch, pass exact-head release checks, merge under existing branch rules, then verify policy presence on main. No Hostless deployment is required for this docs-only change.
+
+
+## 2026-12-05 — Persistent Worker Handoff / Estafet BOS
+
+- BOS requested result-only reporting and durable continuation across bounded work sessions: a later worker must resume from a compact checkpoint rather than re-read the full conversation/project context or repeat completed work.
+- Created protocol design: `docs/persistent-worker-handoff-protocol.md` on isolated branch `feat/persistent-worker-handoff-20261205`.
+- Tracking issue: https://github.com/rohman35819/radar-ai-v2/issues/339.
+- Key distinction: this is RADAR in-product worker-to-worker continuation. It does not create/resume a new ChatGPT conversation; ChatGPT sessions cannot be forced to roll over or run continuously in the background.
+- Protocol requires versioned task instructions, compact provenance-bound checkpoints, exact commit/context references, lease + fencing, idempotency, atomic task/checkpoint/audit persistence, deadline-aware yield, bounded retries, kill switch, approval gates, and final-report gate.
+- Scope starts Stage 0/1 (design + deterministic tests); Stage 2 only after independent Divisi 01 Security and Divisi 05 QA approval. Pilot concurrency=1, Rp0, no auto-merge/deploy, no production mutation, no exchange actions, live trading/withdrawals OFF.
+- No production migration, runtime activation, permission change, or deployment was performed. This is a design-only branch until review/merge and later implementation.
+- NEXT: map the protocol onto the existing canonical NEXUS queue/worker contracts; do not create a parallel queue or broaden allowlists. Coordinate Divisi 06/07/01/05. Keep Paper Trading ledger issue #315 as separate P0 work.
