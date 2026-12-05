@@ -129,10 +129,14 @@ test('paper runner persists an idempotent fee/slippage fill on a completed cycle
   };
   const runner = new runnerModule.PaperTaskRunner({
     rpc, store, now: () => NOW, fee_bps: 4, slippage_bps: 1,
-    executor: async () => ({
-      status: 'SCANNING', equityUsd: 100, realisedPnlUsd: 0,
-      openPositions: [], log: [], equityCurve: [], lastEvaluatedAt: NOW,
-      paperOnly: true, liveTrading: false,
+    executor: async (request) => ({
+      state: {
+        status: 'SCANNING', equityUsd: 100, realisedPnlUsd: 0,
+        openPositions: [], log: [], equityCurve: [], lastEvaluatedAt: NOW,
+        paperOnly: true, liveTrading: false,
+      },
+      fills: [makeFill(`${request.signal.task_id}:paper-fill:entry`, 'ENTRY',
+        request.signal.reference_price, request.signal.reference_price * 1.0001, 0.5, 0.002, 0.005)],
     }),
   });
   const signal = {
