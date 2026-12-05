@@ -4877,3 +4877,9 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Public fixture reporting now includes per-batch counts/results for Batches42–44. Added source/runtime registry regression coverage plus Zivot-Andrews translation-invariance and structural-break tests.
 - Safety: proposal/research only; no paper/live order, Testnet order, withdrawal, credential, production database, paid service or deployment activation.
 - NEXT: continue the ordered P0 Stage 1 audit at Batch45; do not advance to production release, paper automation or Testnet order execution until all prior stage gates are met.
+
+
+### Batch44 generated artifact evidence
+- Quant browser bundle workflow run 47500389269 completed successfully and synchronized the corrected source to this branch as generated-artifact commit f125e42f0c7f9e0fc1a4b94065eb49debcf95127.
+- Generated public/quant-live.js: 192,163 bytes, Git blob SHA f4d1275bcae727a4502fd8b67e42b760065a6dde.
+- Regenerated checksum-verified public fixture report: 191 registered /141 active; Batch42 2 registered /0 active on this two-asset fixture, Batch43 1/1, Batch44 2/2. These are evaluator-availability diagnostics, not performance evidence.
