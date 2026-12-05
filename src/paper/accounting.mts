@@ -22,6 +22,16 @@ export interface AccountSummary {
   readonly fill_count: number;
 }
 
+export interface PaperPositionLedger {
+  readonly open_positions: readonly { readonly symbol: string; readonly quantity: number; readonly weighted_entry_price: number }[];
+  readonly unrealized_pnl_usd: number;
+  readonly realised_pnl_usd: number;
+  readonly fees_usd: number;
+  readonly slippage_usd: number;
+  readonly cash_usd: number;
+  readonly equity_usd: number;
+}
+
 export interface LedgerReconciliation {
   readonly matched: readonly string[];
   readonly missing: readonly string[];
@@ -136,4 +146,64 @@ export function reconcileLedger(intents: readonly unknown[], fills: readonly unk
   const missing = validIntents.map((intent) => intent.intent_id).filter((id) => !seenFills.has(id));
   const balanced = missing.length === 0 && unexpected.length === 0 && mismatched.length === 0;
   return { matched: matched.sort(), missing: missing.sort(), unexpected: unexpected.sort(), mismatched, balanced };
+}
+
+interface OpenLot { quantity: number; price: number; symbol: string; }
+
+/** FIFO position ledger: realised PnL on exit, unrealised PnL from supplied marks. */
+export function computePositionLedger(
+  fills: readonly unknown[], marks: Readonly<Record<string, unknown>>, startingCashUsd: number,
+): PaperPositionLedger | null {
+  if (!Array.isArray(fills) || fills.length > 500 || !finitePositive(startingCashUsd) || !fills.every(isFill)) return null;
+  const lots: OpenLot[] = [];
+  let cash = startingCashUsd;
+  let realised = 0;
+  let fees = 0;
+  let slippage = 0;
+  const seen = new Set<string>();
+  for (const fill of fills) {
+    if (seen.has(fill.fill_id)) return null;
+    seen.add(fill.fill_id);
+    const notional = fill.execution_price * fill.quantity;
+    if (!Number.isFinite(notional) || notional <= 0) return null;
+    fees += fill.fee_usd;
+    slippage += fill.slippage_usd;
+    if (fill.side === 'ENTRY') {
+      cash -= notional + fill.fee_usd;
+      lots.push({ quantity: fill.quantity, price: fill.execution_price, symbol: fill.symbol });
+      continue;
+    }
+    cash += notional - fill.fee_usd;
+    let remaining = fill.quantity;
+    while (remaining > 1e-9) {
+      const lot = lots[0];
+      if (!lot || lot.symbol !== fill.symbol) return null;
+      const used = Math.min(remaining, lot.quantity);
+      realised += (fill.execution_price - lot.price) * used - fill.fee_usd * (used / fill.quantity);
+      lot.quantity -= used;
+      remaining -= used;
+      if (lot.quantity <= 1e-9) lots.shift();
+    }
+  }
+  let unrealised = 0;
+  const open: { symbol: string; quantity: number; weighted_entry_price: number }[] = [];
+  const grouped = new Map<string, { quantity: number; cost: number }>();
+  for (const lot of lots) {
+    const mark = marks[lot.symbol];
+    if (!finitePositive(mark)) return null;
+    unrealised += (mark - lot.price) * lot.quantity;
+    const entry = grouped.get(lot.symbol) ?? { quantity: 0, cost: 0 };
+    entry.quantity += lot.quantity;
+    entry.cost += lot.price * lot.quantity;
+    grouped.set(lot.symbol, entry);
+  }
+  for (const [symbol, entry] of grouped) open.push({
+    symbol, quantity: entry.quantity, weighted_entry_price: entry.cost / entry.quantity,
+  });
+  open.sort((left, right) => left.symbol.localeCompare(right.symbol));
+  if (![cash, realised, unrealised, fees, slippage].every(Number.isFinite)) return null;
+  return {
+    open_positions: open, unrealized_pnl_usd: unrealised, realised_pnl_usd: realised,
+    fees_usd: fees, slippage_usd: slippage, cash_usd: cash, equity_usd: cash + unrealised,
+  };
 }

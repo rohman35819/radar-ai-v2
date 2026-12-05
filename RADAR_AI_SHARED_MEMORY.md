@@ -112,3 +112,8 @@
 - Branch `feat/paper-fee-ledger-p0` adds deterministic fee/slippage accounting, reconciliation and an idempotent durable fill ledger; runner records one fill per completed cycle. Targets develop after PR #311.
 - Local evidence: accounting tests 5/5, full `npm test` 560/560, strict TypeScript clean.
 - Still OPEN: position-level entry/exit PnL matching, live-price reconciliation, NEXUS queue wiring, Testnet drill. No live/withdrawal activation.
+
+## Paper engine cycle — 5 Dec 2026
+- `feat/paper-engine-cycle-p0` wires the real `PaperExecutionEngine` into `PaperTaskRunner` via durable hydration, and adds FIFO position PnL/mark-to-market with fail-closed ledger validation. Targets develop.
+- Local evidence: engine-cycle tests 3/3, full `npm test` 569/569 (after one transient external ECONNRESET rerun), strict TypeScript clean.
+- Simulated lifecycle is now closed end-to-end. Real NEXUS queue wiring and Testnet drill remain OPEN; live/withdrawal OFF.
