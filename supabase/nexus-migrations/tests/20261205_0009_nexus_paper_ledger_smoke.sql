@@ -22,9 +22,9 @@ begin
   returning id into v_agent;
 
   insert into nexus.tasks(id,task_type,requested_by,assigned_agent_id,status,autonomy_stage,input_ref,
-    idempotency_key,attempt_count,max_attempts,lease_owner,lease_expires_at,fencing_token)
+    idempotency_key,attempt_count,max_attempts,lease_owner,lease_expires_at,fencing_token,output_ref)
   values(v_source,'quant.analyze','paper-ledger-smoke',v_agent,'succeeded','propose',
-    '{"symbol":"BTCUSDT","timeframe":"H1"}','paper-source-smoke',1,3,null,null,0);
+    '{"symbol":"BTCUSDT","timeframe":"H1"}','paper-source-smoke',1,3,null,null,0,'quant.analyze:fixture');
 
   v_input := jsonb_build_object('signal',jsonb_build_object(
     'task_id',v_task::text,'symbol','BTCUSDT','direction','LONG','compositeAlphaScore',0.9,
