@@ -81,7 +81,8 @@ async function setup(options = {}) {
     task_id: TASK_ID, symbol: 'BTCUSDT', direction: 'LONG',
     compositeAlphaScore: 0.05, reference_price: 100,
     as_of: new Date(options.stale ? NOW - 200_000 : NOW - 1_000).toISOString(),
-    provenance_ref: 'https://github.com/rohman35819/radar-ai-v2/issues/287',
+    source_task_id: '99999999-9999-4999-8999-999999999999',
+    provenance_ref: '99999999-9999-4999-8999-999999999999',
     valid: options.invalidSignal ? false : true,
   };
   return { runner, store, rpc, calls, executor, getExecutorCalls: () => executorCalls, signal, PaperTaskRunner };
