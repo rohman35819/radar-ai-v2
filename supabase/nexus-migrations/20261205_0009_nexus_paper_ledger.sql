@@ -182,6 +182,7 @@ begin
   if jsonb_typeof(v_signal) is distinct from 'object'
      or v_signal->>'task_id' is distinct from p_task_id::text
      or v_signal->>'valid' is distinct from 'true'
+     or v_signal->>'direction' is null
      or (v_signal->>'direction' not in ('LONG','SHORT','NEUTRAL'))
      or v_signal->>'as_of' is null
      or (v_signal->>'as_of')::timestamptz > clock_timestamp()
