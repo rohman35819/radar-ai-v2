@@ -133,3 +133,10 @@
 - Corrected Zivot-Andrews Model C regression to include lagged log-price level and full OLS coefficient covariance; added structural-break and translation-invariance tests.
 - NEXUS Edge Quant runtime now registers Batch42–44, closing the previous 186-vs-189 evaluator source/runtime gap.
 - Public fixture report now includes per-batch results for 42–44. Research/proposal-only; no order, withdrawal, paid service or production deployment.
+
+
+## Quant Batch44 integration verified — 5 Dec 2026
+- PR #329 merged to develop: 78a1b9b67e2a030ac555372c082ff1138b0c132a (source head bb59e84df49402253880ee1ce59f9627bc06243a); superseded PR #323 closed.
+- Exact-head tests: 582 Node pass /0 fail, strict TS, NEXUS Edge typecheck, disposable PostgreSQL/NEXUS checks, Quant Scientific CI, Gitleaks, Trivy and browser bundle all pass. Post-merge develop tests/security pass; Python offline 60 tests, 8 optional-dependency skips.
+- Generated Quant bundle 192,218 bytes, cache key 20261205-b44; fixture report 191 registered /141 active. NEXUS Edge engine now registers Batch42–44.
+- Coverage 167/228; 61 remain. Stage1 remains active, NEXT Batch45. No main/Hostless deployment or order/withdrawal activation.
