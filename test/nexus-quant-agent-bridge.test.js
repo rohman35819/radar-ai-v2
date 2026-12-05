@@ -19,11 +19,16 @@ test("canonical worker requires an assigned Quant agent and calls the server-sid
  assert.match(runtime,/nexus-quant-agent/);
 });
 
-test("Quant runner is public-market research only and emits no actionable signal or order",()=>{
+test("Quant runner persists source-bar-deduplicated history and keeps signals research-only",()=>{
  const agent=read("supabase/functions/nexus-quant-agent/index.ts");
  assert.match(agent,/createDefaultEngine/);
  assert.match(agent,/binance\.com\/fapi\/v1/);
+ assert.match(agent,/nexus_load_quant_formula_history/);
+ assert.match(agent,/nexus_save_quant_formula_history/);
+ assert.match(agent,/recordHistory: isNewSourceBar/);
  assert.match(agent,/WARMUP_REQUIRED/);
+ assert.match(agent,/RESEARCH_SIGNAL/);
+ assert.doesNotMatch(agent,/SIGNAL_CONFIRMED/);
  assert.match(agent,/orders_created: false/);
  assert.match(agent,/withdrawal: false/);
  assert.doesNotMatch(agent,/\/fapi\/v1\/order|\/withdraw|apiKey|secretKey/i);
