@@ -1,0 +1,111 @@
+-- Disposable PostgreSQL smoke for the private atomic Paper Trading ledger.
+begin;
+do $$
+declare
+  v_agent uuid;
+  v_source uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  v_task uuid := 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  v_bad_task uuid := 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  v_result jsonb;
+  v_input jsonb;
+  v_intent jsonb;
+  v_fill jsonb;
+  v_state jsonb := '{"status":"SCANNING","equityUsd":10000,"realisedPnlUsd":0,"openPositions":[],"log":[],"equityCurve":[],"lastEvaluatedAt":1796472000000,"paperOnly":true,"liveTrading":false}'::jsonb;
+begin
+  perform public.nexus_set_runtime_controls(true,false,false,1::smallint,1::smallint,0::numeric,
+    'paper-ledger-smoke','disposable atomic paper ledger test');
+
+  insert into nexus.agents(division_code,name,version,status,capability_manifest,permission_profile_id,prompt_revision)
+  values('04','Paper Ledger Smoke Agent','test-1','approved',
+    '{"paper_trade":true,"execute_trade":false,"withdraw":false}'::jsonb,
+    'paper-ledger-smoke','test')
+  returning id into v_agent;
+
+  insert into nexus.tasks(id,task_type,requested_by,assigned_agent_id,status,autonomy_stage,input_ref,
+    idempotency_key,attempt_count,max_attempts,lease_owner,lease_expires_at,fencing_token)
+  values(v_source,'quant.analyze','paper-ledger-smoke',v_agent,'succeeded','propose',
+    '{"symbol":"BTCUSDT","timeframe":"H1"}','paper-source-smoke',1,3,null,null,0);
+
+  v_input := jsonb_build_object('signal',jsonb_build_object(
+    'task_id',v_task::text,'symbol','BTCUSDT','direction','LONG','compositeAlphaScore',0.9,
+    'reference_price',100,'as_of',clock_timestamp()::text,'source_task_id',v_source::text,
+    'provenance_ref',v_source::text,'valid',true),
+    'execution',jsonb_build_object('fee_bps',4,'slippage_bps',1));
+  insert into nexus.tasks(id,task_type,requested_by,assigned_agent_id,status,autonomy_stage,input_ref,
+    idempotency_key,attempt_count,max_attempts,lease_owner,lease_expires_at,fencing_token,deadline_at)
+  values(v_task,'paper.cycle','paper-ledger-smoke',v_agent,'running','propose',v_input::text,
+    'paper-cycle-smoke',1,3,'paper-smoke-worker',clock_timestamp()+interval '90 seconds',7,
+    clock_timestamp()+interval '10 minutes');
+
+  v_intent := jsonb_build_object('idempotency_key',v_task::text||':paper-cycle',
+    'intent_id',v_task::text,'symbol','BTCUSDT','side','ENTRY_LONG','quantity',0.01,
+    'reference_price',100,'provenance_ref',v_source::text,'status','recorded');
+  v_fill := jsonb_build_object('fill_id',v_task::text||':paper-fill','intent_id',v_task::text,
+    'symbol','BTCUSDT','side','ENTRY_LONG','quantity',0.01,'reference_price',100,
+    'execution_price',100.01,'fee_usd',0.040004,'slippage_usd',0.01,
+    'realized_pnl_usd',0,'provenance_ref',v_source::text);
+
+  v_result := public.nexus_commit_paper_cycle(v_task,'paper-smoke-worker',7,v_intent,v_fill,v_state);
+  if v_result->>'status' <> 'completed' or (v_result->>'revision')::bigint <> 1 then
+    raise exception 'atomic paper cycle did not complete';
+  end if;
+  if (select count(*) from nexus.paper_intents where task_id=v_task) <> 1
+     or (select count(*) from nexus.paper_orders where task_id=v_task) <> 1
+     or (select count(*) from nexus.paper_fills where task_id=v_task) <> 1
+     or (select count(*) from nexus.paper_ledger where task_id=v_task) <> 1
+     or (select revision from nexus.paper_accounts where id=true) <> 1
+     or (select status from nexus.tasks where id=v_task) <> 'succeeded' then
+    raise exception 'atomic paper cycle omitted a durable effect';
+  end if;
+
+  v_result := public.nexus_commit_paper_cycle(v_task,'paper-smoke-worker',7,v_intent,v_fill,v_state);
+  if v_result->>'status' <> 'replayed'
+     or (select count(*) from nexus.paper_fills where task_id=v_task) <> 1
+     or (select revision from nexus.paper_accounts where id=true) <> 1 then
+    raise exception 'paper duplicate delivery was not idempotent';
+  end if;
+
+  -- A second task that exceeds the notional cap must roll back every effect.
+  v_bad_task := 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  v_input := jsonb_set(v_input,'{signal,task_id}',to_jsonb(v_bad_task::text));
+  insert into nexus.tasks(id,task_type,requested_by,assigned_agent_id,status,autonomy_stage,input_ref,
+    idempotency_key,attempt_count,max_attempts,lease_owner,lease_expires_at,fencing_token,deadline_at)
+  values(v_bad_task,'paper.cycle','paper-ledger-smoke',v_agent,'running','propose',v_input::text,
+    'paper-cycle-over-cap',1,3,'paper-smoke-worker',clock_timestamp()+interval '90 seconds',8,
+    clock_timestamp()+interval '10 minutes');
+  v_intent := jsonb_set(v_intent,'{intent_id}',to_jsonb(v_bad_task::text));
+  v_intent := jsonb_set(v_intent,'{idempotency_key}',to_jsonb(v_bad_task::text||':paper-cycle'));
+  v_intent := jsonb_set(v_intent,'{quantity}',to_jsonb(20::numeric));
+  v_fill := jsonb_set(v_fill,'{fill_id}',to_jsonb(v_bad_task::text||':paper-fill'));
+  v_fill := jsonb_set(v_fill,'{intent_id}',to_jsonb(v_bad_task::text));
+  v_fill := jsonb_set(v_fill,'{quantity}',to_jsonb(20::numeric));
+  begin
+    perform public.nexus_commit_paper_cycle(v_bad_task,'paper-smoke-worker',8,v_intent,v_fill,v_state);
+    raise exception 'over-cap paper cycle unexpectedly succeeded';
+  exception when others then
+    if sqlerrm = 'over-cap paper cycle unexpectedly succeeded' then raise; end if;
+  end;
+  if exists(select 1 from nexus.paper_intents where task_id=v_bad_task)
+     or exists(select 1 from nexus.paper_fills where task_id=v_bad_task)
+     or exists(select 1 from nexus.paper_ledger where task_id=v_bad_task)
+     or (select revision from nexus.paper_accounts where id=true) <> 1 then
+    raise exception 'rejected paper cycle left partial writes';
+  end if;
+
+  if has_table_privilege('anon','nexus.paper_accounts','select')
+     or has_table_privilege('authenticated','nexus.paper_accounts','select')
+     or has_table_privilege('service_role','nexus.paper_accounts','select')
+     or has_function_privilege('anon','public.nexus_commit_paper_cycle(uuid,text,bigint,jsonb,jsonb,jsonb)','execute')
+     or has_function_privilege('authenticated','public.nexus_commit_paper_cycle(uuid,text,bigint,jsonb,jsonb,jsonb)','execute')
+     or not has_function_privilege('service_role','public.nexus_commit_paper_cycle(uuid,text,bigint,jsonb,jsonb,jsonb)','execute') then
+    raise exception 'paper ledger privilege boundary failed';
+  end if;
+
+  if exists(select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='nexus' and c.relname in
+      ('paper_accounts','paper_intents','paper_orders','paper_positions','paper_fills','paper_ledger')
+      and (not c.relrowsecurity or not c.relforcerowsecurity)) then
+    raise exception 'paper ledger forced RLS missing';
+  end if;
+end $$;
+rollback;
