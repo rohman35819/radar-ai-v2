@@ -57,8 +57,9 @@ function alignedAssetReturns(ctx: FormulaContext): number[][] | null {
     const values = new Map<number, number>();
     for (const candle of source.candles) {
       if (!Number.isSafeInteger(candle.openTime) || !Number.isFinite(candle.close)
-        || !(candle.close > 0) || candle.openTime + interval > ctx.now
+        || !(candle.close > 0) || candle.openTime > ctx.now
         || values.has(candle.openTime)) return null;
+      if (candle.openTime + interval > ctx.now) continue;
       values.set(candle.openTime, candle.close);
     }
     maps.push(values);
