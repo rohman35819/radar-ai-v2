@@ -237,8 +237,8 @@ begin
   values(v_kill_task,'paper.cycle','paper-ledger-smoke',v_agent,'running','propose','{}',
     'paper-kill-switch',1,3,'paper-smoke-worker',clock_timestamp()+interval '90 seconds',13,
     clock_timestamp()+interval '10 minutes');
-  perform public.nexus_set_runtime_controls(true,false,true,1::smallint,1::smallint,0::numeric,
-    'paper-ledger-smoke','verify paper kill switch blocks commit');
+  perform public.nexus_set_runtime_controls(false,false,true,1::smallint,1::smallint,0::numeric,
+    'paper-ledger-smoke','verify disabled worker plus kill switch blocks commit');
   begin
     perform public.nexus_commit_paper_cycle(v_kill_task,'paper-smoke-worker',13,'{}','{}','{}');
     raise exception 'paper kill switch unexpectedly allowed commit';
