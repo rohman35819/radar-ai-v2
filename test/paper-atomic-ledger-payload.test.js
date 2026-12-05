@@ -24,7 +24,7 @@ function fixture(action = 'ENTRY') {
   const signal = {
     task_id: TASK, symbol: 'BTCUSDT', direction: action === 'ENTRY' ? 'LONG' : 'NEUTRAL',
     compositeAlphaScore: action === 'ENTRY' ? 0.9 : 0, reference_price: reference,
-    as_of: new Date(1_760_000_000_000).toISOString(), provenance_ref: SOURCE, valid: true,
+    as_of: new Date(1_760_000_000_000).toISOString(), source_task_id: SOURCE, provenance_ref: SOURCE, valid: true,
   };
   const fill = {
     fill_id: `${TASK}:paper-fill:${action.toLowerCase()}`, intent_id: TASK, symbol: 'BTCUSDT',
