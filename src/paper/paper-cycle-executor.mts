@@ -97,6 +97,15 @@ export function createEngineBackedPaperExecutor(config: PaperExecutorConfig): Pa
     });
     const before = engine.getState();
     const existing = before.openPositions.find((position) => position.symbol === signal.symbol);
+    const intendedFraction = Math.min(currentConfig.maxMarginFractionPerTrade,
+      Math.max(currentConfig.minFractionWhenConfirmed, 0.05));
+    const expectedMargin = Math.max(currentConfig.minMarginUsd, before.equityUsd * intendedFraction);
+    if (signal.direction !== 'NEUTRAL' && expectedMargin > before.equityUsd * request.max_exposure) {
+      throw new Error('PAPER_MARGIN_CAP_EXCEEDED');
+    }
+    // Never pyramid or reverse a symbol in one cycle. Existing positions are managed
+    // only by the engine's TP/SL exit logic; a fresh entry needs a later task.
+    const engineDirection = existing ? 'NEUTRAL' as const : signal.direction;
     const positionSide = signal.direction === 'NEUTRAL' ? existing?.side : signal.direction;
     const action = signal.direction === 'NEUTRAL' ? 'EXIT' as const : 'ENTRY' as const;
     const executionPrice = positionSide
@@ -104,7 +113,7 @@ export function createEngineBackedPaperExecutor(config: PaperExecutorConfig): Pa
       : signal.reference_price;
     const score = signal.direction === 'NEUTRAL' ? 0 : Math.abs(signal.compositeAlphaScore);
     const events = engine.evaluate(
-      snapshot(signal.symbol, signal.direction, score, request.nowMs) as never,
+       snapshot(signal.symbol, engineDirection, engineDirection === 'NEUTRAL' ? 0 : score, request.nowMs) as never,
       market(signal.symbol, executionPrice, request.nowMs) as never,
     );
     if (!Array.isArray(events)) throw new Error('PAPER_ENGINE_EVENTS_INVALID');
