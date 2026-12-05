@@ -86,3 +86,9 @@
 - Production task `5a425a93-1535-4da1-a6a0-95bb9bc5841b` BTCUSDT/H1 succeeded via queue → worker → Quant engine. 186 registered, 134 evaluated, 52 unavailable; `WARMUP_REQUIRED`, no signal/order.
 - Authenticated BOS Chat dispatch still needs one UI session check. Hostless not verified.
 - Next: persist formula history, integrate paper simulator/risk gates, then testnet order/fill reconciliation. Live orders and withdrawals remain OFF.
+
+## Quant Trading status — Batch42 pair SIZING, 5 Dec 2026
+- Branch `feat/quant-formula-batch42` adds `total_least_squares_hedge_ratio_sizing` (TLS on aligned log prices) and `rolling_beta_hedge_ratio_sizing` (60-return OLS beta), both SIZING-only, non-directional and fail-closed. Targets `develop`, not `main`.
+- Registry 188; exact catalogue coverage 164/228, 64 remain; four helpers outside catalogue. Public BTC/ETH M5 report 188 registered /138 active; both new formulas unavailable on that two-asset sample.
+- Local evidence on the working head: Batch42 tests 5/5, full `npm test` 543/543, strict TypeScript clean, browser bundle and public report regenerated, diff/secret check clean. Remote CI on the pushed exact head still pending before merge.
+- Live trading/withdrawals/paid services and production deployment remain OFF/unverified.

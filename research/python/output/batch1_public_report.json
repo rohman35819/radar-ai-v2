@@ -16,7 +16,7 @@
     "peer_checksum_sha256": "8fe9f87d2ac61492ed78069c24a37c6bedff4d0225b3f7ead348837886ecaccc"
   },
   "engine": {
-    "registered": 186,
+    "registered": 188,
     "batch1": 33,
     "batch2": 15,
     "batch3": 3,
@@ -556,7 +556,7 @@
     {
       "id": "kalman_pair_spread_signal",
       "role": "SIGNAL",
-      "raw": -0.38113410431195327,
+      "raw": -0.3811341043346051,
       "normalized": 0
     },
     {
