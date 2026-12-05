@@ -126,3 +126,10 @@
 ## Quant Batch43 — 5 Dec 2026
 - `phillips_perron_stationarity_risk_filter` adds Newey-West HAC correction, distinct from simple ADF; registry 189, coverage 165/228, 63 remain, four helpers outside catalogue.
 - Local evidence: Batch43 tests 3/3, full `npm test` 577/577, strict TypeScript clean, report/bundle regenerated. Targets develop; no main/LIVE/order/withdrawal/paid change.
+
+
+## Quant Batch44 — 5 Dec 2026
+- Registry 191; exact catalogue coverage 167/228; 61 remain, four research helpers outside catalogue.
+- Corrected Zivot-Andrews Model C regression to include lagged log-price level and full OLS coefficient covariance; added structural-break and translation-invariance tests.
+- NEXUS Edge Quant runtime now registers Batch42–44, closing the previous 186-vs-189 evaluator source/runtime gap.
+- Public fixture report now includes per-batch results for 42–44. Research/proposal-only; no order, withdrawal, paid service or production deployment.

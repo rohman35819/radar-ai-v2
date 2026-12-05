@@ -4865,3 +4865,15 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - No application/runtime, Hostless deployment, secret, production data, trading, or financial changes were involved. This was documentation/governance only.
 - BOS communication standard now explicitly requires outcome-only reporting: no routine progress narration; interrupt only for owner-only approval or immediate critical risk; otherwise return after verified completion.
 - NEXT: apply this standard to every active RADAR AI task; do not start unrelated work while an accepted task remains incomplete.
+
+
+## 247. QUANT BATCH44 — FORMULA CORRECTION AND NEXUS RUNTIME PARITY (5 DECEMBER 2026)
+
+- Reconciled Quant P0 Stage 1 against the master formula catalogue and coverage audit. Current target after Batch44: 167/228 exact catalogue evaluators, 61 remain, registry 191 (20 core +171 batch); four research helpers are outside the catalogue.
+- Batch44 PR #323 was not safe to merge as-is. Review found its Zivot-Andrews draft omitted the lagged log-price level from the ADF regression and treated the time-trend coefficient as the unit-root coefficient; its standard error also ignored the full OLS covariance matrix.
+- Corrected zivot_andrews_stationarity_risk_filter to the one-break intercept+trend Model C regression with explicit lagged level, lagged difference, break intercept/trend terms, full inverse(X'X) coefficient variance and minimum lagged-level t-statistic across the 15%-85% break window. Singular break candidates are skipped; invalid samples fail closed.
+- Preserved har_realized_volatility_signal as an explicitly heuristic HAR-RV volatility-scaled momentum evaluator; it is not a calibrated probability or proven edge.
+- Closed a real execution-path gap: the NEXUS Edge Quant engine had mirror files for Batch42/43 but did not import or register them, and it did not register Batch44. The Edge engine now registers Batches42–44 so the scheduled NEXUS quant runtime can evaluate the same new formula slice as the main TypeScript engine.
+- Public fixture reporting now includes per-batch counts/results for Batches42–44. Added source/runtime registry regression coverage plus Zivot-Andrews translation-invariance and structural-break tests.
+- Safety: proposal/research only; no paper/live order, Testnet order, withdrawal, credential, production database, paid service or deployment activation.
+- NEXT: continue the ordered P0 Stage 1 audit at Batch45; do not advance to production release, paper automation or Testnet order execution until all prior stage gates are met.

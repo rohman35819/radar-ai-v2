@@ -64,8 +64,8 @@ test('Batch 33 registers Ledoit-Wolf and Copula Tail Dependence as distinct RISK
   assert.ok(isolated.listFormulas().every((item) => item.role === 'RISK_FILTER'));
   const ids = engine.createDefaultEngine().listFormulas().map((item) => item.id);
   assert.ok(batch.BATCH33_FORMULA_IDS.every((id) => ids.includes(id)));
-  assert.equal(ids.length, 189);
-  assert.equal(new Set(ids).size, 189);
+  assert.equal(ids.length, 191);
+  assert.equal(new Set(ids).size, 191);
 });
 
 test('Ledoit-Wolf covariance reliability is bounded and requires at least three aligned assets', async () => {
