@@ -97,3 +97,8 @@
 - Branch `feat/paper-durable-state-p0` adds `src/paper/durable-store.mts` (atomic state save/load, paused+kill-switch default ON, first-wins intent idempotency, append-only audit) and `PaperExecutionEngine.hydrate()` for validated restart recovery. Targets `develop`; no main/LIVE/order change.
 - Local evidence: paper store tests 6/6, full `npm test` 549/549, strict TypeScript clean.
 - Still OPEN: task-queue paper cycle dispatch, per-order risk gate, fee/slippage on ledger, reconciliation against an exchange-style fill view, and credential-gated Testnet drill. Do not describe automated paper trading as complete.
+
+## Paper task runner — 5 Dec 2026
+- Branch `feat/paper-task-runner-p0` adds `src/paper/task-runner.mts`: claim → admission → lease/fencing → risk gate → first-wins intent → durable state save → audit; replay-safe and fail-closed. Targets `develop` after PR #310.
+- Local evidence: runner tests 6/6, full `npm test` 555/555, strict TypeScript clean.
+- Still OPEN: real NEXUS queue wiring, fee/slippage ledger accounting, fill reconciliation, Testnet drill. No automated paper trading completion claim and no live/withdrawal activation.
