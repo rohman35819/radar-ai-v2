@@ -574,6 +574,12 @@ export class BinanceFuturesFeeder {
 // Paper execution engine (isolated margin, simulated fills only)
 // ---------------------------------------------------------------------------
 
+function paperHydrateError(code: string): never {
+  const failure = new Error(code);
+  (failure as Error & { code: string }).code = code;
+  throw failure;
+}
+
 export type ExecutionEventType =
   | 'SCANNING'
   | 'SIGNAL_CONFIRMED'
@@ -722,6 +728,65 @@ export class PaperExecutionEngine {
       paperOnly: true,
       liveTrading: false,
     };
+  }
+
+  /**
+   * Restore a validated persisted paper state. Additive and fail-closed: a
+   * malformed or live-trading snapshot is rejected before any field changes.
+   * This enables restart recovery without inventing fills or PnL.
+   */
+  public hydrate(state: PaperState): void {
+    const s = state as PaperState | null;
+    if (!s || typeof s !== 'object' || Array.isArray(s)) throw paperHydrateError('PAPER_HYDRATE_INVALID_STATE');
+    if (s.paperOnly !== true || s.liveTrading !== false) throw paperHydrateError('PAPER_HYDRATE_LIVE_REJECTED');
+    if (s.status !== 'SCANNING' && s.status !== 'SIGNAL_CONFIRMED') throw paperHydrateError('PAPER_HYDRATE_INVALID_STATUS');
+    if (!Number.isFinite(s.equityUsd) || s.equityUsd <= 0 || !Number.isFinite(s.realisedPnlUsd)) throw paperHydrateError('PAPER_HYDRATE_INVALID_EQUITY');
+    if (!Number.isFinite(s.lastEvaluatedAt) || s.lastEvaluatedAt < 0) throw paperHydrateError('PAPER_HYDRATE_INVALID_TIME');
+    if (!Array.isArray(s.openPositions) || s.openPositions.length > 200
+      || !Array.isArray(s.log) || s.log.length > 200
+      || !Array.isArray(s.equityCurve) || s.equityCurve.length > 5000) throw paperHydrateError('PAPER_HYDRATE_INVALID_ARRAYS');
+    const positive = (value: unknown): boolean => typeof value === 'number' && Number.isFinite(value) && value > 0;
+    const finite = (value: unknown): boolean => typeof value === 'number' && Number.isFinite(value);
+    for (const p of s.openPositions) {
+      if (!p || typeof p !== 'object' || typeof p.id !== 'string' || !/^[A-Za-z0-9._:-]{1,96}$/.test(p.id)
+        || typeof p.symbol !== 'string' || !/^[A-Z0-9]{5,20}$/.test(p.symbol)
+        || (p.side !== 'LONG' && p.side !== 'SHORT')
+        || !positive(p.entryPrice) || !positive(p.marginUsd) || !positive(p.notionalUsd) || !positive(p.quantity)
+        || !positive(p.takeProfitPrice) || !positive(p.stopLossPrice) || !finite(p.openedAt)
+        || !finite(p.score) || !finite(p.kellyFraction) || p.kellyFraction < 0 || p.kellyFraction > 1
+        || p.marginMode !== 'ISOLATED'
+        || (p.side === 'LONG' && p.stopLossPrice >= p.entryPrice)
+        || (p.side === 'SHORT' && p.stopLossPrice <= p.entryPrice)) throw paperHydrateError('PAPER_HYDRATE_INVALID_POSITION');
+    }
+    for (const trade of s.log) {
+      if (!trade || typeof trade !== 'object' || typeof trade.id !== 'string'
+        || typeof trade.symbol !== 'string' || (trade.side !== 'LONG' && trade.side !== 'SHORT')
+        || !positive(trade.entryPrice) || !positive(trade.exitPrice) || !positive(trade.marginUsd)
+        || !finite(trade.pnlUsd) || !finite(trade.pnlPctOnMargin)
+        || (trade.reason !== 'TAKE_PROFIT' && trade.reason !== 'STOP_LOSS')
+        || !finite(trade.openedAt) || !finite(trade.closedAt) || !finite(trade.score)) throw paperHydrateError('PAPER_HYDRATE_INVALID_LOG');
+    }
+    let previous = Number.NEGATIVE_INFINITY;
+    for (const point of s.equityCurve) {
+      if (!point || !finite(point.timestamp) || point.timestamp <= previous || !finite(point.equity) || point.equity <= 0) {
+        throw paperHydrateError('PAPER_HYDRATE_INVALID_EQUITY_CURVE');
+      }
+      previous = point.timestamp;
+    }
+    const ids = s.openPositions.map((p) => p.id);
+    if (new Set(ids).size !== ids.length) throw paperHydrateError('PAPER_HYDRATE_DUPLICATE_POSITION');
+    this.positions = s.openPositions.map((p) => ({ ...p }));
+    this.log = s.log.map((trade) => ({ ...trade }));
+    this.realisedPnlUsd = s.realisedPnlUsd;
+    this.equityCurve.length = 0;
+    for (const point of s.equityCurve) this.equityCurve.push({ ...point });
+    this.status = s.status;
+    this.latestPrices.clear();
+    for (const trade of s.log) this.latestPrices.set(trade.symbol, trade.exitPrice);
+    for (const p of s.openPositions) this.latestPrices.set(p.symbol, p.entryPrice);
+    this.cooldownUntil.clear();
+    for (const trade of s.log) this.cooldownUntil.set(trade.symbol, trade.closedAt + this.config.cooldownMs);
+    this.firstEvaluation = false;
   }
 
   /** Strategy-level mark-to-market history for EQ-only quant formulas. */

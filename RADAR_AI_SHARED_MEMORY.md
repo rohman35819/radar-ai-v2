@@ -92,3 +92,8 @@
 - Registry 188; exact catalogue coverage 164/228, 64 remain; four helpers outside catalogue. Public BTC/ETH M5 report 188 registered /138 active; both new formulas unavailable on that two-asset sample.
 - Local evidence on the working head: Batch42 tests 5/5, full `npm test` 543/543, strict TypeScript clean, browser bundle and public report regenerated, diff/secret check clean. Remote CI on the pushed exact head still pending before merge.
 - Live trading/withdrawals/paid services and production deployment remain OFF/unverified.
+
+## Persistent paper state — 5 Dec 2026
+- Branch `feat/paper-durable-state-p0` adds `src/paper/durable-store.mts` (atomic state save/load, paused+kill-switch default ON, first-wins intent idempotency, append-only audit) and `PaperExecutionEngine.hydrate()` for validated restart recovery. Targets `develop`; no main/LIVE/order change.
+- Local evidence: paper store tests 6/6, full `npm test` 549/549, strict TypeScript clean.
+- Still OPEN: task-queue paper cycle dispatch, per-order risk gate, fee/slippage on ledger, reconciliation against an exchange-style fill view, and credential-gated Testnet drill. Do not describe automated paper trading as complete.
