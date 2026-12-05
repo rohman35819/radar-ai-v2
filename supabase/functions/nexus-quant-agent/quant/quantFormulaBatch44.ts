@@ -74,7 +74,7 @@ export function leastSquares(rows: readonly (readonly number[])[], responses: re
 function coefficientTStatistic(rows: readonly (readonly number[])[], responses: readonly number[], coefficientIndex: number): number | null {
   const p=rows[0]?.length??0,n=rows.length;
   if(p<=0||coefficientIndex<0||coefficientIndex>=p||n!==responses.length||n<=p||rows.some(r=>r.length!==p||!finiteSeries(r))||!finiteSeries(responses))return null;
-  const a=Array.from({length:p},(_,i)=>Array.from({length:2*p+1},(_,j)=>j<p?0:j<2*p?(j-p===i?1:0):0));
+  const a: number[][]=Array.from({length:p},(_,i)=>Array.from({length:2*p+1},(_,j)=>j<p?0:j<2*p?(j-p===i?1:0):0));
   for(let r=0;r<n;r++){const x=rows[r]!,y=responses[r]!;for(let i=0;i<p;i++){a[i]![2*p]=(a[i]![2*p]??0)+x[i]!*y;for(let j=0;j<p;j++)a[i]![j]=(a[i]![j]??0)+x[i]!*x[j]!;}}
   const scale=Math.max(...a.map((r,i)=>Math.abs(r[i]??0)));
   if(!Number.isFinite(scale)||scale<=0)return null;
