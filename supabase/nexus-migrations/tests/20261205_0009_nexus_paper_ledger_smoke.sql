@@ -109,7 +109,8 @@ begin
   v_state := jsonb_set(v_state,'{log}',jsonb_build_array(jsonb_build_object(
     'id','paper-position-1','symbol','BTCUSDT','side','LONG','quantity',v_qty,
     'entryPrice',100.01,'marginUsd',333,'leverage',3,'notionalUsd',999,'quantity',v_qty,
-    'entryFeeUsd',0.3996,'exitFeeUsd',v_exit_fee,'feeUsd',0.3996+v_exit_fee,
+    'entryFeeUsd',0.3996,'entrySlippageUsd',0.09989001,
+    'exitFeeUsd',v_exit_fee,'feeUsd',0.3996+v_exit_fee,
     'slippageUsd',0.09989001+v_exit_slippage,'exitSlippageUsd',v_exit_slippage,
     'referenceExitPrice',112,'exitPrice',v_exit_execution,
     'grossPnlUsd',v_exit_gross,'pnlUsd',v_exit_gross-0.3996-v_exit_fee)));
