@@ -300,6 +300,21 @@ $function$;
 revoke all on function nexus.nexus_commit_paper_cycle(uuid,text,bigint,jsonb,jsonb,jsonb) from public,anon,authenticated;
 grant execute on function nexus.nexus_commit_paper_cycle(uuid,text,bigint,jsonb,jsonb,jsonb) to service_role;
 
+-- PostgREST exposes public by default. This invoker-only wrapper keeps
+-- the privileged implementation private while allowing the service-role worker
+-- to call it through the standard Supabase RPC endpoint.
+create or replace function public.nexus_commit_paper_cycle(
+  p_task_id uuid, p_worker text, p_fencing_token bigint,
+  p_intent jsonb, p_fill jsonb, p_state jsonb
+) returns jsonb
+language sql security invoker
+set search_path = pg_catalog, nexus
+as $function$
+  select nexus.nexus_commit_paper_cycle(p_task_id,p_worker,p_fencing_token,p_intent,p_fill,p_state);
+$function$;
+revoke all on function public.nexus_commit_paper_cycle(uuid,text,bigint,jsonb,jsonb,jsonb) from public,anon,authenticated;
+grant execute on function public.nexus_commit_paper_cycle(uuid,text,bigint,jsonb,jsonb,jsonb) to service_role;
+
 comment on table nexus.paper_accounts is 'Single private paper-only account state; never represents an exchange account.';
 comment on table nexus.paper_intents is 'Immutable idempotent paper intents, one per canonical task.';
 comment on table nexus.paper_orders is 'Simulated orders only; this table has no exchange dispatch semantics.';
