@@ -1,11 +1,19 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
+import { executePaperWorkerCycle, type PaperWorkerSignal } from "../../../src/paper/paper-worker-executor.mts";
+import type { PaperState, SymbolMarketData } from "../../../src/quant/quantFeeder.ts";
 
 const url = Deno.env.get("SUPABASE_URL") ?? "";
 const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const db = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
 
-const ALLOWED_WORKER_TASKS = new Set(["system.healthcheck", "knowledge.ingest", "quant.analyze"]);
+// Opt-in only. The environment flag is deliberately absent from production until
+// Divisi 01/05 approval, Quant directional signal readiness and Testnet-free paper drills.
+const PAPER_WORKER_ENABLED = Deno.env.get("NEXUS_PAPER_WORKER_ENABLED") === "true";
+const ALLOWED_WORKER_TASKS = new Set([
+  "system.healthcheck", "knowledge.ingest", "quant.analyze",
+  ...(PAPER_WORKER_ENABLED ? ["paper.cycle"] : []),
+]);
 const response = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
@@ -151,6 +159,69 @@ Deno.serve(async (req: Request) => {
       if (error || typeof data !== "string") throw new Error("knowledge_ingest_task_failed");
       succeeded = true;
       detail = "proposed:" + data;
+    } else if (task.task_type === "paper.cycle") {
+      if (!PAPER_WORKER_ENABLED) throw new Error("paper_worker_disabled");
+      const parsed = JSON.parse(task.input_ref ?? "{}") as Record<string, unknown>;
+      if (parsed.schema_version !== "paper-cycle.v1" || !task.assigned_agent_id) {
+        throw new Error("paper_cycle_contract_invalid");
+      }
+      const signal = parsed.signal as PaperWorkerSignal;
+      if (!signal || signal.task_id !== task.id || signal.source_task_id !== signal.provenance_ref) {
+        throw new Error("paper_cycle_signal_provenance_invalid");
+      }
+      const market = parsed.market as SymbolMarketData;
+      const execution = parsed.execution && typeof parsed.execution === "object"
+        ? parsed.execution as Record<string, unknown> : {};
+      const feeBps = typeof execution.fee_bps === "number" ? execution.fee_bps : 4;
+      const slippageBps = typeof execution.slippage_bps === "number" ? execution.slippage_bps : 1;
+      const { data: prior, error: readError } = await db.rpc("nexus_read_paper_state");
+      if (readError) throw new Error("paper_state_read_failed");
+      const priorState = prior && typeof prior === "object" && "state" in prior
+        ? (prior as Record<string, unknown>).state as PaperState : null;
+      const result = executePaperWorkerCycle({
+        signal, market, previous_state: priorState, now_ms: Date.now(),
+        fee_bps: feeBps, slippage_bps: slippageBps, max_notional_fraction: 0.1,
+      });
+      if (result.status === "no_action" || !result.fill) {
+        succeeded = true;
+        detail = "paper.no_action";
+      } else {
+        const fill = result.fill;
+        const intent = {
+          idempotency_key: task.id + ":paper-cycle",
+          intent_id: task.id,
+          symbol: fill.symbol,
+          side: fill.side,
+          quantity: fill.quantity,
+          reference_price: fill.reference_price,
+          provenance_ref: signal.source_task_id,
+          status: "recorded",
+        };
+        const { data: committed, error: commitError } = await db.rpc("nexus_commit_paper_cycle", {
+          p_task_id: task.id,
+          p_worker: worker,
+          p_fencing_token: task.fencing_token,
+          p_intent: intent,
+          p_fill: fill,
+          p_state: result.state,
+        });
+        if (commitError || !committed || typeof committed !== "object"
+          || !["completed", "replayed"].includes((committed as Record<string, unknown>).status as string)
+          || (committed as Record<string, unknown>).task_id !== task.id) {
+          throw new Error("paper_atomic_commit_failed");
+        }
+        const revision = (committed as Record<string, unknown>).revision;
+        const committedDetail = "paper.cycle:" + String(revision ?? "replayed");
+        try {
+          await recordTick(worker, invocation, "succeeded", task.id, committedDetail);
+        } catch {
+          return response({ error: "paper_cycle_committed_tick_audit_failed", task_id: task.id }, 500);
+        }
+        return response({
+          worked: true, task_id: task.id, task_type: task.task_type,
+          succeeded: true, finalized: true, detail: committedDetail, invocation_id: invocation,
+        });
+      }
     } else if (task.task_type === "quant.analyze") {
       if (!task.assigned_agent_id) throw new Error("quant_agent_not_assigned");
       const parsed = JSON.parse(task.input_ref ?? "{}") as Record<string, unknown>;
