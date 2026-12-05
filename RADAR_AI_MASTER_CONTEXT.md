@@ -4919,3 +4919,15 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Exact catalogue coverage: **168/228**, **60 remain**. Stage 1 remains active; NEXT TASK Batch46. Stages 2–7 remain gated by Issue #287.
 - Safety: develop-only research integration. No main release, Hostless deployment, production Supabase mutation, Testnet/live order, withdrawal, credential change or paid resource activation. Live trading and withdrawals remain OFF.
 - Self-review performed. Manual divisional review not performed under active temporary QA override; no independent review is claimed.
+
+
+## 251. QUANT BATCH46 — JOHANSEN VECM BASKET SIZING (5 DECEMBER 2026)
+
+- Stage 1 P0 continues with a distinct catalogue evaluator: `johansen_basket_weights_sizing` (SIZING), based on the Johansen VECM generalized eigenproblem S10·S00⁻¹·S01·v = λ·S11·v.
+- Implemented a deterministic numerical path: exact timestamp-aligned 3–5 asset log-price panel, 100–250 closed returns, covariance matrices, pivoted inverse, Cholesky whitening, symmetric Jacobi eigensolver, back substitution and absolute L1-normalized coefficient weights. The current asset's coefficient share is the only returned value.
+- Fail-closed on missing/short/future/duplicate/misaligned/irregular/flat series, singular covariance, eigensolver non-convergence and invalid eigenvalue bounds. No fabricated peers or OHLCV substitutes.
+- SIZING is separate from directional alpha; output is not a capital allocation, order instruction, proof of cointegration or evidence of predictive edge. BTC/ETH public fixture has only two assets and must leave this three-asset-minimum evaluator unavailable.
+- Wired main TypeScript engine and canonical NEXUS Edge mirror, added source tests, registry parity tests, public fixture report coverage, canvas/browser bundle assertions and cache key `20261205-b46`.
+- Candidate branch `feat/quant-batch46-johansen-basket-sizing-20261205`; target registry 193 and exact catalogue coverage 169/228 (59 remain). Exact-head CI, generated artifact, PR merge and post-merge verification are still required before calling Batch46 complete.
+- Safety: no paper/live orders, Testnet, withdrawals, credentials, production data, paid service, main release or Hostless deployment activated.
+- NEXT: finish Batch46 exact-head numerical/CI checks and merge; then continue Stage 1 audit at Batch47. Stages 2–7 remain gated by Issue #287.

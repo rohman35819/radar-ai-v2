@@ -109,6 +109,7 @@ test('Realtime Quant Radar uses a separate canvas host without replacing existin
  assert.match(bundle,/FORMULA AKTIF/);
  assert.match(bundle,/engine\.registerFormula\(\{ id, name, category, role, weight, evaluate \}\)/);
  assert.match(bundle,/nq-registry/);
+ assert.match(bundle,/johansen_basket_weights_sizing/);
  assert.match(bundle,/zivot_andrews_stationarity_risk_filter/);
  assert.match(bundle,/har_realized_volatility_signal/);
  assert.match(bundle,/dcc_garch_correlation_risk_filter/);
