@@ -232,9 +232,11 @@ begin
      or (p_fill->>'quantity')::numeric is distinct from v_quantity
      or (p_fill->>'reference_price')::numeric is distinct from v_reference
      or p_fill->>'provenance_ref' is distinct from v_provenance
+     or p_fill->>'realized_pnl_usd' is null
      or p_intent->>'status' is distinct from 'recorded'
      or p_state->>'paperOnly' is distinct from 'true'
      or p_state->>'liveTrading' is distinct from 'false'
+     or p_state->>'realisedPnlUsd' is null
      or jsonb_typeof(p_state->'openPositions') is distinct from 'array' then
     raise exception 'paper_cycle_payload_not_bound_to_task';
   end if;
