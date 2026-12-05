@@ -202,3 +202,10 @@
 - Ini baru kode di PR, bukan worker aktif: saya tidak mengatur flag, tidak deploy Edge Function, tidak mengubah scheduler/runtime controls, dan tidak membuat task.
 
 - Smoke fault coverage now includes expired-lease/fencing rejection, kill-switch/runtime-control rejection, and assertions that failed paper cycles leave no partial intent/fill/ledger effects; the disposable DB resets the kill switch without enabling the worker.
+
+
+## Paper atomic restart hardening — 5 Dec 2026
+- PR #343 exact head `e0a5e4e227e2b45517c622e20af71a0f14cc8e42` passed Node, strict TS, canonical Edge Deno, Python, complete disposable PostgreSQL chain, Gitleaks, Trivy, bundle and branch policy. Diagnostic-only probes skipped.
+- Tests now recreate PaperDurableStore over same dir after commit and after injected rename failure. Successful commit recovers exactly once; failed commit leaves no partial effects after restart.
+- Fixed Quant history SQL JSONB key count portability and stale-CAS test fixture; PostgreSQL smoke now passes.
+- PR remains draft/unmerged. No production deployment or worker enablement; Div01/05 review + separate BOS approval still required.
