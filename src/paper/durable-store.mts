@@ -417,6 +417,7 @@ export function createPaperDurableStore(options: {
             || position.entrySlippageUsd !== commit.fill.slippage_usd
             || Math.abs(position.marginUsd - marginUsd) > 1e-6
             || Math.abs(position.notionalUsd - notionalUsd) > 1e-6
+            || Math.abs(position.notionalUsd - position.quantity * position.entryPrice) > 1e-6
             || Math.abs(position.leverage - leverage) > 1e-9
             || (commit.fill.side === 'ENTRY_LONG' && position.side !== 'LONG')
             || (commit.fill.side === 'ENTRY_SHORT' && position.side !== 'SHORT')) fail('PAPER_STORE_CYCLE_POSITION_MISMATCH');
@@ -431,6 +432,7 @@ export function createPaperDurableStore(options: {
             || trade.grossPnlUsd !== commit.fill.realized_pnl_usd
             || Math.abs(trade.marginUsd - marginUsd) > 1e-6
             || Math.abs(trade.notionalUsd - notionalUsd) > 1e-6
+            || Math.abs(trade.notionalUsd - trade.quantity * trade.entryPrice) > 1e-6
             || Math.abs(trade.leverage - leverage) > 1e-9) fail('PAPER_STORE_CYCLE_POSITION_MISMATCH');
         }
         const previous = await read(statePath, 'PAPER_STORE_STATE_CORRUPT');
