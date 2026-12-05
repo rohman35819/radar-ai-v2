@@ -102,7 +102,7 @@ declare
   v_task nexus.tasks%rowtype; v_controls nexus.runtime_controls%rowtype;
   v_agent nexus.agents%rowtype; v_signal jsonb; v_source nexus.tasks%rowtype;
   v_existing nexus.paper_intents%rowtype; v_existing_fill nexus.paper_fills%rowtype;
-  v_starting_cash numeric(24,8) := 10000; v_equity numeric(24,8); v_revision bigint;
+  v_starting_cash numeric(24,8) := 10000; v_equity numeric(24,8); v_prior_equity numeric(24,8); v_revision bigint;
   v_fee_bps numeric; v_slippage_bps numeric; v_reference numeric; v_quantity numeric;
   v_execution numeric; v_fee numeric; v_slippage numeric; v_side text; v_symbol text;
   v_provenance text; v_position jsonb; v_output text;
@@ -157,7 +157,7 @@ begin
   if jsonb_typeof(v_signal) is distinct from 'object'
      or v_signal->>'task_id' is distinct from p_task_id::text
      or v_signal->>'valid' is distinct from 'true'
-     or v_signal->>'direction' not in ('LONG','SHORT')
+     or (v_signal->>'direction' is distinct from 'LONG' and v_signal->>'direction' is distinct from 'SHORT')
      or v_signal->>'as_of' is null
      or (v_signal->>'as_of')::timestamptz > clock_timestamp()
      or (v_signal->>'as_of')::timestamptz < clock_timestamp() - interval '90 seconds' then
@@ -184,6 +184,7 @@ begin
   if coalesce(v_symbol,'') !~ '^[A-Z0-9]{5,20}$' or v_reference is null or v_reference <= 0
      or v_quantity is null or v_quantity <= 0 or v_fee_bps < 0 or v_fee_bps > 10
      or v_slippage_bps < 0 or v_slippage_bps > 10
+     or (v_signal->>'compositeAlphaScore') is null
      or (v_signal->>'compositeAlphaScore')::numeric not between -1 and 1 then
     raise exception 'paper_cycle_numeric_bounds_invalid';
   end if;
@@ -211,7 +212,7 @@ begin
     insert into nexus.paper_accounts(id,starting_cash_usd,equity_usd,state,revision)
     values(true,v_starting_cash,v_starting_cash,p_state,0);
   end if;
-  select starting_cash_usd into v_starting_cash from nexus.paper_accounts where id = true for update;
+  select starting_cash_usd,equity_usd into v_starting_cash,v_prior_equity from nexus.paper_accounts where id = true for update;
   if v_quantity > (v_starting_cash * 0.10 / v_reference) then
     raise exception 'paper_cycle_exposure_limit_exceeded';
   end if;
@@ -221,9 +222,9 @@ begin
     else v_reference * (1 + v_slippage_bps / 10000) end;
   v_fee := round(v_execution * v_quantity * v_fee_bps / 10000,8);
   v_slippage := round(v_reference * v_quantity * v_slippage_bps / 10000,8);
-  if abs((p_fill->>'execution_price')::numeric - v_execution) > 0.00000001
-     or abs((p_fill->>'fee_usd')::numeric - v_fee) > 0.00000001
-     or abs((p_fill->>'slippage_usd')::numeric - v_slippage) > 0.00000001 then
+  if (p_fill->>'execution_price')::numeric is distinct from v_execution
+     or (p_fill->>'fee_usd')::numeric is distinct from v_fee
+     or (p_fill->>'slippage_usd')::numeric is distinct from v_slippage then
     raise exception 'paper_cycle_cost_model_mismatch';
   end if;
   v_equity := (p_state->>'equityUsd')::numeric;
@@ -252,7 +253,7 @@ begin
     revision = revision + 1,updated_at = clock_timestamp()
    where id = true returning revision into v_revision;
   insert into nexus.paper_ledger(task_id,event_type,amount_usd,equity_after_usd,account_revision,metadata)
-  values(p_task_id,'paper.cycle.committed',-v_fee,v_equity,v_revision,
+  values(p_task_id,'paper.cycle.committed',v_equity-v_prior_equity,v_equity,v_revision,
     jsonb_build_object('symbol',v_symbol,'side',v_side,'source_task_id',v_provenance,
       'fee_usd',v_fee,'slippage_usd',v_slippage));
 
