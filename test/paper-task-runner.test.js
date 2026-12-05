@@ -60,7 +60,7 @@ async function setup(options = {}) {
     const position = {
       id: 'paper-position-1', symbol: 'BTCUSDT', timeframe: 'M5', side: 'LONG',
       entryPrice: 100.01, marginUsd: 1, notionalUsd: 3, quantity: 3 / 100.01,
-      takeProfitPrice: 110, stopLossPrice: 95, openedAt: NOW, score: 0.05,
+      takeProfitPrice: 110, stopLossPrice: 95, openedAt: NOW, score: 0.9,
       kellyFraction: 0.05, marginMode: 'ISOLATED', leverage: 3,
       referenceEntryPrice: 100, entryFeeUsd: 0.0012, entrySlippageUsd: 0.003,
     };
@@ -85,7 +85,7 @@ async function setup(options = {}) {
   });
   const signal = {
     task_id: TASK_ID, symbol: 'BTCUSDT', direction: 'LONG',
-    compositeAlphaScore: 0.05, reference_price: 100,
+    compositeAlphaScore: 0.9, reference_price: 100,
     as_of: new Date(options.stale ? NOW - 200_000 : NOW - 1_000).toISOString(),
     provenance_ref: 'https://github.com/rohman35819/radar-ai-v2/issues/287',
     valid: options.invalidSignal ? false : true,
