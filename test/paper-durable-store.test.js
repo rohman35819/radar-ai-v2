@@ -269,4 +269,13 @@ test('failed atomic paper cycle write leaves no intent, fill or state behind', a
   assert.equal(await store.load(), null);
   assert.equal((await store.listIntents()).length, 0);
   assert.equal((await store.listFills()).length, 0);
+
+  // A new process must also see no half-committed effects after the failed rename.
+  const { storeModule } = await modules();
+  const restarted = storeModule.createPaperDurableStore({
+    dir, fs: fsAdapter(), now: () => '2026-12-05T00:01:00.000Z',
+  });
+  assert.equal(await restarted.load(), null);
+  assert.equal((await restarted.listIntents()).length, 0);
+  assert.equal((await restarted.listFills()).length, 0);
 });
