@@ -4923,8 +4923,8 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 
 ## 244. P0 PAPER LEDGER — ATOMIC SUPABASE FOUNDATION (5 DECEMBER 2026)
 
-- PR #341 opened as draft to `develop`: https://github.com/rohman35819/radar-ai-v2/pull/341
-- Branch: `feat/paper-ledger-atomic-20261205`; verified implementation head before this documentation update: `17c23b0e13cbf638389516ca5098912f270e8cc7`.
+- PR #342 opened as draft to `develop`: https://github.com/rohman35819/radar-ai-v2/pull/342
+- Branch: `feat/paper-ledger-atomic-v2-20261205`; verified implementation head before this documentation update: `17c23b0e13cbf638389516ca5098912f270e8cc7`.
 - Added private `nexus.paper_accounts`, `paper_intents`, `paper_orders`, `paper_positions`, `paper_fills`, and append-only `paper_ledger`; forced RLS and revoked direct table access from public, anon, authenticated and service_role.
 - Added service-role-only `nexus_commit_paper_cycle`: checks Stage 1 controls, current task lease/fencing, approved paper-only capability, freshness, source Quant task provenance, bounded notional (10% of simulated starting capital), and deterministic fee/slippage; atomically commits simulated order/fill, position snapshot, account state, ledger, task finalization and audit. Duplicate delivery is accepted only when the full effect exists; partial effects fail closed.
 - Disposable PostgreSQL smoke verifies successful commit, replay idempotency, risk-cap rollback, forced RLS and function/table grants. Exact-head CI on `17c23b0e13cbf638389516ca5098912f270e8cc7`: npm tests, strict TS, NEXUS Edge Deno check, Python suite, all disposable PostgreSQL migrations/smoke, Gitleaks, Trivy and branch-source policy passed.
