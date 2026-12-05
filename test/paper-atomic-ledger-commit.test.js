@@ -24,7 +24,7 @@ function input() {
     fill: {
       fill_id: `${TASK}:paper-fill:entry`, intent_id: TASK, symbol: 'BTCUSDT', side: 'ENTRY',
       quantity: qty, reference_price: 100, execution_price: 100.01,
-      fee_usd: 0.360036, slippage_usd: 0.09, realized_pnl_usd: 0,
+      fee_usd: 0.36, slippage_usd: 0.089991, realized_pnl_usd: 0,
       position_id: position.id, position_side: 'LONG', margin_usd: 300, leverage: 3,
       notional_usd: 900, timestamp: new Date(1_760_000_000_000).toISOString(), provenance_ref: SOURCE,
     },
