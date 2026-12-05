@@ -4809,3 +4809,12 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Fail-closed: strict RPC name/argument validation, UUID task validation, non-true boolean results treated as failure, RPC errors/network failures rejected, malformed control snapshots denied.
 - Verification: `node --test test/nexus-worker-rpc.test.js` **5/5** (default denial, RPC mapping, malformed/error/non-true failure, durable effect/audit across adapter restart, full `PaperTaskRunner` integration through the adapter); full `npm test` **574/574**; strict TypeScript clean.
 - Scope: adapter contract only. It does not prove a live Supabase connection, enable a scheduler/cron, provision credentials, or activate worker execution. Live trading, withdrawals and paid resources remain OFF.
+
+
+## 242. Quant Batch 43 — Phillips-Perron HAC stationarity (5 December 2026)
+
+- Branch `feat/quant-formula-batch43` from `develop` `3cfe39b`; targets `develop`. No main/Hostless/LIVE/order/paid change.
+- Added `src/quant/quantFormulaBatch43.ts` + Edge mirror: `phillips_perron_stationarity_risk_filter`, a bounded RISK_FILTER using one-lag ADF regression with Bartlett/Newey-West HAC variance correction on the last 250 log prices. Distinct from the existing simple ADF evaluator; not a p-value, full critical-value test, causal claim or edge. Fails closed on short/flat/malformed/singular data.
+- Registry **189** (20 core +169 batch); exact catalogue coverage **165/228**, **63 remain**; four helpers outside catalogue. Regenerated public report: **189 registered /139 active** (in-sample diagnostic only).
+- Verification: Batch43 **3/3**, full `npm test` **577/577**, strict TypeScript clean, browser bundle regenerated with pinned esbuild 0.25.12, `git diff --check` clean.
+- Live trading, withdrawals, paid services and production deployment remain OFF/unverified.

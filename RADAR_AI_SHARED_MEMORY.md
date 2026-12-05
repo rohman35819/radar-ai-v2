@@ -122,3 +122,7 @@
 - `feat/nexus-worker-rpc-adapter` maps existing NEXUS lifecycle RPCs to `WorkerRpc` for paper cycles; controls injected and fail-closed, effects/audit reuse durable store, no second queue or schema change. Targets develop.
 - Local evidence: adapter tests 5/5, full `npm test` 574/574, strict TypeScript clean, including runner integration through the adapter.
 - Not a live Supabase/queue activation. No scheduler, credentials, main write, deploy, live order or withdrawal.
+
+## Quant Batch43 — 5 Dec 2026
+- `phillips_perron_stationarity_risk_filter` adds Newey-West HAC correction, distinct from simple ADF; registry 189, coverage 165/228, 63 remain, four helpers outside catalogue.
+- Local evidence: Batch43 tests 3/3, full `npm test` 577/577, strict TypeScript clean, report/bundle regenerated. Targets develop; no main/LIVE/order/withdrawal/paid change.
