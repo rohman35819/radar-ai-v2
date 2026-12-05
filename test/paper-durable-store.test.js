@@ -185,8 +185,8 @@ test('atomic write failure leaves the previous durable state intact', async () =
   assert.equal(loaded.revision, 1);
 });
 
-test('paper cycle commit atomically persists matching intent, actual fill and engine state', async () => {
-  const { store } = await tempStore();
+test('paper cycle commit atomically persists matching intent, actual fill and engine state across process restart', async () => {
+  const { dir, store } = await tempStore();
   const { feeder } = await modules();
   const start = 1_700_000_000_000;
   const engine = new feeder.PaperExecutionEngine(CONFIG);
@@ -215,7 +215,18 @@ test('paper cycle commit atomically persists matching intent, actual fill and en
   assert.equal(loaded.state.openPositions[0].quantity, fill.quantity);
   assert.equal((await store.listIntents()).length, 1);
   assert.equal((await store.listFills()).length, 1);
-  const replay = await store.commitCycle({ intent: intentRow, fill, state });
+  // Simulate a process restart: create a fresh store instance over the same durable directory.
+  const { storeModule } = await modules();
+  const restarted = storeModule.createPaperDurableStore({
+    dir, fs: fsAdapter(), now: () => '2026-12-05T00:01:00.000Z',
+  });
+  const recovered = await restarted.load();
+  assert.equal(recovered.revision, 1);
+  assert.equal(recovered.state.openPositions[0].id, position.id);
+  assert.equal((await restarted.getCommittedCycle(taskId + ':paper-cycle')).fill.fill_id, taskId + ':paper-fill');
+  assert.equal((await restarted.listIntents()).length, 1);
+  assert.equal((await restarted.listFills()).length, 1);
+  const replay = await restarted.commitCycle({ intent: intentRow, fill, state });
   assert.deepEqual(replay, { revision: 1, duplicate: true });
 });
 
