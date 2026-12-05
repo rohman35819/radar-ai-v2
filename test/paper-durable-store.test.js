@@ -186,7 +186,8 @@ test('atomic write failure leaves the previous durable state intact', async () =
 });
 
 test('paper cycle commit atomically persists matching intent, actual fill and engine state', async () => {
-  const { store, feeder } = await tempStore();
+  const { store } = await tempStore();
+  const { feeder } = await modules();
   const start = 1_700_000_000_000;
   const engine = new feeder.PaperExecutionEngine(CONFIG);
   engine.evaluate(snapshot(start), market(100, start));
