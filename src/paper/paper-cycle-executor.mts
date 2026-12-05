@@ -91,7 +91,8 @@ export function createEngineBackedPaperExecutor(config: PaperExecutorConfig): Pa
         fill_id: `${signal.task_id}:paper-fill`, intent_id: signal.task_id, symbol: trade.symbol,
         side: 'EXIT', quantity: trade.quantity, reference_price: trade.referenceExitPrice,
         execution_price: trade.exitPrice, fee_usd: trade.exitFeeUsd, slippage_usd: trade.exitSlippageUsd,
-        realized_pnl_usd: trade.pnlUsd, margin_usd: trade.marginUsd, leverage: trade.leverage,
+        // Fill stores gross realised PnL; the ledger deducts entry+exit fees exactly once.
+        realized_pnl_usd: trade.grossPnlUsd, margin_usd: trade.marginUsd, leverage: trade.leverage,
         notional_usd: trade.notionalUsd, position_id: trade.id,
         timestamp: new Date(request.nowMs).toISOString(), provenance_ref: signal.provenance_ref,
       };
