@@ -180,6 +180,7 @@ export interface PaperDurableStore {
   recordFill(fill: PaperFill): Promise<{ record: PaperFill; duplicate: boolean }>;
   listFills(): Promise<readonly PaperFill[]>;
   commitCycle(commit: PaperCycleCommit): Promise<{ revision: number; duplicate: boolean }>;
+  getCommittedCycle(idempotencyKey: string): Promise<{ revision: number; intent: PaperIntent; fill: PaperFill } | null>;
   appendAudit(event: PaperAuditEvent): Promise<void>;
   listAudit(): Promise<readonly PaperAuditEvent[]>;
 }
@@ -441,6 +442,15 @@ export function createPaperDurableStore(options: {
           intent: commit.intent, fill: commit.fill, state: commit.state };
         await write(cyclesPath, [...cycles, envelope]);
         return { revision, duplicate: false };
+      });
+    },
+    async getCommittedCycle(idempotencyKey: string): Promise<{ revision: number; intent: PaperIntent; fill: PaperFill } | null> {
+      if (typeof idempotencyKey !== 'string' || !/^[A-Za-z0-9._:-]{8,128}$/.test(idempotencyKey)) {
+        fail('PAPER_STORE_INVALID_IDEMPOTENCY_KEY');
+      }
+      return serialize(async () => {
+        const cycle = (await readCycles()).find((row) => row.intent.idempotency_key === idempotencyKey);
+        return cycle ? { revision: cycle.revision, intent: cycle.intent, fill: cycle.fill } : null;
       });
     },
     async appendAudit(event: PaperAuditEvent): Promise<void> {
