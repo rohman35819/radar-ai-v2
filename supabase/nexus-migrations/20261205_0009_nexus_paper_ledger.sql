@@ -126,7 +126,8 @@ declare
   v_fee_bps numeric; v_slippage_bps numeric; v_reference numeric; v_quantity numeric;
   v_execution numeric; v_fee numeric; v_slippage numeric; v_side text; v_symbol text;
   v_provenance text; v_position jsonb; v_position_side text; v_margin numeric;
-  v_leverage numeric; v_notional numeric; v_output text;
+  v_leverage numeric; v_notional numeric; v_entry_execution numeric; v_expected_gross numeric;
+  v_prior_state jsonb; v_prior_realised numeric; v_output text;
 begin
   if p_task_id is null or p_worker is null or length(trim(p_worker)) not between 1 and 128
      or p_fencing_token is null or p_fencing_token < 1
@@ -242,7 +243,9 @@ begin
     insert into nexus.paper_accounts(id,starting_cash_usd,equity_usd,state,revision)
     values(true,v_starting_cash,v_starting_cash,p_state,0);
   end if;
-  select starting_cash_usd,equity_usd into v_starting_cash,v_prior_equity from nexus.paper_accounts where id = true for update;
+  select starting_cash_usd,equity_usd,state into v_starting_cash,v_prior_equity,v_prior_state
+    from nexus.paper_accounts where id = true for update;
+  v_prior_realised := coalesce((v_prior_state->>'realisedPnlUsd')::numeric,0);
   if v_side = 'EXIT' then
     select payload into v_position from nexus.paper_positions
      where position_id = p_fill->>'position_id' and symbol = v_symbol for update;
@@ -252,6 +255,7 @@ begin
     v_margin := (v_position->>'marginUsd')::numeric;
     v_leverage := (v_position->>'leverage')::numeric;
     v_notional := (v_position->>'notionalUsd')::numeric;
+    v_entry_execution := (v_position->>'entryPrice')::numeric;
     if exists(select 1 from jsonb_array_elements(p_state->'openPositions') x
       where x->>'id' = p_fill->>'position_id') then
       raise exception 'paper_cycle_exit_position_still_open';
@@ -265,6 +269,7 @@ begin
     v_margin := (v_position->>'marginUsd')::numeric;
     v_leverage := (v_position->>'leverage')::numeric;
     v_notional := (v_position->>'notionalUsd')::numeric;
+    v_entry_execution := (v_position->>'entryPrice')::numeric;
     if (v_side = 'ENTRY_LONG' and v_position_side <> 'LONG')
        or (v_side = 'ENTRY_SHORT' and v_position_side <> 'SHORT') then
       raise exception 'paper_cycle_entry_direction_mismatch';
@@ -277,7 +282,9 @@ begin
      or (p_fill->>'leverage')::numeric is distinct from v_leverage
      or (p_fill->>'notional_usd')::numeric is distinct from v_notional
      or v_margin is null or v_margin <= 0 or v_leverage is null or v_leverage <= 0 or v_leverage > 10
-     or v_notional is null or abs(v_notional - v_margin * v_leverage) > 0.00000001 then
+     or v_notional is null or abs(v_notional - v_margin * v_leverage) > 0.00000001
+     or v_entry_execution is null or v_entry_execution <= 0
+     or abs(v_notional - v_quantity * v_entry_execution) > 0.00000001 then
     raise exception 'paper_cycle_position_sizing_mismatch';
   end if;
   if v_side <> 'EXIT' and v_notional > v_starting_cash * 0.10 + 0.00000001 then
@@ -296,6 +303,19 @@ begin
      or (p_fill->>'fee_usd')::numeric is distinct from v_fee
      or (p_fill->>'slippage_usd')::numeric is distinct from v_slippage then
     raise exception 'paper_cycle_cost_model_mismatch';
+  end if;
+  if v_side = 'EXIT' then
+    v_expected_gross := case when v_position_side = 'LONG'
+      then (v_execution - v_entry_execution) * v_quantity
+      else (v_entry_execution - v_execution) * v_quantity end;
+    if abs(coalesce((p_fill->>'realized_pnl_usd')::numeric,0) - v_expected_gross) > 0.00000001
+       or abs(coalesce((p_state->>'realisedPnlUsd')::numeric,0) - v_prior_realised
+         - (v_expected_gross - coalesce((v_position->>'entryFeeUsd')::numeric,0) - v_fee)) > 0.00000001 then
+      raise exception 'paper_cycle_realized_pnl_mismatch';
+    end if;
+  elsif coalesce((p_fill->>'realized_pnl_usd')::numeric,0) <> 0
+     or abs(coalesce((p_state->>'realisedPnlUsd')::numeric,0) - v_prior_realised) > 0.00000001 then
+    raise exception 'paper_cycle_entry_pnl_mismatch';
   end if;
   v_equity := (p_state->>'equityUsd')::numeric;
   if v_equity is null or v_equity <= 0 then raise exception 'paper_cycle_equity_invalid'; end if;
