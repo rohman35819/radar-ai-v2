@@ -74,7 +74,7 @@ test('engine-backed executor opens, protects and closes a paper position with du
   const { storeModule, runnerModule, executorModule } = await modules();
   const store = await storeFor(storeModule);
   const runner = new runnerModule.PaperTaskRunner({
-    rpc: rpcFor(), store, now: () => NOW, max_exposure: 1,
+    rpc: rpcFor(), store, now: () => NOW, max_exposure: 0.1,
     executor: executorModule.createEngineBackedPaperExecutor({ store, engineConfig: ENGINE_CONFIG }),
   });
   const entered = await runner.run(signal('LONG', 100));
@@ -88,7 +88,7 @@ test('engine-backed executor opens, protects and closes a paper position with du
 
   const exitTask = '55555555-5555-4555-8555-555555555555';
   const exited = await new runnerModule.PaperTaskRunner({
-    rpc: rpcFor(exitTask), store, now: () => NOW, max_exposure: 1,
+    rpc: rpcFor(exitTask), store, now: () => NOW, max_exposure: 0.1,
     executor: executorModule.createEngineBackedPaperExecutor({ store, engineConfig: ENGINE_CONFIG }),
   }).run(signal('NEUTRAL', 112, 0, exitTask));
   assert.equal(exited.status, 'completed');
@@ -104,7 +104,7 @@ test('restart hydrates the same engine and does not invent a new entry', async (
   const { storeModule, runnerModule, executorModule } = await modules();
   const store = await storeFor(storeModule);
   const first = new runnerModule.PaperTaskRunner({
-    rpc: rpcFor(), store, now: () => NOW, max_exposure: 1,
+    rpc: rpcFor(), store, now: () => NOW, max_exposure: 0.1,
     executor: executorModule.createEngineBackedPaperExecutor({ store, engineConfig: ENGINE_CONFIG }),
   });
   assert.equal((await first.run(signal('LONG', 100))).status, 'completed');
@@ -112,27 +112,28 @@ test('restart hydrates the same engine and does not invent a new entry', async (
 
   const restartTask = '66666666-6666-4666-8666-666666666666';
   const restarted = new runnerModule.PaperTaskRunner({
-    rpc: rpcFor(restartTask), store, now: () => NOW, max_exposure: 1,
+    rpc: rpcFor(restartTask), store, now: () => NOW, max_exposure: 0.1,
     executor: executorModule.createEngineBackedPaperExecutor({ store, engineConfig: ENGINE_CONFIG }),
   });
   const afterRestart = await restarted.run(signal('LONG', 101, 0.9, restartTask));
-  assert.equal(afterRestart.status, 'completed');
+  assert.equal(afterRestart.status, 'no_action');
   const state = (await store.load()).state;
   assert.equal(state.openPositions.length, 1);
   assert.equal(state.openPositions[0].id, firstState.openPositions[0].id);
   assert.equal(state.openPositions[0].entryPrice, firstState.openPositions[0].entryPrice);
   assert.equal(state.openPositions[0].takeProfitPrice, firstState.openPositions[0].takeProfitPrice);
+  assert.equal((await store.listFills()).length, 1);
 });
 
 test('FIFO position ledger computes realised and unrealised PnL and fails closed', async () => {
   const { storeModule, accounting } = await modules();
   const store = await storeFor(storeModule);
   const fillEntry = {
-    fill_id: 'entry:paper-fill', intent_id: 'entry', symbol: 'BTCUSDT', side: 'ENTRY', quantity: 1,
+    fill_id: 'entry:paper-fill', intent_id: 'entry', symbol: 'BTCUSDT', side: 'ENTRY_LONG', quantity: 1,
     reference_price: 100, execution_price: 100.01, fee_usd: 0.04, slippage_usd: 0.01,
     realized_pnl_usd: 0, timestamp: new Date(NOW).toISOString(), provenance_ref: 'issue-287',
   };
-  const fillExit = { ...fillEntry, fill_id: 'exit:paper-fill', intent_id: 'exit', side: 'EXIT', reference_price: 110, execution_price: 109.99, fee_usd: 0.04, realized_pnl_usd: 0 };
+  const fillExit = { ...fillEntry, fill_id: 'exit:paper-fill', intent_id: 'exit', side: 'EXIT', reference_price: 110, execution_price: 109.99, fee_usd: 0.04, realized_pnl_usd: 9.98 };
   await store.recordFill(fillEntry);
   const open = accounting.computePositionLedger([fillEntry], { BTCUSDT: 110 }, 1000);
   assert.equal(open.open_positions.length, 1);
