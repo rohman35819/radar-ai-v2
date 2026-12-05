@@ -4906,3 +4906,16 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Exact catalogue coverage target after Batch45: 168/228, 60 remain; registry 192 (20 core +172 batch), four helpers outside catalogue. Generated public fixture active counts are recorded only after CI regeneration.
 - Safety: research/proposal-only; no orders, withdrawals, Testnet/live activation, production data changes, credentials, paid services or Hostless/main deployment.
 - NEXT: continue Stage 1 with Batch46, prioritizing only mathematically distinct formulas whose exact inputs exist. Keep option-chain, quote+trade, liquidation/margin, basis-history, multi-strategy and TWAP-schedule rows BLOCKED_INPUT until real contracts exist.
+
+
+## 250. QUANT BATCH45 — MERGE AND POST-MERGE VERIFICATION (5 DECEMBER 2026)
+
+- PR #331 merged into develop as 4be49ae31bbfbff11902081aa975b9e8c7d56013 from exact head 297f9be38046fd2abc4971e24bbf163ae3543af5.
+- Batch45 adds DCC-GARCH two-step constrained-grid GARCH(1,1)+DCC(1,1) conditional correlation risk approval. Output is 1 minus mean absolute latest pairwise conditional correlation; 1 indicates lower correlation risk, 0 higher. It uses 2–8 aligned assets and 100–250 closed returns, excludes the current incomplete candle, and fails closed on missing/future/duplicate/misaligned/irregular/flat data.
+- Exact PR-head validation: npm test 586 passed /0 failed; strict TypeScript and canonical NEXUS Edge worker type-check passed; disposable PostgreSQL/NEXUS integration passed; Gitleaks and Trivy passed; Quant browser bundle/report generation passed. Python offline suite: 60 tests, 8 optional-dependency skips, no failures. The separate Quant Scientific CI workflow did not start a job; no Python source/dependency code changed and this was not a required branch-protection check.
+- Post-merge develop SHA 4be49ae31bbfbff11902081aa975b9e8c7d56013: RADAR AI tests passed (586/586, 0 failures; Python offline 60 tests, 8 optional-dependency skips); Gitleaks and Trivy passed.
+- Verified public fixture report blob 1efa4874c4cc0f6a7220ce069d47ff7834ead71a: **192 registered /142 active**; Batch45 1/1 active; BTC/ETH conditional-correlation risk-approval score **0.1056787635**. This is a fixed-fixture availability/diagnostic result, not an OOS edge or profitability claim.
+- Verified public/quant-live.js: **195,329 bytes**, blob 7551d89d9348fb96620a0d3a5b04c341889176f3; public/quant.html cache key quant-live.js?v=20261205-b45. Main and NEXUS Edge engines both register 192 formulas; Edge registry parity test passes.
+- Exact catalogue coverage: **168/228**, **60 remain**. Stage 1 remains active; NEXT TASK Batch46. Stages 2–7 remain gated by Issue #287.
+- Safety: develop-only research integration. No main release, Hostless deployment, production Supabase mutation, Testnet/live order, withdrawal, credential change or paid resource activation. Live trading and withdrawals remain OFF.
+- Self-review performed. Manual divisional review not performed under active temporary QA override; no independent review is claimed.
