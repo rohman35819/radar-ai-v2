@@ -4975,3 +4975,10 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Ini baru kode di PR, bukan worker aktif: saya tidak mengatur flag, tidak deploy Edge Function, tidak mengubah scheduler/runtime controls, dan tidak membuat task.
 
 - Smoke fault coverage now includes expired-lease/fencing rejection, kill-switch/runtime-control rejection, and assertions that failed paper cycles leave no partial intent/fill/ledger effects; the disposable DB resets the kill switch without enabling the worker.
+
+
+## 248. PAPER ATOMIC RESTART TESTS — EXACT-HEAD CI PASS
+- Canonical PR #343 remains draft/open: https://github.com/rohman35819/radar-ai-v2/pull/343. Current implementation branch exact head `e0a5e4e227e2b45517c622e20af71a0f14cc8e42` passed Node suite, strict TS, NEXUS Edge Deno, Python offline tests, disposable PostgreSQL full migration chain (Paper ledger, Quant formula history and protection schema), Gitleaks, Trivy, browser bundle and branch-source policy. Diagnostic Hostless/news probes skipped.
+- Added fresh-store restart assertions after atomic commit: a newly created store recovers same revision/position/intent/fill and duplicate replay without drift. Injected failed atomic rename is also checked from a new store instance; no state/intent/fill partial effects survive.
+- Fixed adjacent Quant history SQL test blockers discovered by the full suite: unsupported `jsonb_object_length` replaced with a count over `jsonb_object_keys`; stale CAS smoke now supplies expected revision 0 after revision 1 exists. Disposable PostgreSQL Quant history smoke passes.
+- This is still PR-only. No production Supabase migration/deploy, Edge Function deploy, worker flag, queue admission, Division04 manifest change, exchange call, live order, withdrawal or paid spend. Independent Div01/05 review and target-environment fault/operational verification remain before any BOS approval request.
