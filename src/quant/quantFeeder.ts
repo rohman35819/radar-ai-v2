@@ -273,7 +273,7 @@ export class BinanceFuturesFeeder {
   private readonly listeners = new Set<MarketListener>();
   private readonly controllers = new Set<AbortController>();
   private readonly errors: string[] = [];
-  private timers: number[] = [];
+  private timers: ReturnType<typeof setInterval>[] = [];
   private status: FeederStatus = 'idle';
   private started = false;
   private klineRefreshing = false;
