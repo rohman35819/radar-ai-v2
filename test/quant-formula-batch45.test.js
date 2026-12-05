@@ -76,8 +76,8 @@ test('DCC-GARCH detects high conditional dependence and separates an independent
   const independent = noise(551);
   const high = evaluate(engine, batch, input(candlesFromReturns(left), candlesFromReturns(correlated)));
   const low = evaluate(engine, batch, input(candlesFromReturns(left), candlesFromReturns(independent)));
-  assert.ok(high.raw !== null && high.raw > 0.75 && high.raw <= 1);
-  assert.ok(low.raw !== null && low.raw >= 0 && low.raw < 0.5);
+  assert.ok(high.raw !== null && high.raw >= 0 && high.raw < 0.25, 'high conditional correlation must reduce the risk-approval score');
+  assert.ok(low.raw !== null && low.raw > 0.5 && low.raw <= 1, 'low conditional correlation must preserve risk-approval strength');
   assert.equal(high.normalized, high.raw);
   assert.equal(low.normalized, low.raw);
 });
