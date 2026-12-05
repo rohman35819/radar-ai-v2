@@ -58,7 +58,7 @@ begin
     raise exception 'atomic paper cycle omitted a durable effect';
   end if;
 
-  v_result := public.nexus_commit_paper_cycle(v_task,'paper-smoke-worker',7,v_intent,v_fill,v_state);
+  v_result := nexus.nexus_commit_paper_cycle(v_task,'paper-smoke-worker',7,v_intent,v_fill,v_state);
   if v_result->>'status' <> 'replayed'
      or (select count(*) from nexus.paper_fills where task_id=v_task) <> 1
      or (select revision from nexus.paper_accounts where id=true) <> 1 then
@@ -80,7 +80,7 @@ begin
   v_fill := jsonb_set(v_fill,'{intent_id}',to_jsonb(v_bad_task::text));
   v_fill := jsonb_set(v_fill,'{quantity}',to_jsonb(20::numeric));
   begin
-    perform public.nexus_commit_paper_cycle(v_bad_task,'paper-smoke-worker',8,v_intent,v_fill,v_state);
+    perform nexus.nexus_commit_paper_cycle(v_bad_task,'paper-smoke-worker',8,v_intent,v_fill,v_state);
     raise exception 'over-cap paper cycle unexpectedly succeeded';
   exception when others then
     if sqlerrm = 'over-cap paper cycle unexpectedly succeeded' then raise; end if;
@@ -96,8 +96,8 @@ begin
      or has_table_privilege('authenticated','nexus.paper_accounts','select')
      or has_table_privilege('service_role','nexus.paper_accounts','select')
      or has_function_privilege('anon','nexus.nexus_commit_paper_cycle(uuid,text,bigint,jsonb,jsonb,jsonb)','execute')
-     or has_function_privilege('authenticated','public.nexus_commit_paper_cycle(uuid,text,bigint,jsonb,jsonb,jsonb)','execute')
-     or not has_function_privilege('service_role','public.nexus_commit_paper_cycle(uuid,text,bigint,jsonb,jsonb,jsonb)','execute') then
+     or has_function_privilege('authenticated','nexus.nexus_commit_paper_cycle(uuid,text,bigint,jsonb,jsonb,jsonb)','execute')
+     or not has_function_privilege('service_role','nexus.nexus_commit_paper_cycle(uuid,text,bigint,jsonb,jsonb,jsonb)','execute') then
     raise exception 'paper ledger privilege boundary failed';
   end if;
 
