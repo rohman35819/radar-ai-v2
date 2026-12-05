@@ -648,6 +648,7 @@ export interface PaperPosition {
   readonly entryPrice: number;
   readonly marginUsd: number;
   readonly notionalUsd: number;
+  readonly leverage: number;
   readonly quantity: number;
   readonly takeProfitPrice: number;
   readonly stopLossPrice: number;
@@ -752,6 +753,8 @@ export class PaperExecutionEngine {
         || typeof p.symbol !== 'string' || !/^[A-Z0-9]{5,20}$/.test(p.symbol)
         || (p.side !== 'LONG' && p.side !== 'SHORT')
         || !positive(p.entryPrice) || !positive(p.marginUsd) || !positive(p.notionalUsd) || !positive(p.quantity)
+        || !positive(p.leverage ?? (p.notionalUsd / p.marginUsd))
+        || Math.abs(p.notionalUsd - p.marginUsd * (p.leverage ?? (p.notionalUsd / p.marginUsd))) > 0.00000001
         || !positive(p.takeProfitPrice) || !positive(p.stopLossPrice) || !finite(p.openedAt)
         || !finite(p.score) || !finite(p.kellyFraction) || p.kellyFraction < 0 || p.kellyFraction > 1
         || p.marginMode !== 'ISOLATED'
@@ -775,7 +778,11 @@ export class PaperExecutionEngine {
     }
     const ids = s.openPositions.map((p) => p.id);
     if (new Set(ids).size !== ids.length) throw paperHydrateError('PAPER_HYDRATE_DUPLICATE_POSITION');
-    this.positions = s.openPositions.map((p) => ({ ...p }));
+    this.positions = s.openPositions.map((p) => ({
+      ...p,
+      // Backward-compatible recovery for pre-leverage snapshots; verify from persisted margin/notional.
+      leverage: Number.isFinite(p.leverage) ? p.leverage : p.notionalUsd / p.marginUsd,
+    }));
     this.log = s.log.map((trade) => ({ ...trade }));
     this.realisedPnlUsd = s.realisedPnlUsd;
     this.equityCurve.length = 0;
@@ -1009,6 +1016,7 @@ export class PaperExecutionEngine {
       entryPrice: price,
       marginUsd,
       notionalUsd,
+      leverage: this.config.leverage,
       quantity: notionalUsd / price,
       takeProfitPrice: price * (1 + directionSign * takeProfitPct),
       stopLossPrice: price * (1 - directionSign * this.config.stopLossPct),
