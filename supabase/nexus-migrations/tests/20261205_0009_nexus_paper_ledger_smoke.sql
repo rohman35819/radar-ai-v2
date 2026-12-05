@@ -42,7 +42,7 @@ begin
     'reference_price',100,'provenance_ref',v_source::text,'status','recorded');
   v_fill := jsonb_build_object('fill_id',v_task::text||':paper-fill','intent_id',v_task::text,
     'symbol','BTCUSDT','side','ENTRY_LONG','quantity',0.01,'reference_price',100,
-    'execution_price',100.01,'fee_usd',0.040004,'slippage_usd',0.01,
+    'execution_price',100.01,'fee_usd',0.00040004,'slippage_usd',0.0001,
     'realized_pnl_usd',0,'provenance_ref',v_source::text);
 
   v_result := public.nexus_commit_paper_cycle(v_task,'paper-smoke-worker',7,v_intent,v_fill,v_state);
