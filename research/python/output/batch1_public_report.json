@@ -16,7 +16,7 @@
     "peer_checksum_sha256": "8fe9f87d2ac61492ed78069c24a37c6bedff4d0225b3f7ead348837886ecaccc"
   },
   "engine": {
-    "registered": 191,
+    "registered": 192,
     "batch1": 33,
     "batch2": 15,
     "batch3": 3,
@@ -61,7 +61,8 @@
     "batch42": 2,
     "batch43": 1,
     "batch44": 2,
-    "active": 141,
+    "batch45": 1,
+    "active": 142,
     "active_batch1": 33,
     "active_batch2": 15,
     "active_batch3": 3,
@@ -106,10 +107,11 @@
     "active_batch42": 0,
     "active_batch43": 1,
     "active_batch44": 2,
+    "active_batch45": 1,
     "composite_alpha_score": 0,
     "role_scores": {
       "SIGNAL": 0,
-      "RISK_FILTER": 0.5105915254014436,
+      "RISK_FILTER": 0.5039536112720555,
       "RET": 0,
       "SIZING": 0.4146694695055599
     }
@@ -412,6 +414,14 @@
       "role": "SIGNAL",
       "raw": 0.47301899537857656,
       "normalized": 0
+    }
+  ],
+  "batch45_formulas": [
+    {
+      "id": "dcc_garch_correlation_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": 0.10567876350876493,
+      "normalized": 0.10567876350876493
     }
   ],
   "batch20_formulas": [
@@ -953,7 +963,7 @@
     }
   ],
   "risk_filter": {
-    "full_window_strength": 0.5156052982573774,
+    "full_window_strength": 0.5084136046652965,
     "rolling_window_size": 80,
     "rolling_step": 5,
     "windows": 44,

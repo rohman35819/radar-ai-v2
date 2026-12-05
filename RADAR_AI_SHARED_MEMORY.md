@@ -140,3 +140,10 @@
 - Exact-head tests: 582 Node pass /0 fail, strict TS, NEXUS Edge typecheck, disposable PostgreSQL/NEXUS checks, Quant Scientific CI, Gitleaks, Trivy and browser bundle all pass. Post-merge develop tests/security pass; Python offline 60 tests, 8 optional-dependency skips.
 - Generated Quant bundle 192,218 bytes, cache key 20261205-b44; fixture report 191 registered /141 active. NEXUS Edge engine now registers Batch42–44.
 - Coverage 167/228; 61 remain. Stage1 remains active, NEXT Batch45. No main/Hostless deployment or order/withdrawal activation.
+
+
+## Quant Batch45 — 5 Dec 2026
+- Added DCC-GARCH conditional correlation risk filter using 2–8 exact timestamp-aligned asset series, two-step constrained-grid GARCH(1,1) + DCC(1,1) profile-QMLE, and fail-closed input validation.
+- Output is one minus mean absolute latest pairwise conditional correlation, RISK_FILTER [0,1] (1 = lower correlation risk), not a p-value or calibrated risk limit.
+- NEXUS Edge runtime and public fixture reporting include Batch45; generated browser cache key is 20261205-b45.
+- Catalogue coverage 168/228; 60 remain. Stage1 NEXT Batch46. No main/Hostless deployment or order/withdrawal activation.

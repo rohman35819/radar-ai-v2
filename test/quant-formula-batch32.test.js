@@ -62,8 +62,8 @@ test('Batch 32 registers Transfer Entropy as a distinct directional SIGNAL', asy
   assert.equal(isolated.listFormulas()[0].role, 'SIGNAL');
   const ids = engine.createDefaultEngine().listFormulas().map((item) => item.id);
   assert.ok(ids.includes('transfer_entropy_directional_signal'));
-  assert.equal(ids.length, 191);
-  assert.equal(new Set(ids).size, 191);
+  assert.equal(ids.length, 192);
+  assert.equal(new Set(ids).size, 192);
 });
 
 test('Transfer Entropy detects a synthetic peer-to-target information lead', async () => {
