@@ -102,3 +102,8 @@
 - Branch `feat/paper-task-runner-p0` adds `src/paper/task-runner.mts`: claim → admission → lease/fencing → risk gate → first-wins intent → durable state save → audit; replay-safe and fail-closed. Targets `develop` after PR #310.
 - Local evidence: runner tests 6/6, full `npm test` 555/555, strict TypeScript clean.
 - Still OPEN: real NEXUS queue wiring, fee/slippage ledger accounting, fill reconciliation, Testnet drill. No automated paper trading completion claim and no live/withdrawal activation.
+
+## GitHub task relay bootstrap — 5 Dec 2026
+- `feat/github-task-relay-p0`: reuse existing `WorkerRpc` + `evaluateTaskAdmission`; GitHub issues are task descriptors, not a second queue. Strict allowlisted contract rejects spoofed/unauthorized/expired/injection/path-escape/secret-like tasks. Foreground script is `--once --dry-run` only and never prints the gh token.
+- Local evidence: relay tests 6/6, full `npm test` 561/561, strict TypeScript clean, script syntax clean.
+- Device round-trip NOT run. Background/Doze persistence NOT claimed. No merge/deploy/secret/order/withdrawal. Report channel in this PR is a PR/branch artifact, not issue comments: the available token cannot write issue comments (403).
