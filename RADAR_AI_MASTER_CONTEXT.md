@@ -4854,3 +4854,14 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - This is a documentation/governance-only change; it does not itself change runtime automation or grant new permissions.
 - Current verified base before this amendment: develop HEAD 21fb8bd3d26218a89c3878b3b6cc872a8d85796b; prior policy PR #324 is merged as bcb4dd235b04c2f3483e0cc2e84a8ee718f64800.
 - NEXT: validate exact-head CI, integrate this amendment into develop, and verify the final policy text on develop. No Hostless deployment is required for docs-only governance.
+
+
+## 246. OUTCOME-ONLY COMMUNICATION DIRECTIVE — INTEGRATION VERIFIED (5 DECEMBER 2026)
+
+- PR #327 merged successfully into develop: merge commit `b0d8310c7f65948d42e8ffb7c14f17966ab4313d`.
+- Verified develop HEAD equals the merge commit; the full BOS outcome-only rule is present in AGENTS.md and this governance record is present in RADAR_AI_MASTER_CONTEXT.md.
+- Exact PR-head checks passed: npm test, strict TypeScript, offline Python research tests, disposable PostgreSQL/NEXUS integration checks, Gitleaks, Trivy, and branch-source policy.
+- Post-merge checks on the develop merge SHA also completed successfully: RADAR AI tests and both security scans. The branch-source policy check was correctly skipped for the direct develop push.
+- No application/runtime, Hostless deployment, secret, production data, trading, or financial changes were involved. This was documentation/governance only.
+- BOS communication standard now explicitly requires outcome-only reporting: no routine progress narration; interrupt only for owner-only approval or immediate critical risk; otherwise return after verified completion.
+- NEXT: apply this standard to every active RADAR AI task; do not start unrelated work while an accepted task remains incomplete.
