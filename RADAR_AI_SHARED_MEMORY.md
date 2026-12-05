@@ -159,6 +159,6 @@
 ## P0 Paper Ledger — 5 Dec 2026
 - Draft PR #341: https://github.com/rohman35819/radar-ai-v2/pull/341, branch `feat/paper-ledger-atomic-20261205`.
 - Private Supabase ledger tables + service-role-only atomic `nexus_commit_paper_cycle` transaction added; forced RLS, no direct table access, lease/fencing/provenance/risk/cost validation, simulated order/fill/positions/account/ledger/task-finalize/audit in one transaction; full-effect replay only.
-- Exact implementation head `17c23b0e13cbf638389516ca5098912f270e8cc7`: npm tests, strict TS, Edge Deno, Python, disposable PostgreSQL migration+smoke, Gitleaks, Trivy and branch-source policy passed. Documentation update is now in the same PR; rerun CI for latest head.
+- Exact PR head SHA is recorded in PR #341. Its implementation checks passed: npm tests, strict TS, Edge Deno, Python, disposable PostgreSQL migration+smoke, Trivy and branch-source policy. Latest commit adds a public invoker-only RPC bridge; rerun CI for the current head.
 - Not merged/deployed/applied to production. `paper.cycle` remains absent from enqueue/claim allowlists; manifest and runtime controls unchanged; no exchange/live/withdrawal/paid capability.
 - Next: wire one bounded canonical Edge Worker invocation, gate admission on `paper_trade=true` and succeeded Quant provenance, add lease/kill-switch/crash fault tests, independent Divisi 01/05 review. Current develop Quant response may be `WARMUP_REQUIRED` / `NOT_EMITTED`; never invent a directional signal.
