@@ -106,6 +106,19 @@ test('paper cycle runs through admission, lease, risk gate and durable ledger', 
   assert.ok(ctx.calls.audit.some((event) => event.action === 'paper.cycle_completed'));
 });
 
+test('high alpha score is not misused as position quantity or margin exposure', async () => {
+  const ctx = await setup();
+  const signal = { ...ctx.signal, compositeAlphaScore: 0.9 };
+  const result = await ctx.runner.run(signal);
+  assert.equal(result.status, 'completed');
+  assert.equal(ctx.getExecutorCalls(), 1);
+  const fills = await ctx.store.listFills();
+  assert.equal(fills.length, 1);
+  assert.equal(fills[0].quantity, 0.5);
+  assert.notEqual(fills[0].quantity, signal.compositeAlphaScore);
+  assert.equal((await ctx.store.listIntents())[0].quantity, 0.5);
+});
+
 test('replayed task is not executed twice and reports replayed', async () => {
   const ctx = await setup();
   assert.equal((await ctx.runner.run(ctx.signal)).status, 'completed');
