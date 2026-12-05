@@ -8,7 +8,7 @@
  */
 import { PaperExecutionEngine, type PaperState } from '../quant/quantFeeder.ts';
 import type { PaperCycleExecutor } from './task-runner.mts';
-import type { PaperDurableStore } from './durable-store.mts';
+import type { PaperDurableStore, PaperFill } from './durable-store.mts';
 
 export interface PaperExecutorConfig {
   readonly store: PaperDurableStore;
@@ -48,10 +48,16 @@ export function createEngineBackedPaperExecutor(config: PaperExecutorConfig): Pa
     const signal = request.signal;
     if (!Number.isFinite(signal.reference_price) || signal.reference_price <= 0) return null;
     if (!engine) {
-      engine = new PaperExecutionEngine(config.engineConfig);
+      engine = new PaperExecutionEngine({
+        ...config.engineConfig,
+        feeBpsPerSide: request.fee_bps,
+        slippageBpsPerSide: request.slippage_bps,
+        maxNotionalFraction: request.max_exposure,
+      });
       const durable = await config.store.load();
       if (durable && durable.state) engine.hydrate(durable.state);
     }
+    const before = engine.getState();
     const direction = signal.direction === 'NEUTRAL' ? 'NEUTRAL' : signal.direction;
     const score = direction === 'NEUTRAL' ? 0 : Math.min(1, Math.abs(scoreOf(signal.compositeAlphaScore)));
     const events = engine.evaluate(
@@ -60,7 +66,38 @@ export function createEngineBackedPaperExecutor(config: PaperExecutorConfig): Pa
     );
     if (!Array.isArray(events)) return null;
     const state: PaperState = engine.getState();
-    return state.paperOnly === true && state.liveTrading === false ? state : null;
+    if (state.paperOnly !== true || state.liveTrading !== false) return null;
+    const entryEvent = events.find((event) => event.type === 'ENTRY');
+    const exitEvent = events.find((event) => event.type === 'EXIT_TP' || event.type === 'EXIT_SL');
+    if (entryEvent) {
+      const position = state.openPositions.find((item) => item.id === entryEvent.tradeId);
+      if (!position) return null;
+      const fill: PaperFill = {
+        fill_id: `${signal.task_id}:paper-fill`, intent_id: signal.task_id, symbol: position.symbol,
+        side: position.side === 'LONG' ? 'ENTRY_LONG' : 'ENTRY_SHORT', quantity: position.quantity,
+        reference_price: position.referenceEntryPrice, execution_price: position.entryPrice,
+        fee_usd: position.entryFeeUsd, slippage_usd: position.entrySlippageUsd,
+        realized_pnl_usd: 0, margin_usd: position.marginUsd, leverage: position.leverage,
+        notional_usd: position.notionalUsd, position_id: position.id,
+        timestamp: new Date(request.nowMs).toISOString(), provenance_ref: signal.provenance_ref,
+      };
+      return { state, fill };
+    }
+    if (exitEvent) {
+      const trade = state.log.find((item) => item.id === exitEvent.tradeId);
+      const priorPosition = before.openPositions.find((item) => item.id === exitEvent.tradeId);
+      if (!trade || !priorPosition) return null;
+      const fill: PaperFill = {
+        fill_id: `${signal.task_id}:paper-fill`, intent_id: signal.task_id, symbol: trade.symbol,
+        side: 'EXIT', quantity: trade.quantity, reference_price: trade.referenceExitPrice,
+        execution_price: trade.exitPrice, fee_usd: trade.exitFeeUsd, slippage_usd: trade.exitSlippageUsd,
+        realized_pnl_usd: trade.pnlUsd, margin_usd: trade.marginUsd, leverage: trade.leverage,
+        notional_usd: trade.notionalUsd, position_id: trade.id,
+        timestamp: new Date(request.nowMs).toISOString(), provenance_ref: signal.provenance_ref,
+      };
+      return { state, fill };
+    }
+    return null;
   };
 }
 
