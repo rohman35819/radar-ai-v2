@@ -68,7 +68,7 @@ function isFill(value: unknown): value is PaperFill {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const f = value as Record<string, unknown>;
   return typeof f.fill_id === 'string' && typeof f.intent_id === 'string'
-    && (f.side === 'ENTRY' || f.side === 'EXIT')
+    && (f.side === 'ENTRY_LONG' || f.side === 'ENTRY_SHORT' || f.side === 'EXIT')
     && finitePositive(f.quantity) && finitePositive(f.reference_price) && finitePositive(f.execution_price)
     && typeof f.fee_usd === 'number' && Number.isFinite(f.fee_usd) && f.fee_usd >= 0
     && typeof f.slippage_usd === 'number' && Number.isFinite(f.slippage_usd) && f.slippage_usd >= 0
@@ -91,16 +91,21 @@ export function summarizeAccount(fills: readonly unknown[], startingCashUsd: num
     seen.add(fill.fill_id);
     const notional = fill.execution_price * fill.quantity;
     if (!Number.isFinite(notional) || notional <= 0) return null;
-    cash += fill.side === 'ENTRY' ? -(notional + fill.fee_usd) : (notional - fill.fee_usd);
+    const isEntry = fill.side === 'ENTRY_LONG' || fill.side === 'ENTRY_SHORT';
+    const margin = typeof fill.margin_usd === 'number' && fill.margin_usd > 0 ? fill.margin_usd : notional;
+    cash += isEntry ? -(margin + fill.fee_usd) : (margin + fill.realized_pnl_usd - fill.fee_usd);
     fees += fill.fee_usd;
     slippage += fill.slippage_usd;
     realised += fill.realized_pnl_usd;
-    if (fill.side === 'ENTRY') { entryNotional += notional; openQuantity += fill.quantity; }
+    if (isEntry) { entryNotional += notional; openQuantity += fill.quantity; }
     else { exitNotional += notional; openQuantity -= fill.quantity; }
     if (![cash, fees, slippage, realised, entryNotional, exitNotional, openQuantity].every(Number.isFinite)) return null;
   }
   if (openQuantity < -1e-9) return null;
   const openNotional = openQuantity > 1e-9 ? Math.max(0, entryNotional - exitNotional) : 0;
+  const openMargin = fills.reduce((total, fill) => total + ((fill.side === 'ENTRY_LONG' || fill.side === 'ENTRY_SHORT')
+    ? (typeof fill.margin_usd === 'number' && fill.margin_usd > 0 ? fill.margin_usd : fill.execution_price * fill.quantity)
+    : -(typeof fill.margin_usd === 'number' && fill.margin_usd > 0 ? fill.margin_usd : fill.execution_price * fill.quantity)), 0);
   return {
     starting_cash_usd: startingCashUsd,
     cash_usd: cash,
@@ -108,7 +113,7 @@ export function summarizeAccount(fills: readonly unknown[], startingCashUsd: num
     slippage_usd: slippage,
     realised_pnl_usd: realised,
     open_notional_usd: Math.max(0, openNotional),
-    equity_usd: cash + Math.max(0, openNotional),
+    equity_usd: cash + Math.max(0, openMargin),
     fill_count: fills.length,
   };
 }
@@ -120,7 +125,7 @@ export function reconcileLedger(intents: readonly unknown[], fills: readonly unk
     if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
     const i = value as Record<string, unknown>;
     return typeof i.idempotency_key === 'string' && typeof i.intent_id === 'string'
-      && (i.side === 'ENTRY' || i.side === 'EXIT') && finitePositive(i.reference_price);
+      && (i.side === 'ENTRY_LONG' || i.side === 'ENTRY_SHORT' || i.side === 'EXIT') && finitePositive(i.reference_price);
   });
   if (validIntents.length !== intents.length || !fills.every(isFill)) return null;
   const byIntent = new Map(validIntents.map((intent) => [intent.intent_id, intent]));
@@ -148,7 +153,7 @@ export function reconcileLedger(intents: readonly unknown[], fills: readonly unk
   return { matched: matched.sort(), missing: missing.sort(), unexpected: unexpected.sort(), mismatched, balanced };
 }
 
-interface OpenLot { quantity: number; price: number; symbol: string; }
+interface OpenLot { quantity: number; price: number; symbol: string; side: 'LONG' | 'SHORT'; margin: number; entryFee: number; }
 
 /** FIFO position ledger: realised PnL on exit, unrealised PnL from supplied marks. */
 export function computePositionLedger(
@@ -168,22 +173,34 @@ export function computePositionLedger(
     if (!Number.isFinite(notional) || notional <= 0) return null;
     fees += fill.fee_usd;
     slippage += fill.slippage_usd;
-    if (fill.side === 'ENTRY') {
-      cash -= notional + fill.fee_usd;
-      lots.push({ quantity: fill.quantity, price: fill.execution_price, symbol: fill.symbol });
+    if (fill.side === 'ENTRY_LONG' || fill.side === 'ENTRY_SHORT') {
+      const margin = typeof fill.margin_usd === 'number' && fill.margin_usd > 0 ? fill.margin_usd : notional;
+      cash -= margin + fill.fee_usd;
+      lots.push({ quantity: fill.quantity, price: fill.execution_price, symbol: fill.symbol,
+        side: fill.side === 'ENTRY_LONG' ? 'LONG' : 'SHORT', margin, entryFee: fill.fee_usd });
       continue;
     }
-    cash += notional - fill.fee_usd;
+    const exitMargin = typeof fill.margin_usd === 'number' && fill.margin_usd > 0 ? fill.margin_usd : notional;
     let remaining = fill.quantity;
     while (remaining > 1e-9) {
       const lot = lots[0];
       if (!lot || lot.symbol !== fill.symbol) return null;
       const used = Math.min(remaining, lot.quantity);
-      realised += (fill.execution_price - lot.price) * used - fill.fee_usd * (used / fill.quantity);
+      const ratio = used / lot.quantity;
+      const releasedMargin = lot.margin * ratio;
+      const entryFee = lot.entryFee * ratio;
+      const gross = (fill.execution_price - lot.price) * used * (lot.side === 'LONG' ? 1 : -1);
+      cash += releasedMargin + gross;
+      realised += gross - entryFee;
+      lot.margin -= releasedMargin;
+      lot.entryFee -= entryFee;
       lot.quantity -= used;
       remaining -= used;
       if (lot.quantity <= 1e-9) lots.shift();
+      continue;
     }
+    cash -= fill.fee_usd;
+    realised -= fill.fee_usd;
   }
   let unrealised = 0;
   const open: { symbol: string; quantity: number; weighted_entry_price: number }[] = [];
@@ -191,7 +208,7 @@ export function computePositionLedger(
   for (const lot of lots) {
     const mark = marks[lot.symbol];
     if (!finitePositive(mark)) return null;
-    unrealised += (mark - lot.price) * lot.quantity;
+    unrealised += (mark - lot.price) * lot.quantity * (lot.side === 'LONG' ? 1 : -1);
     const entry = grouped.get(lot.symbol) ?? { quantity: 0, cost: 0 };
     entry.quantity += lot.quantity;
     entry.cost += lot.price * lot.quantity;
@@ -202,8 +219,9 @@ export function computePositionLedger(
   });
   open.sort((left, right) => left.symbol.localeCompare(right.symbol));
   if (![cash, realised, unrealised, fees, slippage].every(Number.isFinite)) return null;
+  const openMargin = lots.reduce((total, lot) => total + lot.margin, 0);
   return {
     open_positions: open, unrealized_pnl_usd: unrealised, realised_pnl_usd: realised,
-    fees_usd: fees, slippage_usd: slippage, cash_usd: cash, equity_usd: cash + unrealised,
+    fees_usd: fees, slippage_usd: slippage, cash_usd: cash, equity_usd: cash + openMargin + unrealised,
   };
 }
