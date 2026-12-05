@@ -16,7 +16,7 @@
     "peer_checksum_sha256": "8fe9f87d2ac61492ed78069c24a37c6bedff4d0225b3f7ead348837886ecaccc"
   },
   "engine": {
-    "registered": 192,
+    "registered": 193,
     "batch1": 33,
     "batch2": 15,
     "batch3": 3,
@@ -62,7 +62,7 @@
     "batch43": 1,
     "batch44": 2,
     "batch45": 1,
-    "active": 142,
+    "active": 143,
     "active_batch1": 33,
     "active_batch2": 15,
     "active_batch3": 3,
