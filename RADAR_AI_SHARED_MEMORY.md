@@ -154,3 +154,10 @@
 - Post-merge: 586 Node tests pass /0 fail; Python offline 60 tests with 8 optional-dependency skips; Gitleaks and Trivy pass. Exact PR-head strict TS, NEXUS Edge, disposable PostgreSQL and browser bundle/report pass.
 - DCC-GARCH Batch45 uses 2-step constrained-grid GARCH(1,1)+DCC(1,1), closed timestamp-aligned asset histories, and outputs 1 minus mean absolute latest pair correlation (1 = lower correlation risk). Public BTC/ETH fixture score 0.1056787635; report 192 registered /142 active, Batch45 active.
 - Browser bundle 195,329 bytes, cache key 20261205-b45. Catalogue coverage 168/228; 60 remain. Stage1 NEXT Batch46. No main/Hostless deployment or order/withdrawal activation.
+
+
+## Quant Batch46 — Johansen VECM basket sizing — 5 Dec 2026
+- Added `johansen_basket_weights_sizing` (SIZING) from exact aligned 3–5 asset log-price histories, solving the largest generalized eigenvector of S10·S00⁻¹·S01·v = λ·S11·v.
+- Numerical implementation uses pivoted inverse, Cholesky whitening, symmetric Jacobi eigensolver and absolute L1 coefficient normalization. Fail-closed on singular/non-convergent/invalid data.
+- Requires 100–250 closed returns and >=3 assets. Public BTC/ETH two-asset fixture must show unavailable. Not an order size or proof of cointegration.
+- Candidate branch feat/quant-batch46-johansen-basket-sizing-20261205; target 169/228 coverage, registry 193. CI/merge pending. No main/Hostless deployment or order activation.
