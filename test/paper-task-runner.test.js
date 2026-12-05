@@ -164,6 +164,20 @@ test('non-paper task type and expired lease fail closed', async () => {
   assert.equal(expired.getExecutorCalls(), 0);
 });
 
+test('partial prior commit is not falsely reported as a completed replay', async () => {
+  const ctx = await setup();
+  await ctx.store.recordIntent({
+    idempotency_key: `${TASK_ID}:paper-cycle`, intent_id: TASK_ID, symbol: 'BTCUSDT',
+    side: 'ENTRY', reference_price: 100, quantity: 0.5,
+    created_at: new Date(NOW).toISOString(), provenance_ref: ctx.signal.provenance_ref, status: 'recorded',
+  });
+  const result = await ctx.runner.run(ctx.signal);
+  assert.equal(result.status, 'failure');
+  assert.ok(result.reasons.includes('PAPER_PARTIAL_COMMIT_REQUIRES_RECONCILIATION'));
+  assert.equal(ctx.getExecutorCalls(), 0);
+  assert.equal(ctx.calls.finish[0].success, false);
+});
+
 test('malformed signal and invalid configuration cannot start a cycle', async () => {
   const ctx = await setup();
   const denied = await ctx.runner.run({ ...ctx.signal, task_id: 'wrong-task' });
