@@ -39,7 +39,7 @@ export interface PaperIntent {
   readonly idempotency_key: string;
   readonly intent_id: string;
   readonly symbol: string;
-  readonly side: 'ENTRY' | 'EXIT';
+  readonly side: 'ENTRY_LONG' | 'ENTRY_SHORT' | 'EXIT';
   readonly reference_price: number;
   readonly quantity: number;
   readonly created_at: string;
@@ -51,13 +51,17 @@ export interface PaperFill {
   readonly fill_id: string;
   readonly intent_id: string;
   readonly symbol: string;
-  readonly side: 'ENTRY' | 'EXIT';
+  readonly side: 'ENTRY_LONG' | 'ENTRY_SHORT' | 'EXIT';
   readonly quantity: number;
   readonly reference_price: number;
   readonly execution_price: number;
   readonly fee_usd: number;
   readonly slippage_usd: number;
   readonly realized_pnl_usd: number;
+  readonly margin_usd?: number;
+  readonly leverage?: number;
+  readonly notional_usd?: number;
+  readonly position_id?: string;
   readonly timestamp: string;
   readonly provenance_ref: string;
 }
@@ -75,6 +79,18 @@ interface StateEnvelope {
   readonly saved_at: string;
   readonly revision: number;
   readonly state: PaperState;
+}
+
+export interface PaperCycleCommit {
+  readonly intent: PaperIntent;
+  readonly fill: PaperFill;
+  readonly state: PaperState;
+}
+
+interface CycleEnvelope extends PaperCycleCommit {
+  readonly schema_version: 1;
+  readonly committed_at: string;
+  readonly revision: number;
 }
 
 const SCHEMA = 1;
@@ -116,9 +132,9 @@ function isIntent(value: unknown): value is PaperIntent {
   return typeof i.idempotency_key === 'string' && /^[A-Za-z0-9._:-]{8,128}$/.test(i.idempotency_key)
     && typeof i.intent_id === 'string' && /^[A-Za-z0-9._:-]{1,96}$/.test(i.intent_id)
     && typeof i.symbol === 'string' && /^[A-Z0-9]{5,20}$/.test(i.symbol)
-    && (i.side === 'ENTRY' || i.side === 'EXIT')
+    && (i.side === 'ENTRY_LONG' || i.side === 'ENTRY_SHORT' || i.side === 'EXIT')
     && typeof i.reference_price === 'number' && Number.isFinite(i.reference_price) && i.reference_price > 0
-    && typeof i.quantity === 'number' && Number.isFinite(i.quantity) && i.quantity > 0
+    && typeof i.quantity === 'number' && Number.isFinite(i.quantity) && (i.status === 'rejected' ? i.quantity >= 0 : i.quantity > 0)
     && isIso(i.created_at) && typeof i.provenance_ref === 'string' && i.provenance_ref.length <= 512
     && !SECRET.test(i.provenance_ref) && (i.status === 'recorded' || i.status === 'rejected');
 }
@@ -129,7 +145,7 @@ function isFill(value: unknown): value is PaperFill {
   return typeof f.fill_id === 'string' && /^[A-Za-z0-9._:-]{1,96}$/.test(f.fill_id)
     && typeof f.intent_id === 'string' && /^[A-Za-z0-9._:-]{1,96}$/.test(f.intent_id)
     && typeof f.symbol === 'string' && /^[A-Z0-9]{5,20}$/.test(f.symbol)
-    && (f.side === 'ENTRY' || f.side === 'EXIT')
+    && (f.side === 'ENTRY_LONG' || f.side === 'ENTRY_SHORT' || f.side === 'EXIT')
     && typeof f.quantity === 'number' && Number.isFinite(f.quantity) && f.quantity > 0
     && typeof f.reference_price === 'number' && Number.isFinite(f.reference_price) && f.reference_price > 0
     && typeof f.execution_price === 'number' && Number.isFinite(f.execution_price) && f.execution_price > 0
@@ -163,6 +179,7 @@ export interface PaperDurableStore {
   listIntents(): Promise<readonly PaperIntent[]>;
   recordFill(fill: PaperFill): Promise<{ record: PaperFill; duplicate: boolean }>;
   listFills(): Promise<readonly PaperFill[]>;
+  commitCycle(commit: PaperCycleCommit): Promise<{ revision: number; duplicate: boolean }>;
   appendAudit(event: PaperAuditEvent): Promise<void>;
   listAudit(): Promise<readonly PaperAuditEvent[]>;
 }
@@ -182,6 +199,7 @@ export function createPaperDurableStore(options: {
   const controlPath = `${dir}/paper-control.json`;
   const intentsPath = `${dir}/paper-intents.json`;
   const fillsPath = `${dir}/paper-fills.json`;
+  const cyclesPath = `${dir}/paper-cycle-commits.json`;
   const auditPath = `${dir}/paper-audit.json`;
   let chain: Promise<unknown> = Promise.resolve();
   let tempCounter = 0;
@@ -210,6 +228,20 @@ export function createPaperDurableStore(options: {
     } catch { fail('PAPER_STORE_WRITE_FAILED'); }
   };
 
+  const readCycles = async (): Promise<CycleEnvelope[]> => {
+    const value = await read(cyclesPath, 'PAPER_STORE_CYCLES_CORRUPT');
+    if (value === null) return [];
+    if (!Array.isArray(value) || value.length > MAX_INTENTS) fail('PAPER_STORE_CYCLES_CORRUPT');
+    for (const row of value) {
+      if (!row || typeof row !== 'object' || Array.isArray(row)) fail('PAPER_STORE_CYCLES_CORRUPT');
+      const item = row as Record<string, unknown>;
+      if (item.schema_version !== SCHEMA || !isIso(item.committed_at)
+        || !Number.isInteger(item.revision) || Number(item.revision) < 1
+        || !isIntent(item.intent) || !isFill(item.fill) || !isPaperState(item.state)) fail('PAPER_STORE_CYCLES_CORRUPT');
+    }
+    return value as CycleEnvelope[];
+  };
+
   const defaultControl = (): PaperControl => ({
     paused: true, kill_switch: true, reason: 'initially disabled',
     changed_by: 'migration', changed_at: now(),
@@ -234,16 +266,23 @@ export function createPaperDurableStore(options: {
     async load() {
       return serialize(async () => {
         const value = await read(statePath, 'PAPER_STORE_STATE_CORRUPT');
-        if (value === null) return null;
-        if (!value || typeof value !== 'object' || Array.isArray(value)) fail('PAPER_STORE_STATE_CORRUPT');
-        const envelope = value as Record<string, unknown>;
-        if (envelope.schema_version !== SCHEMA || !isIso(envelope.saved_at)
-          || typeof envelope.revision !== 'number' || !Number.isInteger(envelope.revision)
-          || envelope.revision < 0 || !isPaperState(envelope.state)) fail('PAPER_STORE_STATE_CORRUPT');
+        let saved: StateEnvelope | null = null;
+        if (value !== null) {
+          if (!value || typeof value !== 'object' || Array.isArray(value)) fail('PAPER_STORE_STATE_CORRUPT');
+          const envelope = value as Record<string, unknown>;
+          if (envelope.schema_version !== SCHEMA || !isIso(envelope.saved_at)
+            || typeof envelope.revision !== 'number' || !Number.isInteger(envelope.revision)
+            || envelope.revision < 0 || !isPaperState(envelope.state)) fail('PAPER_STORE_STATE_CORRUPT');
+          saved = envelope as unknown as StateEnvelope;
+        }
+        const cycles = await readCycles();
+        const latest = cycles[cycles.length - 1];
+        if (!saved && !latest) return null;
+        const useCycle = Boolean(latest && (!saved || latest.revision >= saved.revision));
         return {
-          state: envelope.state as PaperState,
+          state: useCycle ? latest!.state : saved!.state,
           control: await readControl(),
-          revision: envelope.revision,
+          revision: useCycle ? latest!.revision : saved!.revision,
         };
       });
     },
@@ -252,9 +291,11 @@ export function createPaperDurableStore(options: {
       return serialize(async () => {
         await fs.mkdir(dir);
         const previous = await read(statePath, 'PAPER_STORE_STATE_CORRUPT');
-        const revision = previous && typeof previous === 'object' && !Array.isArray(previous)
+        const cycles = await readCycles();
+        const stateRevision = previous && typeof previous === 'object' && !Array.isArray(previous)
           && Number.isInteger((previous as Record<string, unknown>).revision)
-          ? Number((previous as Record<string, unknown>).revision) + 1 : 1;
+          ? Number((previous as Record<string, unknown>).revision) : 0;
+        const revision = Math.max(stateRevision, cycles[cycles.length - 1]?.revision ?? 0) + 1;
         const envelope: StateEnvelope = { schema_version: SCHEMA, saved_at: now(), revision, state };
         await write(statePath, envelope);
         return revision;
@@ -302,9 +343,12 @@ export function createPaperDurableStore(options: {
     async listIntents(): Promise<readonly PaperIntent[]> {
       return serialize(async () => {
         const value = await read(intentsPath, 'PAPER_STORE_INTENTS_CORRUPT');
-        if (value === null) return [];
-        if (!Array.isArray(value) || !value.every(isIntent)) fail('PAPER_STORE_INTENTS_CORRUPT');
-        return value as PaperIntent[];
+        if (value !== null && (!Array.isArray(value) || !value.every(isIntent))) fail('PAPER_STORE_INTENTS_CORRUPT');
+        const legacy = value === null ? [] : value as PaperIntent[];
+        const cycles = await readCycles();
+        const byKey = new Map(legacy.map((item) => [item.idempotency_key, item]));
+        for (const cycle of cycles) byKey.set(cycle.intent.idempotency_key, cycle.intent);
+        return [...byKey.values()];
       });
     },
     async recordFill(fill: PaperFill) {
@@ -332,9 +376,50 @@ export function createPaperDurableStore(options: {
     async listFills(): Promise<readonly PaperFill[]> {
       return serialize(async () => {
         const value = await read(fillsPath, 'PAPER_STORE_FILLS_CORRUPT');
-        if (value === null) return [];
-        if (!Array.isArray(value) || !value.every(isFill)) fail('PAPER_STORE_FILLS_CORRUPT');
-        return value as PaperFill[];
+        if (value !== null && (!Array.isArray(value) || !value.every(isFill))) fail('PAPER_STORE_FILLS_CORRUPT');
+        const legacy = value === null ? [] : value as PaperFill[];
+        const cycles = await readCycles();
+        const byId = new Map(legacy.map((item) => [item.fill_id, item]));
+        for (const cycle of cycles) byId.set(cycle.fill.fill_id, cycle.fill);
+        return [...byId.values()];
+      });
+    },
+    async commitCycle(commit: PaperCycleCommit): Promise<{ revision: number; duplicate: boolean }> {
+      if (!commit || !isIntent(commit.intent) || !isFill(commit.fill) || !isPaperState(commit.state)
+        || commit.intent.status !== 'recorded' || commit.intent.intent_id !== commit.fill.intent_id
+        || commit.intent.symbol !== commit.fill.symbol || commit.intent.side !== commit.fill.side
+        || commit.intent.reference_price !== commit.fill.reference_price
+        || commit.intent.quantity !== commit.fill.quantity
+        || typeof commit.fill.margin_usd !== 'number' || !Number.isFinite(commit.fill.margin_usd) || commit.fill.margin_usd <= 0
+        || typeof commit.fill.leverage !== 'number' || !Number.isFinite(commit.fill.leverage) || commit.fill.leverage <= 0
+        || typeof commit.fill.notional_usd !== 'number' || !Number.isFinite(commit.fill.notional_usd) || commit.fill.notional_usd <= 0
+        || Math.abs(commit.fill.notional_usd - commit.fill.margin_usd * commit.fill.leverage) > 1e-6) fail('PAPER_STORE_INVALID_CYCLE');
+      return serialize(async () => {
+        await fs.mkdir(dir);
+        const cycles = await readCycles();
+        const existing = cycles.find((row) => row.intent.idempotency_key === commit.intent.idempotency_key);
+        if (existing) {
+          if (JSON.stringify(existing.intent) !== JSON.stringify(commit.intent)
+            || JSON.stringify(existing.fill) !== JSON.stringify(commit.fill)) fail('PAPER_STORE_CYCLE_CONFLICT');
+          return { revision: existing.revision, duplicate: true };
+        }
+        if (cycles.length >= MAX_INTENTS) fail('PAPER_STORE_CYCLES_FULL');
+        if (commit.fill.side === 'ENTRY_LONG' || commit.fill.side === 'ENTRY_SHORT') {
+          const position = commit.state.openPositions.find((row) => row.id === commit.fill.position_id);
+          if (!position || position.symbol !== commit.fill.symbol || position.quantity !== commit.fill.quantity
+            || Math.abs(position.marginUsd - commit.fill.margin_usd) > 1e-6
+            || Math.abs(position.notionalUsd - commit.fill.notional_usd) > 1e-6
+            || Math.abs(position.leverage - commit.fill.leverage) > 1e-9) fail('PAPER_STORE_CYCLE_POSITION_MISMATCH');
+        }
+        const previous = await read(statePath, 'PAPER_STORE_STATE_CORRUPT');
+        const stateRevision = previous && typeof previous === 'object' && !Array.isArray(previous)
+          && Number.isInteger((previous as Record<string, unknown>).revision)
+          ? Number((previous as Record<string, unknown>).revision) : 0;
+        const revision = Math.max(stateRevision, cycles[cycles.length - 1]?.revision ?? 0) + 1;
+        const envelope: CycleEnvelope = { schema_version: SCHEMA, committed_at: now(), revision,
+          intent: commit.intent, fill: commit.fill, state: commit.state };
+        await write(cyclesPath, [...cycles, envelope]);
+        return { revision, duplicate: false };
       });
     },
     async appendAudit(event: PaperAuditEvent): Promise<void> {
