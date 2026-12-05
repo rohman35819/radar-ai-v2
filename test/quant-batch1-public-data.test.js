@@ -239,6 +239,7 @@ test('public-data report matches the reproducible offline check', async () => {
   const batch42 = snapshot.formulas.filter((item) => quant.BATCH42_FORMULA_IDS.includes(item.id));
   const batch43 = snapshot.formulas.filter((item) => quant.BATCH43_FORMULA_IDS.includes(item.id));
   const batch44 = snapshot.formulas.filter((item) => quant.BATCH44_FORMULA_IDS.includes(item.id));
+  const batch45 = snapshot.formulas.filter((item) => quant.BATCH45_FORMULA_IDS.includes(item.id));
   const report = JSON.parse(readFileSync(REPORT_PATH, 'utf8'));
   assert.equal(report.schema_version, 'quant-batch1-public-check.v1');
   assert.equal(report.checksums_verified, true);
