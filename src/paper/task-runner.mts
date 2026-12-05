@@ -159,9 +159,21 @@ export class PaperTaskRunner {
     const idempotencyKey = `${taskId}:paper-cycle`;
     const existing = (await this.config.store.listIntents()).find((row) => row.idempotency_key === idempotencyKey);
     if (existing) {
+      if (existing.status === 'rejected') {
+        await this.config.rpc.finish(task, this.worker, task.fencing_token, false, 'PRIOR_RISK_DENIAL', null, nowMs);
+        await this.audit(taskId, 'paper.replay_rejected', 'denied', existing.idempotency_key);
+        return { status: 'denied', reasons: ['PRIOR_RISK_DENIAL'], task_id: taskId, revision: null };
+      }
+      const [fills, saved] = await Promise.all([this.config.store.listFills(), this.config.store.load()]);
+      const committedFill = fills.find((fill) => fill.intent_id === taskId);
+      if (!committedFill || !saved) {
+        await this.config.rpc.finish(task, this.worker, task.fencing_token, false, 'PAPER_PARTIAL_COMMIT_REQUIRES_RECONCILIATION', null, nowMs);
+        await this.audit(taskId, 'paper.partial_commit_detected', 'failure', 'intent exists without complete fill and state');
+        return { status: 'failure', reasons: ['PAPER_PARTIAL_COMMIT_REQUIRES_RECONCILIATION'], task_id: taskId, revision: null };
+      }
       await this.config.rpc.finish(task, this.worker, task.fencing_token, true, existing.intent_id, null, nowMs);
       await this.audit(taskId, 'paper.replayed', 'success', existing.idempotency_key);
-      return { status: 'replayed', reasons: [], task_id: taskId, revision: null };
+      return { status: 'replayed', reasons: [], task_id: taskId, revision: saved.revision };
     }
     if (!isSignal(signal) || signal.task_id !== taskId) {
       await this.config.rpc.finish(task, this.worker, task.fencing_token, false, 'SIGNAL_CONTRACT_INVALID', null, nowMs);
