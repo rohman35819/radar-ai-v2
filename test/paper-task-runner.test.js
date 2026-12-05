@@ -55,12 +55,23 @@ async function setup(options = {}) {
     async recordEffect() { return true; },
     async audit(event) { calls.audit.push(event); },
   };
-  const executor = async () => {
+  const executor = async (request) => {
     executorCalls += 1;
     return {
-      status: 'SCANNING', equityUsd: 100, realisedPnlUsd: 0,
-      openPositions: [], log: [], equityCurve: [], lastEvaluatedAt: NOW,
-      paperOnly: true, liveTrading: false,
+      state: {
+        status: 'SCANNING', equityUsd: 100, realisedPnlUsd: 0,
+        openPositions: [], log: [], equityCurve: [], lastEvaluatedAt: NOW,
+        paperOnly: true, liveTrading: false,
+      },
+      fills: [{
+        fill_id: `${request.signal.task_id}:paper-fill:entry`,
+        intent_id: request.signal.task_id, symbol: request.signal.symbol, side: 'ENTRY',
+        quantity: 0.5, reference_price: request.signal.reference_price,
+        execution_price: request.signal.reference_price * 1.0001,
+        fee_usd: 0.002, slippage_usd: 0.005, realized_pnl_usd: 0,
+        timestamp: new Date(request.nowMs).toISOString(),
+        provenance_ref: request.signal.provenance_ref,
+      }],
     };
   };
   const runner = new PaperTaskRunner({
