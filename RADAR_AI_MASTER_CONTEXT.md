@@ -3545,3 +3545,42 @@ BOS memberikan kewenangan tetap kepada AI untuk mengusulkan dan menetapkan tamba
 - Hostless deployment API returned deployment ID `6b129d4af7463eedb6b93b6a`, status `BUILD_STARTED`, deployment commit `c4a58ac202082493c8e7df2cf2fc209a326a2a52`, expected main commit `a1eb03d0bcf738615fcf9c4ed7332399da2263d5`. The deployment is in progress; do not mark Hostless Build complete until a later monitor confirms success.
 - PR #307 classifies BUILD_STARTED as pending and adds the adapter's `configured` boolean to LIVE diagnostics so separate Testnet credential readiness can be verified.
 - No NEXUS order-task bridge, durable order ledger, risk/kill-switch integration or protective SL/TP order management is complete. No Testnet order has been submitted; live trading and withdrawals remain OFF.
+
+## 4 December 2026 — Division 03 Exchange read-only preflight connected
+- PR #308 merged to `main` at `0311a11e8f8d52ad7a690a74a869a6ef2c34f4df`. Exact-head test run #47339811659 passed 265/265 tests; security run #47339811697 passed both Trivy and Gitleaks; branch-source policy passed.
+- Fixed the Exchange preflight UI button wiring in `public/quant-nexus.js`; session presence now enables the button and binds it to the authenticated preflight action. Regression tests preserve both `quant_analyze` and `quant_task_status` while checking the Exchange actions.
+- Applied Supabase migration `nexus_exchange_preflight_status_20261204` to `radar-nexus-core` (ref `zhvznjcsxrtybqcpbryu`). The `nexus_get_exchange_preflight_status(text,uuid)` RPC is service-role-only, owner-scoped, and only reveals output after task success. Verified anon/authenticated EXECUTE=false, service_role EXECUTE=true; wrong owner returns NULL.
+- Deployed `nexus-agent-runtime` v18 ACTIVE and `nexus-chat` v27 ACTIVE, both `verify_jwt=true`. Cron `nexus-edge-worker-tick` remains active every minute.
+- Verified real Cron → scheduled worker → runtime → Exchange status preflight task `6a5def18-f885-4275-846b-351dc8c40f41` completed `succeeded` (attempt 1) with `task.claim`, `task.start`, `task.heartbeat`, `task.finish` and `worker.tick` audit evidence. Binance adapter present, environment=testnet, `configured=false`, `enabled=false`, `ready=false`, live order support=false, live trading=false. Blockers: `TESTNET_CREDENTIALS_NOT_CONFIGURED`, `TESTNET_ORDER_GATE_CLOSED`, `TESTNET_ADAPTER_NOT_READY`.
+- Scope: Division 03 is connected to NEXUS for read-only adapter preflight only. Division 03 is NOT yet a separately registered/approved Agent Platform agent; registry still contains Division 04 only. The browser UI-to-chat authenticated dispatch has static regression coverage but still needs a BOS browser-session E2E check. Testnet order dispatch, dedicated Testnet credentials, order ledger, risk/SL-TP controls and live trading are not enabled. Withdrawals remain prohibited. No order was submitted.
+
+## 5 December 2026 — P1 NEXUS Quant request routing and result delivery hotfix
+
+### Incident and root cause
+- BOS asked for ACTUSDT / 15m long-vs-short analysis. Chat later promised it would send a follow-up after task completion, but the chat had no unsolicited push mechanism.
+- Live chat history in conversation `b2e07edb-b469-4b4e-86d0-ae3c1ee675eb` showed the assistant claimed the ACTUSDT/M15 task was queued. The actual task created at that time was `a3883809-62ff-4618-97d4-0ac4f9dfd2e4`, input BTCUSDT/H1, created when a general message about manual trading/automation matched an overly broad `quantRunRequested` regex. The later short confirmation "coba" did not dispatch an ACT task.
+- Quant chat and quant-agent routes also had a hard allowlist/default fallback for BTCUSDT/H1 and only fetched BTC/ETH candles, so a requested ACT symbol could not be processed safely.
+- This was a P1 correctness issue because an unrelated asset/timeframe analysis could mislead a manual trading decision.
+
+### Code fix
+- PR #321 merged to `main`: merge commit `4ab4b5f62050f7b694556d0ba3748dd4b1b2679`.
+- Changed: `supabase/functions/nexus-chat/index.ts`, new `supabase/functions/nexus-chat/quant-request.mjs`, `supabase/functions/nexus-agent-runtime/index.ts`, `supabase/functions/nexus-quant-agent/index.ts`, `public/nexus.js`, `test/nexus-chat-quant-dispatch.test.js`, new `test/nexus-quant-request.test.js`.
+- Quant request parser dispatches only when an explicit market-analysis request contains a USDT symbol + timeframe, or when a short confirmation (including comma punctuation) confirms the immediately preceding assistant offer for `quant.analyze`. Generic discussion of trading automation no longer triggers analysis.
+- Missing/invalid symbol or timeframe now fails closed; no silent BTCUSDT/H1 fallback.
+- Quant Agent fetches OHLCV for the requested USDT perpetual symbol, while retaining BTC/ETH benchmark series.
+- Chat returns verified task ID/status/result evidence and forbids claims of future unsolicited replies. NEXUS page polls queued/running tasks while the page remains open and renders the verified result; closing the page stops this in-page monitor. This is NOT push notification.
+- Safety unchanged: proposal-only, no paper/Testnet/live orders, no withdrawals.
+
+### Validation and deployment
+- Exact-head GitHub Actions run #4054: **274/274 tests passed**. Branch Source Policy passed. Security run #1555: Trivy and Gitleaks passed.
+- Supabase `radar-nexus-core` deployed: `nexus-quant-agent` v3 ACTIVE, `nexus-agent-runtime` v19 ACTIVE, `nexus-chat` v28 ACTIVE; all `verify_jwt=true`.
+- Corrective ACT task `71786cd7-33e7-41ac-985b-21dee1b52b9d` ran through the real Cron → Queue → Worker → Quant Agent path and succeeded on attempt 1. Its stored input was exactly `ACTUSDT/M15`; audit chain: `task.claim`, `task.start`, `task.heartbeat`, `task.finish`.
+- ACT result as of `2026-12-05T03:15:00Z`: 186 formulas registered, 137 evaluated, 131 history-ready; signal `NO_SIGNAL`, direction `NEUTRAL`, composite alpha `0.2488`, risk filter `0.3673`. Blockers: `DIRECTION_NOT_CONFIRMED`, `RISK_FILTER_REJECTED`, `ORDERBOOK_LIQUIDITY_REJECTED`. Spread passed at 8.67 bps; order-book depth about USDT 93,157.89 did not meet the engine liquidity gate. No trade plan and no order created.
+- Authenticated browser chat click-through and the in-page polling UI have automated/static coverage but still need a real BOS browser-session E2E check. The corrective ACT task above was enqueued through the service-side queue for verification, not through a live browser chat request.
+- Hostless deployment status was not part of this Supabase deployment; do not infer Hostless status from these Edge Function versions.
+
+### NEXT
+1. Verify the authenticated BOS browser chat request ACTUSDT/M15 dispatches and renders the result; verify the in-page polling UI with a deliberately queued task.
+2. Persist asynchronous task-result delivery into conversation history (currently the polled completion bubble is client-rendered and is not a durable chat message).
+3. Add a user-visible task pending / monitor active / page closed state and explicit status-recovery path.
+4. Keep live trading OFF and withdrawals prohibited. Do not activate orders until risk controls, SL/TP, idempotency, ledger, Testnet credentials and E2E gates pass.
