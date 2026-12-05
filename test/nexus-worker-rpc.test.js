@@ -145,7 +145,8 @@ test('PaperTaskRunner can run one cycle through the canonical RPC adapter', asyn
   const result = await runner.run({
     task_id: TASK_ID, symbol: 'BTCUSDT', direction: 'LONG', compositeAlphaScore: 0.5,
     reference_price: 100, as_of: new Date(NOW - 1_000).toISOString(),
-    provenance_ref: 'issue-287', valid: true,
+    source_task_id: '99999999-9999-4999-8999-999999999999',
+    provenance_ref: '99999999-9999-4999-8999-999999999999', valid: true,
   });
   assert.equal(result.status, 'completed');
   assert.equal(result.revision, 1);
