@@ -433,6 +433,9 @@ export function createPaperDurableStore(options: {
             || trade.exitFeeUsd !== commit.fill.fee_usd
             || trade.exitSlippageUsd !== commit.fill.slippage_usd
             || trade.grossPnlUsd !== commit.fill.realized_pnl_usd
+            || Math.abs(trade.pnlUsd - (trade.grossPnlUsd - trade.entryFeeUsd - trade.exitFeeUsd)) > 1e-8
+            || Math.abs(trade.feeUsd - (trade.entryFeeUsd + trade.exitFeeUsd)) > 1e-8
+            || Math.abs(trade.slippageUsd - (trade.entrySlippageUsd + trade.exitSlippageUsd)) > 1e-8
             || Math.abs(trade.marginUsd - marginUsd) > 1e-6
             || Math.abs(trade.notionalUsd - notionalUsd) > 1e-6
             || Math.abs(trade.notionalUsd - trade.quantity * trade.entryPrice) > 1e-6
