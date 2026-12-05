@@ -491,16 +491,22 @@ begin
      or (v_source.input_ref::jsonb->>'timeframe') is distinct from v_timeframe
      or jsonb_typeof(v_market) is distinct from 'object'
      or v_market->>'symbol' is distinct from v_symbol
+     or (v_market->>'lastPrice') is null
      or (v_market->>'lastPrice')::numeric is distinct from v_reference
+     or (v_market->>'updatedAt') is null
      or (v_market->>'updatedAt')::numeric > v_now_ms
      or (v_now_ms - (v_market->>'updatedAt')::numeric) > 90000
-     or (v_market->'orderBook'->'bids') is null
-     or jsonb_array_length(v_market->'orderBook'->'bids') < 5
-     or (v_market->'orderBook'->'asks') is null
-     or jsonb_array_length(v_market->'orderBook'->'asks') < 5
+     or case when jsonb_typeof(v_market->'orderBook'->'bids') = 'array'
+       then jsonb_array_length(v_market->'orderBook'->'bids') < 5 else true end
+     or case when jsonb_typeof(v_market->'orderBook'->'asks') = 'array'
+       then jsonb_array_length(v_market->'orderBook'->'asks') < 5 else true end
+     or (v_market->'ticker'->>'bidPrice') is null
+     or (v_market->'ticker'->>'askPrice') is null
      or (v_market->'ticker'->>'bidPrice')::numeric <= 0
      or (v_market->'ticker'->>'askPrice')::numeric < (v_market->'ticker'->>'bidPrice')::numeric
+     or (v_result->'diagnostics'->>'atr') is null
      or (v_result->'diagnostics'->>'atr')::numeric < 0
+     or (v_result->>'risk_filter_strength') is null
      or (v_result->>'risk_filter_strength')::numeric not between 0 and 1 then
     raise exception 'paper_cycle_enqueue_signal_or_market_not_ready';
   end if;
