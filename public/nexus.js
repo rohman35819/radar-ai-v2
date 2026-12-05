@@ -2,7 +2,7 @@
 'use strict';
 // gitleaks:allow — Supabase publishable key is intentionally public; no service_role or model secret.
 const URL='https://zhvznjcsxrtybqcpbryu.supabase.co',KEY='sb_publishable_-5cPA89hiblo_l4M15-j5A_crDNuBXK',SESSION='radar-nexus-session-v1',CONV='radar-nexus-conversation-v1';
-const $=id=>document.getElementById(id);let session=null,conversationId=null,busy=false;
+const $=id=>document.getElementById(id);let session=null,conversationId=null,busy=false,quantPollTaskId=null,quantPollToken=0;
 class RequestError extends Error{constructor(message,status,payload={}){super(message);this.status=status;this.payload=payload;}}
 const status=(id,msg)=>{$(id).textContent=msg;};
 function readSession(){try{return JSON.parse(sessionStorage.getItem(SESSION)||'null');}catch{return null;}}
@@ -16,14 +16,56 @@ async function auth(mode){const email=$('email').value.trim(),password=$('passwo
 async function sendRecovery(){const email=$('email').value.trim();if(!email)return status('auth-status','Masukkan email akun NEXUS terlebih dahulu.');try{status('auth-status','Mengirim tautan pemulihan…');const redirect=window.location.origin+window.location.pathname;await request('/auth/v1/recover?redirect_to='+encodeURIComponent(redirect),{method:'POST',body:JSON.stringify({email})});status('auth-status','Jika email terdaftar, tautan pemulihan telah dikirim. Periksa Inbox dan Spam.');}catch(e){status('auth-status','Tautan pemulihan belum dapat dikirim: '+(e.message||'layanan autentikasi gagal.'));}}
 async function saveNewPassword(event){event.preventDefault();const password=$('new-password').value,confirm=$('confirm-password').value;if(password.length<8)return status('recovery-status','Password minimal 8 karakter.');if(password!==confirm)return status('recovery-status','Konfirmasi password tidak sama.');try{status('recovery-status','Menyimpan password baru…');await ensureSession();await request('/auth/v1/user',{method:'PUT',body:JSON.stringify({password})},session.access_token);$('new-password').value='';$('confirm-password').value='';status('recovery-status','Password berhasil diperbarui. Membuka NEXUS…');await showChat();$('recovery-panel').hidden=true;}catch(e){status('recovery-status',e.message||'Password belum berhasil diperbarui. Minta tautan pemulihan baru jika sudah kedaluwarsa.');}}
 function addMessage(role,content){$('messages').querySelector('.nx-empty')?.remove();const article=document.createElement('article');article.className='nx-msg '+(role==='user'?'user':'assistant');const label=document.createElement('span');label.className='nx-msg-label';label.textContent=role==='user'?'BOS':'NEXUS';const body=document.createElement('div');body.textContent=String(content);article.append(label,body);$('messages').append(article);$('messages').scrollTop=$('messages').scrollHeight;}
-async function callChat(payload){const active=await ensureSession();return request('/functions/v1/nexus-chat',{method:'POST',body:JSON.stringify(payload)},active.access_token);}
+async function callChat(payload){const active=await ensureSession();return request('/functions/v1/nexus-chat',{method:'POST',body:JSON.stringify(payload)},active.access_token);} 
+function formatQuantTaskOutput(raw){
+ const text=String(raw||'');const marker=text.indexOf(':');if(marker<0)return text||'Analisis selesai, tetapi hasil kosong.';
+ try{
+  const result=JSON.parse(text.slice(marker+1));
+  const lines=['Hasil analisis Quant selesai', 'Symbol: '+(result.symbol||'—'), 'Timeframe: '+(result.timeframe||'—'), 'Status sinyal: '+(result.signal_state||'—'), 'Arah: '+(result.direction||'—'), 'Composite alpha: '+(Number.isFinite(result.composite_alpha_score)?result.composite_alpha_score.toFixed(4):'—'), 'Risk filter: '+(Number.isFinite(result.risk_filter_strength)?result.risk_filter_strength.toFixed(4):'—')];
+  if(Array.isArray(result.blockers)&&result.blockers.length)lines.push('Blockers: '+result.blockers.join(', '));
+  if(result.trade_plan)lines.push('Trade plan proposal: '+JSON.stringify(result.trade_plan));
+  else lines.push('Trade plan: tidak tersedia; jangan memaksakan entry.');
+  lines.push('Mode: proposal only · Tidak ada order yang dibuat.');
+  return lines.join('\n');
+ }catch{return text;}
+}
+async function monitorQuantTask(taskId){
+ if(!taskId||quantPollTaskId===taskId)return;
+ quantPollTaskId=taskId;const token=++quantPollToken;const started=Date.now();
+ try{
+  while(token===quantPollToken&&Date.now()-started<120000){
+   await new Promise(resolve=>setTimeout(resolve,3000));
+   if(token!==quantPollToken||!session?.access_token)return;
+   const result=await callChat({action:'quant_task_status',task_id:taskId});const task=result.task||{};
+   if(task.status==='succeeded'){
+    addMessage('assistant',formatQuantTaskOutput(task.output_ref));
+    status('chat-status','Analisis selesai dan hasil diterima dari task '+taskId+'.');
+    try{sessionStorage.removeItem('radar-nexus-active-quant-task-v1');}catch{}
+    return;
+   }
+   if(task.status==='failed'||task.status==='canceled'||task.status==='expired'){
+    addMessage('assistant','Analisis Quant berakhir dengan status '+task.status+'. Tidak ada sinyal yang diterbitkan.');
+    status('chat-status','Task Quant tidak berhasil: '+task.status+'.');
+    try{sessionStorage.removeItem('radar-nexus-active-quant-task-v1');}catch{}
+    return;
+   }
+   status('chat-status','Memantau task Quant: '+(task.status||'status belum tersedia')+'. Pemantauan hanya berjalan saat halaman NEXUS terbuka.');
+  }
+  status('chat-status','Task belum selesai dalam 2 menit. Tidak ada push otomatis saat halaman ditutup; BOS dapat meminta status tugas kembali.');
+ }catch(e){status('chat-status','Pemantauan task terhenti: '+(e.message||'status tidak tersedia')+'. Muat ulang atau minta status tugas.');}
+ finally{if(token===quantPollToken)quantPollTaskId=null;}
+}
+function resumeQuantTask(id){
+ try{const saved=JSON.parse(sessionStorage.getItem('radar-nexus-active-quant-task-v1')||'null');if(saved?.task_id&&saved.conversation_id===id)monitorQuantTask(saved.task_id);}catch{}
+}
+
 async function loadConversations(){const result=await callChat({action:'list_conversations',limit:20}),host=$('conversations');host.replaceChildren();for(const item of result.conversations||[]){const button=document.createElement('button');button.type='button';button.className='nx-secondary';button.textContent=item.title||'Percakapan NEXUS';button.addEventListener('click',()=>loadHistory(item.conversation_id));host.append(button);}}
-async function loadHistory(id){const result=await callChat({action:'history',conversation_id:id,limit:100});conversationId=id;try{sessionStorage.setItem(CONV,id);}catch{}$('messages').replaceChildren();const rows=(result.messages||[]).filter(m=>m.role==='user'||m.role==='assistant');if(!rows.length){const p=document.createElement('p');p.className='nx-empty';p.textContent='Belum ada pesan.';$('messages').append(p);}for(const row of rows)addMessage(row.role,row.content);status('chat-status','Riwayat dimuat dari database NEXUS.');}
+async function loadHistory(id){const result=await callChat({action:'history',conversation_id:id,limit:100});conversationId=id;try{sessionStorage.setItem(CONV,id);}catch{}$('messages').replaceChildren();const rows=(result.messages||[]).filter(m=>m.role==='user'||m.role==='assistant');if(!rows.length){const p=document.createElement('p');p.className='nx-empty';p.textContent='Belum ada pesan.';$('messages').append(p);}for(const row of rows)addMessage(row.role,row.content);status('chat-status','Riwayat dimuat dari database NEXUS.');resumeQuantTask(id);}
 async function showChat(){await ensureSession();const user=await request('/auth/v1/user',{method:'GET'},session.access_token);$('auth-panel').hidden=true;$('recovery-panel').hidden=true;$('chat-panel').hidden=false;$('identity').textContent=user.email||user.id||'Akun NEXUS';try{await loadConversations();const saved=sessionStorage.getItem(CONV);if(saved)await loadHistory(saved);}catch(e){status('chat-status',e.message||'Gagal memuat riwayat.');}}
 function errorText(e){if(e.payload?.error==='provider_not_configured')return 'Tidak ada API key provider gratis yang tersedia di server NEXUS. Tidak ada balasan palsu.';if(e.payload?.error==='provider_request_failed'){const attempts=Array.isArray(e.payload?.provider_attempts)?e.payload.provider_attempts:[];const detail=attempts.map(a=>a.provider+': '+(a.code||a.status||'failed')).join(' → ');return detail?'Semua provider gratis gagal ('+detail+'). Pesan tetap tersimpan. Coba lagi setelah kuota atau layanan pulih.':'Semua provider AI gratis gagal merespons. Pesan tetap tersimpan; coba lagi setelah layanan pulih.';}if(e.payload?.error==='assistant_reply_persist_failed')return 'Model menjawab, tetapi penyimpanan balasan gagal. Periksa riwayat sebelum mengirim ulang.';return e.message||'Permintaan NEXUS gagal.';}
-async function sendMessage(event){event.preventDefault();if(busy)return;const message=$('prompt').value.trim();if(!message)return;busy=true;$('send').disabled=true;$('prompt').disabled=true;$('prompt').value='';addMessage('user',message);status('chat-status','NEXUS sedang memproses pesan…');try{const data=await callChat({message,provider:'openrouter',...(conversationId?{conversation_id:conversationId}:{})});if(!data.conversation_id||typeof data.answer!=='string'||!data.answer.trim())throw Error('Respons NEXUS tidak lengkap; balasan tidak ditampilkan.');conversationId=data.conversation_id;try{sessionStorage.setItem(CONV,conversationId);}catch{}addMessage('assistant',data.answer);await loadConversations();status('chat-status','Balasan diterima dan tersimpan di database NEXUS.'+(data.provider?' Provider: '+data.provider+' · Model: '+(data.model||'tidak dilaporkan'):''));}catch(e){if(e.payload?.conversation_id){conversationId=e.payload.conversation_id;try{sessionStorage.setItem(CONV,conversationId);}catch{}loadConversations().catch(()=>{});}status('chat-status',errorText(e));}finally{busy=false;$('send').disabled=false;$('prompt').disabled=false;$('prompt').focus();}}
-async function logout(){try{if(session?.access_token)await request('/auth/v1/logout',{method:'POST'},session.access_token);}catch{}saveSession(null);conversationId=null;try{sessionStorage.removeItem(CONV);}catch{}$('chat-panel').hidden=true;$('recovery-panel').hidden=true;$('auth-panel').hidden=false;$('messages').replaceChildren();status('auth-status','Anda telah keluar dari NEXUS.');}
+async function sendMessage(event){event.preventDefault();if(busy)return;const message=$('prompt').value.trim();if(!message)return;busy=true;$('send').disabled=true;$('prompt').disabled=true;$('prompt').value='';addMessage('user',message);status('chat-status','NEXUS sedang memproses pesan…');try{const data=await callChat({message,provider:'openrouter',...(conversationId?{conversation_id:conversationId}:{})});if(!data.conversation_id||typeof data.answer!=='string'||!data.answer.trim())throw Error('Respons NEXUS tidak lengkap; balasan tidak ditampilkan.');conversationId=data.conversation_id;try{sessionStorage.setItem(CONV,conversationId);}catch{}addMessage('assistant',data.answer);await loadConversations();status('chat-status','Balasan diterima dan tersimpan di database NEXUS.'+(data.provider?' Provider: '+data.provider+' · Model: '+(data.model||'tidak dilaporkan'):''));if(data.quant_task_id&&(data.quant_task_status==='queued'||data.quant_task_status==='running')){try{sessionStorage.setItem('radar-nexus-active-quant-task-v1',JSON.stringify({task_id:data.quant_task_id,conversation_id:conversationId}));}catch{}void monitorQuantTask(data.quant_task_id);}}catch(e){if(e.payload?.conversation_id){conversationId=e.payload.conversation_id;try{sessionStorage.setItem(CONV,conversationId);}catch{}loadConversations().catch(()=>{});}status('chat-status',errorText(e));}finally{busy=false;$('send').disabled=false;$('prompt').disabled=false;$('prompt').focus();}}
+async function logout(){try{if(session?.access_token)await request('/auth/v1/logout',{method:'POST'},session.access_token);}catch{}saveSession(null);conversationId=null;quantPollToken++;quantPollTaskId=null;try{sessionStorage.removeItem('radar-nexus-active-quant-task-v1');sessionStorage.removeItem(CONV);}catch{}$('chat-panel').hidden=true;$('recovery-panel').hidden=true;$('auth-panel').hidden=false;$('messages').replaceChildren();status('auth-status','Anda telah keluar dari NEXUS.');}
 $('auth-form').addEventListener('submit',e=>{e.preventDefault();auth('login');});$('signup').addEventListener('click',()=>auth('signup'));$('forgot-password').addEventListener('click',sendRecovery);$('recovery-form').addEventListener('submit',saveNewPassword);$('message-form').addEventListener('submit',sendMessage);$('prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('message-form').requestSubmit();}});$('logout').addEventListener('click',logout);
-$('new-chat').addEventListener('click',()=>{conversationId=null;try{sessionStorage.removeItem(CONV);}catch{}$('messages').replaceChildren();const p=document.createElement('p');p.className='nx-empty';p.textContent='Percakapan baru siap.';$('messages').append(p);status('chat-status','Percakapan baru siap.');});
+$('new-chat').addEventListener('click',()=>{conversationId=null;quantPollToken++;quantPollTaskId=null;try{sessionStorage.removeItem('radar-nexus-active-quant-task-v1');sessionStorage.removeItem(CONV);}catch{}$('messages').replaceChildren();const p=document.createElement('p');p.className='nx-empty';p.textContent='Percakapan baru siap.';$('messages').append(p);status('chat-status','Percakapan baru siap.');});
 (async()=>{try{if(consumeRecoveryLink())return;session=readSession();if(session)await showChat();else status('auth-status','Layanan autentikasi NEXUS siap. Masuk atau buat akun.');}catch(e){saveSession(null);status('auth-status',e.message||'Sesi tidak valid. Silakan masuk kembali.');}})();
 })();

@@ -189,8 +189,10 @@ Deno.serve(async (req: Request) => {
     } else if (task.task_type === "quant.analyze") {
       if (!task.assigned_agent_id) throw new Error("quant_agent_not_assigned");
       const parsed = JSON.parse(task.input_ref ?? "{}") as Record<string, unknown>;
-      const symbol = typeof parsed.symbol === "string" ? parsed.symbol : "BTCUSDT";
-      const timeframe = typeof parsed.timeframe === "string" ? parsed.timeframe : "H1";
+      const symbol = typeof parsed.symbol === "string" ? parsed.symbol.toUpperCase() : "";
+      const timeframe = typeof parsed.timeframe === "string" ? parsed.timeframe.toUpperCase() : "";
+      if (!/^[A-Z0-9]{2,15}USDT$/.test(symbol)) throw new Error("quant_symbol_missing_or_invalid");
+      if (!new Set(["M5", "M15", "M30", "H1", "H4", "D1"]).has(timeframe)) throw new Error("quant_timeframe_missing_or_invalid");
       const upstream = await fetch(url + "/functions/v1/nexus-quant-agent", {
         method: "POST",
         headers: { "Authorization": "Bearer " + service, "apikey": service, "Content-Type": "application/json" },
