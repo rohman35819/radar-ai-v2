@@ -7,10 +7,11 @@ declare
   v_task uuid := 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
   v_bad_task uuid := 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
   v_result jsonb;
+  v_qty numeric := 999::numeric / 100.01;
   v_input jsonb;
   v_intent jsonb;
   v_fill jsonb;
-  v_state jsonb := '{"status":"SCANNING","equityUsd":10000,"realisedPnlUsd":0,"openPositions":[],"log":[],"equityCurve":[],"lastEvaluatedAt":1796472000000,"paperOnly":true,"liveTrading":false}'::jsonb;
+  v_state jsonb := '{"status":"SCANNING","equityUsd":9999.2,"realisedPnlUsd":0,"openPositions":[],"log":[],"equityCurve":[],"lastEvaluatedAt":1796472000000,"paperOnly":true,"liveTrading":false}'::jsonb;
 begin
   perform public.nexus_set_runtime_controls(true,false,false,1::smallint,1::smallint,0::numeric,
     'paper-ledger-smoke','disposable atomic paper ledger test');
@@ -37,13 +38,20 @@ begin
     'paper-cycle-smoke',1,3,'paper-smoke-worker',clock_timestamp()+interval '90 seconds',7,
     clock_timestamp()+interval '10 minutes');
 
+  v_state := jsonb_set(v_state,'{openPositions}',jsonb_build_array(jsonb_build_object(
+    'id','paper-position-1','symbol','BTCUSDT','timeframe','M5','side','LONG',
+    'entryPrice',100.01,'referenceEntryPrice',100,'marginUsd',333,'notionalUsd',999,
+    'quantity',v_qty,'takeProfitPrice',110.011,'stopLossPrice',95.0095,
+    'openedAt',1796472000000,'score',0.9,'kellyFraction',0.05,'marginMode','ISOLATED',
+    'leverage',3,'entryFeeUsd',0.3996,'entrySlippageUsd',0.09989001)));
   v_intent := jsonb_build_object('idempotency_key',v_task::text||':paper-cycle',
-    'intent_id',v_task::text,'symbol','BTCUSDT','side','ENTRY_LONG','quantity',0.01,
+    'intent_id',v_task::text,'symbol','BTCUSDT','side','ENTRY_LONG','quantity',v_qty,
     'reference_price',100,'provenance_ref',v_source::text,'status','recorded');
   v_fill := jsonb_build_object('fill_id',v_task::text||':paper-fill','intent_id',v_task::text,
-    'symbol','BTCUSDT','side','ENTRY_LONG','quantity',0.01,'reference_price',100,
-    'execution_price',100.01,'fee_usd',0.00040004,'slippage_usd',0.0001,
-    'realized_pnl_usd',0,'provenance_ref',v_source::text);
+    'symbol','BTCUSDT','side','ENTRY_LONG','quantity',v_qty,'reference_price',100,
+    'execution_price',100.01,'fee_usd',0.3996,'slippage_usd',0.09989001,
+    'realized_pnl_usd',0,'margin_usd',333,'leverage',3,'notional_usd',999,
+    'position_id','paper-position-1','provenance_ref',v_source::text);
 
   v_result := public.nexus_commit_paper_cycle(v_task,'paper-smoke-worker',7,v_intent,v_fill,v_state);
   if v_result->>'status' <> 'completed' or (v_result->>'revision')::bigint <> 1 then
@@ -79,6 +87,11 @@ begin
   v_fill := jsonb_set(v_fill,'{fill_id}',to_jsonb(v_bad_task::text||':paper-fill'));
   v_fill := jsonb_set(v_fill,'{intent_id}',to_jsonb(v_bad_task::text));
   v_fill := jsonb_set(v_fill,'{quantity}',to_jsonb(20::numeric));
+  v_fill := jsonb_set(v_fill,'{margin_usd}',to_jsonb(666.67::numeric));
+  v_fill := jsonb_set(v_fill,'{notional_usd}',to_jsonb(2000.01::numeric));
+  v_state := jsonb_set(v_state,'{openPositions,0,quantity}',to_jsonb(20::numeric));
+  v_state := jsonb_set(v_state,'{openPositions,0,marginUsd}',to_jsonb(666.67::numeric));
+  v_state := jsonb_set(v_state,'{openPositions,0,notionalUsd}',to_jsonb(2000.01::numeric));
   begin
     perform public.nexus_commit_paper_cycle(v_bad_task,'paper-smoke-worker',8,v_intent,v_fill,v_state);
     raise exception 'over-cap paper cycle unexpectedly succeeded';
