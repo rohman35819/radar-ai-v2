@@ -173,8 +173,8 @@ test('Sobol estimator is deterministic, bounded and uses 2,048 points in 24 dime
 test('Sobol inverse normal maps central and tail probabilities accurately', async () => {
   const { batch } = await loadModules();
   assert.equal(batch.inverseNormalCdf(0.5), 0);
-  assert.ok(Math.abs(batch.inverseNormalCdf(0.975) - 1.959964086120195) < 1e-8);
-  assert.ok(Math.abs(batch.inverseNormalCdf(0.025) + 1.959964086120195) < 1e-8);
+  assert.ok(Math.abs(batch.inverseNormalCdf(0.975) - 1.959963984540054) < 1e-8);
+  assert.ok(Math.abs(batch.inverseNormalCdf(0.025) + 1.959963984540054) < 1e-8);
   assert.equal(batch.inverseNormalCdf(0), null);
   assert.equal(batch.inverseNormalCdf(1), null);
 });
