@@ -46,13 +46,13 @@ test('NEXUS chat does not submit exchange orders from LLM output',()=>{
 });
 
 test('NEXUS does not dispatch merely because a message mentions trading automation',()=>{
-  assert.match(source,/extractQuantRequest\\(content,prior/);
+  assert.match(source,/extractQuantRequest\(content,prior/);
   assert.match(source,/QUANT RESULT DELIVERY POLICY/);
   assert.match(source,/Never promise to notify later/);
 });
 test('NEXUS validates explicit symbol and timeframe and returns task status metadata',()=>{
-  assert.match(source,/quantRequest\\.symbol/);
-  assert.match(source,/quantRequest\\.timeframe/);
+  assert.match(source,/quantRequest\.symbol/);
+  assert.match(source,/quantRequest\.timeframe/);
   assert.match(source,/quant_task_id:quantTaskId/);
   assert.match(source,/nexus_get_task_status/);
 });
