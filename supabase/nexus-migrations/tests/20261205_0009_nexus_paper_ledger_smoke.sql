@@ -26,7 +26,7 @@ begin
   values(v_source,'quant.analyze','paper-ledger-smoke',v_agent,'succeeded','propose',
     '{"symbol":"BTCUSDT","timeframe":"H1"}','paper-source-smoke',1,3,null,null,0,'quant.analyze:fixture');
 
-  v_input := jsonb_build_object('signal',jsonb_build_object(
+  v_input := jsonb_build_object('schema_version','paper-cycle.v1','signal',jsonb_build_object(
     'task_id',v_task::text,'symbol','BTCUSDT','direction','LONG','compositeAlphaScore',0.9,
     'reference_price',100,'as_of',clock_timestamp()::text,'source_task_id',v_source::text,
     'provenance_ref',v_source::text,'valid',true),
@@ -107,5 +107,13 @@ begin
       and (not c.relrowsecurity or not c.relforcerowsecurity)) then
     raise exception 'paper ledger forced RLS missing';
   end if;
+
+  begin
+    update nexus.paper_ledger set amount_usd = amount_usd + 1 where task_id = v_task;
+    raise exception 'append-only paper ledger unexpectedly allowed update';
+  exception when others then
+    if sqlerrm = 'append-only paper ledger unexpectedly allowed update' then raise; end if;
+    if sqlerrm <> 'paper_history_is_append_only' then raise; end if;
+  end;
 end $$;
 rollback;
