@@ -4800,3 +4800,12 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Extended `src/paper/accounting.mts` with `computePositionLedger`: FIFO lot matching, realised PnL net of exit fee, unrealised PnL from supplied marks, cash/equity, fees and slippage; fail-closed on duplicate fills, over-close, missing marks and malformed input.
 - Verification: `node --test test/paper-engine-cycle.test.js` **3/3** (entry with protective SL/TP, TP exit with persisted realised PnL and two fills, restart hydration without invented entry, FIFO realised/unrealised and fail-closed ledger); full `npm test` **569/569**; strict TypeScript clean. One earlier full-suite run hit a transient external `ECONNRESET` in `test/radar.test.js`; the rerun passed 569/569 and no code was changed between runs.
 - This closes the simulated lifecycle loop (signal → risk gate → engine → SL/TP → durable fills/PnL → restart). Real NEXUS queue wiring and Binance Testnet remain OPEN and credential/decision-gated. Live trading and withdrawals remain OFF.
+
+
+## 241. NEXUS worker RPC adapter for paper cycles (5 December 2026)
+
+- Branch `feat/nexus-worker-rpc-adapter` from `develop` `c2899ea` (after PR #317); targets `develop`. No schema mutation, production mutation, main write, deploy, secret/order/withdrawal path.
+- Added `src/paper/nexus-worker-rpc.mts`: implements the existing `WorkerRpc` contract on top of the already deployed NEXUS lifecycle RPCs (`nexus_claim_task`, `nexus_start_task`, `nexus_heartbeat_task`, `nexus_finish_task`, migration 0007). Controls come from an injected read-only provider and default to denied (`worker_enabled=false`, `paused=true`, `kill_switch=true`, Rp0 budget 0). Effects/audit reuse `PaperDurableStore`; no second queue or effect table was added.
+- Fail-closed: strict RPC name/argument validation, UUID task validation, non-true boolean results treated as failure, RPC errors/network failures rejected, malformed control snapshots denied.
+- Verification: `node --test test/nexus-worker-rpc.test.js` **5/5** (default denial, RPC mapping, malformed/error/non-true failure, durable effect/audit across adapter restart, full `PaperTaskRunner` integration through the adapter); full `npm test` **574/574**; strict TypeScript clean.
+- Scope: adapter contract only. It does not prove a live Supabase connection, enable a scheduler/cron, provision credentials, or activate worker execution. Live trading, withdrawals and paid resources remain OFF.
