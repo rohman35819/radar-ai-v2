@@ -1,7 +1,7 @@
 # RADAR AI — MASTER PROJECT CONTEXT
 
 > Dokumen pegangan utama proyek. Baca dokumen ini sebelum menjawab atau mengubah kode.
-> Terakhir diperbarui: 28 November 2026 (Asia/Jakarta) — rancangan organisasi Divisi 06/07 dan P1 Agent Platform.
+> Terakhir diperbarui: 5 Desember 2026 (Asia/Jakarta) — rancangan organisasi Divisi 06/07 dan P1 Agent Platform.
 > Repository: https://github.com/rohman35819/radar-ai-v2
 > Aplikasi: https://radar-ai-v2.hostless.app/
 
@@ -4933,3 +4933,17 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - NEXT: complete the bounded canonical Edge Worker paper-cycle invocation and queue admission behind `paper_trade=true`, add lease/kill-switch/crash fault-injection tests, obtain Divisi 01/05 review, then separately review and approve any production migration/deployment. Keep live trading and withdrawals OFF.
 
 - Integration compatibility gate discovered before worker wiring: current `PaperTaskRunner` persists intent, fill and state as separate writes and uses alpha-score fraction as quantity; `PaperExecutionEngine` defaults to 10% margin with 3x leverage, while ledger RPC currently caps notional at 10% of starting capital. Reconcile actual engine fill quantity, margin-versus-notional policy, long/short/exit cost semantics and TP/SL event handling before calling the RPC or admitting `paper.cycle`.
+
+
+
+## 245. P0 PAPER EXECUTION CONTRACT — RECONCILIATION SELESAI (5 DESEMBER 2026)
+
+- PR #343 tetap draft pada branch `feat/paper-ledger-atomic-v3-20261205`; exact tested head: `5be0a5b2847714d8d038bd608fe9a73bdece8ffd`.
+- **Masalah 1 — intent/fill/state terpisah:** `PaperDurableStore.commitCycle()` menulis satu envelope berisi intent, fill, dan state melalui satu atomic temp-file + rename. `load()`, `listIntents()`, dan `listFills()` membaca transaksi ini sebagai sumber historis; replay first-wins dan konflik ditolak. `PaperTaskRunner` tidak lagi melakukan tiga write terpisah.
+- **Masalah 2 — quantity bukan posisi aktual:** `PaperExecutionEngine` kini menjadi sumber fill. ENTRY mengambil quantity dari `PaperPosition.quantity`; EXIT mengambil quantity dari `PaperTradeLog.quantity`. Runner membentuk intent dari fill aktual setelah transisi engine. Alpha score dipakai sebagai confidence, bukan ukuran quantity. Siklus tanpa event fill menjadi `no_action`, tanpa intent/fill buatan.
+- **Masalah 3 — margin/leverage/fee/slippage:** kebijakan diseragamkan menjadi gross notional maksimum 10% dari starting paper equity per posisi; `margin = notional / leverage`; `quantity = notional / actual execution price`. Engine membatasi leverage maksimum 10x, fee dan slippage 0–10 bps per sisi. Entry/exit memakai adverse slippage yang benar untuk LONG dan SHORT; fee dihitung pada execution notional; PnL tertutup = gross PnL dikurangi fee entry dan exit; equity posisi terbuka memakai estimasi liquidation price setelah exit slippage dan exit fee. Fill menyimpan quantity, margin, leverage, notional, fee, slippage, position ID, dan gross realized PnL.
+- SQL RPC `nexus_commit_paper_cycle` sekarang mencocokkan fill terhadap posisi/trade engine, memeriksa `notional = margin × leverage`, membatasi notional 10% starting cash, memvalidasi LONG/SHORT/EXIT adverse execution price, dan menghitung slippage dari rounded execution price. Smoke PostgreSQL meliputi LONG entry, LONG exit, replay, dan over-cap rollback.
+- Perubahan utama: `src/quant/quantFeeder.ts`, `src/paper/task-runner.mts`, `src/paper/paper-cycle-executor.mts`, `src/paper/durable-store.mts`, `src/paper/accounting.mts`, `supabase/nexus-migrations/20261205_0009_nexus_paper_ledger.sql`, serta test runner/accounting/store/SQL.
+- Exact-head CI pada commit di atas: **589/589 Node tests lulus; strict TypeScript lulus; canonical NEXUS Edge Deno check lulus; Python offline suite lulus; disposable PostgreSQL migration chain + paper-ledger smoke lulus; Gitleaks, Trivy, browser bundle, dan branch-source policy lulus.**
+- **Batas penting:** PR belum merge; migration belum diterapkan ke Supabase production; RPC belum dipanggil oleh canonical Edge Worker; `paper.cycle` belum dimasukkan ke enqueue/claim allowlist; worker/scheduler tetap OFF; tidak ada deployment Hostless, exchange call, live order, withdrawal, atau biaya baru.
+- NEXT: lakukan independent Divisi 01/05 review; setelah review, integrasikan satu bounded canonical Edge Worker invocation yang memanggil atomic RPC, tambah fault-injection lease/fencing/kill-switch/crash/replay tests, lalu minta persetujuan terpisah sebelum migration/deployment production. Live trading dan withdrawals tetap OFF.
