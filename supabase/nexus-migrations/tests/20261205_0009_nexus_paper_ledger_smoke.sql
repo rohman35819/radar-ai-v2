@@ -5,9 +5,15 @@ declare
   v_agent uuid;
   v_source uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   v_task uuid := 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  v_exit_task uuid := 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
   v_bad_task uuid := 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
   v_result jsonb;
   v_qty numeric := 999::numeric / 100.01;
+  v_exit_execution numeric;
+  v_exit_fee numeric;
+  v_exit_slippage numeric;
+  v_exit_gross numeric;
+  v_entry_state jsonb;
   v_input jsonb;
   v_intent jsonb;
   v_fill jsonb;
@@ -44,6 +50,7 @@ begin
     'quantity',v_qty,'takeProfitPrice',110.011,'stopLossPrice',95.0095,
     'openedAt',1796472000000,'score',0.9,'kellyFraction',0.05,'marginMode','ISOLATED',
     'leverage',3,'entryFeeUsd',0.3996,'entrySlippageUsd',0.09989001)));
+  v_entry_state := v_state;
   v_intent := jsonb_build_object('idempotency_key',v_task::text||':paper-cycle',
     'intent_id',v_task::text,'symbol','BTCUSDT','side','ENTRY_LONG','quantity',v_qty,
     'reference_price',100,'provenance_ref',v_source::text,'status','recorded');
@@ -73,25 +80,66 @@ begin
     raise exception 'paper duplicate delivery was not idempotent';
   end if;
 
-  -- A second task that exceeds the notional cap must roll back every effect.
+  -- Close the actual LONG position: exit slippage is adverse (sell below mark),
+  -- and the same engine-derived quantity, margin, leverage and notional must match.
+  v_exit_execution := round(112::numeric * (1 - 1::numeric / 10000),10);
+  v_exit_fee := round(v_exit_execution * v_qty * 4 / 10000,8);
+  v_exit_slippage := round(112::numeric * v_qty / 10000,8);
+  v_exit_gross := (v_exit_execution - 100.01) * v_qty;
+  v_input := jsonb_build_object('schema_version','paper-cycle.v1','signal',jsonb_build_object(
+    'task_id',v_exit_task::text,'symbol','BTCUSDT','direction','NEUTRAL','compositeAlphaScore',0,
+    'reference_price',112,'as_of',clock_timestamp()::text,'source_task_id',v_source::text,
+    'provenance_ref',v_source::text,'valid',true),
+    'execution',jsonb_build_object('fee_bps',4,'slippage_bps',1));
+  insert into nexus.tasks(id,task_type,requested_by,assigned_agent_id,status,autonomy_stage,input_ref,
+    idempotency_key,attempt_count,max_attempts,lease_owner,lease_expires_at,fencing_token,deadline_at)
+  values(v_exit_task,'paper.cycle','paper-ledger-smoke',v_agent,'running','propose',v_input::text,
+    'paper-cycle-exit-smoke',1,3,'paper-smoke-worker',clock_timestamp()+interval '90 seconds',9,
+    clock_timestamp()+interval '10 minutes');
+  v_state := jsonb_set(v_entry_state,'{equityUsd}',to_jsonb(10000::numeric + v_exit_gross - 0.3996 - v_exit_fee));
+  v_state := jsonb_set(v_state,'{realisedPnlUsd}',to_jsonb(v_exit_gross - 0.3996 - v_exit_fee));
+  v_state := jsonb_set(v_state,'{openPositions}','[]'::jsonb);
+  v_state := jsonb_set(v_state,'{log}',jsonb_build_array(jsonb_build_object(
+    'id','paper-position-1','symbol','BTCUSDT','side','LONG','quantity',v_qty,
+    'marginUsd',333,'leverage',3,'notionalUsd',999,'referenceExitPrice',112,
+    'exitPrice',v_exit_execution,'grossPnlUsd',v_exit_gross,'pnlUsd',v_exit_gross-0.3996-v_exit_fee)));
+  v_intent := jsonb_build_object('idempotency_key',v_exit_task::text||':paper-cycle',
+    'intent_id',v_exit_task::text,'symbol','BTCUSDT','side','EXIT','quantity',v_qty,
+    'reference_price',112,'provenance_ref',v_source::text,'status','recorded');
+  v_fill := jsonb_build_object('fill_id',v_exit_task::text||':paper-fill','intent_id',v_exit_task::text,
+    'symbol','BTCUSDT','side','EXIT','quantity',v_qty,'reference_price',112,
+    'execution_price',v_exit_execution,'fee_usd',v_exit_fee,'slippage_usd',v_exit_slippage,
+    'realized_pnl_usd',v_exit_gross,'margin_usd',333,'leverage',3,'notional_usd',999,
+    'position_id','paper-position-1','provenance_ref',v_source::text);
+  v_result := public.nexus_commit_paper_cycle(v_exit_task,'paper-smoke-worker',9,v_intent,v_fill,v_state);
+  if v_result->>'status' <> 'completed'
+     or (select count(*) from nexus.paper_fills) <> 2
+     or (select count(*) from nexus.paper_positions) <> 0
+     or (select revision from nexus.paper_accounts where id=true) <> 2 then
+    raise exception 'paper exit cycle failed to reconcile and commit';
+  end if;
+
+  -- A second entry task that exceeds the notional cap must roll back every effect.
+  v_state := v_entry_state;
+  v_intent := jsonb_build_object('idempotency_key',v_bad_task::text||':paper-cycle',
+    'intent_id',v_bad_task::text,'symbol','BTCUSDT','side','ENTRY_LONG','quantity',20,
+    'reference_price',100,'provenance_ref',v_source::text,'status','recorded');
+  v_fill := jsonb_build_object('fill_id',v_bad_task::text||':paper-fill','intent_id',v_bad_task::text,
+    'symbol','BTCUSDT','side','ENTRY_LONG','quantity',20,'reference_price',100,
+    'execution_price',100.01,'fee_usd',0.8,'slippage_usd',0.2,'realized_pnl_usd',0,
+    'margin_usd',666.67,'leverage',3,'notional_usd',2000.01,'position_id','paper-position-1',
+    'provenance_ref',v_source::text);
   v_bad_task := 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
-  v_input := jsonb_set(v_input,'{signal,task_id}',to_jsonb(v_bad_task::text));
+  v_input := jsonb_build_object('schema_version','paper-cycle.v1','signal',jsonb_build_object(
+    'task_id',v_bad_task::text,'symbol','BTCUSDT','direction','LONG','compositeAlphaScore',0.9,
+    'reference_price',100,'as_of',clock_timestamp()::text,'source_task_id',v_source::text,
+    'provenance_ref',v_source::text,'valid',true),
+    'execution',jsonb_build_object('fee_bps',4,'slippage_bps',1));
   insert into nexus.tasks(id,task_type,requested_by,assigned_agent_id,status,autonomy_stage,input_ref,
     idempotency_key,attempt_count,max_attempts,lease_owner,lease_expires_at,fencing_token,deadline_at)
   values(v_bad_task,'paper.cycle','paper-ledger-smoke',v_agent,'running','propose',v_input::text,
     'paper-cycle-over-cap',1,3,'paper-smoke-worker',clock_timestamp()+interval '90 seconds',8,
     clock_timestamp()+interval '10 minutes');
-  v_intent := jsonb_set(v_intent,'{intent_id}',to_jsonb(v_bad_task::text));
-  v_intent := jsonb_set(v_intent,'{idempotency_key}',to_jsonb(v_bad_task::text||':paper-cycle'));
-  v_intent := jsonb_set(v_intent,'{quantity}',to_jsonb(20::numeric));
-  v_fill := jsonb_set(v_fill,'{fill_id}',to_jsonb(v_bad_task::text||':paper-fill'));
-  v_fill := jsonb_set(v_fill,'{intent_id}',to_jsonb(v_bad_task::text));
-  v_fill := jsonb_set(v_fill,'{quantity}',to_jsonb(20::numeric));
-  v_fill := jsonb_set(v_fill,'{margin_usd}',to_jsonb(666.67::numeric));
-  v_fill := jsonb_set(v_fill,'{notional_usd}',to_jsonb(2000.01::numeric));
-  v_state := jsonb_set(v_state,'{openPositions,0,quantity}',to_jsonb(20::numeric));
-  v_state := jsonb_set(v_state,'{openPositions,0,marginUsd}',to_jsonb(666.67::numeric));
-  v_state := jsonb_set(v_state,'{openPositions,0,notionalUsd}',to_jsonb(2000.01::numeric));
   begin
     perform public.nexus_commit_paper_cycle(v_bad_task,'paper-smoke-worker',8,v_intent,v_fill,v_state);
     raise exception 'over-cap paper cycle unexpectedly succeeded';
