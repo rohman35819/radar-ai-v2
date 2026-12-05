@@ -77,13 +77,13 @@ begin
   if not found then raise exception 'quant_history_task_lease_invalid'; end if;
   if jsonb_object_length(p_history) > 228 then raise exception 'quant_history_formula_count_invalid'; end if;
   for v_key,v_values in select key,value from jsonb_each(p_history) loop
-    if v_key !~ '^[a-z0-9_]{1,64}$' or jsonb_typeof(v_values) <> 'array'
+    if v_key !~ '^[a-z0-9_]{1,64}$' or jsonb_typeof(v_values) is distinct from 'array'
        or jsonb_array_length(v_values) > 120 then
       raise exception 'quant_history_formula_values_invalid';
     end if;
     v_sample_count := greatest(v_sample_count,jsonb_array_length(v_values));
     for v_sample in select value from jsonb_array_elements(v_values) loop
-      if jsonb_typeof(v_sample) <> 'number' or abs((v_sample#>>'{}')::numeric) > 1000000000000 then
+      if jsonb_typeof(v_sample) is distinct from 'number' or abs((v_sample#>>'{}')::numeric) > 1000000000000 then
         raise exception 'quant_history_sample_invalid';
       end if;
     end loop;
