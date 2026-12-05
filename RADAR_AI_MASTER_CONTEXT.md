@@ -4791,3 +4791,12 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Extended `src/paper/durable-store.mts` with idempotent `recordFill`/`listFills` (first-wins fill_id, conflict rejection), and `src/paper/task-runner.mts` now records a fee/slippage fill on every completed cycle with explicit `fee_bps`/`slippage_bps` config.
 - Verification: `node --test test/paper-accounting.test.js` **5/5**; full `npm test` **560/560**; strict TypeScript clean. Includes runner integration proof: completed task persists exactly one fill with correct execution price and replay does not duplicate it.
 - Scope limit: realised PnL is carried per fill but full position-level entry/exit matching and mark-to-market reconciliation from live price streams remain OPEN. Testnet credential-gated drill and real NEXUS queue wiring remain OPEN.
+
+
+## 240. Paper engine cycle + FIFO position ledger (5 December 2026)
+
+- Branch `feat/paper-engine-cycle-p0` from `develop` `8e657b9`; targets `develop`. No main/Hostless/LIVE/order/paid change.
+- Added `src/paper/paper-cycle-executor.mts`: real `PaperExecutionEngine` executor for the existing `PaperTaskRunner`. It hydrates from `PaperDurableStore` on first use (restart recovery: positions, SL/TP levels, realised PnL, cooldowns), builds bounded simulated market/snapshot data from the task signal, and returns `PaperState`. No exchange client, credential or order path.
+- Extended `src/paper/accounting.mts` with `computePositionLedger`: FIFO lot matching, realised PnL net of exit fee, unrealised PnL from supplied marks, cash/equity, fees and slippage; fail-closed on duplicate fills, over-close, missing marks and malformed input.
+- Verification: `node --test test/paper-engine-cycle.test.js` **3/3** (entry with protective SL/TP, TP exit with persisted realised PnL and two fills, restart hydration without invented entry, FIFO realised/unrealised and fail-closed ledger); full `npm test` **569/569**; strict TypeScript clean. One earlier full-suite run hit a transient external `ECONNRESET` in `test/radar.test.js`; the rerun passed 569/569 and no code was changed between runs.
+- This closes the simulated lifecycle loop (signal → risk gate → engine → SL/TP → durable fills/PnL → restart). Real NEXUS queue wiring and Binance Testnet remain OPEN and credential/decision-gated. Live trading and withdrawals remain OFF.
