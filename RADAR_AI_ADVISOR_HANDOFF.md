@@ -485,3 +485,12 @@ Do not report offline autonomy until scheduler, durable queue/state, worker runt
 - Ini baru kode di PR, bukan worker aktif: saya tidak mengatur flag, tidak deploy Edge Function, tidak mengubah scheduler/runtime controls, dan tidak membuat task.
 
 - Smoke fault coverage now includes expired-lease/fencing rejection, kill-switch/runtime-control rejection, and assertions that failed paper cycles leave no partial intent/fill/ledger effects; the disposable DB resets the kill switch without enabling the worker.
+
+
+## Paper worker continuation — restart tests + CI — 5 Dec 2026
+- Continue canonical PR #343: https://github.com/rohman35819/radar-ai-v2/pull/343, branch `feat/paper-ledger-atomic-v3-20261205`, exact code head `e0a5e4e227e2b45517c622e20af71a0f14cc8e42`.
+- Added process restart tests for atomic cycle commit: fresh store instance recovers revision/state/position/intent/fill and duplicate replay; after injected atomic rename failure a fresh store sees no state/intent/fill. No half-commit.
+- Full CI passed at this exact head: Node tests, strict TypeScript, canonical NEXUS Edge Deno, Python offline tests, full disposable PostgreSQL migrations including atomic Paper ledger, Quant rolling formula history and protection schema, Gitleaks, Trivy, browser bundle, branch-source policy. Diagnostic-only Hostless/news probes skipped.
+- Full CI uncovered and fixed adjacent Quant SQL issue: Postgres has no `jsonb_object_length`; use count from `jsonb_object_keys`. Also fixed stale CAS fixture: expected revision must be 0 after initial revision 1 commit. Quant history SQL smoke now passes.
+- PR #343 remains draft/unmerged; worker branch code exists but `NEXUS_PAPER_WORKER_ENABLED` is not set; no prod migration/Edge deploy, queue, capability manifest change, exchange order, live trade or withdrawal. Keep Stage1 concurrency1 budget $0 and all live/withdrawal disabled.
+- Next: Divisi 01 security review + Divisi 05 QA review of exact head; add canonical Edge Worker fault-injection (crash after claim/start, pre-commit, commit response lost, heartbeat/lease expiry, duplicate tick, kill switch). Validate current live Quant task actually emits a fresh directional signal and source provenance; current known state was WARMUP_REQUIRED / NOT_EMITTED. Only after independent reviews request separate BOS approval for migration/deployment/flag. Do not enable anything yourself.
