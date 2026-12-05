@@ -125,7 +125,8 @@ declare
   v_starting_cash numeric(24,8) := 10000; v_equity numeric(24,8); v_prior_equity numeric(24,8); v_revision bigint;
   v_fee_bps numeric; v_slippage_bps numeric; v_reference numeric; v_quantity numeric;
   v_execution numeric; v_fee numeric; v_slippage numeric; v_side text; v_symbol text;
-  v_provenance text; v_position jsonb; v_output text;
+  v_provenance text; v_position jsonb; v_position_side text; v_margin numeric;
+  v_leverage numeric; v_notional numeric; v_output text;
 begin
   if p_task_id is null or p_worker is null or length(trim(p_worker)) not between 1 and 128
      or p_fencing_token is null or p_fencing_token < 1
@@ -181,7 +182,7 @@ begin
   if jsonb_typeof(v_signal) is distinct from 'object'
      or v_signal->>'task_id' is distinct from p_task_id::text
      or v_signal->>'valid' is distinct from 'true'
-     or (v_signal->>'direction' is distinct from 'LONG' and v_signal->>'direction' is distinct from 'SHORT')
+     or (v_signal->>'direction' not in ('LONG','SHORT','NEUTRAL'))
      or v_signal->>'as_of' is null
      or (v_signal->>'as_of')::timestamptz > clock_timestamp()
      or (v_signal->>'as_of')::timestamptz < clock_timestamp() - interval '90 seconds' then
@@ -203,14 +204,17 @@ begin
   v_symbol := v_signal->>'symbol'; v_provenance := v_signal->>'source_task_id';
   v_reference := (v_signal->>'reference_price')::numeric;
   v_quantity := (p_intent->>'quantity')::numeric;
-  v_side := case v_signal->>'direction' when 'LONG' then 'ENTRY_LONG' else 'ENTRY_SHORT' end;
+  v_side := p_intent->>'side';
   v_fee_bps := coalesce((v_task.input_ref::jsonb->'execution'->>'fee_bps')::numeric,4);
   v_slippage_bps := coalesce((v_task.input_ref::jsonb->'execution'->>'slippage_bps')::numeric,1);
   if coalesce(v_symbol,'') !~ '^[A-Z0-9]{5,20}$' or v_reference is null or v_reference <= 0
      or v_quantity is null or v_quantity <= 0 or v_fee_bps < 0 or v_fee_bps > 10
      or v_slippage_bps < 0 or v_slippage_bps > 10
      or (v_signal->>'compositeAlphaScore') is null
-     or (v_signal->>'compositeAlphaScore')::numeric not between -1 and 1 then
+     or (v_signal->>'compositeAlphaScore')::numeric not between -1 and 1
+     or v_side not in ('ENTRY_LONG','ENTRY_SHORT','EXIT')
+     or (v_side = 'ENTRY_LONG' and v_signal->>'direction' <> 'LONG')
+     or (v_side = 'ENTRY_SHORT' and v_signal->>'direction' <> 'SHORT') then
     raise exception 'paper_cycle_numeric_bounds_invalid';
   end if;
 
@@ -238,13 +242,53 @@ begin
     values(true,v_starting_cash,v_starting_cash,p_state,0);
   end if;
   select starting_cash_usd,equity_usd into v_starting_cash,v_prior_equity from nexus.paper_accounts where id = true for update;
-  if v_quantity > (v_starting_cash * 0.10 / v_reference) then
+  if v_side = 'EXIT' then
+    select payload into v_position from nexus.paper_positions
+     where position_id = p_fill->>'position_id' and symbol = v_symbol for update;
+    if not found then raise exception 'paper_cycle_exit_position_missing'; end if;
+    v_position_side := v_position->>'side';
+    v_quantity := (v_position->>'quantity')::numeric;
+    v_margin := (v_position->>'marginUsd')::numeric;
+    v_leverage := (v_position->>'leverage')::numeric;
+    v_notional := (v_position->>'notionalUsd')::numeric;
+    if exists(select 1 from jsonb_array_elements(p_state->'openPositions') x
+      where x->>'id' = p_fill->>'position_id') then
+      raise exception 'paper_cycle_exit_position_still_open';
+    end if;
+  else
+    select value into v_position from jsonb_array_elements(p_state->'openPositions')
+     where value->>'id' = p_fill->>'position_id' and value->>'symbol' = v_symbol;
+    if not found then raise exception 'paper_cycle_entry_position_missing'; end if;
+    v_position_side := v_position->>'side';
+    v_quantity := (v_position->>'quantity')::numeric;
+    v_margin := (v_position->>'marginUsd')::numeric;
+    v_leverage := (v_position->>'leverage')::numeric;
+    v_notional := (v_position->>'notionalUsd')::numeric;
+    if (v_side = 'ENTRY_LONG' and v_position_side <> 'LONG')
+       or (v_side = 'ENTRY_SHORT' and v_position_side <> 'SHORT') then
+      raise exception 'paper_cycle_entry_direction_mismatch';
+    end if;
+  end if;
+
+  if (p_intent->>'quantity')::numeric is distinct from v_quantity
+     or (p_fill->>'quantity')::numeric is distinct from v_quantity
+     or (p_fill->>'margin_usd')::numeric is distinct from v_margin
+     or (p_fill->>'leverage')::numeric is distinct from v_leverage
+     or (p_fill->>'notional_usd')::numeric is distinct from v_notional
+     or v_margin is null or v_margin <= 0 or v_leverage is null or v_leverage <= 0 or v_leverage > 10
+     or v_notional is null or abs(v_notional - v_margin * v_leverage) > 0.00000001 then
+    raise exception 'paper_cycle_position_sizing_mismatch';
+  end if;
+  if v_side <> 'EXIT' and v_notional > v_starting_cash * 0.10 then
     raise exception 'paper_cycle_exposure_limit_exceeded';
   end if;
 
-  v_execution := case when v_side = 'ENTRY_SHORT'
-    then v_reference * (1 - v_slippage_bps / 10000)
-    else v_reference * (1 + v_slippage_bps / 10000) end;
+  v_execution := round(case
+    when v_side = 'ENTRY_LONG' then v_reference * (1 + v_slippage_bps / 10000)
+    when v_side = 'ENTRY_SHORT' then v_reference * (1 - v_slippage_bps / 10000)
+    when v_position_side = 'LONG' then v_reference * (1 - v_slippage_bps / 10000)
+    else v_reference * (1 + v_slippage_bps / 10000)
+  end,10);
   v_fee := round(v_execution * v_quantity * v_fee_bps / 10000,8);
   v_slippage := round(v_reference * v_quantity * v_slippage_bps / 10000,8);
   if (p_fill->>'execution_price')::numeric is distinct from v_execution
