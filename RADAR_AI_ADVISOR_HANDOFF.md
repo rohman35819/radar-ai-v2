@@ -270,3 +270,20 @@ Snapshot yang diverifikasi pada 22 November 2026:
 - Included modules: scientific stack, public Binance OHLCV + provenance, M5 research runner, pair qualification, M5 factors/volatility/PCA, advanced quant formulas and tests. Monte Carlo GBM remains separate pending calibration/OOS; no duplicated module.
 - Release branch exact-head CI/security pending. After checks, open/merge the P0 selected-scope release PR to main, then manually dispatch BTCUSDT/ETHUSDT M5 workflow and inspect artifacts.
 - Manual workflow is not scheduled. No worker, paper ledger, live trading, private API, paid resource, or Hostless deployment is active/verified.
+
+
+## 4 December 2026 — Division 03 read-only bridge deployment handoff
+- PR #308 merged to main at `0311a11e8f8d52ad7a690a74a869a6ef2c34f4df`; exact-head CI 265/265 and security scans passed.
+- Supabase `radar-nexus-core`: migration `nexus_exchange_preflight_status_20261204` applied; `nexus-agent-runtime` v18 ACTIVE; `nexus-chat` v27 ACTIVE; both verify JWT. Owner-scoped service-role-only status RPC tested; wrong owner returns NULL.
+- Cron-driven preflight task `6a5def18-f885-4275-846b-351dc8c40f41` succeeded; audit chain claim/start/heartbeat/finish verified. Adapter status: present=true, environment=testnet, configured=false, enabled=false, ready=false, live_orders_supported=false, live_trading_enabled=false. No orders submitted.
+- Do not overstate: Division03 is connected only for read-only Exchange adapter preflight. Division03 is not yet a separate approved agent in `nexus.agents`; current registry has Division04 only. NEXUS browser-session click-through still needs BOS E2E verification.
+- NEXT: (1) verify BOS-authenticated Quant workspace preflight click → `exchange_preflight` → owner-scoped status in browser; (2) design/register a Division03 read-only agent only when its dispatch/runtime contract is explicit; (3) obtain separate Binance Futures Testnet credentials via secure server-side secret storage, never reuse production read-only key; (4) implement durable order intent/idempotency/audit, risk sizing, protective SL/TP and Testnet fill reconciliation before any Testnet order request. Live trading remains OFF and withdrawals prohibited.
+
+## 5 December 2026 — P1 NEXUS Quant routing and delivery hotfix handoff
+- PR #321 merged to main; merge commit `4ab4b5f62050f7b694556d0ba3748dd4b1b2679`. Exact-head CI 274/274; Branch Source Policy passed; Trivy and Gitleaks passed.
+- Root cause: broad chat intent regex dispatched BTCUSDT/H1 during a general automation discussion; assistant claimed an unsolicited future reply that was not supported. ACTUSDT/M15 was not actually queued at that time.
+- Supabase `radar-nexus-core`: `nexus-quant-agent` v3, `nexus-agent-runtime` v19, `nexus-chat` v28 ACTIVE, all JWT verification enabled.
+- Parser now requires explicit symbol+timeframe+analysis intent or a short confirmation to the immediately previous explicit Quant offer. Missing task symbol/timeframe fails closed. Quant agent fetches target symbol candles.
+- Corrective task `71786cd7-33e7-41ac-985b-21dee1b52b9d` succeeded through Cron→Queue→Worker→Quant Agent with exact input ACTUSDT/M15. Result: NO_SIGNAL/NEUTRAL; composite alpha 0.2488; risk filter 0.3673; blockers direction unconfirmed, risk filter rejected, order-book liquidity rejected; no trade plan/order.
+- Chat page polls queued tasks while open; no push exists when the page is closed. Browser-session click-through and durable result persistence remain unverified/incomplete.
+- NEXT: (1) authenticated BOS browser E2E of direct ACTUSDT/M15 chat dispatch and result render; (2) persist async result messages; (3) add task status recovery. Live trading OFF, withdrawals prohibited; no order credentials or order dispatch added.
