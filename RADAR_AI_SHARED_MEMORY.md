@@ -81,3 +81,13 @@
 - 4 Dec 2026 — PR #308 merged main `0311a11e`. NEXUS read-only Exchange preflight UI now wired; 265/265 tests and Trivy/Gitleaks passed. Supabase migration `nexus_exchange_preflight_status_20261204` applied; `nexus-agent-runtime` v18 and `nexus-chat` v27 ACTIVE. Cron task `6a5def18-f885-4275-846b-351dc8c40f41` succeeded with claim/start/heartbeat/finish audit. Binance Testnet adapter present but `configured=false`, `enabled=false`, `ready=false`; live orders/trading OFF, withdrawals prohibited. Division03 connection is read-only preflight; no separate Division03 agent registry entry or authenticated browser E2E yet. No order submitted.
 
 - 5 Dec 2026 — P1 NEXUS Quant routing hotfix PR #321 merged main (merge commit `4ab4b5f`). Exact-head CI 274/274; Branch Source Policy, Trivy and Gitleaks passed. Deployed `nexus-chat` v28, `nexus-agent-runtime` v19, `nexus-quant-agent` v3 ACTIVE/JWT. Root cause was broad automation intent matching and silent BTCUSDT/H1 defaults; parser now requires exact symbol/timeframe and supports confirmation "coba,". Quant Agent now loads requested USDT perpetual candles. Corrective ACTUSDT/M15 task `71786cd7-33e7-41ac-985b-21dee1b52b9d` succeeded via Cron with exact input; result NO_SIGNAL/NEUTRAL, risk/liquidity rejected, no trade plan/order. In-page polling works only while chat page remains open; no push delivery. Browser chat E2E and durable result persistence remain NEXT. Live trading OFF, withdrawals prohibited.
+
+
+## 2026-12-05 — BOS Estafet / Persistent Worker Handoff
+
+- BOS wants to receive only the final result. Work must continue across bounded worker invocations from a durable checkpoint, without asking BOS to restate context or repeating completed analysis.
+- Canonical design: `docs/persistent-worker-handoff-protocol.md`; tracking: issue #339.
+- This means RADAR worker-to-worker continuation, not automatic creation/resumption of ChatGPT chats. Do not claim ChatGPT session rollover/background execution.
+- Resume packet should contain only task contract, latest valid checkpoint, exact source/context revisions, evidence refs, next bounded action, blockers/approvals. Never default to full conversation or full-document rereads.
+- Require lease + fencing, idempotency, atomic checkpoint/task/audit commit, bounded deadline/retries/budgets, concurrency=1 pilot, kill switch, and acceptance-evidence finalization.
+- Design only; no production runtime/migration/permissions/deploy changed. Rp0, no auto-merge/deploy, no live trading/withdrawals.
