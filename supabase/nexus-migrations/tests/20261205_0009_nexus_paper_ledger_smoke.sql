@@ -7,6 +7,8 @@ declare
   v_task uuid := 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
   v_exit_task uuid := 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
   v_bad_task uuid := 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  v_expired_task uuid := 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+  v_kill_task uuid := 'ffffffff-ffff-4fff-8fff-ffffffffffff';
   v_result jsonb;
   v_qty numeric := 999::numeric / 100.01;
   v_exit_execution numeric;
@@ -208,6 +210,48 @@ begin
      or exists(select 1 from nexus.paper_ledger where task_id=v_bad_task)
      or (select revision from nexus.paper_accounts where id=true) <> 2 then
     raise exception 'rejected paper cycle left partial writes';
+  end if;
+
+  -- A stale lease/fencing token must not write any paper effect.
+  insert into nexus.tasks(id,task_type,requested_by,assigned_agent_id,status,autonomy_stage,input_ref,
+    idempotency_key,attempt_count,max_attempts,lease_owner,lease_expires_at,fencing_token,deadline_at)
+  values(v_expired_task,'paper.cycle','paper-ledger-smoke',v_agent,'running','propose','{}',
+    'paper-expired-lease',1,3,'paper-smoke-worker',clock_timestamp()-interval '1 second',12,
+    clock_timestamp()+interval '10 minutes');
+  begin
+    perform public.nexus_commit_paper_cycle(v_expired_task,'paper-smoke-worker',12,'{}','{}','{}');
+    raise exception 'expired paper lease unexpectedly committed';
+  exception when others then
+    if sqlerrm = 'expired paper lease unexpectedly committed' then raise; end if;
+    if sqlerrm <> 'paper_cycle_lease_or_fence_invalid' then raise; end if;
+  end;
+  if exists(select 1 from nexus.paper_intents where task_id=v_expired_task)
+     or exists(select 1 from nexus.paper_fills where task_id=v_expired_task)
+     or exists(select 1 from nexus.paper_ledger where task_id=v_expired_task) then
+    raise exception 'expired paper lease left partial effects';
+  end if;
+
+  -- The global kill switch blocks commit even when the task has a valid lease.
+  insert into nexus.tasks(id,task_type,requested_by,assigned_agent_id,status,autonomy_stage,input_ref,
+    idempotency_key,attempt_count,max_attempts,lease_owner,lease_expires_at,fencing_token,deadline_at)
+  values(v_kill_task,'paper.cycle','paper-ledger-smoke',v_agent,'running','propose','{}',
+    'paper-kill-switch',1,3,'paper-smoke-worker',clock_timestamp()+interval '90 seconds',13,
+    clock_timestamp()+interval '10 minutes');
+  perform public.nexus_set_runtime_controls(true,false,true,1::smallint,1::smallint,0::numeric,
+    'paper-ledger-smoke','verify paper kill switch blocks commit');
+  begin
+    perform public.nexus_commit_paper_cycle(v_kill_task,'paper-smoke-worker',13,'{}','{}','{}');
+    raise exception 'paper kill switch unexpectedly allowed commit';
+  exception when others then
+    if sqlerrm = 'paper kill switch unexpectedly allowed commit' then raise; end if;
+    if sqlerrm <> 'paper_cycle_runtime_controls_denied' then raise; end if;
+  end;
+  perform public.nexus_set_runtime_controls(true,false,false,1::smallint,1::smallint,0::numeric,
+    'paper-ledger-smoke','reset kill switch after fault test');
+  if exists(select 1 from nexus.paper_intents where task_id=v_kill_task)
+     or exists(select 1 from nexus.paper_fills where task_id=v_kill_task)
+     or exists(select 1 from nexus.paper_ledger where task_id=v_kill_task) then
+    raise exception 'kill-switch paper task left partial effects';
   end if;
 
   if has_table_privilege('anon','nexus.paper_accounts','select')
