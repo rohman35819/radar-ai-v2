@@ -64,7 +64,7 @@ test('entry and exit execution costs are deterministic and fail closed', async (
 
 test('account summary computes cash, fees, slippage, PnL and rejects double fills', async () => {
   const { accounting } = await modules();
-  const entry = accounting.computeExecution(100, 1, 'ENTRY', 4, 1);
+  const entry = accounting.computeExecution(100, 1, 'ENTRY_LONG', 4, 1);
   const exit = accounting.computeExecution(110, 1, 'EXIT', 4, 1);
   const fills = [
     makeFill('a:paper-fill', 'ENTRY_LONG', 100, entry.execution_price, 1, entry.fee_usd, entry.slippage_usd),
