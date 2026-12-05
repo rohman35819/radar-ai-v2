@@ -43,8 +43,8 @@ test('Batch43 registers Phillips-Perron as distinct RISK_FILTER without registry
   assert.equal(isolated.listFormulas().length, 1);
   assert.equal(isolated.listFormulas()[0].role, 'RISK_FILTER');
   const ids = engine.createDefaultEngine().listFormulas().map((item) => item.id);
-  assert.equal(ids.length, 192);
-  assert.equal(new Set(ids).size, 192);
+  assert.equal(ids.length, 193);
+  assert.equal(new Set(ids).size, 193);
   assert.ok(ids.includes('phillips_perron_stationarity_risk_filter'));
 });
 

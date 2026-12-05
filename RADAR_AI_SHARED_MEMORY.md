@@ -154,3 +154,10 @@
 - Post-merge: 586 Node tests pass /0 fail; Python offline 60 tests with 8 optional-dependency skips; Gitleaks and Trivy pass. Exact PR-head strict TS, NEXUS Edge, disposable PostgreSQL and browser bundle/report pass.
 - DCC-GARCH Batch45 uses 2-step constrained-grid GARCH(1,1)+DCC(1,1), closed timestamp-aligned asset histories, and outputs 1 minus mean absolute latest pair correlation (1 = lower correlation risk). Public BTC/ETH fixture score 0.1056787635; report 192 registered /142 active, Batch45 active.
 - Browser bundle 195,329 bytes, cache key 20261205-b45. Catalogue coverage 168/228; 60 remain. Stage1 NEXT Batch46. No main/Hostless deployment or order/withdrawal activation.
+
+
+## Quant Batch46 — 5 Dec 2026
+- Added Dynamic Time Warping relative-value pair SIGNAL using exact aligned closed target/peer candles, Sakoe-Chiba 10% band, terminal spread z-score and similarity damping.
+- Positive signal = target underperformed peer; negative = outperformed. Pair signal is not a one-leg executable alpha; paired execution/hedge support remains gated.
+- NEXUS Edge runtime and public bundle/report include Batch46; cache key 20261205-b46.
+- Catalogue coverage 169/228; 59 remain. Stage1 NEXT Batch47. No main/Hostless deployment or order/withdrawal activation.

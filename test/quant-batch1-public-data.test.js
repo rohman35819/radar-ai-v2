@@ -52,11 +52,11 @@ async function evaluate() {
   return { quant, engine, snapshot, btc, eth };
 }
 
-test('192 formulas including batches 1–45 evaluate on checksum-verified public M5 candles', async () => {
+test('193 formulas including batches 1–46 evaluate on checksum-verified public M5 candles', async () => {
   const { quant, engine, snapshot, btc, eth } = await evaluate();
-  assert.equal(engine.listFormulas().length, 192);
+  assert.equal(engine.listFormulas().length, 193);
   assert.ok(btc.candles.length >= 100 && eth.candles.length >= 100);
-  assert.equal(snapshot.formulas.length, 192);
+  assert.equal(snapshot.formulas.length, 193);
   assert.ok(snapshot.formulas.filter((item) => item.raw !== null).length >= 116);
   const batch = snapshot.formulas.filter((item) => quant.BATCH1_FORMULA_IDS.includes(item.id));
   const batch2 = snapshot.formulas.filter((item) => quant.BATCH2_FORMULA_IDS.includes(item.id));
@@ -103,6 +103,7 @@ test('192 formulas including batches 1–45 evaluate on checksum-verified public
   const batch43 = snapshot.formulas.filter((item) => quant.BATCH43_FORMULA_IDS.includes(item.id));
   const batch44 = snapshot.formulas.filter((item) => quant.BATCH44_FORMULA_IDS.includes(item.id));
   const batch45 = snapshot.formulas.filter((item) => quant.BATCH45_FORMULA_IDS.includes(item.id));
+  const batch46 = snapshot.formulas.filter((item) => quant.BATCH46_FORMULA_IDS.includes(item.id));
   assert.equal(batch.length, 33);
   assert.equal(batch2.length, 15);
   assert.equal(batch3.length, 3);
@@ -148,6 +149,8 @@ test('192 formulas including batches 1–45 evaluate on checksum-verified public
   assert.equal(batch43.length, 1);
   assert.equal(batch44.length, 2);
   assert.equal(batch45.length, 1);
+  assert.equal(batch46.length, 1);
+  assert.ok(batch46.every((item) => item.role === 'SIGNAL' && (item.raw === null || Number.isFinite(item.raw))));
   assert.ok(batch45.every((item) => item.role === 'RISK_FILTER' && item.raw !== null && Number.isFinite(item.raw) && item.raw >= 0 && item.raw <= 1), 'DCC-GARCH must activate on aligned BTC/ETH public history');
   assert.ok(batch45[0].raw < 0.5, 'high BTC/ETH conditional correlation should reduce risk-approval strength');
   assert.ok(batch42.every((item) => item.role === 'SIZING' && (item.raw === null || Number.isFinite(item.raw))));
@@ -241,6 +244,7 @@ test('public-data report matches the reproducible offline check', async () => {
   const batch43 = snapshot.formulas.filter((item) => quant.BATCH43_FORMULA_IDS.includes(item.id));
   const batch44 = snapshot.formulas.filter((item) => quant.BATCH44_FORMULA_IDS.includes(item.id));
   const batch45 = snapshot.formulas.filter((item) => quant.BATCH45_FORMULA_IDS.includes(item.id));
+  const batch46 = snapshot.formulas.filter((item) => quant.BATCH46_FORMULA_IDS.includes(item.id));
   const report = JSON.parse(readFileSync(REPORT_PATH, 'utf8'));
   assert.equal(report.schema_version, 'quant-batch1-public-check.v1');
   assert.equal(report.checksums_verified, true);
@@ -248,19 +252,22 @@ test('public-data report matches the reproducible offline check', async () => {
   assert.equal(report.live_trading, false);
   assert.equal(report.source.checksum_sha256, btc.provenance.checksum_sha256);
   assert.equal(report.source.peer_checksum_sha256, eth.provenance.checksum_sha256);
-  assert.equal(report.engine.registered, 192);
+  assert.equal(report.engine.registered, 193);
   assert.equal(report.engine.batch42, 2);
   assert.equal(report.engine.batch43, 1);
   assert.equal(report.engine.batch44, 2);
   assert.equal(report.engine.batch45, 1);
+  assert.equal(report.engine.batch46, 1);
   assert.equal(report.engine.active_batch42, batch42.filter((item) => item.raw !== null).length);
   assert.equal(report.engine.active_batch43, batch43.filter((item) => item.raw !== null).length);
   assert.equal(report.engine.active_batch44, batch44.filter((item) => item.raw !== null).length);
   assert.equal(report.engine.active_batch45, batch45.filter((item) => item.raw !== null).length);
+  assert.equal(report.engine.active_batch46, batch46.filter((item) => item.raw !== null).length);
   assert.deepEqual(report.batch42_formulas, batch42.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })));
   assert.deepEqual(report.batch43_formulas, batch43.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })));
   assert.deepEqual(report.batch44_formulas, batch44.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })));
   assert.deepEqual(report.batch45_formulas, batch45.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })));
+  assert.deepEqual(report.batch46_formulas, batch46.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })));
   assert.equal(report.engine.batch24, 3);
   assert.equal(report.engine.active_batch24, batch24.filter((item) => item.raw !== null).length);
   assert.deepEqual(report.batch24_formulas, batch24.map((item) => ({ id: item.id, role: item.role, raw: item.raw, normalized: item.normalized })));

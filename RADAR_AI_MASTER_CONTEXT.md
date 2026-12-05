@@ -4919,3 +4919,14 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Exact catalogue coverage: **168/228**, **60 remain**. Stage 1 remains active; NEXT TASK Batch46. Stages 2–7 remain gated by Issue #287.
 - Safety: develop-only research integration. No main release, Hostless deployment, production Supabase mutation, Testnet/live order, withdrawal, credential change or paid resource activation. Live trading and withdrawals remain OFF.
 - Self-review performed. Manual divisional review not performed under active temporary QA override; no independent review is claimed.
+
+
+## 251. QUANT BATCH46 — DYNAMIC TIME WARPING PAIR SIGNAL (5 DECEMBER 2026)
+
+- Added dynamic_time_warping_pair_signal as a pair-data SIGNAL. It selects the configured benchmark pair when available, otherwise a deterministic peer, and requires 80–250 exact timestamp-aligned closed candles. The current incomplete candle is excluded; future, duplicate, irregular, missing and misaligned history fails closed.
+- Uses z-normalized log-price paths, Sakoe-Chiba constrained DTW with a 10% warping band, terminal aligned residual z-score versus the prior path baseline, and exp(-distance) similarity damping. Output is bounded [-1,1]; positive means target underperformed peer, negative means target outperformed peer.
+- This is a relative-value pair signal, not a standalone one-leg alpha. Market-neutral use requires paired execution/hedge support; no live/paper execution behavior was activated by this change.
+- Added source and NEXUS Edge registration, deterministic directional/scale-invariance tests, fail-closed time-alignment tests, public fixture reporting, registry/canvas/UI cache-bust updates and browser bundle generation.
+- Exact catalogue coverage after Batch46: 169/228, 59 remain; registry 193 (20 core +173 batch), four helpers outside catalogue.
+- Safety: research-only; no orders, Testnet/live activation, withdrawals, production data changes, credentials, paid services or Hostless/main deployment.
+- NEXT: continue Stage 1 with Batch47, prioritizing distinct formulas with real input contracts. Keep options/quote+trade/liquidation/basis/anchored VWAP and multi-strategy inputs blocked until providers/contracts exist.

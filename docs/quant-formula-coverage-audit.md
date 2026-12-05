@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The current branch after Batch45 registers **192 evaluators**: 20 pre-existing core evaluators plus 172 batch evaluators across Batches 1–45. The registry is a dynamic Map, has unique-ID validation, and no fixed formula-count cap. Exact catalogue coverage is **168/228**; **60 rows remain**. Four research helpers remain outside the catalogue. The NEXUS Edge runtime mirror now registers Batch42–44 as well; a dedicated parity test guards this path.
+The current branch after Batch46 registers **193 evaluators**: 20 pre-existing core evaluators plus 173 batch evaluators across Batches 1–46. The registry is a dynamic Map, has unique-ID validation, and no fixed formula-count cap. Exact catalogue coverage is **169/228**; **59 rows remain**. Four research helpers remain outside the catalogue. The NEXUS Edge runtime mirror now registers Batch42–44 as well; a dedicated parity test guards this path.
 
 ### 20 pre-existing core evaluators
 
@@ -733,3 +733,12 @@ The generated Batch 22 bundle is committed separately as `880104f486ffeb1c919600
 - Post-merge CI: 586 Node tests passed /0 failed; Python offline 60 tests with 8 optional-dependency skips; Gitleaks and Trivy passed. Exact-head strict TypeScript, NEXUS Edge, disposable PostgreSQL and browser bundle/report passed.
 - Public BTC/ETH fixture: 192 registered /142 active; Batch45 active 1/1 with risk-approval score 0.1056787635 (higher conditional correlation reduces the score).
 - Generated bundle 195,329 bytes, cache key 20261205-b45. Exact catalogue coverage 168/228; 60 remain. NEXT Batch46.
+
+
+## Batch 46 — Dynamic Time Warping relative-value pair signal — 5 December 2026
+
+- Added dynamic_time_warping_pair_signal on exact timestamp-aligned target/peer closed-candle histories (80–250 observations). The current incomplete candle is excluded; future, duplicate, missing, irregular or misaligned inputs fail closed.
+- Log-price levels are z-normalized, then aligned with a Sakoe-Chiba constrained DTW path (10% band). The terminal aligned residual is standardized against the established path baseline; a distance-based similarity factor damps weak pair matches.
+- Output is a bounded [-1,1] relative-value mean-reversion SIGNAL: positive when the target underperformed its peer, negative when it outperformed. It is not a standalone one-leg alpha; market-neutral execution requires a paired order/hedge path, which remains disabled/unimplemented.
+- Exact catalogue coverage 169/228; 59 remain. Registry 193 (20 core +173 batch), four research helpers outside catalogue. NEXUS Edge runtime and browser bundle/report include Batch46 after CI regeneration.
+- Live orders, withdrawals, paid resources and production deployment remain OFF/unverified.

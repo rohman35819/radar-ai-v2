@@ -5,8 +5,8 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 ## Verified count
 
 - Entries present in the pasted list: **228**, not 230. The message says 230 but two entries are not present in the pasted text. Do not invent the missing two.
-- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **168**.
-- Remaining entries not registered as distinct evaluators: **60**.
+- Exact named catalogue entries currently registered as distinct TypeScript evaluators: **169**.
+- Remaining entries not registered as distinct evaluators: **59**.
 - Batch 1: 33/33 Trend & Momentum entries.
 - Batch 2: 15 entries (5 mean-reversion + 10 volatility-family entries).
 - Batch 3: 3 return-based statistical risk filters (Hurst R/S, Lo-MacKinlay Variance Ratio, Vol-of-Vol).
@@ -51,12 +51,13 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - Batch 43: 1 Newey-West Phillips-Perron stationarity RISK_FILTER from log-price residuals; score only, no p-value or full critical-value test.
 - Batch 44: 1 Zivot-Andrews one-break stationarity RISK_FILTER (Model C regression with lagged level and full OLS covariance t-statistic) and 1 HAR-RV volatility-scaled momentum SIGNAL.
 - Batch 45: 1 DCC-GARCH RISK_FILTER using exact timestamp-aligned 2–8 asset returns, two-step constrained-grid GARCH(1,1) standardization and DCC(1,1) conditional correlation; emits 1 minus mean absolute latest pair correlation (1 = lower correlation risk, 0 = higher), not a p-value or calibrated risk limit.
+- Batch 46: 1 Dynamic Time Warping relative-value pair SIGNAL using exact aligned closed pair candles, Sakoe-Chiba constrained DTW, terminal aligned-spread z-score and distance-based similarity damping; it is a pair signal and requires paired execution for market-neutral trading.
 - Batch 42: 2 SIZING evaluators from exact-time-aligned pair data (Total Least Squares hedge ratio on log prices; rolling 60-return OLS beta). Non-directional, dimensionless magnitudes; no capital recommendation.
 - Batch 16: 4 explicit SIZING evaluators (Continuous Kelly/Thorp, Fractional Kelly using strategy EQ, Volatility Targeting and ATR-Based Position Sizing).
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
-- Current develop baseline after Batch45: **168/228** exact catalogue evaluators, **60 remain**, and **192** registered evaluators (20 core +172 batch); four research helpers remain outside the 228-row catalogue. The checksum-verified public BTC/ETH M5 fixture reports 192 registered /142 active; Batch45 DCC-GARCH is active with risk-approval score 0.1056787635 (higher correlation reduces approval strength). Registration/fixture availability is not evidence of OOS profitability or permission to trade. Batch45 is research-only and fail-closed; production main, Hostless and LIVE remain separate release gates.
+- Current develop baseline after Batch46: **169/228** exact catalogue evaluators, **59 remain**, and **193** registered evaluators (20 core +173 batch); four research helpers remain outside the 228-row catalogue. The checksum-verified public BTC/ETH M5 fixture reports 192 registered /142 active; Batch45 DCC-GARCH is active with risk-approval score 0.1056787635 (higher correlation reduces approval strength). Registration/fixture availability is not evidence of OOS profitability or permission to trade. Batch45 is research-only and fail-closed; production main, Hostless and LIVE remain separate release gates.
 
-## Already registered (168 exact catalogue entries)
+## Already registered (169 exact catalogue entries)
 
 **Group 1 — all 33 installed:** SMA, EMA, WMA, DEMA, TEMA, HMA, KAMA, VWMA, MACD, PPO, ADX/DMI, Aroon, Parabolic SAR, Supertrend, Ichimoku Cloud, Donchian Channel Breakout, Keltner Channel Breakout, RSI Wilder, Stochastic, Stochastic RSI, CCI, Williams %R, ROC, TRIX, Awesome Oscillator, Vortex, Coppock Curve, KST, Linear Regression Slope, Kalman Filter Trend, TSMOM, Cross-Sectional Momentum, Heikin-Ashi Trend.
 

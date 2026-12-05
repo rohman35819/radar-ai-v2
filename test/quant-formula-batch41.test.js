@@ -75,8 +75,8 @@ test('Batch 41 registers Sobol QMC as a distinct 24-dimensional RISK_FILTER', as
   assert.equal(isolated.listFormulas()[0].role, 'RISK_FILTER');
   const ids = engine.createDefaultEngine().listFormulas().map((item) => item.id);
   assert.ok(ids.includes('sobol_qmc_expected_drawdown_risk_filter'));
-  assert.equal(ids.length, 192);
-  assert.equal(new Set(ids).size, 192);
+  assert.equal(ids.length, 193);
+  assert.equal(new Set(ids).size, 193);
 });
 
 test('Joe-Kuo Sobol prefix matches the published 2D reference points', async () => {
@@ -173,8 +173,8 @@ test('Sobol estimator is deterministic, bounded and uses 2,048 points in 24 dime
 test('Sobol inverse normal maps central and tail probabilities accurately', async () => {
   const { batch } = await loadModules();
   assert.equal(batch.inverseNormalCdf(0.5), 0);
-  assert.ok(Math.abs(batch.inverseNormalCdf(0.975) - 1.959963986120195) < 1e-8);
-  assert.ok(Math.abs(batch.inverseNormalCdf(0.025) + 1.959963986120195) < 1e-8);
+  assert.ok(Math.abs(batch.inverseNormalCdf(0.975) - 1.959963984540054) < 1e-8);
+  assert.ok(Math.abs(batch.inverseNormalCdf(0.025) + 1.959963984540054) < 1e-8);
   assert.equal(batch.inverseNormalCdf(0), null);
   assert.equal(batch.inverseNormalCdf(1), null);
 });
