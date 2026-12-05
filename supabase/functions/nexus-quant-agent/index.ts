@@ -3,7 +3,7 @@ import { createDefaultEngine, TIMEFRAME_META, type Candle, type TimeframeId, typ
 import { buildQuantSignal } from "./signal.js";
 
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const ALLOWED_SYMBOLS = new Set(["BTCUSDT", "ETHUSDT"]);
+const SYMBOL_PATTERN = /^[A-Z0-9]{2,15}USDT$/;
 const ALLOWED_TIMEFRAMES = new Set(["M5", "M15", "M30", "H1", "H4", "D1"]);
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
@@ -66,9 +66,9 @@ Deno.serve(async (req: Request) => {
     body = value as Record<string, unknown>;
   } catch { return reply({ error: "INVALID_JSON" }, 400); }
 
-  const symbol = typeof body.symbol === "string" ? body.symbol.toUpperCase() : "BTCUSDT";
-  const timeframe = typeof body.timeframe === "string" ? body.timeframe.toUpperCase() : "H1";
-  if (!ALLOWED_SYMBOLS.has(symbol)) return reply({ error: "SYMBOL_NOT_ALLOWED" }, 400);
+  const symbol = typeof body.symbol === "string" ? body.symbol.toUpperCase() : "";
+  const timeframe = typeof body.timeframe === "string" ? body.timeframe.toUpperCase() : "";
+  if (!SYMBOL_PATTERN.test(symbol)) return reply({ error: "SYMBOL_NOT_ALLOWED" }, 400);
   if (!ALLOWED_TIMEFRAMES.has(timeframe)) return reply({ error: "TIMEFRAME_NOT_ALLOWED" }, 400);
 
   try {
@@ -76,14 +76,17 @@ Deno.serve(async (req: Request) => {
     const intervalMs = ({ "5m": 300000, "15m": 900000, "30m": 1800000, "1h": 3600000, "4h": 14400000, "1d": 86400000 } as Record<string, number>)[interval];
     if (!intervalMs) return reply({ error: "TIMEFRAME_NOT_SUPPORTED" }, 400);
     const now = Date.now(), base = "https://fapi.binance.com/fapi/v1";
-    const [btcRaw, ethRaw, tickerRaw, depthRaw] = await Promise.all([
-      fetchJson(base + "/klines?symbol=BTCUSDT&interval=" + interval + "&limit=250"),
-      fetchJson(base + "/klines?symbol=ETHUSDT&interval=" + interval + "&limit=250"),
+    const btcRequest = fetchJson(base + "/klines?symbol=BTCUSDT&interval=" + interval + "&limit=250");
+    const ethRequest = fetchJson(base + "/klines?symbol=ETHUSDT&interval=" + interval + "&limit=250");
+    const targetRequest = symbol === "BTCUSDT" ? btcRequest : symbol === "ETHUSDT" ? ethRequest
+      : fetchJson(base + "/klines?symbol=" + symbol + "&interval=" + interval + "&limit=250");
+    const [btcRaw, ethRaw, targetRaw, tickerRaw, depthRaw] = await Promise.all([
+      btcRequest, ethRequest, targetRequest,
       fetchJson(base + "/ticker/bookTicker?symbol=" + symbol),
       fetchJson(base + "/depth?symbol=" + symbol + "&limit=100"),
     ]);
     const btc = parseCandles(btcRaw, intervalMs, now), eth = parseCandles(ethRaw, intervalMs, now);
-    const candles = symbol === "BTCUSDT" ? btc : eth;
+    const candles = parseCandles(targetRaw, intervalMs, now);
     const ticker = parseTicker(tickerRaw, symbol);
     const orderBook = parseOrderBook(depthRaw);
     const engine = createDefaultEngine();
