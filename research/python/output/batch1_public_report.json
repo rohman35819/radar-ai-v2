@@ -111,7 +111,7 @@
     "composite_alpha_score": 0,
     "role_scores": {
       "SIGNAL": 0,
-      "RISK_FILTER": 0.5168821764029156,
+      "RISK_FILTER": 0.5039536112720555,
       "RET": 0,
       "SIZING": 0.4146694695055599
     }
@@ -420,8 +420,8 @@
     {
       "id": "dcc_garch_correlation_risk_filter",
       "role": "RISK_FILTER",
-      "raw": 0.8943212364912351,
-      "normalized": 0.8943212364912351
+      "raw": 0.10567876350876493,
+      "normalized": 0.10567876350876493
     }
   ],
   "batch20_formulas": [
@@ -963,7 +963,7 @@
     }
   ],
   "risk_filter": {
-    "full_window_strength": 0.522249437524638,
+    "full_window_strength": 0.5084136046652965,
     "rolling_window_size": 80,
     "rolling_step": 5,
     "windows": 44,
