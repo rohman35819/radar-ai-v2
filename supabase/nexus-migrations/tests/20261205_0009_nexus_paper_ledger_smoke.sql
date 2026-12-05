@@ -246,8 +246,7 @@ begin
     if sqlerrm = 'paper kill switch unexpectedly allowed commit' then raise; end if;
     if sqlerrm <> 'paper_cycle_runtime_controls_denied' then raise; end if;
   end;
-  perform public.nexus_set_runtime_controls(true,false,false,1::smallint,1::smallint,0::numeric,
-    'paper-ledger-smoke','reset kill switch after fault test');
+  update nexus.runtime_controls set kill_switch=false where id=true;
   if exists(select 1 from nexus.paper_intents where task_id=v_kill_task)
      or exists(select 1 from nexus.paper_fills where task_id=v_kill_task)
      or exists(select 1 from nexus.paper_ledger where task_id=v_kill_task) then
