@@ -44,22 +44,24 @@ function finitePositive(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0;
 }
 
-/** Legacy pure cost helper. PaperTaskRunner no longer calls this; PaperExecutionEngine is authoritative. */
+/** Side-aware cost helper; PaperExecutionEngine remains authoritative for sizing and state. */
 export function computeExecution(
-  referencePrice: number, quantity: number, side: 'ENTRY' | 'EXIT',
-  feeBps: number, slippageBps: number,
+  referencePrice: number, quantity: number, side: 'ENTRY_LONG' | 'ENTRY_SHORT' | 'EXIT',
+  feeBps: number, slippageBps: number, positionSide: 'LONG' | 'SHORT' = 'LONG',
 ): ExecutionCost | null {
   if (!finitePositive(referencePrice) || !finitePositive(quantity)
-    || (side !== 'ENTRY' && side !== 'EXIT')
+    || (side !== 'ENTRY_LONG' && side !== 'ENTRY_SHORT' && side !== 'EXIT')
+    || (positionSide !== 'LONG' && positionSide !== 'SHORT')
     || typeof feeBps !== 'number' || !Number.isFinite(feeBps) || feeBps < 0 || feeBps > 10
     || typeof slippageBps !== 'number' || !Number.isFinite(slippageBps) || slippageBps < 0 || slippageBps > 10) {
     return null;
   }
   const slip = slippageBps / 10_000;
   const fee = feeBps / 10_000;
-  const executionPrice = side === 'ENTRY' ? referencePrice * (1 + slip) : referencePrice * (1 - slip);
-  const feeUsd = executionPrice * quantity * fee;
-  const slippageUsd = referencePrice * quantity * slip;
+  const adverseUp = side === 'ENTRY_LONG' || (side === 'EXIT' && positionSide === 'SHORT');
+  const executionPrice = Math.round(referencePrice * (adverseUp ? 1 + slip : 1 - slip) * 1e10) / 1e10;
+  const feeUsd = Math.round(executionPrice * quantity * fee * 1e8) / 1e8;
+  const slippageUsd = Math.round(Math.abs(executionPrice - referencePrice) * quantity * 1e8) / 1e8;
   if (![executionPrice, feeUsd, slippageUsd].every((value) => Number.isFinite(value) && value >= 0)) return null;
   return { execution_price: executionPrice, fee_usd: feeUsd, slippage_usd: slippageUsd };
 }
