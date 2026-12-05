@@ -4818,3 +4818,18 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Registry **189** (20 core +169 batch); exact catalogue coverage **165/228**, **63 remain**; four helpers outside catalogue. Regenerated public report: **189 registered /139 active** (in-sample diagnostic only).
 - Verification: Batch43 **3/3**, full `npm test` **577/577**, strict TypeScript clean, browser bundle regenerated with pinned esbuild 0.25.12, `git diff --check` clean.
 - Live trading, withdrawals, paid services and production deployment remain OFF/unverified.
+
+
+---
+
+## 243. END-TO-END TASK COMPLETION & NO-ABANDONMENT POLICY — 5 DECEMBER 2026
+
+- BOS directive formalized as permanent project-wide policy in AGENTS.md: every AI agent/division/worker owns an accepted task from intake through verified completion, not merely a partial implementation or progress report.
+- Added explicit acceptance-criteria tracking and terminal statuses (DONE, IN_PROGRESS, BLOCKED, DEFERRED); no task may be labelled DONE while any in-scope criterion remains unverified.
+- Required delivery loop: inspect → implement → test/security checks → diff review → independent QA where required → resolve findings → update documentation → PR/integration → authorized merge → deployment verification when in scope.
+- Blocker handling: continue safe independent work; record exact branch/PR/head SHA, evidence, remaining criteria, blocker owner and recovery action; request only the specific external approval/access that is genuinely required. Never bypass branch protection or security gates.
+- BOS-facing communication changes to outcome-first: normally report only after full task closure; send an interim message only for a critical blocker or a precise approval/access requirement. Never claim commit, merge, CI, Hostless Build, LIVE or worker execution without separate evidence.
+- Scope and safety remain bounded: this policy does not authorize paid spend, credential/admin changes, destructive production operations, risky migrations, live trading, withdrawals, transfers, or V2-to-V3 LIVE replacement. Existing explicit BOS approval requirements remain unchanged.
+- Files changed in this policy branch: AGENTS.md, RADAR_AI_MASTER_CONTEXT.md. No application code, secrets, production data, runtime settings or deployment configuration changed.
+- GitHub branch: docs/end-to-end-task-completion-policy-20261205, based on current develop. PR, exact-head CI, merge and deployment status are pending and must be checked independently before calling this policy integrated.
+- NEXT: open the documentation-only PR to develop, verify exact-head required checks, merge only when all gates pass, then confirm the policy is present on the latest develop. No Hostless deployment is required for this documentation-only policy change.
