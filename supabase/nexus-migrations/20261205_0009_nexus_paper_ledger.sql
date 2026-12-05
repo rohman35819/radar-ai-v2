@@ -325,6 +325,10 @@ begin
        or (v_trade->>'entryFeeUsd')::numeric is distinct from coalesce((v_position->>'entryFeeUsd')::numeric,0)
        or (v_trade->>'exitFeeUsd')::numeric is distinct from v_fee
        or (v_trade->>'exitSlippageUsd')::numeric is distinct from v_slippage
+       or abs((v_trade->>'feeUsd')::numeric
+         - (coalesce((v_position->>'entryFeeUsd')::numeric,0) + v_fee)) > 0.00000001
+       or abs((v_trade->>'slippageUsd')::numeric
+         - (coalesce((v_position->>'entrySlippageUsd')::numeric,0) + v_slippage)) > 0.00000001
        or abs((v_trade->>'pnlUsd')::numeric
          - (v_expected_gross - coalesce((v_position->>'entryFeeUsd')::numeric,0) - v_fee)) > 0.00000001
        or abs(coalesce((p_state->>'realisedPnlUsd')::numeric,0) - v_prior_realised
