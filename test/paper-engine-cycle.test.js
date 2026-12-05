@@ -10,7 +10,7 @@ const NOW = 1_770_000_000_000;
 const TASK_ID = '44444444-4444-4444-8444-444444444444';
 const ENGINE_CONFIG = {
   startingEquityUsd: 10_000, maxActivePositions: 1, cooldownMs: 0,
-  minMarginUsd: 1, minFractionWhenConfirmed: 0.05, maxMarginFractionPerTrade: 0.5,
+  minMarginUsd: 1, minFractionWhenConfirmed: 0.01, maxMarginFractionPerTrade: 0.5,
   minBookLiquidityUsd: 1, maxSpreadBps: 50, requireOrderBook: true,
   signalThreshold: 0.1, maxDataAgeMs: 120_000, leverage: 3, feeBpsPerSide: 4,
   takeProfitPct: 0.1, stopLossPct: 0.05, useAtrTakeProfit: false,
