@@ -95,6 +95,8 @@ interface CycleEnvelope extends PaperCycleCommit {
 
 const SCHEMA = 1;
 const MAX_INTENTS = 500;
+// Matches the default $10,000 paper capital and 10% gross-notional policy.
+const MAX_PAPER_NOTIONAL_USD = 1_000;
 const MAX_AUDIT = 1000;
 const SECRET = /sk-[A-Za-z0-9_-]{16,}|sb_secret_[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|Bearer\s+[A-Za-z0-9._-]{16,}/i;
 
@@ -397,7 +399,8 @@ export function createPaperDurableStore(options: {
         || typeof marginUsd !== 'number' || !Number.isFinite(marginUsd) || marginUsd <= 0
         || typeof leverage !== 'number' || !Number.isFinite(leverage) || leverage <= 0
         || typeof notionalUsd !== 'number' || !Number.isFinite(notionalUsd) || notionalUsd <= 0
-        || Math.abs(notionalUsd - marginUsd * leverage) > 1e-6) fail('PAPER_STORE_INVALID_CYCLE');
+        || Math.abs(notionalUsd - marginUsd * leverage) > 1e-6
+        || notionalUsd > MAX_PAPER_NOTIONAL_USD + 1e-8) fail('PAPER_STORE_INVALID_CYCLE');
       return serialize(async () => {
         await fs.mkdir(dir);
         const cycles = await readCycles();
