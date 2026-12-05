@@ -151,8 +151,7 @@ function isFill(value: unknown): value is PaperFill {
         && typeof f.margin_usd === 'number' && Number.isFinite(f.margin_usd) && f.margin_usd > 0
         && typeof f.leverage === 'number' && Number.isFinite(f.leverage) && f.leverage > 0 && f.leverage <= 10
         && typeof f.notional_usd === 'number' && Number.isFinite(f.notional_usd) && f.notional_usd > 0
-        && Math.abs(f.notional_usd - f.margin_usd * f.leverage) <= 0.00000001
-        && Math.abs(f.notional_usd - f.execution_price * f.quantity) <= 0.00000001));
+        && Math.abs(f.notional_usd - f.margin_usd * f.leverage) <= 0.00000001));
 }
 
 function isAudit(value: unknown): value is PaperAuditEvent {
