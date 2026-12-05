@@ -95,7 +95,7 @@ export class PaperTaskRunner {
       throw new Error('PAPER_RUNNER_INVALID_CONFIG');
     }
     const maxExposure = config.max_exposure ?? 0.1;
-    const requestedMargin = config.requested_margin_fraction ?? 0.05;
+    const requestedMargin = config.requested_margin_fraction ?? 0.03;
     const maxAge = config.max_age_ms ?? 90_000;
     if (!Number.isFinite(maxExposure) || maxExposure <= 0 || maxExposure > 1) throw new Error('PAPER_RUNNER_INVALID_EXPOSURE');
     if (!Number.isFinite(requestedMargin) || requestedMargin < 0 || requestedMargin > maxExposure) throw new Error('PAPER_RUNNER_INVALID_MARGIN_FRACTION');
@@ -192,7 +192,7 @@ export class PaperTaskRunner {
     const age = nowMs - Date.parse(signal.as_of);
     const stale = !Number.isFinite(age) || age < 0 || age > (this.config.max_age_ms ?? 90_000);
     // Alpha score is a signal-quality metric, never an order quantity or margin fraction.
-    const requestedMargin = signal.direction === 'NEUTRAL' ? 0 : (this.config.requested_margin_fraction ?? 0.05);
+    const requestedMargin = signal.direction === 'NEUTRAL' ? 0 : (this.config.requested_margin_fraction ?? 0.03);
     const decision = evaluatePaperRisk({
       kill_switch: controls.kill_switch || durable.kill_switch,
       stale, signal_valid: signal.valid,
@@ -215,7 +215,7 @@ export class PaperTaskRunner {
     try {
       const raw = await this.config.executor({
         signal, nowMs, max_exposure: this.config.max_exposure ?? 0.1,
-        requested_margin_fraction: this.config.requested_margin_fraction ?? 0.05,
+        requested_margin_fraction: this.config.requested_margin_fraction ?? 0.03,
         fee_bps: this.config.fee_bps ?? 4, slippage_bps: this.config.slippage_bps ?? 1,
       });
       const result = executionParts(raw);
