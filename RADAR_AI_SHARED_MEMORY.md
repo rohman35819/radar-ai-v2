@@ -144,6 +144,6 @@
 
 ## Quant Batch45 — 5 Dec 2026
 - Added DCC-GARCH conditional correlation risk filter using 2–8 exact timestamp-aligned asset series, two-step constrained-grid GARCH(1,1) + DCC(1,1) profile-QMLE, and fail-closed input validation.
-- Output is mean absolute latest pairwise conditional correlation, RISK_FILTER [0,1], not a p-value or calibrated risk limit.
+- Output is one minus mean absolute latest pairwise conditional correlation, RISK_FILTER [0,1] (1 = lower correlation risk), not a p-value or calibrated risk limit.
 - NEXUS Edge runtime and public fixture reporting include Batch45; generated browser cache key is 20261205-b45.
 - Catalogue coverage 168/228; 60 remain. Stage1 NEXT Batch46. No main/Hostless deployment or order/withdrawal activation.
