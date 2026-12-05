@@ -166,3 +166,22 @@ test('malformed signal and invalid configuration cannot start a cycle', async ()
   const { PaperTaskRunner } = ctx;
   assert.throws(() => new PaperTaskRunner({}), /PAPER_RUNNER_INVALID_CONFIG/);
 });
+
+
+test('legacy split intent fill and state are not accepted as an atomic replay', async () => {
+  const ctx = await setup();
+  const execution = await ctx.executor({ signal: ctx.signal });
+  await ctx.store.recordIntent({
+    idempotency_key: TASK_ID + ':paper-cycle', intent_id: TASK_ID, symbol: 'BTCUSDT',
+    side: 'ENTRY_LONG', reference_price: 100, quantity: execution.fill.quantity,
+    created_at: new Date(NOW).toISOString(), provenance_ref: ctx.signal.provenance_ref, status: 'recorded',
+  });
+  await ctx.store.recordFill(execution.fill);
+  await ctx.store.save(execution.state);
+  const result = await ctx.runner.run(ctx.signal);
+  assert.equal(result.status, 'denied');
+  assert.ok(result.reasons.includes('PAPER_PARTIAL_COMMIT_DETECTED'));
+  assert.equal(ctx.getExecutorCalls(), 1);
+  assert.equal(ctx.calls.finish.at(-1).success, false);
+  assert.equal(await ctx.store.getCommittedCycle(TASK_ID + ':paper-cycle'), null);
+});
