@@ -7,9 +7,9 @@ import {
   type PaperConfig,
   type PaperState,
   type SymbolMarketData,
-  type TimeframeId,
   type ExecutionEvent,
 } from '../quant/quantFeeder.ts';
+import type { TimeframeId } from '../quant/quantEngine.ts';
 import type { PaperFill } from './durable-store.mts';
 
 export interface PaperWorkerSignal {
