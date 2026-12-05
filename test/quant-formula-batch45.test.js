@@ -107,6 +107,7 @@ test('DCC-GARCH fails closed for short, flat, absent, misaligned, duplicate and 
   const duplicate = peer.slice();
   duplicate[10] = { ...duplicate[10], openTime: duplicate[9].openTime };
   assert.equal(evaluate(engine, batch, input(target, duplicate))?.raw, null);
-  assert.equal(evaluate(engine, batch, input(target, peer, BASE + COUNT * INTERVAL))?.raw, null);
+  assert.ok(evaluate(engine, batch, input(target, peer, BASE + COUNT * INTERVAL))?.raw !== null, 'in-progress final candle is excluded while closed history remains usable');
+  assert.equal(evaluate(engine, batch, input(target, peer, BASE + (COUNT - 1) * INTERVAL))?.raw, null);
   assert.equal(evaluate(engine, batch, input(target, peer.filter((_, index) => index !== 80)))?.raw, null);
 });
