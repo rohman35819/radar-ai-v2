@@ -66,7 +66,8 @@ function signal(direction, price, score = 0.9, taskId = TASK_ID) {
   return {
     task_id: taskId, symbol: 'BTCUSDT', direction, compositeAlphaScore: score,
     reference_price: price, as_of: new Date(NOW - 1_000).toISOString(),
-    provenance_ref: 'https://github.com/rohman35819/radar-ai-v2/issues/287', valid: true,
+    source_task_id: '99999999-9999-4999-8999-999999999999',
+    provenance_ref: '99999999-9999-4999-8999-999999999999', valid: true,
   };
 }
 
