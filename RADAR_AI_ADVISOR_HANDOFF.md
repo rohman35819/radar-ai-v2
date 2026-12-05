@@ -440,3 +440,10 @@ Do not report offline autonomy until scheduler, durable queue/state, worker runt
 - Regression test added for high alpha score. CI pending at exact head at checkpoint; verify before claiming.
 - Next: verify CI; update PR #343 SQL cap to use actual position notional with separate margin/leverage constraints; ensure one fill per task or explicitly support multiple events transactionally; add engine event tests (long/short entry, TP, SL, neutral/no-position, rejection); then canonical worker invocation and crash/lease/kill-switch tests. Do not activate queue or production until this vertical slice passes review.
 - PR #343 atomic Supabase ledger remains draft foundation; no production migration/deployment, no queue admission, no manifest/control change, live trading/withdrawals OFF.
+
+
+## P0 handoff — Paper runner reconciliation (5 Dec 2026)
+- Draft PR #344: https://github.com/rohman35819/radar-ai-v2/pull/344. Exact code head `c32bee1b0b8b6d5f0c76224dc749f403f43f5d9a` CI passed: npm, strict TypeScript, canonical NEXUS Edge Deno, Python, disposable PostgreSQL/security smoke and branch policy.
+- Alpha score is no longer sizing. Runner uses 3% requested isolated margin by default (10% margin ceiling); engine persists leverage and emits fills from real position events/quantities. Default 3x means 9% starting-cash notional, below SQL ledger's 10% cap. Fee/slippage adverse-side price and rounding match SQL.
+- Fill metadata now includes position id/side, margin, leverage and notional. Legacy state hydration derives missing leverage from notional ÷ margin. No same-cycle pyramid/reversal; partial replay fails closed.
+- Next: implement canonical RPC payload mapper (ENTRY + LONG/SHORT → ENTRY_LONG/ENTRY_SHORT; include source Quant task UUID and position metadata) with contract tests. Then one bounded Edge Worker invocation plus crash/lease/fencing/kill-switch tests. Do not admit paper.cycle until Quant Agent produces succeeded fresh directional output; current deployed agent remains WARMUP_REQUIRED / NOT_EMITTED. Keep production migrations/deployment, manifest/runtime changes, live and withdrawals OFF.
