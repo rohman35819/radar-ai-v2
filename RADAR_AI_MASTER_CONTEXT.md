@@ -3584,3 +3584,18 @@ BOS memberikan kewenangan tetap kepada AI untuk mengusulkan dan menetapkan tamba
 2. Persist asynchronous task-result delivery into conversation history (currently the polled completion bubble is client-rendered and is not a durable chat message).
 3. Add a user-visible task pending / monitor active / page closed state and explicit status-recovery path.
 4. Keep live trading OFF and withdrawals prohibited. Do not activate orders until risk controls, SL/TP, idempotency, ledger, Testnet credentials and E2E gates pass.
+
+
+---
+
+## 243. END-TO-END TASK OWNERSHIP POLICY — 5 DECEMBER 2026
+
+- BOS directive is formalized as permanent project-wide policy in AGENTS.md. Every AI agent, model, division and worker owns each accepted task through verified completion, not merely a partial implementation, recommendation or status report.
+- Acceptance criteria must be concrete and bounded. Use DONE, IN_PROGRESS, BLOCKED or DEFERRED; never mark DONE while any in-scope criterion is unverified.
+- Required delivery loop: inspect → implement → test/security checks → diff review → independent QA where required → resolve findings → update docs → PR/integration → authorized merge → deployment verification when in scope.
+- No silent WIP: checkpoints must record branch/PR/head SHA, verified criteria, failed/pending checks, evidence, blocker owner, recovery steps and one next action. Resolve blockers proactively; continue safe independent work while external approval/access is pending.
+- BOS-facing reporting is outcome-first: normally report after full task closure; interim reporting is reserved for critical blockers or a precise approval/access requirement. Never conflate GitHub commit, merge, CI, Hostless Build, LIVE or active worker status.
+- Safety boundaries are unchanged: no new authority for paid spend, credential/admin permission changes, destructive production actions, risky migrations, live trading, withdrawals, transfers or V2-to-V3 LIVE replacement.
+- First integrated on develop by PR #324 (merge SHA bcb4dd235b04c2f3483e0cc2e84a8ee718f64800), then its merge evidence was recorded by PR #325 (merge SHA 21fb8bd3d26218a89c3878b3b6cc872a8d85796b). Exact-head tests, TypeScript, disposable PostgreSQL/NEXUS integration checks, branch source policy, Gitleaks and Trivy passed; post-merge test/security workflows passed.
+- This branch ports the same policy additively to main so agents bootstrapping from the production branch also receive it. Documentation only; no application/runtime, production data, secrets, deployment, trading or financial behavior changed.
+- NEXT: open the narrow main-release PR from this hotfix branch, pass exact-head release checks, merge under existing branch rules, then verify policy presence on main. No Hostless deployment is required for this docs-only change.
