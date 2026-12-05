@@ -209,3 +209,14 @@
 - Tests now recreate PaperDurableStore over same dir after commit and after injected rename failure. Successful commit recovers exactly once; failed commit leaves no partial effects after restart.
 - Fixed Quant history SQL JSONB key count portability and stale-CAS test fixture; PostgreSQL smoke now passes.
 - PR remains draft/unmerged. No production deployment or worker enablement; Div01/05 review + separate BOS approval still required.
+
+
+## 2026-12-05 — Paper Trading compatibility blockers resolved (PR #343 merged)
+
+- PR #343 merged into `develop` as `4dbc4d57a16f18709d2de431c8ed7be38a192d92`; tested head `5daffad1c8c814c3b8623d8628469b4cb7a4b631`.
+- **Atomic persistence:** successful paper cycles now commit intent, actual fill and resulting engine state as one durable cycle envelope locally; canonical Supabase path uses `nexus_commit_paper_cycle` in one transaction. Replay requires the complete committed effect; partial legacy split records fail closed.
+- **Actual quantity:** fill quantity is sourced from `PaperExecutionEngine` position/trade quantity, never derived from alpha/confidence score. ENTRY reads the actual open position; EXIT reads the closed trade quantity.
+- **Consistent accounting:** engine execution price is authoritative; quantity × entry execution price must equal notional; notional = margin × leverage; leverage capped at 10x; gross notional capped at 10% of $10,000 paper starting capital; fee and adverse slippage are computed per side on rounded execution prices. LONG/SHORT/EXIT and gross/net PnL are checked by both durable store and SQL RPC.
+- **Validation on exact tested head:** 596/596 Node tests; strict TypeScript; canonical NEXUS Edge Deno; Python offline suite; disposable PostgreSQL full migration chain including Paper ledger, Quant history and protection schema; Gitleaks; Trivy; browser bundle; branch-source policy — all passed.
+- **Activation boundary:** merge to `develop` only. No production Supabase migration applied, no Edge Function deployment, no scheduler/control/agent-manifest change, no `NEXUS_PAPER_WORKER_ENABLED` flag set, no paper task enqueued, and no exchange calls/live orders/withdrawals. Worker remains OFF. The SQL/Edge path is implemented but not deployed or activated.
+- **Next gate before any paper-worker activation:** independent Divisi 01/05 QA; verify target-environment runtime controls and Division 04 capability; perform a bounded paper-only drill with crash/restart, lease/fencing, kill-switch and replay checks; require separate BOS approval before production migration/Edge deployment and setting the opt-in flag. Live trading and withdrawals remain OFF.
