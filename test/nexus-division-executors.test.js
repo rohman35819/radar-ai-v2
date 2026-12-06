@@ -9,7 +9,7 @@ const { executeDivisionTask, EXECUTION_SCHEMA } = await import(
 );
 
 const base=(code)=>({division_code:code,task_type:'division.audit',goal:'audit aman',correlation_id:'corr-1'});
-const health={divisions:Array.from({length:8},(_,i)=>({
+const health={runtime:{worker_enabled:true,paused:false,kill_switch:false,daily_budget_usd:0,max_concurrency:1,autonomy_stage:1},divisions:Array.from({length:8},(_,i)=>({
  division_code:String(i+1).padStart(2,'0'),agents:1,agent_status:'approved',
  last_task_status:'succeeded',last_result_at:'2026-12-06T00:00:00Z',failed_tasks_24h:0,
  pending_escalations:0,messages_24h:2,
@@ -56,7 +56,10 @@ test('division 03 fails closed on unsafe exchange contract and missing credentia
 
 test('division 04 and 07/08 report insufficient data instead of inventing results',()=>{
  assert.equal(executeDivisionTask(base('04'),{}).status,'INSUFFICIENT_DATA');
- assert.equal(executeDivisionTask(base('07'),{memoryStats:{stale:2,approved:3,division_records:8,shared:1}}).findings[0].code,'MEMORY_SCOPES');
+ const memoryAudit=executeDivisionTask(base('07'),{memoryStats:{stale:2,approved:3,proposed:1,division_records:8,shared:1,missing_source_ref:1,missing_source_revision:2,missing_provenance:1},memoryRecords:[{source_ref:'nexus://decision/1',source_revision:'abc',sensitivity:'internal',content:'private detail'}]});
+ assert.equal(memoryAudit.findings[0].code,'MEMORY_SCOPES');
+ assert.ok(memoryAudit.findings.some(f=>f.code==='MEMORY_PROVENANCE_GAPS'));
+ assert.ok(!JSON.stringify(memoryAudit).includes('private detail'));
  assert.equal(executeDivisionTask(base('08'),{knowledgeDocs:[]}).status,'INSUFFICIENT_DATA');
  const redacted=executeDivisionTask(base('08'),{knowledgeDocs:[{title:'api key: SECRET123',source_uri:'nexus://doc'}]});
  assert.ok(!JSON.stringify(redacted).includes('SECRET123'));
@@ -67,7 +70,13 @@ test('division 05 and 06 surface real health gaps without claiming deployment',(
  const qa=executeDivisionTask(base('05'),{health:{divisions:degraded}});
  assert.ok(qa.findings.some(f=>f.code==='AGENT_MISSING'));
  assert.ok(qa.findings.some(f=>f.code==='RECENT_FAILURES'));
- const platform=executeDivisionTask(base('06'),{health:{divisions:degraded}});
- assert.equal(platform.status,'INSUFFICIENT_DATA');
+ const platform=executeDivisionTask(base('06'),{health:{...health,divisions:degraded}});
+ assert.equal(platform.status,'EXECUTED_PROPOSAL');
  assert.ok(platform.blockers.includes('REGISTRY_INCOMPLETE'));
+ assert.ok(platform.findings.some(f=>f.code==='WORKER_CONTROLS'));
+ const noControls=executeDivisionTask(base('06'),{health:{divisions:health.divisions}});
+ assert.equal(noControls.status,'INSUFFICIENT_DATA');
+ assert.ok(noControls.blockers.includes('RUNTIME_CONTROLS_UNAVAILABLE'));
+ const unsafe=executeDivisionTask(base('06'),{health:{...health,runtime:{...health.runtime,daily_budget_usd:1}}});
+ assert.ok(unsafe.blockers.includes('UNSAFE_RUNTIME_CONTROLS'));
 });

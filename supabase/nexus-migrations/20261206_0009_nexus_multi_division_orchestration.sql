@@ -4,39 +4,32 @@
 -- change permissions, read secrets, submit an order, or withdraw in this migration.
 begin;
 
--- 1. Agent registry: one approved agent per division 01-08.
---    Division 04 keeps the exact Quant capability manifest used by nexus_enqueue_task.
+-- 1. Proposed agent registry. Existing approved Division 04 Quant agent remains unchanged.
+-- New division identities are proposals; this migration does not grant agent approval.
 insert into nexus.agents(division_code,name,version,status,capability_manifest,permission_profile_id,prompt_revision)
 values
- ('01','Security & Reliability Agent','1.0.0','approved',
+ ('01','Security & Reliability Agent','1.0.0','proposed',
   '{"read_repository":true,"audit_security":true,"propose_patch":true,"merge_code":false,"change_permissions":false,"read_secrets":false,"deploy":false,"execute_trade":false,"withdraw":false}'::jsonb,
   'division-01-observe-propose-v1','division-01@2026-12-06'),
- ('02','Intelligence & UI/UX Agent','1.0.0','approved',
+ ('02','Intelligence & UI/UX Agent','1.0.0','proposed',
   '{"read_repository":true,"ai_research":true,"evaluate_prompt":true,"edit_frontend":true,"propose_patch":true,"change_api_contract":false,"merge_code":false,"read_secrets":false,"deploy":false,"execute_trade":false,"withdraw":false}'::jsonb,
   'division-02-intelligence-ui-observe-v1','division-02@2026-12-06'),
- ('03','Exchange & Trading Systems Agent','1.0.0','approved',
+ ('03','Exchange & Trading Systems Agent','1.0.0','proposed',
   '{"read_public_market":true,"read_account_readonly":true,"submit_order":false,"withdraw":false,"change_api_keys":false,"merge_code":false,"read_secrets":false,"deploy":false}'::jsonb,
   'division-03-readonly-v1','division-03@2026-12-06'),
- ('04','Quant Trading Agent','1.0.0','approved',
-  '{"read_public_market":true,"run_quant_engine":true,"propose_signal":false,"paper_trade":false,"read_private_account":false,"execute_trade":false,"withdraw":false}'::jsonb,
-  'quant-research-readonly-v1','quant-engine@develop-d32fbae'),
- ('05','QA Testing & DevOps Agent','1.0.0','approved',
+ ('05','QA Testing & DevOps Agent','1.0.0','proposed',
   '{"run_tests":true,"verify_ci":true,"independent_qa":true,"merge_code":false,"approve_release":false,"deploy":false,"read_secrets":false,"execute_trade":false,"withdraw":false}'::jsonb,
   'division-05-qa-observe-v1','division-05@2026-12-06'),
- ('06','Agent Platform Orchestrator Agent','1.0.0','approved',
+ ('06','Agent Platform Orchestrator Agent','1.0.0','proposed',
   '{"read_queue":true,"enqueue_task":true,"route_task":true,"read_agent_messages":true,"change_runtime_controls":false,"change_permissions":false,"deploy":false,"read_secrets":false,"execute_trade":false,"withdraw":false}'::jsonb,
   'division-06-orchestrator-observe-v1','division-06@2026-12-06'),
- ('07','Knowledge & Memory Agent','1.0.0','approved',
+ ('07','Knowledge & Memory Agent','1.0.0','proposed',
   '{"read_knowledge":true,"propose_memory":true,"approve_memory":false,"read_cross_division_memory":false,"merge_code":false,"read_secrets":false,"deploy":false,"execute_trade":false,"withdraw":false}'::jsonb,
   'division-07-memory-observe-v1','division-07@2026-12-06'),
- ('08','Procurement & Tools Agent','1.0.0','approved',
+ ('08','Procurement & Tools Agent','1.0.0','proposed',
   '{"research_tools":true,"recommend_vendor":true,"activate_paid_service":false,"store_credentials":false,"merge_code":false,"read_secrets":false,"deploy":false,"execute_trade":false,"withdraw":false}'::jsonb,
   'division-08-research-observe-v1','division-08@2026-12-06')
-on conflict(division_code,name,version) do update set
- status='approved',capability_manifest=excluded.capability_manifest,
- permission_profile_id=excluded.permission_profile_id,
- prompt_revision=excluded.prompt_revision,updated_at=now()
-where nexus.agents.status<>'retired';
+on conflict(division_code,name,version) do nothing;
 
 do $$
 begin
@@ -47,8 +40,13 @@ begin
       or capability_manifest->>'execute_trade'='true' or capability_manifest->>'withdraw'='true'
       or capability_manifest->>'activate_paid_service'='true'
  ) then raise exception 'registered agent has a forbidden capability'; end if;
- if (select count(distinct division_code) from nexus.agents where status='approved' and division_code ~ '^0[1-8]$')<>8 then
-   raise exception 'not all eight divisions have an approved agent';
+ if (select count(distinct division_code) from nexus.agents
+   where status='proposed' and division_code in ('01','02','03','05','06','07','08'))<>7 then
+   raise exception 'seven new division agents must remain proposed';
+ end if;
+ if not exists(select 1 from nexus.agents where division_code='04' and status='approved'
+   and capability_manifest->>'run_quant_engine'='true') then
+   raise exception 'existing approved Quant agent must remain unchanged';
  end if;
 end $$;
 
@@ -57,7 +55,7 @@ select 'owner','BOS','agent.registered','agent',a.id::text,'success',gen_random_
  jsonb_build_object('division_code',a.division_code,'name',a.name,'version',a.version,
   'capabilities',a.capability_manifest,'mode','observe_propose_only')
 from nexus.agents a
-where a.status='approved' and a.division_code ~ '^0[1-8]$'
+where a.status in ('proposed','approved') and a.division_code ~ '^0[1-8]$'
  and not exists(
   select 1 from nexus.audit_events e
   where e.action='agent.registered' and e.entity_type='agent' and e.entity_id=a.id::text
@@ -67,8 +65,8 @@ where a.status='approved' and a.division_code ~ '^0[1-8]$'
 insert into nexus.memory_records
  (owner_subject,memory_type,content,scope,scope_id,sensitivity,approval_status,
   source_ref,source_revision,approved_by,approved_at,verified_at,valid_from,provenance)
-select 'project:radar-ai-v2','division_charter',v.content,'division','div-'||v.code,'internal','approved',
- 'nexus://division-charter/'||v.code||'@2026-12-06','2026-12-06','BOS',now(),now(),now(),'{"source":"RADAR_AI_MASTER_CONTEXT.md#35"}'::jsonb
+select 'project:radar-ai-v2','division_charter',v.content,'division','div-'||v.code,'internal','proposed',
+ 'nexus://division-charter/'||v.code||'@2026-12-06','2026-12-06',null,null,null,now(),'{"source":"RADAR_AI_MASTER_CONTEXT.md#35"}'::jsonb
 from (values
  ('01','Divisi 01 Security & Reliability: audit keamanan, autentikasi, validasi input, rate limit, secrets, storage, backup, pemulihan. Hanya observasi dan proposal; tidak mengubah izin, secret, atau lingkungan produksi.'),
  ('02','Divisi 02 Intelligence & UI/UX: riset AI, prompt, AI Council/Workspace/Command Center, berita, dan evaluasi kualitas output; juga dashboard, halaman, navigasi, responsivitas, dan aksesibilitas. Pertahankan semua menu dan kontrak API yang ada; perubahan API perlu koordinasi direktur.'),
@@ -89,8 +87,8 @@ insert into nexus.memory_records
   source_ref,source_revision,approved_by,approved_at,verified_at,valid_from,provenance)
 select 'project:radar-ai-v2','org_charter',
  'NEXUS menghubungkan 8 divisi (01-08) melalui satu registry, satu task queue, orchestrator Divisi 06, memory scope division:<code> + shared, dan agent_messages. Mode awal observasi/proposal. Tailor semua laporan dengan sapaan BOS. Semua aksi produksi, perubahan izin/secret, pembayaran, deploy berisiko, trading live, dan withdrawal butuh persetujuan BOS. Business rules: AGENTS.md dan RADAR_AI_MASTER_CONTEXT.md section 35.',
- 'project','radar-ai-v2','internal','approved',
- 'nexus://org-charter@2026-12-06','2026-12-06','BOS',now(),now(),now(),'{"source":"AGENTS.md"}'::jsonb
+ 'project','radar-ai-v2','internal','proposed',
+ 'nexus://org-charter@2026-12-06','2026-12-06',null,null,null,now(),'{"source":"AGENTS.md"}'::jsonb
 where not exists(
  select 1 from nexus.memory_records m where m.source_ref='nexus://org-charter@2026-12-06'
 );
@@ -449,7 +447,7 @@ create or replace function public.nexus_enqueue_task(
 ) returns uuid language plpgsql security definer set search_path=pg_catalog,nexus as $function$
 declare v_id uuid; v_agent_id uuid; v_division text; v_orchestrated boolean := false;
 begin
- if p_task_type not in ('knowledge.ingest','knowledge.approve','system.healthcheck','quant.analyze',
+ if p_task_type not in ('knowledge.ingest','system.healthcheck','quant.analyze',
    'division.audit','division.research','orchestration.handoff') then raise exception 'task type not allowlisted'; end if;
  if p_requested_by is null or length(trim(p_requested_by)) not between 1 and 128
   or p_idempotency_key is null or length(trim(p_idempotency_key)) not between 1 and 160 then

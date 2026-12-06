@@ -5018,3 +5018,25 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Security: all executors are proposal-only; no merge, deploy, permission change, secret read, order, withdrawal or paid provider. Output is redacted and bounded, first-wins results prevent duplicate execution, and all mutations are audited.
 - Verification: targeted 17/17; full `npm test` **608/608**; full CI SQL chain **38/38 files PASS** on disposable PostgreSQL 18.7 (including both new smokes); Edge Function syntax parse clean; `git diff --check` clean. Exact-head CI on postgres:16 still required after PR creation.
 - Blockers: PR creation remains blocked by the token's missing `createPullRequest` scope; manual compare URL `https://github.com/rohman35819/radar-ai-v2/compare/develop...feat/nexus-multi-division-orchestration`. Production apply/deploy and live verification require explicit BOS approval and were NOT performed. Manual divisional review: not performed (temporary override).
+
+
+## 242. NEXUS multi-division safety and memory completion follow-up (6 December 2026)
+
+### Verified production boundary
+- PR #346 merged the Grok multi-division implementation into `develop` at `3571c375`; it did not reach `main` or Supabase production.
+- Read-only live inspection: `nexus-chat` v28, `nexus-agent-runtime` v19, `nexus-quant-agent` v3; scheduled worker cron runs every minute and the last five runs succeeded. Controls: worker enabled, pause=false, kill_switch=false, daily budget USD 0, concurrency 1, autonomy stage 1.
+- The live worker allowlist remains only `system.healthcheck`, `knowledge.ingest`, and `quant.analyze`. Production lacks the proposed `agent_messages`, `task_results`, `escalations`, and `routine_schedules` tables. No migration or Edge Function deployment from PR #346 was applied.
+- Live trading and withdrawals remain OFF.
+
+### Findings and corrective implementation
+- The un-deployed develop migration auto-approved seven new agents and their memory charters, attempted to overwrite the existing approved Division 04 Quant agent, and reintroduced `knowledge.approve` into queue admission. Quant execution also retained silent BTCUSDT/H1 defaults. Division 06 reported static worker claims rather than live controls; Division 07 only counted memory and did not retrieve owner/division-scoped records.
+- PR #349: `fix/nexus-division-execution-guardrails`, based on `develop`. New agents and charters remain proposed; existing Division 04 is preserved; `knowledge.approve` is removed; no-target fan-out returns `NO_APPROVED_AGENTS`; Divisi 06 reads real runtime controls; Divisi 07 reads only approved in-scope memory and audits provenance without exposing content; memory statistics are project-scoped; Quant requires explicit supported symbol/timeframe end-to-end.
+- The persistent worker handoff protocol from superseded PR #340 was preserved in `docs/persistent-worker-handoff-protocol.md`. PR #340 was closed after its unique document was carried into this develop-based branch.
+
+### Exact-head validation and release boundary
+- Code/test commit `68da46a8907d01f25572eb26d7e057670f25fb90`: PR test workflow #47663004261 passed — Node tests **614/614**, Python **60 tests (8 skipped)**, strict TypeScript and Deno checks, full disposable PostgreSQL 16 migration/smoke chain including migrations 0009/0010, and Branch Source Policy.
+- Security workflow #47663004418 passed Gitleaks and Trivy on the same exact code/test SHA.
+- Shared-memory compaction commit `09ee5f39614345afd69bc77515e830cb67b9bb44` is documentation-only; rerun exact-head CI/security on the final PR head before marking ready or merging. Manual divisional review was not performed; automated PostgreSQL, type, test and security gates are the objective controls.
+- PR #349 remains Draft. No production migration, agent approval, Edge deployment, paid resource, order, or withdrawal was performed. Do not release all of `develop` to `main`.
+
+**NEXT TASK:** verify final-head CI/security on PR #349, inspect mergeability and complete self-review, then merge to `develop` only if all gates remain green. Production migration/deployment and promotion of proposed agents require separate explicit BOS approval.

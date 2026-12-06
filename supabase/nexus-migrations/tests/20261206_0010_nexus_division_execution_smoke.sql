@@ -6,6 +6,8 @@ declare v_owner constant text:='smoke-owner-0010';
  v_escalation uuid; v_health jsonb; v_multi jsonb; v_report jsonb; v_routine uuid;
 begin
  insert into nexus.conversations(id,owner_subject,title,status) values(gen_random_uuid(),v_owner,'execution smoke','active');
+ -- Test-only approval fixture; production migration leaves new division agents proposed.
+ update nexus.agents set status='approved' where division_code in ('01','05','06','07') and status='proposed';
  perform public.nexus_set_runtime_controls(true,false,false,1::smallint,1::smallint,0::numeric,
   'execution-smoke','division execution smoke');
 
@@ -53,7 +55,10 @@ begin
  -- Live health and memory statistics.
  v_health:=public.nexus_division_health(v_owner);
  if jsonb_array_length(v_health->'divisions')<>8 then raise exception 'division health coverage failed'; end if;
- if jsonb_typeof(public.nexus_memory_stats())<>'object' then raise exception 'memory stats failed'; end if;
+ if (v_health->'runtime'->>'max_concurrency')::integer<>1
+  or (v_health->'runtime'->>'daily_budget_usd')::numeric<>0 then raise exception 'runtime controls health failed'; end if;
+ if jsonb_typeof(public.nexus_memory_stats())<>'object'
+  or not (public.nexus_memory_stats() ? 'missing_source_revision') then raise exception 'memory stats failed'; end if;
 
  -- Fan-out to three divisions and consolidated report by correlation id.
  v_multi:=public.nexus_orchestrate_multi(v_owner,'koordinasikan audit keamanan, QA, dan memori proyek',

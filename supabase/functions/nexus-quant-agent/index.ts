@@ -8,7 +8,7 @@ const db = supabaseUrl && serviceKey ? createClient(supabaseUrl, serviceKey, { a
 const ENGINE_VERSION = "quant-engine-b45-v1";
 const MIN_READY_SIGNAL_FORMULAS = 20;
 const MIN_READY_SIGNAL_WEIGHT_COVERAGE = 0.5;
-const ALLOWED_SYMBOLS = new Set(["BTCUSDT", "ETHUSDT"]);
+const SYMBOL_PATTERN = /^[A-Z0-9]{2,15}USDT$/;
 const ALLOWED_TIMEFRAMES = new Set(["M5", "M15", "M30", "H1", "H4", "D1"]);
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
@@ -71,12 +71,12 @@ Deno.serve(async (req: Request) => {
     body = value as Record<string, unknown>;
   } catch { return reply({ error: "INVALID_JSON" }, 400); }
 
-  const symbol = typeof body.symbol === "string" ? body.symbol.toUpperCase() : "BTCUSDT";
-  const timeframe = typeof body.timeframe === "string" ? body.timeframe.toUpperCase() : "H1";
+  const symbol = typeof body.symbol === "string" ? body.symbol.toUpperCase() : "";
+  const timeframe = typeof body.timeframe === "string" ? body.timeframe.toUpperCase() : "";
   const taskId = typeof body.task_id === "string" ? body.task_id : "";
   const worker = typeof body.worker === "string" ? body.worker : "";
   const fencingToken = typeof body.fencing_token === "number" ? body.fencing_token : 0;
-  if (!ALLOWED_SYMBOLS.has(symbol)) return reply({ error: "SYMBOL_NOT_ALLOWED" }, 400);
+  if (!SYMBOL_PATTERN.test(symbol)) return reply({ error: "SYMBOL_NOT_ALLOWED" }, 400);
   if (!ALLOWED_TIMEFRAMES.has(timeframe)) return reply({ error: "TIMEFRAME_NOT_ALLOWED" }, 400);
   if (!db) return reply({ error: "QUANT_HISTORY_STORE_UNAVAILABLE" }, 503);
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(taskId)
@@ -89,14 +89,17 @@ Deno.serve(async (req: Request) => {
     const intervalMs = ({ "5m": 300000, "15m": 900000, "30m": 1800000, "1h": 3600000, "4h": 14400000, "1d": 86400000 } as Record<string, number>)[interval];
     if (!intervalMs) return reply({ error: "TIMEFRAME_NOT_SUPPORTED" }, 400);
     const now = Date.now(), base = "https://fapi.binance.com/fapi/v1";
-    const [btcRaw, ethRaw, tickerRaw, depthRaw] = await Promise.all([
-      fetchJson(base + "/klines?symbol=BTCUSDT&interval=" + interval + "&limit=250"),
-      fetchJson(base + "/klines?symbol=ETHUSDT&interval=" + interval + "&limit=250"),
+    const btcRequest = fetchJson(base + "/klines?symbol=BTCUSDT&interval=" + interval + "&limit=250");
+    const ethRequest = fetchJson(base + "/klines?symbol=ETHUSDT&interval=" + interval + "&limit=250");
+    const targetRequest = symbol === "BTCUSDT" ? btcRequest : symbol === "ETHUSDT" ? ethRequest
+      : fetchJson(base + "/klines?symbol=" + symbol + "&interval=" + interval + "&limit=250");
+    const [btcRaw, ethRaw, targetRaw, tickerRaw, depthRaw] = await Promise.all([
+      btcRequest, ethRequest, targetRequest,
       fetchJson(base + "/ticker/bookTicker?symbol=" + symbol),
       fetchJson(base + "/depth?symbol=" + symbol + "&limit=100"),
     ]);
     const btc = parseCandles(btcRaw, intervalMs, now), eth = parseCandles(ethRaw, intervalMs, now);
-    const candles = symbol === "BTCUSDT" ? btc : eth;
+    const candles = parseCandles(targetRaw, intervalMs, now);
     const ticker = parseTicker(tickerRaw, symbol);
     const orderBook = parseOrderBook(depthRaw);
     const engine = createDefaultEngine();

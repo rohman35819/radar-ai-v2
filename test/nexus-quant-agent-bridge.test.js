@@ -54,9 +54,10 @@ test("NEXUS injects a live server-verified agent/queue/exchange snapshot",()=>{
  assert.match(chat,/NO_NEXUS_SCOPED_ORDER_CREDENTIALS_VERIFIED/);
 });
 test("NEXUS dispatch intent recognizes explicit connect Quant automation requests",()=>{
- const chat=read("supabase/functions/nexus-chat/index.ts");
- assert.match(chat,/sambungkan/);
- assert.match(chat,/otomatisasi/);
+ const parser=read("supabase/functions/nexus-chat/quant-request.mjs");
+ assert.match(parser,/sambungkan|hubungkan/);
+ assert.match(parser,/otomatisasi/);
+ assert.match(parser,/symbol_or_timeframe_missing/);
 });
 
 

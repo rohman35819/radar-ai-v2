@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { askWithFreeProviderFallback } from "./providers.mjs";
+import { extractQuantRequest } from "./quant-request.mjs";
 const url=Deno.env.get("SUPABASE_URL")??"";
 const anonKey=Deno.env.get("SUPABASE_ANON_KEY")??"";
 const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")??"";
@@ -153,36 +154,41 @@ Deno.serve(async(req:Request)=>{
  if(prepareError)return reply({error:"conversation_prepare_failed"},500);
  const row=Array.isArray(prepared)?prepared[0]:prepared;if(!row?.conversation_id||!Number.isSafeInteger(Number(row.user_sequence_no)))return reply({error:"conversation_prepare_invalid_response"},500);
  const conversationId=row.conversation_id as string;const userSequenceNo=Number(row.user_sequence_no);const prior=Array.isArray(row.prior_messages)?row.prior_messages:[];
- const quantRunRequested=/(?:jalankan|mulai|scan|analisis|analisa|evaluasi)\s+(?:analisis\s+)?quant(?:\s+trading)?|(?:sambungkan|hubungkan)\b.{0,80}\b(?:quant|trading|otomatisasi)|\botomatisasi\b.{0,80}\b(?:trading|quant)/i.test(content);
+ const quantRequest=extractQuantRequest(content,prior as Array<{role:string;content:string}>);
+ const quantRunRequested=quantRequest.shouldDispatch;
  let quantDispatchEvidence="";
  if(quantRunRequested){
-  const symbol=/\bETHUSDT\b/i.test(content)?"ETHUSDT":"BTCUSDT";
-  const timeframeMatch=content.match(/\b(M5|M15|M30|H1|H4|D1)\b/i);
-  const timeframe=timeframeMatch?timeframeMatch[1].toUpperCase():"H1";
-  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(owner+"|"+conversationId+"|"+content));
-  const idempotencyKey="quant-analyze-"+Array.from(new Uint8Array(digest)).map((v)=>v.toString(16).padStart(2,"0")).join("");
-  const {data:taskId,error:enqueueError}=await db.rpc("nexus_enqueue_task",{
-   p_task_type:"quant.analyze",p_requested_by:owner,p_idempotency_key:idempotencyKey,
-   p_input_ref:JSON.stringify({symbol,timeframe}),p_priority:50
-  });
-  if(enqueueError||typeof taskId!=="string"){
-   quantDispatchEvidence="NOT DISPATCHED: queue rejected the Quant analysis request.";
+  const symbol=quantRequest.symbol!;
+  const timeframe=quantRequest.timeframe!;
+  const allowedTimeframes=new Set(["M5","M15","M30","H1","H4","D1"]);
+  if(!/^[A-Z0-9]{2,15}USDT$/.test(symbol)||!allowedTimeframes.has(timeframe)){
+   quantDispatchEvidence="NOT DISPATCHED: symbol or timeframe is not supported.";
   }else{
-   quantDispatchEvidence="QUEUED task "+taskId+" for "+symbol+" "+timeframe+".";
-   try{
-    const tick=await fetch(url+"/functions/v1/nexus-agent-runtime",{
-     method:"POST",headers:{"Authorization":"Bearer "+serviceKey,"apikey":serviceKey,"Content-Type":"application/json"},
-     body:JSON.stringify({action:"worker_tick",worker_id:"nexus-chat-quant-dispatch"}),
-     signal:AbortSignal.timeout(20000)
-    });
-    const tickBody=await tick.json().catch(()=>({})) as Record<string,unknown>;
-    if(tick.ok&&tickBody.worked===true&&tickBody.task_id===taskId){
-     quantDispatchEvidence="EXECUTED task "+taskId+"; "+String(tickBody.detail??"result stored in task record")+".";
-    }else if(!tick.ok){
-     quantDispatchEvidence="QUEUED task "+taskId+"; immediate worker trigger unavailable, scheduled worker will retry.";
+   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(owner+"|"+conversationId+"|"+symbol+"|"+timeframe+"|"+content));
+   const idempotencyKey="quant-analyze-"+Array.from(new Uint8Array(digest)).map((v)=>v.toString(16).padStart(2,"0")).join("");
+   const {data:taskId,error:enqueueError}=await db.rpc("nexus_enqueue_task",{
+    p_task_type:"quant.analyze",p_requested_by:owner,p_idempotency_key:idempotencyKey,
+    p_input_ref:JSON.stringify({symbol,timeframe}),p_priority:50
+   });
+   if(enqueueError||typeof taskId!=="string"){
+    quantDispatchEvidence="NOT DISPATCHED: queue rejected the Quant analysis request.";
+   }else{
+    quantDispatchEvidence="QUEUED task "+taskId+" for "+symbol+" "+timeframe+".";
+    try{
+     const tick=await fetch(url+"/functions/v1/nexus-agent-runtime",{
+      method:"POST",headers:{"Authorization":"Bearer "+serviceKey,"apikey":serviceKey,"Content-Type":"application/json"},
+      body:JSON.stringify({action:"worker_tick",worker_id:"nexus-chat-quant-dispatch"}),
+      signal:AbortSignal.timeout(20000)
+     });
+     const tickBody=await tick.json().catch(()=>({})) as Record<string,unknown>;
+     if(tick.ok&&tickBody.worked===true&&tickBody.task_id===taskId){
+      quantDispatchEvidence="EXECUTED task "+taskId+"; "+String(tickBody.detail??"result stored in task record")+".";
+     }else if(!tick.ok){
+      quantDispatchEvidence="QUEUED task "+taskId+"; immediate worker trigger unavailable, scheduled worker will retry.";
+     }
+    }catch{
+     quantDispatchEvidence="QUEUED task "+taskId+"; immediate worker trigger timed out, scheduled worker will retry.";
     }
-   }catch{
-    quantDispatchEvidence="QUEUED task "+taskId+"; immediate worker trigger timed out, scheduled worker will retry.";
    }
   }
  }
