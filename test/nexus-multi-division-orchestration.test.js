@@ -14,7 +14,7 @@ test('new divisions are registered as proposals without auto-approving agents or
  }
  assert.ok(!migration.includes("('04','Quant Trading Agent'"),'existing approved Quant agent must not be overwritten');
  assert.match(migration,/status='proposed'/);
- assert.match(migration,/approval_status='proposed'/);
+ assert.ok(migration.includes("'internal','proposed'"),'division charters must remain proposals');
  assert.doesNotMatch(migration,/knowledge\.approve/);
  for(const forbidden of ['"merge_code":true','"deploy":true','"change_permissions":true','"read_secrets":true','"execute_trade":true','"withdraw":true','"activate_paid_service":true']){
   assert.ok(!migration.includes(forbidden),`forbidden capability ${forbidden} was granted`);
