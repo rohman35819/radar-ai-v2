@@ -3,9 +3,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { buildPlatformSnapshot } = require('../supabase/functions/nexus-chat/platform-status.mjs');
+const loadPlatformStatus = () => import('../supabase/functions/nexus-chat/platform-status.mjs');
 
-test('registry access failure is partial, not a platform-wide outage', () => {
+test('registry access failure is partial, not a platform-wide outage', async () => {
+  const { buildPlatformSnapshot } = await loadPlatformStatus();
   const snapshot = buildPlatformSnapshot(null, { code: '42501', message: 'forbidden' });
   assert.equal(snapshot.status, 'PARTIAL');
   assert.equal(snapshot.registry_status, 'ACCESS_SCOPE_BLOCKED');
@@ -14,7 +15,8 @@ test('registry access failure is partial, not a platform-wide outage', () => {
   assert.doesNotMatch(JSON.stringify(snapshot), /"status":"UNAVAILABLE"/);
 });
 
-test('successful registry response retains verified agent, task and safety fields', () => {
+test('successful registry response retains verified agent, task and safety fields', async () => {
+  const { buildPlatformSnapshot } = await loadPlatformStatus();
   const snapshot = buildPlatformSnapshot({
     generated_at: '2026-12-07T00:00:00Z',
     runtime: { worker_enabled: false, paused: true, kill_switch: true, daily_budget_usd: 0 },
