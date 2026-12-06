@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { askWithFreeProviderFallback } from "./providers.mjs";
 import { extractQuantRequest } from "./quant-request.mjs";
-import { buildPlatformSnapshot } from "./platform-status.mjs";
+import { buildPlatformSnapshot, guardPlatformClaims } from "./platform-status.mjs";
 const url=Deno.env.get("SUPABASE_URL")??"";
 const anonKey=Deno.env.get("SUPABASE_ANON_KEY")??"";
 const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")??"";
@@ -171,7 +171,7 @@ Deno.serve(async(req:Request)=>{
   const missing=code==="provider_not_configured";
   return reply({error:missing?"provider_not_configured":"provider_request_failed",provider_attempts:attempts,conversation_id:conversationId,user_message_saved:true},missing?503:502);
  }
- const answer=providerResult.answer;
+ const answer=guardPlatformClaims(providerResult.answer,platformSnapshot);
  const {data:saved,error:saveError}=await db.rpc("nexus_complete_chat",{p_owner_subject:owner,p_conversation_id:conversationId,p_user_sequence_no:userSequenceNo,p_answer:answer});
  if(saveError||saved!==true)return reply({error:"assistant_reply_persist_failed",conversation_id:conversationId},500);
  return reply({conversation_id:conversationId,provider:providerResult.provider,model:providerResult.model,provider_attempts:providerResult.attempts,answer,...(quantTaskId?{quant_task_id:quantTaskId,quant_task_status:quantTaskStatus}:{}),knowledge_items_used:knowledge?.length??0,memory_items_used:memory.length});
