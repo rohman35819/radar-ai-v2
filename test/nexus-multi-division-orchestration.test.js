@@ -16,6 +16,7 @@ test('all eight divisions are registered with observation/propose-only capabilit
  }
  assert.match(migration,/count\(distinct division_code\).*<>8|<>8/);
  assert.match(migration,/nexus\.agents\.status<>'retired'/);
+ assert.ok(migration.includes("'02','Intelligence & UI/UX Agent'"),'division 02 must cover Intelligence and UI/UX');
 });
 
 test('orchestrator, scoped memory and agent communication RPCs are defined and service-role only',()=>{

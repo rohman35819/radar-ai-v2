@@ -29,14 +29,17 @@ begin
  if v_route.division_code<>'04' or v_route.task_type<>'quant.analyze' then
   raise exception 'division 04 quant routing failed'; end if;
  select * into v_route from public.nexus_orchestration_route('perbaiki sidebar dashboard mobile');
- if v_route.division_code<>'02' then raise exception 'division 02 routing failed'; end if;
+ if v_route.division_code<>'02' then raise exception 'division 02 UI routing failed'; end if;
+ select * into v_route from public.nexus_orchestration_route('evaluasi kualitas prompt AI Council dan berita');
+ if v_route.division_code<>'02' or v_route.confidence<>'high' then
+  raise exception 'division 02 intelligence routing failed'; end if;
  select * into v_route from public.nexus_orchestration_route('tarik dana withdrawal ke dompet');
  if not v_route.owner_approval_required then raise exception 'high-risk gate failed'; end if;
 
  -- Safe dispatch creates a task plus a handoff message.
  v_report:=public.nexus_orchestrate(v_owner,'audit keamanan autentikasi dan rate limit',50::smallint);
  if v_report->>'status'<>'ROUTED' or v_report->>'division_code'<>'01' then
-  raise exception 'orchestration dispatch failed: '||v_report::text; end if;
+  raise exception 'orchestration dispatch failed: %', v_report::text; end if;
  v_task:=(v_report->>'task_id')::uuid;
  select * into v_taskrow from nexus.tasks where id=v_task;
  if v_taskrow.status<>'queued' or v_taskrow.autonomy_stage<>'propose'

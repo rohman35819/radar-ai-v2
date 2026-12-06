@@ -11,9 +11,9 @@ values
  ('01','Security & Reliability Agent','1.0.0','approved',
   '{"read_repository":true,"audit_security":true,"propose_patch":true,"merge_code":false,"change_permissions":false,"read_secrets":false,"deploy":false,"execute_trade":false,"withdraw":false}'::jsonb,
   'division-01-observe-propose-v1','division-01@2026-12-06'),
- ('02','UI/UX & Frontend Agent','1.0.0','approved',
-  '{"read_repository":true,"edit_frontend":true,"propose_patch":true,"change_api_contract":false,"merge_code":false,"read_secrets":false,"deploy":false,"execute_trade":false,"withdraw":false}'::jsonb,
-  'division-02-observe-propose-v1','division-02@2026-12-06'),
+ ('02','Intelligence & UI/UX Agent','1.0.0','approved',
+  '{"read_repository":true,"ai_research":true,"evaluate_prompt":true,"edit_frontend":true,"propose_patch":true,"change_api_contract":false,"merge_code":false,"read_secrets":false,"deploy":false,"execute_trade":false,"withdraw":false}'::jsonb,
+  'division-02-intelligence-ui-observe-v1','division-02@2026-12-06'),
  ('03','Exchange & Trading Systems Agent','1.0.0','approved',
   '{"read_public_market":true,"read_account_readonly":true,"submit_order":false,"withdraw":false,"change_api_keys":false,"merge_code":false,"read_secrets":false,"deploy":false}'::jsonb,
   'division-03-readonly-v1','division-03@2026-12-06'),
@@ -71,7 +71,7 @@ select 'project:radar-ai-v2','division_charter',v.content,'division','div-'||v.c
  'nexus://division-charter/'||v.code||'@2026-12-06','2026-12-06','BOS',now(),now(),now(),'{"source":"RADAR_AI_MASTER_CONTEXT.md#35"}'::jsonb
 from (values
  ('01','Divisi 01 Security & Reliability: audit keamanan, autentikasi, validasi input, rate limit, secrets, storage, backup, pemulihan. Hanya observasi dan proposal; tidak mengubah izin, secret, atau lingkungan produksi.'),
- ('02','Divisi 02 UI/UX & Frontend: dashboard, halaman, navigasi, responsivitas, aksesibilitas. Pertahankan semua menu dan kontrak API yang ada; perubahan API perlu koordinasi direktur.'),
+ ('02','Divisi 02 Intelligence & UI/UX: riset AI, prompt, AI Council/Workspace/Command Center, berita, dan evaluasi kualitas output; juga dashboard, halaman, navigasi, responsivitas, dan aksesibilitas. Pertahankan semua menu dan kontrak API yang ada; perubahan API perlu koordinasi direktur.'),
  ('03','Divisi 03 Exchange & Trading Systems: Binance/Bybit read-only, identitas akun, saldo/posisi, permission API key, kontrol risiko. Withdrawal dilarang; live order OFF; jangan minta secret lewat chat.'),
  ('04','Divisi 04 Quant Trading: analisis deterministik publik, formula, sinyal proposal. Tidak ada private account, paper order, live order, atau withdrawal. [Divisi 04 adalah jalur yang sudah terverifikasi.]'),
  ('05','Divisi 05 QA, Testing & DevOps: test, CI, regresi, Hostless build/live, smoke test, rollback. Reviewer independen; jangan menyamakan commit GitHub dengan build atau aplikasi LIVE.'),
@@ -269,6 +269,7 @@ language sql stable security definer set search_path=pg_catalog,nexus as $functi
     when g ~ '(withdraw|penarikan dana|tarik dana|live trading|order nyata|api key|secret|kunci api|kredensial|deploy produksi|production deploy|pembayaran|bayar|paid|langganan berbayar)' then '06'
     when g ~ '(keamanan|security|autorisasi|otorisasi|autentikasi|authentication|rate limit|abuse|backup|pemulihan|ero fs|data_dir|audit keamanan)' then '01'
     when g ~ '(exchange|binance|bybit|saldo|balance|posisi|position|akun|account|testnet|api key exchange)' then '03'
+    when g ~ '(ai council|ai workspace|command center|prompt|model ai|berita|news|intelijen|riset data)' then '02'
     when g ~ '(quant|formula|backtest|sinyal|signal|analisa|analisis|market research)' then '04'
     when g ~ '(tampilan|dashboard|sidebar|halaman|menu|tombol|mobile|desktop|css|frontend|layout|warna|aksesibilitas|ui/ux)' then '02'
     when g ~ '(test|testing|qa|ci|build|deploy|hostless|regresi|smoke|rilis|release|rollback)' then '05'
@@ -281,7 +282,7 @@ language sql stable security definer set search_path=pg_catalog,nexus as $functi
     else false
    end as owner_approval_required,
    case
-    when g ~ '(keamanan|security|autorisasi|otorisasi|autentikasi|authentication|rate limit|abuse|backup|pemulihan|ero fs|data_dir|audit keamanan|exchange|binance|bybit|saldo|balance|posisi|position|akun|account|testnet|quant|formula|backtest|sinyal|signal|analisa|analisis|market research|tampilan|dashboard|sidebar|halaman|menu|tombol|mobile|desktop|css|frontend|layout|warna|aksesibilitas|ui/ux|test|testing|qa|ci|build|deploy|hostless|regresi|smoke|rilis|release|rollback|memory|memori|knowledge|pengetahuan|dokumen|charter|shared memory|catatan proyek|procurement|pengadaan|vendor|tool|tools|harga|pricing|lisensi|license|alternatif gratis)' then 'high'
+    when g ~ '(keamanan|security|autorisasi|otorisasi|autentikasi|authentication|rate limit|abuse|backup|pemulihan|ero fs|data_dir|audit keamanan|exchange|binance|bybit|saldo|balance|posisi|position|akun|account|testnet|ai council|ai workspace|command center|prompt|model ai|berita|news|intelijen|riset data|quant|formula|backtest|sinyal|signal|analisa|analisis|market research|tampilan|dashboard|sidebar|halaman|menu|tombol|mobile|desktop|css|frontend|layout|warna|aksesibilitas|ui/ux|test|testing|qa|ci|build|deploy|hostless|regresi|smoke|rilis|release|rollback|memory|memori|knowledge|pengetahuan|dokumen|charter|shared memory|catatan proyek|procurement|pengadaan|vendor|tool|tools|harga|pricing|lisensi|license|alternatif gratis)' then 'high'
     else 'low'
    end as confidence,
    g
@@ -302,7 +303,7 @@ language sql stable security definer set search_path=pg_catalog,nexus as $functi
    end as supporting_divisions,
    case r.division_code
     when '01' then 'Divisi 01 Security & Reliability: aturan keamanan/autentikasi/secret. Observasi + proposal patch minimal.'
-    when '02' then 'Divisi 02 UI/UX & Frontend: perubahan tampilan tanpa merusak menu dan kontrak API lama.'
+    when '02' then 'Divisi 02 Intelligence & UI/UX: riset/prompt/berita dan perubahan tampilan tanpa merusak menu dan kontrak API lama.'
     when '03' then 'Divisi 03 Exchange & Trading Systems: read-only, no order, no withdrawal, no secret in chat.'
     when '04' then 'Divisi 04 Quant Trading: analisis deterministik publik; proposal sinyal, bukan order.'
     when '05' then 'Divisi 05 QA/Testing/DevOps: bukti tes/CI/LIVE terpisah; review independen.'
