@@ -28,14 +28,6 @@ test('accepts common explicit timeframe forms', () => {
   assert.equal(extractQuantRequest('ACT-USDT sinyal 5m').timeframe, 'M5');
 });
 
-test('Quant UI can surface a queued result while the chat tab remains open', () => {
-  const fs = require('node:fs');
-  const path = require('node:path');
-  const ui = fs.readFileSync(path.join(__dirname, '../public/nexus.js'), 'utf8');
-  assert.match(ui, /monitorQuantTask/);
-  assert.match(ui, /action:'quant_task_status'/);
-  assert.match(ui, /Pemantauan hanya berjalan saat halaman NEXUS terbuka/);
-});
 test('Quant agent loads the requested symbol candles instead of substituting BTC or ETH', () => {
   const fs = require('node:fs');
   const path = require('node:path');

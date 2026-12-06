@@ -20,7 +20,7 @@ test('new divisions are registered as proposals without auto-approving agents or
   assert.ok(!migration.includes(forbidden),`forbidden capability ${forbidden} was granted`);
  }
  assert.match(migration,/count\(distinct division_code\).*<>7|<>7/);
- assert.match(migration,/nexus\.agents\.status<>'retired'/);
+ assert.match(migration,/on conflict\(division_code,name,version\) do nothing/);
  assert.ok(migration.includes("'02','Intelligence & UI/UX Agent'"),'division 02 must cover Intelligence and UI/UX');
 });
 
