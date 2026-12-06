@@ -8,6 +8,7 @@ test('scheduled worker authenticates with a private token before forwarding',()=
  assert.match(source,/valid !== true/);
  assert.match(source,/functions\/v1\/nexus-agent-runtime/);
  assert.match(source,/action: "worker_tick"/);
+ assert.match(source,/allow_routine: true/);
  assert.match(source,/Bearer " \+ serviceRoleKey/);
 });
 test('scheduled worker does not accept arbitrary client actions and keeps custom auth explicit',()=>{

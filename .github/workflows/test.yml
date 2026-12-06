@@ -139,6 +139,14 @@ jobs:
         run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/20261205_0010_nexus_quant_formula_history.sql
       - name: Verify Quant history CAS, source-bar dedupe, lease and RLS gates
         run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261205_0010_nexus_quant_formula_history_smoke.sql
+      - name: Apply NEXUS multi-division orchestration migration (disposable PostgreSQL only)
+        run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/20261206_0009_nexus_multi_division_orchestration.sql
+      - name: Verify eight-division registry, scoped memory, agent messaging and routing gates
+        run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261206_0009_nexus_multi_division_orchestration_smoke.sql
+      - name: Apply NEXUS division execution migration (disposable PostgreSQL only)
+        run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/20261206_0010_nexus_division_execution.sql
+      - name: Verify division results, escalation, health, fan-out and safe routines
+        run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261206_0010_nexus_division_execution_smoke.sql
       - name: Apply market-data storage schema (disposable PostgreSQL only)
         run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < db/migrations/003_market_data.sql
       - name: Verify market-data provenance, idempotency, RLS and OHLCV partitions
