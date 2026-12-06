@@ -32,12 +32,11 @@
 - Grok's multi-division implementation PR #346 merged to `develop` only (merge base `3571c375`), not `main` and not production.
 - Fix PR #349: `fix/nexus-division-execution-guardrails`. Code/test commit `68da46a8907d01f25572eb26d7e057670f25fb90` passed exact-head PR tests and security: RADAR tests 614/614; Python 60 tests (8 skipped); TypeScript and Deno checks; disposable PostgreSQL migration/smoke chain; Branch Source Policy; Gitleaks; Trivy.
 - Fixes include: seven new division agents and their charters remain proposed; existing approved Division 04 Quant agent is preserved; `knowledge.approve` removed from task admission; fan-out returns `NO_APPROVED_AGENTS` when no approved target exists; Divisi 06 reads real runtime controls; Divisi 07 retrieves owner/division-scoped approved memory and audits provenance without exposing record contents; memory statistics are project-scoped; Quant symbol/timeframe must be explicit through chat, worker and Quant agent.
-- PR #349 remains Draft pending final documentation-head CI and review. No production migration, agent approval or Edge deployment is authorized/performed.
+- PR #349 merged into develop at `d45d46d2171a36068be5dbaee469db53203109fc`; exact PR head `3d8b65445a5111367f104b99e44f3248c334a925` passed all checks. No production migration, agent approval or Edge deployment is authorized/performed.
 - Current active non-emergency PR limit is 3; PR #349 occupies one slot alongside existing active work. PR #340 was closed as superseded after its worker-handoff protocol was carried into the new develop-based branch.
 
 ## Next actions
-1. Re-run exact-head CI/security after the final documentation-only update to PR #349.
-2. Review PR #349 diff and mergeability; merge to `develop` only after exact-head checks are green. Do not release `develop` wholesale to `main`.
-3. Keep new agents/charters proposed. Obtain explicit BOS approval before promoting agents or applying migrations/deploying Edge Functions to production.
-4. After approval, apply migrations in a controlled sequence, deploy Edge Functions, test each division and recovery path, then consider enabling only the approved observe/propose routines.
-5. Continue Quant result persistence/recovery and authenticated browser E2E. No live orders or withdrawals.
+1. Implement a JWT-verified, single-agent approve/disable RPC/action with capability checks, required reason and audit; keep new agents/charters proposed until BOS uses that gate.
+2. Prepare a reversible production migration/Edge deployment runbook and preflight checks. No production execution without separate BOS approval.
+3. After approval, apply migrations in a controlled sequence, deploy Edge Functions, test each division and recovery path, then consider enabling only explicitly approved observe/propose routines.
+4. Continue Quant result persistence/recovery and authenticated browser E2E. No live orders or withdrawals.
