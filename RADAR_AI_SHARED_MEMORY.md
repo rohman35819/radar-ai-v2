@@ -34,7 +34,7 @@
 - Fix PR #349: `fix/nexus-division-execution-guardrails`. Code/test commit `68da46a8907d01f25572eb26d7e057670f25fb90` passed exact-head PR tests and security: RADAR tests 614/614; Python 60 tests (8 skipped); TypeScript and Deno checks; disposable PostgreSQL migration/smoke chain; Branch Source Policy; Gitleaks; Trivy.
 - Fixes include: seven new division agents and their charters remain proposed; existing approved Division 04 Quant agent is preserved; `knowledge.approve` removed from task admission; fan-out returns `NO_APPROVED_AGENTS` when no approved target exists; Divisi 06 reads real runtime controls; Divisi 07 retrieves owner/division-scoped approved memory and audits provenance without exposing record contents; memory statistics are project-scoped; Quant symbol/timeframe must be explicit through chat, worker and Quant agent.
 - PR #349 merged into develop at `d45d46d2171a36068be5dbaee469db53203109fc`; exact PR head `3d8b65445a5111367f104b99e44f3248c334a925` passed all checks. No production migration, agent approval or Edge deployment is authorized/performed.
-- Current active non-emergency PR limit is 3; PR #349 occupies one slot alongside existing active work. PR #340 was closed as superseded after its worker-handoff protocol was carried into the new develop-based branch.
+- Normal WIP limit is 3 active non-emergency PRs. PR #349 merged to develop; PR #340 and #292 were closed after preserving their unique worker-handoff and APM architecture documents.
 
 ## Next actions
 1. Implement a JWT-verified, single-agent approve/disable RPC/action with capability checks, required reason and audit; keep new agents/charters proposed until BOS uses that gate.
