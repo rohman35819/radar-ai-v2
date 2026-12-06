@@ -5041,3 +5041,23 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - The merged code is in `develop` only. No production migration, agent approval, Edge deployment, paid resource, order, or withdrawal was performed. Do not release all of `develop` to `main`.
 
 **NEXT TASK:** implement and test the explicit owner approval/disable gate for proposed agents; preserve APM's isolated state and prepare its testnet/worker integration gates. Production migrations/Edge deployment, APM task admission and any agent promotion require separate explicit BOS approval.
+
+## 243. Owner approval gate — identity audit (7 December 2026)
+
+### Verified live identity boundary
+- Read-only inspection of the Primary Supabase project found exactly one distinct `nexus.conversations.owner_subject`. Its matching `auth.users` row has `is_anonymous=true`; there is no verified email/external identity attached to the current NEXUS owner subject.
+- The stable JWT subject can distinguish the existing owner session from newly created anonymous accounts. It is possession-based session authentication, not MFA or proof of the human's identity; session theft/replay remains a risk.
+- Production `nexus.agents` currently contains only the already-approved Division 04 Quant agent. No approval/disable RPC or agent audit table exists in production. Newly proposed division agents are not deployed there.
+- No production writes, migrations, Edge deployments, agent promotions, or permission changes were performed.
+
+### Security decision
+- Preserve the current anonymous NEXUS login; do not silently switch BOS to email/password or alter onboarding.
+- An initial owner gate may bind to the exact existing owner JWT subject, but must derive the subject only from server-verified `auth.getUser()`; never accept an owner ID from request JSON or mutable `user_metadata`.
+- Each action must target one agent, be exactly `approve` or `disable`, require a bounded non-empty reason, validate a strict capability allowlist, enforce legal status transitions, and append an immutable audit event. Unknown subjects and every second anonymous account fail closed.
+- This session-bound gate is not strong MFA. A future step-up factor requires a separately reviewed enrollment ceremony and out-of-band bootstrap; the anonymous session must not be allowed to enroll its own stronger factor.
+- Approval does not grant deployment, permission changes, secret access, exchange trading, withdrawals, paid services, or production operations. Those remain separately prohibited or require their own explicit BOS approval.
+
+### Implementation status and blocker
+- This turn verified live identity cardinality, anonymous-user status, current production agent inventory, and absence of approval RPCs. It updated the advisor handoff with the threat model and acceptance tests.
+- Supabase CLI is not installed in the current execution environment; installing through npm timed out. The required `supabase migration new` workflow has not been run. No migration or Edge Function has been applied/deployed.
+- **NEXT TASK:** obtain the official Supabase CLI in a controlled workspace; generate a migration with `supabase migration new`; implement an owner-subject registry, single-agent approve/disable RPC, immutable audit, and a JWT-verified NEXUS action; test unknown/second owner, invalid reasons, forbidden capabilities, state transitions, idempotency and audit immutability on disposable PostgreSQL. Re-run exact-head CI/security. Production migration/deploy and actual agent promotion require separate BOS approval.
