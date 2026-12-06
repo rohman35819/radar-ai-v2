@@ -41,7 +41,7 @@ export function buildPlatformSnapshot(platformOverview, platformOverviewError) {
 }
 
  
-const PLATFORM_WIDE_OUTAGE_CLAIM = /\\bUNAVAILABLE\\b|seluruh\\s+(?:sistem|platform)|platform\\s+(?:saat ini\\s+)?(?:tidak dapat|sedang tidak)|semua\\s+(?:antrian|agen|divisi|worker)\\b.{0,80}\\b(?:tidak|gagal|mati|unavailable)|tidak ada\\s+(?:tugas|pekerjaan)\\b.{0,100}\\b(?:karena|akibat|sebab)\\b.{0,60}\\b(?:unavailable|platform|queue|antrian|worker)\\b/i;
+const PLATFORM_WIDE_OUTAGE_CLAIM = /\bUNAVAILABLE\b|seluruh\s+(?:sistem|platform)|platform\s+(?:saat ini\s+)?(?:tidak dapat|sedang tidak)|semua\s+(?:antrian|agen|divisi|worker)\b.{0,80}\b(?:tidak|gagal|mati|unavailable)|tidak ada\s+(?:tugas|pekerjaan)\b.{0,100}\b(?:karena|akibat|sebab)\b.{0,60}\b(?:unavailable|platform|queue|antrian|worker)\b/i;
 
 export function guardPlatformClaims(answer, platformSnapshot) {
   if (platformSnapshot?.status !== "PARTIAL" || typeof answer !== "string") return answer;
