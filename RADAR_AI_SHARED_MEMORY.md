@@ -228,3 +228,9 @@
 - Local evidence after rebase onto develop: targeted 17/17; full `npm test` **608/608**; full CI SQL chain **38/38 files PASS** on PostgreSQL 18.7; Edge Function syntax parse clean; `git diff --check` clean.
 - Branch rebased onto develop; code commit `c33fe9af`. PR creation via `gh` still fails: token lacks `createPullRequest` permission (403). Manual PR URL: https://github.com/rohman35819/radar-ai-v2/compare/develop...feat/nexus-multi-division-orchestration
 - NOT deployed: migrations not applied to live `radar-nexus-core`; Edge Functions not deployed; no live proof that all eight agents work. Production apply/deploy needs BOS approval. Live trading and withdrawals remain OFF.
+
+
+## 6 Dec 2026 — Agent Platform safety follow-up
+- PR #346 is merged to develop only; it is not deployed. Live worker is already scheduled every minute at Stage 1, Rp0 budget and concurrency 1, but its allowlist is still the three existing task types.
+- The un-deployed division migration had unsafe automatic approvals and a queue allowlist regression. Fix branch `fix/nexus-division-execution-guardrails` changes new agents/charters to proposed, preserves Division 04, removes `knowledge.approve`, adds scoped Divisi 07 memory retrieval and real Divisi 06 runtime-control evidence, and removes implicit BTCUSDT/H1 defaults end-to-end.
+- Latest code commit `a05ecc08`; exact-head CI/PostgreSQL smoke pending. No production migration or Edge deployment authorized/performed.
