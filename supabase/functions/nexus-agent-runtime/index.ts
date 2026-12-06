@@ -10,7 +10,14 @@ const db = createClient(url, service, { auth: { persistSession: false, autoRefre
 // Opt-in only. The environment flag is deliberately absent from production until
 // Divisi 01/05 approval, Quant directional signal readiness and Testnet-free paper drills.
 const PAPER_WORKER_ENABLED = Deno.env.get("NEXUS_PAPER_WORKER_ENABLED") === "true";
-const ALLOWED_WORKER_TASKS = new Set(["system.healthcheck", "knowledge.ingest", "quant.analyze"]);
+const ALLOWED_WORKER_TASKS = new Set([
+  "system.healthcheck",
+  "knowledge.ingest",
+  "quant.analyze",
+  "division.audit",
+  "division.research",
+  "orchestration.handoff",
+]);
 const isAllowedWorkerTask = (taskType: string) =>
   ALLOWED_WORKER_TASKS.has(taskType) || (taskType === "paper.cycle" && PAPER_WORKER_ENABLED);
 const response = (body: unknown, status = 200) =>
@@ -267,6 +274,37 @@ Deno.serve(async (req: Request) => {
       if (detail.length > 1900) throw new Error("quant_result_too_large");
       paperEnqueueReady = PAPER_WORKER_ENABLED && snapshot.signal_state === "SIGNAL_CONFIRMED"
         && (snapshot.direction === "LONG" || snapshot.direction === "SHORT" || snapshot.direction === "NEUTRAL");
+      succeeded = true;
+    } else if (
+      task.task_type === "division.audit" ||
+      task.task_type === "division.research" ||
+      task.task_type === "orchestration.handoff"
+    ) {
+      if (!task.assigned_agent_id) throw new Error("division_agent_not_assigned");
+      const parsed = JSON.parse(task.input_ref ?? "{}") as Record<string, unknown>;
+      const divisionCode = typeof parsed.division_code === "string" ? parsed.division_code : "";
+      if (!/^0[1-8]$/.test(divisionCode)) throw new Error("invalid_division_code");
+      const goal = typeof parsed.goal === "string" ? parsed.goal.slice(0, 2000) : "";
+      if (!goal) throw new Error("orchestration_goal_missing");
+      const { data: orchestratorId, error: orchestratorError } = await db.rpc("nexus_orchestrator_agent_id");
+      if (orchestratorError || typeof orchestratorId !== "string") throw new Error("orchestrator_not_available");
+      if (orchestratorId === task.assigned_agent_id) throw new Error("orchestrator_self_message");
+      const { error: messageError } = await db.rpc("nexus_agent_message_send", {
+        p_from_agent_id: task.assigned_agent_id,
+        p_to_agent_id: orchestratorId,
+        p_task_id: task.id,
+        p_message_type: "result",
+        p_payload: {
+          division_code: divisionCode,
+          task_type: task.task_type,
+          goal,
+          status: "ROUTED_NOT_IMPLEMENTED",
+          mode: "OBSERVE_PROPOSE_ONLY",
+          note: "Queue handoff delivered; specialist implementation and independent QA are required.",
+        },
+      });
+      if (messageError) throw new Error("orchestration_result_message_failed");
+      detail = "division.route:" + divisionCode + "|" + task.task_type + "|OBSERVE_PROPOSE_ONLY";
       succeeded = true;
     }
   } catch (error) {
