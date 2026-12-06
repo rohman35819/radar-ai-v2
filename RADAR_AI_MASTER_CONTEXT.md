@@ -5022,10 +5022,21 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 
 ## 242. NEXUS multi-division safety and memory completion follow-up (6 December 2026)
 
-## 6 Dec 2026 audit addendum — execution guardrails and production boundary
+### Verified production boundary
+- PR #346 merged the Grok multi-division implementation into `develop` at `3571c375`; it did not reach `main` or Supabase production.
+- Read-only live inspection: `nexus-chat` v28, `nexus-agent-runtime` v19, `nexus-quant-agent` v3; scheduled worker cron runs every minute and the last five runs succeeded. Controls: worker enabled, pause=false, kill_switch=false, daily budget USD 0, concurrency 1, autonomy stage 1.
+- The live worker allowlist remains only `system.healthcheck`, `knowledge.ingest`, and `quant.analyze`. Production lacks the proposed `agent_messages`, `task_results`, `escalations`, and `routine_schedules` tables. No migration or Edge Function deployment from PR #346 was applied.
+- Live trading and withdrawals remain OFF.
 
-- PR #346 merged the multi-division implementation into `develop` at merge commit `3571c375`; it did **not** deploy to `main` or Supabase production. Its migrations 0009/0010 and Edge Functions remain development code.
-- Read-only inspection of live Supabase `radar-nexus-core`: `nexus-agent-runtime` v19; scheduled worker cron is active every minute and the last five recorded runs succeeded. Runtime controls: worker enabled, not paused, kill switch disengaged, daily budget USD 0, concurrency 1, autonomy stage 1. The live worker still supports only `system.healthcheck`, `knowledge.ingest`, and `quant.analyze`. The new `agent_messages`, `task_results`, `escalations`, and `routine_schedules` tables are not present in production.
-- Safety issues found in the un-deployed develop migration/runtime: the migration auto-approved seven new agents and division charters, attempted to upsert the existing Division 04 Quant agent, reintroduced `knowledge.approve` into the queue allowlist, and the Quant path silently defaulted missing market inputs to BTCUSDT/H1. Division 06 reported worker controls without reading the actual controls; Division 07 reported aggregate counts without retrieving owner/division-scoped memory.
-- Fix branch `fix/nexus-division-execution-guardrails` (based on develop `3571c375`) now keeps the seven new divisions and their charters proposed, preserves the existing approved Division 04 agent, removes `knowledge.approve`, returns `NO_APPROVED_AGENTS` rather than a false fan-out, scopes memory statistics to the RADAR AI project, exposes actual runtime controls to Divisi 06, retrieves scoped approved memory for Divisi 07 without returning record contents, and requires an explicit supported symbol/timeframe from chat through worker to Quant agent.
-- Latest code commit: `a05ecc08d50af38bed6d0f3bbf7ad047767102cf`; SQL/test correction commit: `e9be86ead10bf29d770255056577f88bc26a3136`. Exact-head CI and disposable PostgreSQL smoke are still pending. Do not merge, apply migrations, deploy Edge Functions, or approve agents until CI is green and BOS explicitly approves the production activation gate.
+### Findings and corrective implementation
+- The un-deployed develop migration auto-approved seven new agents and their memory charters, attempted to overwrite the existing approved Division 04 Quant agent, and reintroduced `knowledge.approve` into queue admission. Quant execution also retained silent BTCUSDT/H1 defaults. Division 06 reported static worker claims rather than live controls; Division 07 only counted memory and did not retrieve owner/division-scoped records.
+- PR #349: `fix/nexus-division-execution-guardrails`, based on `develop`. New agents and charters remain proposed; existing Division 04 is preserved; `knowledge.approve` is removed; no-target fan-out returns `NO_APPROVED_AGENTS`; Divisi 06 reads real runtime controls; Divisi 07 reads only approved in-scope memory and audits provenance without exposing content; memory statistics are project-scoped; Quant requires explicit supported symbol/timeframe end-to-end.
+- The persistent worker handoff protocol from superseded PR #340 was preserved in `docs/persistent-worker-handoff-protocol.md`. PR #340 was closed after its unique document was carried into this develop-based branch.
+
+### Exact-head validation and release boundary
+- Code/test commit `68da46a8907d01f25572eb26d7e057670f25fb90`: PR test workflow #47663004261 passed — Node tests **614/614**, Python **60 tests (8 skipped)**, strict TypeScript and Deno checks, full disposable PostgreSQL 16 migration/smoke chain including migrations 0009/0010, and Branch Source Policy.
+- Security workflow #47663004418 passed Gitleaks and Trivy on the same exact code/test SHA.
+- Shared-memory compaction commit `09ee5f39614345afd69bc77515e830cb67b9bb44` is documentation-only; rerun exact-head CI/security on the final PR head before marking ready or merging. Manual divisional review was not performed; automated PostgreSQL, type, test and security gates are the objective controls.
+- PR #349 remains Draft. No production migration, agent approval, Edge deployment, paid resource, order, or withdrawal was performed. Do not release all of `develop` to `main`.
+
+**NEXT TASK:** verify final-head CI/security on PR #349, inspect mergeability and complete self-review, then merge to `develop` only if all gates remain green. Production migration/deployment and promotion of proposed agents require separate explicit BOS approval.

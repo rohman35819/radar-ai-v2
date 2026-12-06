@@ -508,7 +508,10 @@ Do not report offline autonomy until scheduler, durable queue/state, worker runt
 
 
 ## Next handoff — 6 Dec 2026
-- Continue from branch `fix/nexus-division-execution-guardrails`, latest commit `a05ecc08d50af38bed6d0f3bbf7ad047767102cf` (develop base `3571c375`). Do not restart the Grok implementation from scratch.
-- Fixes staged: proposed-only new agent/charter registration; preserve existing Division 04; remove `knowledge.approve`; explicit no-approved-agent response; owner-scoped memory stats; runtime controls in Divisi 06 health; Divisi 07 scoped memory retrieval/provenance audit; strict symbol/timeframe through chat, worker and Quant agent.
-- Next: create a PR to develop after reconciling the blocked docs-only PR #340; require exact-head CI and disposable PostgreSQL migration/smoke green. Then record test evidence. Production migrations/deploy and agent approval require separate BOS authorization.
-- Verified live boundary: `nexus-agent-runtime` v19; cron every minute; Stage 1, Rp0, concurrency 1; existing task allowlist only. New division tables/migrations are not live. Do not claim eight divisions are active.
+- Continue from PR #349 / branch `fix/nexus-division-execution-guardrails`, based on `develop` `3571c375`. Do not restart Grok's multi-division implementation.
+- Corrective scope: proposed-only new agent/charter lifecycle; preserve approved Division 04; remove `knowledge.approve`; return `NO_APPROVED_AGENTS` for empty fan-out; expose actual runtime controls to Divisi 06; retrieve owner/division-scoped approved memory and audit provenance in Divisi 07; enforce explicit Quant symbol/timeframe through chat, worker and agent.
+- Code/test commit `68da46a8907d01f25572eb26d7e057670f25fb90` passed exact PR checks: 614/614 Node tests, 60 Python tests (8 skipped), TypeScript/Deno, disposable PostgreSQL 16 full migration/smoke chain, Branch Source Policy, Gitleaks and Trivy.
+- Latest documentation-only commit `09ee5f39614345afd69bc77515e830cb67b9bb44` compacts shared memory below 12 KB and updates the handoff. Re-run exact-head CI/security on the final PR head before marking ready/merging.
+- Production boundary: live cron every minute; worker Stage 1, Rp0, concurrency 1; current live allowlist is only `system.healthcheck`, `knowledge.ingest`, `quant.analyze`. New division tables/migrations are not live. Do not claim all eight divisions are active.
+- PR #340 was closed as superseded after preserving its protocol document. PR #349 remains Draft; active non-emergency PR count is at the 3-PR limit.
+- **Next:** verify final-head CI/security, merge to `develop` only if green and mergeable. Keep all new agents proposed; production migration/Edge deployment and agent approval require explicit BOS authorization. Live trading/withdrawals remain OFF.
