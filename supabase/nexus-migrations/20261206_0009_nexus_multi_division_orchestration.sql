@@ -334,7 +334,11 @@ begin
  if v_owner_count<>1 or v_owner is distinct from p_owner_subject then raise exception 'forbidden' using errcode='42501'; end if;
  if p_goal is null or char_length(trim(p_goal))<3 or char_length(p_goal)>4000 then raise exception 'invalid goal'; end if;
  select * into v_route from public.nexus_orchestration_route(p_goal) limit 1;
- if not found or v_route.agent_id is null then
+ if not found then
+  return jsonb_build_object('status','NO_APPROVED_AGENT','goal',left(p_goal,500),
+   'note','No route could be resolved; nothing was dispatched.');
+ end if;
+ if v_route.agent_id is null then
   return jsonb_build_object('status','NO_APPROVED_AGENT','goal',left(p_goal,500),
    'note','No approved agent could be resolved; nothing was dispatched.');
  end if;
