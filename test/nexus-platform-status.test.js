@@ -36,3 +36,29 @@ test('NEXUS system prompt forbids generalizing registry failures', () => {
   assert.match(source, /Do not ask BOS to name a division or agent solely because the registry lookup failed/);
   assert.match(source, /buildPlatformSnapshot\(platformOverview,platformOverviewError\)/);
 });
+
+ 
+test('deterministic response guard replaces platform-wide outage claims when registry is partial', async () => {
+  const { guardPlatformClaims } = await loadPlatformStatus();
+  const snapshot = { status: 'PARTIAL', registry_error_code: '42501' };
+  const oldOutage = 'Seluruh sistem UNAVAILABLE. Semua antrian tidak dapat memproses tugas.';
+  const guarded = guardPlatformClaims(oldOutage, snapshot);
+  assert.match(guarded, /tidak memiliki bukti bahwa seluruh RADAR AI sedang UNAVAILABLE/i);
+  assert.match(guarded, /42501/);
+  assert.doesNotMatch(guarded, /Semua antrian tidak dapat memproses/);
+});
+
+test('deterministic response guard blocks false no-work claims caused by registry access failure', async () => {
+  const { guardPlatformClaims } = await loadPlatformStatus();
+  const snapshot = { status: 'PARTIAL', registry_error_code: '42501' };
+  const oldClaim = 'Tidak ada tugas atau pekerjaan yang berhasil dijalankan karena platform UNAVAILABLE.';
+  const guarded = guardPlatformClaims(oldClaim, snapshot);
+  assert.match(guarded, /belum dapat memastikan seluruh agen\/divisi/i);
+  assert.doesNotMatch(guarded, /Tidak ada tugas atau pekerjaan yang berhasil dijalankan/);
+});
+
+test('deterministic response guard preserves normal model answer when snapshot is verified', async () => {
+  const { guardPlatformClaims } = await loadPlatformStatus();
+  const answer = 'Bos Besar, Division 04 Quant Trading Agent terdaftar.';
+  assert.equal(guardPlatformClaims(answer, { status: 'VERIFIED' }), answer);
+});

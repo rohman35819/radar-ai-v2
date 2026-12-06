@@ -39,3 +39,19 @@ export function buildPlatformSnapshot(platformOverview, platformOverviewError) {
     withdrawals: "PROHIBITED"
   };
 }
+
+ 
+const PLATFORM_WIDE_OUTAGE_CLAIM = /\bUNAVAILABLE\b|seluruh\s+(?:sistem|platform)|platform\s+(?:saat ini\s+)?(?:tidak dapat|sedang tidak)|semua\s+(?:antrian|agen|divisi|worker)\b.{0,80}\b(?:tidak|gagal|mati|unavailable)|tidak ada\s+(?:tugas|pekerjaan)\b.{0,100}\b(?:karena|akibat|sebab)\b.{0,60}\b(?:unavailable|platform|queue|antrian|worker)\b/i;
+
+export function guardPlatformClaims(answer, platformSnapshot) {
+  if (platformSnapshot?.status !== "PARTIAL" || typeof answer !== "string") return answer;
+  if (!PLATFORM_WIDE_OUTAGE_CLAIM.test(answer)) return answer;
+  const code = platformSnapshot.registry_error_code
+    ? " (" + platformSnapshot.registry_error_code + ")"
+    : "";
+  return "Bos Besar, saya koreksi: saya tidak memiliki bukti bahwa seluruh RADAR AI sedang UNAVAILABLE. " +
+    "Yang terverifikasi hanya pemeriksaan registry yang belum berhasil untuk sesi ini" + code + ". " +
+    "Kegagalan membaca registry bukan bukti bahwa queue, worker, atau semua divisi sedang mati. " +
+    "Karena snapshot belum lengkap, saya belum dapat memastikan seluruh agen/divisi maupun menyimpulkan tidak ada pekerjaan yang berjalan. " +
+    "Saya perlu melaporkan status yang belum terverifikasi secara terpisah, bukan mengarang kondisi platform.";
+}
