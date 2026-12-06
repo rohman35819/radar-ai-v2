@@ -4,6 +4,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const root=path.resolve(__dirname,'..');
 const migration=fs.readFileSync(path.join(root,'supabase/nexus-migrations/20261206_0009_nexus_multi_division_orchestration.sql'),'utf8');
 const smoke=fs.readFileSync(path.join(root,'supabase/nexus-migrations/tests/20261206_0009_nexus_multi_division_orchestration_smoke.sql'),'utf8');
+const executionMigration=fs.readFileSync(path.join(root,'supabase/nexus-migrations/20261206_0010_nexus_division_execution.sql'),'utf8');
 const chat=fs.readFileSync(path.join(root,'supabase/functions/nexus-chat/index.ts'),'utf8');
 const runtime=fs.readFileSync(path.join(root,'supabase/functions/nexus-agent-runtime/index.ts'),'utf8');
 
@@ -44,7 +45,7 @@ test('high-risk goals are blocked before enqueue and division memory cannot cros
 });
 
 test('NEXUS chat exposes verified orchestration actions behind JWT auth',()=>{
- for(const action of ['orchestration_plan','orchestrate','orchestration_report','division_memory_read','agent_messages','forward_task']){
+ for(const action of ['orchestration_plan','orchestrate','orchestration_report','division_memory_read','agent_messages','forward_task','task_result','division_health','escalations','escalation_resolve','orchestrate_multi','orchestration_report_by_correlation','routine_schedule']){
   assert.ok(chat.includes(`action==="${action}"`),`missing chat action ${action}`);
  }
  assert.match(chat,/userClient\.auth\.getUser\(\)/);
@@ -53,10 +54,25 @@ test('NEXUS chat exposes verified orchestration actions behind JWT auth',()=>{
  assert.match(chat,/BLOCKED_OWNER_APPROVAL_REQUIRED/);
 });
 
-test('worker delivers handoff results as proposal-only, never as completed implementation',()=>{
+test('execution migration persists results, escalations, health, fan-out and safe routines',()=>{
+ for(const token of ['nexus.task_results','nexus.escalations','nexus.routine_schedules',
+  'nexus_save_task_result','nexus_get_task_result','nexus_escalate','nexus_escalations',
+  'nexus_division_health_internal','nexus_memory_stats','nexus_orchestrate_multi',
+  'nexus_orchestration_report_by_correlation','nexus_enqueue_routine_health']){
+  assert.ok(executionMigration.includes(token),`missing execution component ${token}`);
+ }
+ assert.match(executionMigration,/enabled boolean not null default false/);
+ assert.match(executionMigration,/on conflict\(task_id\) do nothing/);
+ assert.match(executionMigration,/revoke all on function .* from public,anon,authenticated/);
+});
+
+test('worker executes each division and persists structured results before reporting',()=>{
+ assert.match(runtime,/executeDivisionTask/);
+ assert.match(runtime,/nexus_save_task_result/);
+ assert.match(runtime,/nexus_escalate/);
  assert.match(runtime,/nexus_agent_message_send/);
  assert.match(runtime,/p_message_type: "result"/);
- assert.match(runtime,/ROUTED_NOT_IMPLEMENTED/);
+ assert.ok(!runtime.includes('ROUTED_NOT_IMPLEMENTED'),'legacy handoff-only path must be removed');
  assert.match(runtime,/OBSERVE_PROPOSE_ONLY/);
  assert.match(runtime,/orchestrator_not_available/);
  assert.doesNotMatch(runtime,/console\.(log|error)/);

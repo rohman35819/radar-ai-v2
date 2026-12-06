@@ -2,10 +2,13 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { executePaperWorkerCycle, type PaperWorkerSignal } from "../../../src/paper/paper-worker-executor.mts";
 import type { PaperState, SymbolMarketData } from "../../../src/quant/quantFeeder.ts";
+import { executeDivisionTask } from "./division-executors.mjs";
 
 const url = Deno.env.get("SUPABASE_URL") ?? "";
 const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const db = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+const PUBLIC_SITE_URL = "https://radar-ai-v2.hostless.app";
+const EXCHANGE_STATUS_URL = PUBLIC_SITE_URL + "/api/exchanges/status";
 
 // Opt-in only. The environment flag is deliberately absent from production until
 // Divisi 01/05 approval, Quant directional signal readiness and Testnet-free paper drills.
@@ -30,6 +33,62 @@ type ClaimedTask = {
   assigned_agent_id: string | null;
   fencing_token: number;
 };
+
+async function fetchBounded(url: string, timeoutMs: number, asJson: boolean): Promise<unknown> {
+  try {
+    const upstream = await fetch(url, {
+      headers: { accept: asJson ? "application/json" : "text/html", "cache-control": "no-cache" },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!upstream.ok) return null;
+    return asJson ? await upstream.json() : (await upstream.text()).slice(0, 200000);
+  } catch {
+    return null;
+  }
+}
+
+async function collectDivisionContext(
+  divisionCode: string,
+  goal: string,
+  quantResult: unknown,
+): Promise<Record<string, unknown>> {
+  const context: Record<string, unknown> = {};
+  if (divisionCode === "01" || divisionCode === "02") {
+    try {
+      const page = await fetch(PUBLIC_SITE_URL, {
+        headers: { accept: "text/html", "cache-control": "no-cache" },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (page.ok) {
+        context.publicHeaders = Object.fromEntries(page.headers.entries());
+        context.publicHtml = (await page.text()).slice(0, 200000);
+      }
+    } catch {
+      // Missing context is reported by the executor as INSUFFICIENT_DATA.
+    }
+  }
+  if (divisionCode === "03") context.exchangeStatus = await fetchBounded(EXCHANGE_STATUS_URL, 8000, true);
+  if (divisionCode === "05" || divisionCode === "06") {
+    const { data } = await db.rpc("nexus_division_health_internal");
+    context.health = data ?? null;
+  }
+  if (divisionCode === "07") {
+    const { data } = await db.rpc("nexus_memory_stats");
+    context.memoryStats = data ?? null;
+  }
+  if (divisionCode === "08") {
+    const { data } = await db.rpc("nexus_retrieve_knowledge", {
+      p_namespace: "procurement",
+      p_query: goal.slice(0, 120),
+      p_limit: 5,
+    });
+    context.knowledgeDocs = Array.isArray(data)
+      ? data.map((doc: { title?: string; source_uri?: string }) => ({ title: doc.title, source_uri: doc.source_uri }))
+      : [];
+  }
+  if (divisionCode === "04") context.quantResult = quantResult ?? null;
+  return context;
+}
 
 async function recordTick(
   worker: string,
@@ -117,12 +176,17 @@ Deno.serve(async (req: Request) => {
 
   const task = Array.isArray(tasks) ? tasks[0] as ClaimedTask | undefined : undefined;
   if (!task) {
+    let routineTaskId: string | null = null;
+    if (body.allow_routine === true) {
+      const { data: routine, error: routineError } = await db.rpc("nexus_enqueue_routine_health", { p_worker: worker });
+      if (!routineError && typeof routine === "string") routineTaskId = routine;
+    }
     try {
       await recordTick(worker, invocation, "idle", null, "queue_empty_or_runtime_controls_denied");
     } catch {
       return response({ error: "worker_tick_audit_failed" }, 500);
     }
-    return response({ worked: false, reason: "queue_empty_or_disabled", invocation_id: invocation });
+    return response({ worked: false, reason: "queue_empty_or_disabled", routine_task_id: routineTaskId, invocation_id: invocation });
   }
 
   const { data: started, error: startError } = await db.rpc("nexus_start_task", {
@@ -286,6 +350,43 @@ Deno.serve(async (req: Request) => {
       if (!/^0[1-8]$/.test(divisionCode)) throw new Error("invalid_division_code");
       const goal = typeof parsed.goal === "string" ? parsed.goal.slice(0, 2000) : "";
       if (!goal) throw new Error("orchestration_goal_missing");
+      const correlationId = typeof parsed.correlation_id === "string" ? parsed.correlation_id.slice(0, 128) : "";
+
+      // Division 04 executes the real quant engine; other divisions execute bounded,
+      // read-only specialist routines over verified context collected below.
+      let quantResult: unknown = null;
+      if (divisionCode === "04") {
+        const symbol = typeof parsed.symbol === "string" ? parsed.symbol.toUpperCase() : "BTCUSDT";
+        const timeframe = typeof parsed.timeframe === "string" ? parsed.timeframe.toUpperCase() : "H1";
+        const upstream = await fetch(url + "/functions/v1/nexus-quant-agent", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + service, "apikey": service, "Content-Type": "application/json" },
+          body: JSON.stringify({ symbol, timeframe }),
+          signal: AbortSignal.timeout(25000),
+        });
+        quantResult = await upstream.json().catch(() => ({}));
+        if (!upstream.ok || (quantResult as Record<string, unknown>).status !== "analysis_complete") {
+          throw new Error("quant_agent_execution_failed");
+        }
+      }
+
+      const context = await collectDivisionContext(divisionCode, goal, quantResult);
+      const execution = executeDivisionTask(
+        { division_code: divisionCode, task_type: task.task_type, goal, correlation_id: correlationId },
+        context,
+      );
+      const executionStatus = typeof execution.status === "string" ? execution.status : "EXECUTION_FAILED";
+      const { data: saved, error: saveError } = await db.rpc("nexus_save_task_result", {
+        p_task_id: task.id,
+        p_worker: worker,
+        p_fencing_token: task.fencing_token,
+        p_division_code: divisionCode,
+        p_status: executionStatus,
+        p_summary: execution.summary,
+        p_result: execution,
+      });
+      if (saveError || saved !== true) throw new Error("division_result_persist_failed");
+
       const { data: orchestratorId, error: orchestratorError } = await db.rpc("nexus_orchestrator_agent_id");
       if (orchestratorError || typeof orchestratorId !== "string") throw new Error("orchestrator_not_available");
       if (orchestratorId === task.assigned_agent_id) throw new Error("orchestrator_self_message");
@@ -295,16 +396,27 @@ Deno.serve(async (req: Request) => {
         p_task_id: task.id,
         p_message_type: "result",
         p_payload: {
+          task_id: task.id,
           division_code: divisionCode,
-          task_type: task.task_type,
-          goal,
-          status: "ROUTED_NOT_IMPLEMENTED",
+          correlation_id: correlationId,
+          status: executionStatus,
+          summary: execution.summary,
+          findings_count: execution.findings.length,
+          blockers: execution.blockers,
           mode: "OBSERVE_PROPOSE_ONLY",
-          note: "Queue handoff delivered; specialist implementation and independent QA are required.",
         },
       });
-      if (messageError) throw new Error("orchestration_result_message_failed");
-      detail = "division.route:" + divisionCode + "|" + task.task_type + "|OBSERVE_PROPOSE_ONLY";
+      if (messageError) throw new Error("division_result_message_failed");
+      if (executionStatus === "INSUFFICIENT_DATA") {
+        await db.rpc("nexus_escalate", {
+          p_task_id: task.id,
+          p_worker: worker,
+          p_fencing_token: task.fencing_token,
+          p_reason: execution.blockers.join("; ").slice(0, 1200),
+          p_severity: "warning",
+        });
+      }
+      detail = "division.executed:" + divisionCode + "|" + executionStatus + "|" + execution.summary.slice(0, 600);
       succeeded = true;
     }
   } catch (error) {
