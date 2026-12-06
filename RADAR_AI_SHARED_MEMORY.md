@@ -26,6 +26,7 @@
 - Live worker allowlist remains only `system.healthcheck`, `knowledge.ingest`, and `quant.analyze`. This is not full eight-division autonomy.
 - Production does not yet contain the new `agent_messages`, `task_results`, `escalations`, or `routine_schedules` tables from the multi-division proposal. No new migration or Edge Function deployment was performed.
 - Quant routing hotfix PR #321 is on main (merge `4ab4b5f6`): explicit symbol + timeframe required; ACTUSDT/M15 task completed as NO_SIGNAL/NEUTRAL with no order. Chat polling only works while the page remains open; durable push/result recovery is still incomplete.
+- APM remains simulation-only and is not connected to the canonical worker scheduler. Its testnet drill is blocked by absent `RADAR_TESTNET_API_KEY` / `RADAR_TESTNET_API_SECRET`; no order or credential action occurred.
 - Live trading and withdrawals remain OFF.
 
 ## Agent Platform development status

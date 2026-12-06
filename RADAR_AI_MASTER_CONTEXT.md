@@ -5037,6 +5037,7 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 
 ### Remaining gaps and activation boundary
 - There is not yet an owner-controlled agent approval RPC/action. New agents and charters must remain proposed; direct SQL status promotion is not an acceptable activation workflow. Next implementation task: add a single-agent owner approval/disable gate with JWT-verified NEXUS action, capability allowlist validation, reason capture and immutable audit.
+- APM remains an isolated simulation-only vertical slice. Its worker-path adapter is not connected to the canonical NEXUS scheduler; APM task types are not in the live allowlist. The credential-gated testnet drill is blocked because testnet credentials are absent; no order was sent or credential requested/stored.
 - The merged code is in `develop` only. No production migration, agent approval, Edge deployment, paid resource, order, or withdrawal was performed. Do not release all of `develop` to `main`.
 
-**NEXT TASK:** implement and test the explicit owner approval/disable gate for proposed agents, then prepare a controlled production rollout checklist. Production migrations/Edge deployment and any agent promotion require separate explicit BOS approval.
+**NEXT TASK:** implement and test the explicit owner approval/disable gate for proposed agents; preserve APM's isolated state and prepare its testnet/worker integration gates. Production migrations/Edge deployment, APM task admission and any agent promotion require separate explicit BOS approval.

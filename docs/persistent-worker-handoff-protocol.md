@@ -270,3 +270,8 @@ As of 2026-12-05, the existing NEXUS scheduler/worker is not proof of a general-
 - The develop migration now keeps new agents/charters proposed, preserves Division 04, removes `knowledge.approve`, fails closed on missing approved agents, exposes runtime controls to Divisi 06, retrieves scoped approved memory for Divisi 07, and enforces explicit Quant symbol/timeframe end-to-end.
 - Remaining gap: implement a JWT-verified owner approval/disable RPC/action for one agent at a time, with capability checks, required reason and immutable audit. Until then, do not promote proposed agents.
 - No production migration, Edge deployment, agent approval, paid spend, order or withdrawal was performed. Production activation requires separate explicit BOS approval.
+
+
+## APM integration boundary — 6 December 2026
+
+The APM implementation remains an isolated, simulation-only vertical slice. The live canonical worker is active, but its current task allowlist is only `system.healthcheck`, `knowledge.ingest`, and `quant.analyze`; APM task types are not admitted. The APM worker-path adapter is a contract test, not a scheduler connection. The testnet drill remains blocked by absent `RADAR_TESTNET_API_KEY` / `RADAR_TESTNET_API_SECRET`; no order was sent and no credential was requested or stored. Do not connect APM to the live worker or enable trading without the Divisi 01/05 review gates and explicit BOS approval.
