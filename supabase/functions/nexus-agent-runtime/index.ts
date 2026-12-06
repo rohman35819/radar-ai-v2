@@ -32,6 +32,7 @@ type ClaimedTask = {
   input_ref: string | null;
   assigned_agent_id: string | null;
   fencing_token: number;
+  requested_by: string;
 };
 
 async function fetchBounded(url: string, timeoutMs: number, asJson: boolean): Promise<unknown> {
@@ -51,6 +52,7 @@ async function collectDivisionContext(
   divisionCode: string,
   goal: string,
   quantResult: unknown,
+  ownerSubject: string,
 ): Promise<Record<string, unknown>> {
   const context: Record<string, unknown> = {};
   if (divisionCode === "01" || divisionCode === "02") {
@@ -73,8 +75,13 @@ async function collectDivisionContext(
     context.health = data ?? null;
   }
   if (divisionCode === "07") {
-    const { data } = await db.rpc("nexus_memory_stats");
-    context.memoryStats = data ?? null;
+    const { data: stats, error: statsError } = await db.rpc("nexus_memory_stats");
+    context.memoryStats = statsError ? null : stats ?? null;
+    const { data: records, error: recordsError } = await db.rpc("nexus_retrieve_division_memory", {
+      p_owner_subject: ownerSubject, p_division_code: divisionCode,
+      p_query: goal.slice(0, 120), p_limit: 10,
+    });
+    context.memoryRecords = recordsError ? null : Array.isArray(records) ? records : [];
   }
   if (divisionCode === "08") {
     const { data } = await db.rpc("nexus_retrieve_knowledge", {
@@ -308,8 +315,12 @@ Deno.serve(async (req: Request) => {
     } else if (task.task_type === "quant.analyze") {
       if (!task.assigned_agent_id) throw new Error("quant_agent_not_assigned");
       const parsed = JSON.parse(task.input_ref ?? "{}") as Record<string, unknown>;
-      const symbol = typeof parsed.symbol === "string" ? parsed.symbol : "BTCUSDT";
-      const timeframe = typeof parsed.timeframe === "string" ? parsed.timeframe : "H1";
+      const symbol = typeof parsed.symbol === "string" ? parsed.symbol.toUpperCase() : "";
+      const timeframe = typeof parsed.timeframe === "string" ? parsed.timeframe.toUpperCase() : "";
+      if (!/^[A-Z0-9]{2,15}USDT$/.test(symbol)) throw new Error("quant_symbol_missing_or_invalid");
+      if (!new Set(["M5", "M15", "M30", "H1", "H4", "D1"]).has(timeframe)) {
+        throw new Error("quant_timeframe_missing_or_invalid");
+      }
       const upstream = await fetch(url + "/functions/v1/nexus-quant-agent", {
         method: "POST",
         headers: { "Authorization": "Bearer " + service, "apikey": service, "Content-Type": "application/json" },
@@ -356,21 +367,24 @@ Deno.serve(async (req: Request) => {
       // read-only specialist routines over verified context collected below.
       let quantResult: unknown = null;
       if (divisionCode === "04") {
-        const symbol = typeof parsed.symbol === "string" ? parsed.symbol.toUpperCase() : "BTCUSDT";
-        const timeframe = typeof parsed.timeframe === "string" ? parsed.timeframe.toUpperCase() : "H1";
-        const upstream = await fetch(url + "/functions/v1/nexus-quant-agent", {
-          method: "POST",
-          headers: { "Authorization": "Bearer " + service, "apikey": service, "Content-Type": "application/json" },
-          body: JSON.stringify({ symbol, timeframe }),
-          signal: AbortSignal.timeout(25000),
-        });
-        quantResult = await upstream.json().catch(() => ({}));
-        if (!upstream.ok || (quantResult as Record<string, unknown>).status !== "analysis_complete") {
-          throw new Error("quant_agent_execution_failed");
+        const symbol = typeof parsed.symbol === "string" ? parsed.symbol.toUpperCase() : "";
+        const timeframe = typeof parsed.timeframe === "string" ? parsed.timeframe.toUpperCase() : "";
+        if (symbol && timeframe && /^[A-Z0-9]{2,15}USDT$/.test(symbol)
+          && new Set(["M5", "M15", "M30", "H1", "H4", "D1"]).has(timeframe)) {
+          const upstream = await fetch(url + "/functions/v1/nexus-quant-agent", {
+            method: "POST",
+            headers: { "Authorization": "Bearer " + service, "apikey": service, "Content-Type": "application/json" },
+            body: JSON.stringify({ symbol, timeframe }),
+            signal: AbortSignal.timeout(25000),
+          });
+          quantResult = await upstream.json().catch(() => ({}));
+          if (!upstream.ok || (quantResult as Record<string, unknown>).status !== "analysis_complete") {
+            throw new Error("quant_agent_execution_failed");
+          }
         }
       }
 
-      const context = await collectDivisionContext(divisionCode, goal, quantResult);
+      const context = await collectDivisionContext(divisionCode, goal, quantResult, task.requested_by);
       const execution = executeDivisionTask(
         { division_code: divisionCode, task_type: task.task_type, goal, correlation_id: correlationId },
         context,

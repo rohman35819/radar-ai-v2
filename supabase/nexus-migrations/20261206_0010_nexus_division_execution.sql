@@ -172,7 +172,10 @@ begin
   'messages_24h',(select count(*) from nexus.agent_messages m where m.from_division_code=d.code and m.created_at>now()-interval '24 hours')
  ) order by d.code),'[]'::jsonb) into v_health
  from (values ('01'),('02'),('03'),('04'),('05'),('06'),('07'),('08')) as d(code);
- return jsonb_build_object('status','VERIFIED','source','nexus','generated_at',now(),'divisions',v_health);
+ return jsonb_build_object('status','VERIFIED','source','nexus','generated_at',now(),'divisions',v_health,
+  'runtime',coalesce((select jsonb_build_object('worker_enabled',worker_enabled,'paused',paused,'kill_switch',kill_switch,
+   'daily_budget_usd',daily_budget_usd,'max_concurrency',max_concurrency,'autonomy_stage',autonomy_stage)
+   from nexus.runtime_controls where id=true),'{}'::jsonb));
 end $function$;
 revoke all on function public.nexus_division_health(text) from public,anon,authenticated;
 grant execute on function public.nexus_division_health(text) to service_role;
@@ -180,10 +183,13 @@ grant execute on function public.nexus_division_health(text) to service_role;
 -- Worker-side view uses the single verified owner; no owner id is ever injected by a task.
 create or replace function public.nexus_division_health_internal()
 returns jsonb language plpgsql stable security definer set search_path=pg_catalog,nexus as $function$
-declare v_owner text;
+declare v_owner text; v_owner_count bigint;
 begin
- select min(owner_subject) into v_owner from nexus.conversations;
- if v_owner is null then return jsonb_build_object('status','NO_OWNER','divisions','[]'::jsonb); end if;
+ select count(distinct owner_subject),min(owner_subject) into v_owner_count,v_owner from nexus.conversations;
+ if v_owner_count<>1 or v_owner is null then
+  return jsonb_build_object('status',case when v_owner_count=0 then 'NO_OWNER' else 'OWNER_SCOPE_AMBIGUOUS' end,
+   'divisions','[]'::jsonb,'runtime',null);
+ end if;
  return public.nexus_division_health(v_owner);
 end $function$;
 revoke all on function public.nexus_division_health_internal() from public,anon,authenticated;
@@ -193,11 +199,15 @@ grant execute on function public.nexus_division_health_internal() to service_rol
 create or replace function public.nexus_memory_stats()
 returns jsonb language sql stable security definer set search_path=pg_catalog,nexus as $function$
  select jsonb_build_object(
-  'approved',(select count(*) from nexus.memory_records where approval_status='approved'),
-  'division_records',(select count(*) from nexus.memory_records where scope='division'),
-  'shared',(select count(*) from nexus.memory_records where scope='division' and scope_id='shared'),
-  'stale',(select count(*) from nexus.memory_records where approval_status='approved'
-    and ((valid_until is not null and valid_until<=now()) or (retention_until is not null and retention_until<=now())))
+  'approved',(select count(*) from nexus.memory_records where owner_subject='project:radar-ai-v2' and approval_status='approved'),
+  'proposed',(select count(*) from nexus.memory_records where owner_subject='project:radar-ai-v2' and approval_status='proposed'),
+  'division_records',(select count(*) from nexus.memory_records where owner_subject='project:radar-ai-v2' and scope='division'),
+  'shared',(select count(*) from nexus.memory_records where owner_subject='project:radar-ai-v2' and scope='division' and scope_id='shared'),
+  'stale',(select count(*) from nexus.memory_records where owner_subject='project:radar-ai-v2' and approval_status='approved'
+    and ((valid_until is not null and valid_until<=now()) or (retention_until is not null and retention_until<=now()))),
+  'missing_source_ref',(select count(*) from nexus.memory_records where owner_subject='project:radar-ai-v2' and coalesce(trim(source_ref),'')=''),
+  'missing_source_revision',(select count(*) from nexus.memory_records where owner_subject='project:radar-ai-v2' and coalesce(trim(source_revision),'')=''),
+  'missing_provenance',(select count(*) from nexus.memory_records where owner_subject='project:radar-ai-v2' and provenance='{}'::jsonb)
  )
 $function$;
 revoke all on function public.nexus_memory_stats() from public,anon,authenticated;
@@ -246,6 +256,13 @@ begin
   end if;
   v_tasks:=v_tasks||jsonb_build_array(jsonb_build_object('division_code',v_code,'task_id',v_task,'agent_id',v_agent));
  end loop;
+ if jsonb_array_length(v_tasks)=0 then
+  insert into nexus.audit_events(actor_type,actor_id,action,entity_type,entity_id,outcome,correlation_id,metadata)
+  values('service','nexus-orchestrator','orchestration.no_approved_agents','correlation',v_corr,'denied',v_corr,
+   jsonb_build_object('requested_divisions',p_division_codes,'goal',left(p_goal,500)));
+  return jsonb_build_object('status','NO_APPROVED_AGENTS','correlation_id',v_corr,'tasks',v_tasks,
+   'execution_mode','OBSERVE_PROPOSE_ONLY');
+ end if;
  insert into nexus.audit_events(actor_type,actor_id,action,entity_type,entity_id,outcome,correlation_id,metadata)
  values('service','nexus-orchestrator','orchestration.fanout','correlation',v_corr,'success',v_corr,
   jsonb_build_object('tasks',jsonb_array_length(v_tasks),'goal',left(p_goal,500)));
@@ -305,7 +322,7 @@ begin
  if v_success then
   insert into nexus.audit_events(actor_type,actor_id,action,entity_type,entity_id,outcome,correlation_id,metadata)
   values('owner',left(p_owner_subject,96),'routine.schedule_changed','routine',p_schedule_key,
-   case when p_enabled then 'success' else 'denied' end,gen_random_uuid()::text,
+   'success',gen_random_uuid()::text,
    jsonb_build_object('enabled',p_enabled,'interval_minutes',p_interval_minutes));
  end if;
  return v_success;
@@ -329,7 +346,7 @@ begin
   return null; end if;
  update nexus.routine_schedules set last_run_at=clock_timestamp(),updated_at=clock_timestamp()
  where schedule_key='division-health';
- v_bucket:=to_char(clock_timestamp(),'YYYYMMDDHH24');
+ v_bucket:=floor(extract(epoch from clock_timestamp())/(v_schedule.interval_minutes*60))::bigint;
  v_task:=public.nexus_enqueue_task('division.audit',p_worker,
   'routine-health-'||v_bucket,
   jsonb_build_object('division_code','06','goal','Scheduled NEXUS health audit','routine',true,

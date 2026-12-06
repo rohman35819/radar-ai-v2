@@ -10,8 +10,21 @@ begin
  values(gen_random_uuid(),v_owner,'orchestration smoke','active');
 
  select count(distinct division_code) into v_agents
- from nexus.agents where status='approved' and division_code ~ '^0[1-8]$';
- if v_agents<>8 then raise exception 'all eight divisions must have an approved agent'; end if;
+ from nexus.agents where status='proposed' and division_code in ('01','02','03','05','06','07','08');
+ if v_agents<>7 then raise exception 'seven new divisions must remain proposed'; end if;
+ if not exists(select 1 from nexus.agents where division_code='04' and status='approved') then
+  raise exception 'existing Quant agent must remain approved'; end if;
+ if exists(select 1 from nexus.agents where division_code in ('01','02','03','05','06','07','08') and status='approved') then
+  raise exception 'new division agents must not be auto-approved'; end if;
+ select * into v_route from public.nexus_orchestration_route('audit keamanan autentikasi dan rate limit');
+ if v_route.division_code<>'01' or v_route.agent_id is not null then
+  raise exception 'proposed agent must not be dispatchable'; end if;
+ -- Test-only approval fixture; production migration keeps all new agents and charters proposed.
+ update nexus.agents set status='approved' where division_code in ('01','02','03','05','06','07','08') and status='proposed';
+ update nexus.memory_records set approval_status='approved',approved_by='BOS',approved_at=now(),verified_at=now()
+  where source_ref like 'nexus://division-charter/%' or source_ref='nexus://org-charter@2026-12-06';
+ if exists(select 1 from nexus.memory_records where source_ref like 'nexus://division-charter/%' and approval_status<>'approved') then
+  raise exception 'test fixture failed to approve division charters'; end if;
  if exists(select 1 from nexus.agents
    where capability_manifest->>'merge_code'='true' or capability_manifest->>'deploy'='true'
       or capability_manifest->>'read_secrets'='true' or capability_manifest->>'execute_trade'='true'

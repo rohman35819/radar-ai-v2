@@ -8,14 +8,18 @@ const executionMigration=fs.readFileSync(path.join(root,'supabase/nexus-migratio
 const chat=fs.readFileSync(path.join(root,'supabase/functions/nexus-chat/index.ts'),'utf8');
 const runtime=fs.readFileSync(path.join(root,'supabase/functions/nexus-agent-runtime/index.ts'),'utf8');
 
-test('all eight divisions are registered with observation/propose-only capabilities',()=>{
- for(const code of ['01','02','03','04','05','06','07','08']){
+test('new divisions are registered as proposals without auto-approving agents or memory',()=>{
+ for(const code of ['01','02','03','05','06','07','08']){
   assert.ok(migration.includes(`('${code}',`),`division ${code} is not registered`);
  }
+ assert.ok(!migration.includes("('04','Quant Trading Agent'"),'existing approved Quant agent must not be overwritten');
+ assert.match(migration,/status='proposed'/);
+ assert.match(migration,/approval_status='proposed'/);
+ assert.doesNotMatch(migration,/knowledge\.approve/);
  for(const forbidden of ['"merge_code":true','"deploy":true','"change_permissions":true','"read_secrets":true','"execute_trade":true','"withdraw":true','"activate_paid_service":true']){
   assert.ok(!migration.includes(forbidden),`forbidden capability ${forbidden} was granted`);
  }
- assert.match(migration,/count\(distinct division_code\).*<>8|<>8/);
+ assert.match(migration,/count\(distinct division_code\).*<>7|<>7/);
  assert.match(migration,/nexus\.agents\.status<>'retired'/);
  assert.ok(migration.includes("'02','Intelligence & UI/UX Agent'"),'division 02 must cover Intelligence and UI/UX');
 });
@@ -62,12 +66,20 @@ test('execution migration persists results, escalations, health, fan-out and saf
   assert.ok(executionMigration.includes(token),`missing execution component ${token}`);
  }
  assert.match(executionMigration,/enabled boolean not null default false/);
+ assert.match(executionMigration,/NO_APPROVED_AGENTS/);
+ assert.match(executionMigration,/missing_source_revision/);
+ assert.match(executionMigration,/nexus\.runtime_controls/);
  assert.match(executionMigration,/on conflict\(task_id\) do nothing/);
  assert.match(executionMigration,/revoke all on function .* from public,anon,authenticated/);
 });
 
 test('worker executes each division and persists structured results before reporting',()=>{
  assert.match(runtime,/executeDivisionTask/);
+ assert.match(runtime,/quant_symbol_missing_or_invalid/);
+ assert.match(runtime,/quant_timeframe_missing_or_invalid/);
+ assert.match(runtime,/nexus_retrieve_division_memory/);
+ assert.doesNotMatch(runtime,/parsed\.symbol : "BTCUSDT"/);
+ assert.doesNotMatch(runtime,/parsed\.timeframe : "H1"/);
  assert.match(runtime,/nexus_save_task_result/);
  assert.match(runtime,/nexus_escalate/);
  assert.match(runtime,/nexus_agent_message_send/);

@@ -155,21 +155,51 @@ export function executeDivisionTask(input, ctx = {}) {
       const divisions = healthDivisions(ctx);
       if (!divisions) return insufficient(input, ctx, 'DIVISION_HEALTH_UNAVAILABLE');
       const approved = divisions.filter((d) => Number(d.agents ?? 0) > 0).length;
-      findings.push({ code: 'REGISTRY_COVERAGE', severity: approved === 8 ? 'info' : 'critical', detail: `${approved}/8 divisions have an approved agent.`, evidence: 'nexus_division_health' });
-      findings.push({ code: 'WORKER_MODE', severity: 'info', detail: 'Queue execution is fenced with lease, heartbeat and first-wins result persistence.', evidence: 'nexus-agent-runtime' });
+      findings.push({ code: 'REGISTRY_COVERAGE', severity: approved === 8 ? 'info' : 'warning', detail: `${approved}/8 divisions have an approved agent.`, evidence: 'nexus_division_health' });
       if (approved < 8) blockers.push('REGISTRY_INCOMPLETE');
-      recommendations.push('Keep concurrency 1, Rp0 budget, stage 0/1 and kill switch; enable routines only by owner decision.');
+      const runtime = ctx.health?.runtime;
+      let status = 'EXECUTED_PROPOSAL';
+      if (!runtime || typeof runtime !== 'object') {
+        blockers.push('RUNTIME_CONTROLS_UNAVAILABLE'); status = 'INSUFFICIENT_DATA';
+      } else {
+        const concurrencySafe = Number(runtime.max_concurrency) === 1;
+        const budgetSafe = Number(runtime.daily_budget_usd) === 0;
+        const stageSafe = [0, 1].includes(Number(runtime.autonomy_stage));
+        findings.push({ code: 'WORKER_CONTROLS', severity: concurrencySafe && budgetSafe && stageSafe ? 'info' : 'critical',
+          detail: `enabled=${String(runtime.worker_enabled)}; paused=${String(runtime.paused)}; kill_switch=${String(runtime.kill_switch)}; budget_usd=${String(runtime.daily_budget_usd)}; concurrency=${String(runtime.max_concurrency)}; stage=${String(runtime.autonomy_stage)}.`,
+          evidence: 'nexus.runtime_controls' });
+        if (!concurrencySafe || !budgetSafe || !stageSafe) blockers.push('UNSAFE_RUNTIME_CONTROLS');
+      }
+      recommendations.push('Keep concurrency 1, hard Rp0 budget and autonomy stage 0/1; routine schedules remain disabled until BOS enables them.');
       evidence.push({ source: 'nexus_division_health', observed_at: now });
-      return build(input, ctx, findings, recommendations, blockers, evidence, approved === 8 ? 'EXECUTED_PROPOSAL' : 'INSUFFICIENT_DATA');
+      return build(input, ctx, findings, recommendations, blockers, evidence, status);
     }
     case '07': {
       const stats = ctx.memoryStats;
       if (!stats || typeof stats !== 'object') return insufficient(input, ctx, 'MEMORY_STATS_UNAVAILABLE');
-      findings.push({ code: 'MEMORY_SCOPES', severity: 'info', detail: `approved=${String(stats.approved ?? 0)}; division_records=${String(stats.division_records ?? 0)}; shared=${String(stats.shared ?? 0)}; stale=${String(stats.stale ?? 0)}.`, evidence: 'nexus.memory_records' });
+      const records = Array.isArray(ctx.memoryRecords) ? ctx.memoryRecords : null;
+      findings.push({ code: 'MEMORY_SCOPES', severity: 'info', detail: `approved=${String(stats.approved ?? 0)}; proposed=${String(stats.proposed ?? 0)}; division_records=${String(stats.division_records ?? 0)}; shared=${String(stats.shared ?? 0)}; stale=${String(stats.stale ?? 0)}.`, evidence: 'nexus.memory_records' });
       if (Number(stats.stale ?? 0) > 0) findings.push({ code: 'STALE_MEMORY', severity: 'warning', detail: `${stats.stale} approved memory record(s) are expired or past retention.`, evidence: 'nexus.memory_records' });
-      recommendations.push('Store only durable facts; never transcript, reasoning logs or credentials; scope reads to own division plus shared.');
+      for (const [field, code, label] of [['missing_source_ref','MEMORY_SOURCE_REF_GAPS','source reference'],['missing_source_revision','MEMORY_SOURCE_REVISION_GAPS','source revision/date'],['missing_provenance','MEMORY_PROVENANCE_GAPS','provenance metadata']]) {
+        const count = Number(stats[field] ?? 0);
+        if (count > 0) findings.push({ code, severity: 'warning', detail: `${count} project memory record(s) lack ${label}.`, evidence: 'nexus.memory_records' });
+      }
+      if (!records) blockers.push('SCOPED_MEMORY_UNAVAILABLE');
+      else {
+        const confidential = records.filter((record) => record.sensitivity === 'confidential').length;
+        const missingSource = records.filter((record) => !String(record.source_ref ?? '').trim()).length;
+        const missingRevision = records.filter((record) => !String(record.source_revision ?? '').trim()).length;
+        findings.push({ code: 'SCOPED_MEMORY_RETRIEVAL', severity: 'info', detail: `${records.length} approved in-scope record(s) returned for Divisi 07; record content withheld from the health report.`, evidence: 'nexus_retrieve_division_memory' });
+        if (records.length === 0) findings.push({ code: 'NO_APPROVED_SCOPED_MEMORY', severity: 'warning', detail: 'No approved Divisi 07/shared/project memory matched this query.', evidence: 'nexus_retrieve_division_memory' });
+        if (missingSource > 0 || missingRevision > 0) findings.push({ code: 'SCOPED_PROVENANCE_GAPS', severity: 'warning', detail: `${missingSource} scoped record(s) lack source refs; ${missingRevision} lack source revision/date.`, evidence: 'nexus_retrieve_division_memory' });
+        if (confidential > 0) {
+          findings.push({ code: 'SENSITIVITY_FILTER_BYPASS', severity: 'critical', detail: 'Confidential memory crossed the approved retrieval boundary.', evidence: 'nexus_retrieve_division_memory' });
+          blockers.push('MEMORY_SCOPE_SECURITY_FAILURE');
+        }
+      }
+      recommendations.push('Store concise durable facts with provenance; never transcript, reasoning logs or credentials. Keep writes proposal-only and reads scoped to own division plus shared/project records.');
       evidence.push({ source: 'nexus.memory_records', observed_at: now });
-      return build(input, ctx, findings, recommendations, blockers, evidence, 'EXECUTED_PROPOSAL');
+      return build(input, ctx, findings, recommendations, blockers, evidence, records ? 'EXECUTED_PROPOSAL' : 'INSUFFICIENT_DATA');
     }
     case '08': {
       const docs = Array.isArray(ctx.knowledgeDocs) ? ctx.knowledgeDocs : [];
