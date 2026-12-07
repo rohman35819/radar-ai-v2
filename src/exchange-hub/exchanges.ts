@@ -126,6 +126,17 @@ function createExchangeService({ env = process.env as Env, fetchImpl = globalThi
     const futures: Json | null = futuresResult.status === 'fulfilled' ? futuresResult.value : null;
     const rawPositions: Json[] = positionsResult.status === 'fulfilled' && Array.isArray(positionsResult.value)
       ? positionsResult.value : [];
+    const rawOpenOrders: Json[] = openOrdersResult.status === 'fulfilled' && Array.isArray(openOrdersResult.value)
+      ? openOrdersResult.value : [];
+    const protectionOrders = rawOpenOrders.filter((order: Json) =>
+      ['STOP', 'STOP_MARKET', 'TAKE_PROFIT', 'TAKE_PROFIT_MARKET', 'TRAILING_STOP_MARKET'].includes(String(order.type || '').toUpperCase())
+    ).map((order: Json) => ({
+      symbol: String(order.symbol || ''), order_id: String(order.orderId || ''),
+      type: String(order.type || ''), side: String(order.side || ''),
+      stop_price: number(order.stopPrice), status: String(order.status || ''),
+      reduce_only: Boolean(order.reduceOnly), close_position: Boolean(order.closePosition),
+      position_side: String(order.positionSide || 'BOTH'),
+    }));
 
     const balances = (Array.isArray(spot.balances) ? spot.balances as Json[] : []).map((item: Json) => ({
       asset: String(item.asset || ''),
