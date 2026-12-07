@@ -22,7 +22,7 @@ test('ICT scanner reuses the approved proposal-only quant.analyze task contract'
 
 test('ICT worker scans bounded Binance USD-M candidates with six closed-candle intervals', () => {
   assert.match(runtime, /selectUsdmPerpetualUniverse/);
-  assert.match(runtime, /maxSymbols: 50/);
+  assert.match(runtime, /maxSymbols: 5/);
   assert.match(runtime, /minQuoteVolumeUsd: 5000000/);
   assert.match(runtime, /universe_offset/);
   assert.match(runtime, /closed_bar_open/);
