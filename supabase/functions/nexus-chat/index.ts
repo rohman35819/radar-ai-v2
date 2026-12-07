@@ -151,6 +151,7 @@ Deno.serve(async(req:Request)=>{
   const {data,error}=await db.rpc("nexus_evaluation_report_by_correlation",{p_owner_subject:owner,p_correlation_id:correlationId});
   if(error)return reply({error:"evaluation_report_unavailable"},503);
   return reply({report:data??null});
+ }
  if(action==="skill_catalog"){
   const {data,error}=await db.rpc("nexus_skill_catalog",{p_owner_subject:owner});
   if(error)return reply({error:"skill_catalog_unavailable"},503);
