@@ -203,7 +203,7 @@ function renderAccount(data                )       {
         return [x.symbol, x.side, money(x.size), money(x.entry_price), money(x.mark_price), money(x.unrealized_pnl),
           x.roi_pct === null || x.roi_pct === undefined ? '—' : money(x.roi_pct) + '%', money(x.margin_usdt),
           money(x.leverage) + 'x', String(x.margin_type || '—').toUpperCase(), x.liquidation_price === null ? '—' : money(x.liquidation_price), guardText];
-      }));
+      })));
   }
   else {
     const p = document.createElement('p'); p.className = 'muted';
