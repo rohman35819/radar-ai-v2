@@ -85,6 +85,28 @@ test('scanner ranks active liquid USDT perpetual pairs and returns timeframe sca
   assert.ok(!calls.some((url) => url.includes('ILLQUSDT')));
 });
 
+
+test('scanner stops issuing candle requests when Binance rate-limits the first batch', async () => {
+  const now = 2_000_000_000_000;
+  const symbols = Array.from({ length: 10 }, (_, i) => ({
+    symbol: 'COIN' + String(i).padStart(2, '0') + 'USDT',
+    status: 'TRADING', contractType: 'PERPETUAL', quoteAsset: 'USDT'
+  }));
+  const tickers = symbols.map((item) => ({ symbol: item.symbol, quoteVolume: '5000000' }));
+  let candleCalls = 0;
+  const service = createIctScannerService({
+    now: () => now, concurrency: 2,
+    fetchImpl: async (url) => {
+      if (url.endsWith('/fapi/v1/exchangeInfo')) return response({ symbols });
+      if (url.endsWith('/fapi/v1/ticker/24hr')) return response(tickers);
+      if (url.includes('/fapi/v1/klines?')) { candleCalls += 1; return response({ code: -1003 }, 429); }
+      throw new Error('Unexpected URL ' + url);
+    }
+  });
+  await assert.rejects(() => service.scan({ limit: 10, timeframes: ['5m'] }), { code: 'BINANCE_FUTURES_HTTP_429' });
+  assert.ok(candleCalls <= 2, 'do not fan out more candle requests after a rate-limit response');
+});
+
 test('scanner rejects unknown timeframes instead of silently changing the request', async () => {
   const service = createIctScannerService({ fetchImpl: async () => response([]) });
   await assert.rejects(() => service.scan({ timeframes: ['2m'] }), { code: 'INVALID_ICT_TIMEFRAME' });
