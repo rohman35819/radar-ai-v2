@@ -21,6 +21,10 @@ Deno.serve(async (req: Request) => {
   if (validationError || valid !== true) return reply({ error: "unauthorized" }, 401);
 
   try {
+    // Produce only bounded, proposal-only Quant tasks for fully closed candles.
+    // The RPC is service-role-only and enforces runtime controls, agent capability,
+    // idempotency and queue backpressure in one database transaction.
+    const { data: schedulerResult, error: schedulerError } = await db.rpc("nexus_enqueue_due_quant_tasks");
     const upstream = await fetch(supabaseUrl + "/functions/v1/nexus-agent-runtime", {
       method: "POST",
       headers: {
@@ -32,10 +36,17 @@ Deno.serve(async (req: Request) => {
       signal: AbortSignal.timeout(30_000),
     });
     const body = await upstream.text();
-    return new Response(body, {
-      status: upstream.status,
-      headers: { "content-type": upstream.headers.get("content-type") ?? "application/json" },
+    if (schedulerError || !schedulerResult || typeof schedulerResult !== "object") {
+      // Still drain the pre-existing queue, but fail the cron invocation visibly
+      // so a missing/failed scheduler migration cannot be mistaken for success.
+      return reply({ error: "quant_scheduler_unavailable", worker_status: upstream.status }, 503);
+    }
+    const headers = new Headers({
+      "content-type": upstream.headers.get("content-type") ?? "application/json",
+      "x-nexus-quant-scheduler-status": String((schedulerResult as Record<string, unknown>).status ?? "unknown"),
+      "x-nexus-quant-scheduler-enqueued": String((schedulerResult as Record<string, unknown>).enqueued ?? 0),
     });
+    return new Response(body, { status: upstream.status, headers });
   } catch {
     return reply({ error: "worker_upstream_unavailable" }, 502);
   }
