@@ -1,9 +1,22 @@
 # RADAR AI — MASTER PROJECT CONTEXT
 
 > Dokumen pegangan utama proyek. Baca dokumen ini sebelum menjawab atau mengubah kode.
-> Terakhir diperbarui: 5 Desember 2026 (Asia/Jakarta) — rancangan organisasi Divisi 06/07 dan P1 Agent Platform.
+> Terakhir diperbarui: 8 Desember 2026 (Asia/Jakarta) — ICT Multi-Timeframe Scanner disiapkan pada PR #378.
 > Repository: https://github.com/rohman35819/radar-ai-v2
 > Aplikasi: https://radar-ai-v2.hostless.app/
+
+## 0. STATUS TERBARU — ICT MULTI-TIMEFRAME SCANNER (8 DESEMBER 2026)
+
+- PR #378 OPEN/DRAFT: `feat/ict-multi-timeframe-scanner-20261208` → `develop`; current code head `ea56516c0d04baa24b197433af77e43c5b8201c5`. This is a feature branch, not a production deployment.
+- New read-only ICT scanner uses Binance USDⓈ-M Futures public endpoints; no API key, paid provider, DB migration or new dependency. Dashboard menu + standalone `/ict-scanner.html` page are added.
+- Timeframes: 5m, 15m, 1h, 4h, 1D, 1W. ICT-style rules: confirmed 2-left/2-right pivots, liquidity sweep, BOS, unmitigated 3-candle FVG, displacement order block, premium/discount, OTE. Uses fully closed candles only.
+- Initial universe is deliberately bounded to top 40/80/100 active USDT perpetual pairs by 24h quote volume, minimum $1m, default 80. Do not describe it as every Binance listing. A full-universe rotating batch is a later enhancement to avoid rate-limit and low-liquidity noise.
+- Result card exposes direction, internal confluence score, WATCH/DEVELOPING/CONFIRMED state, setup tags, reference levels and invalidation. Score is not a win probability; no auto-entry/order/withdrawal exists.
+- Safety: per-timeframe cache, bounded concurrency, 2 scans/minute per client, one scan at a time, stops fanout on Binance 418/429. Browser refresh is 3 minutes while visible.
+- Tests added: closed candle, pivots, FVG, insufficient history, universe volume filter, API parameter validation, rate-limit circuit breaker, dashboard link and safe text rendering. Exact-head CI/security for `ea56516c0d04baa24b197433af77e43c5b8201c5` is currently running; do not claim pass until completed.
+- Files: `lib/ict-scanner.js`, `server.js`, `public/ict-scanner.{html,css,js}`, `public/index.html`, `public/market.html`, `public/app.js`, `public/sw.js`, `package.json`, `test/ict-scanner*.test.js`, `test/frontend-ui.test.js`, `test/service-worker.test.js`.
+- Hostless build/LIVE not checked or deployed. No production data or exchange order state changed.
+
 
 ## 1. ATURAN WAJIB UNTUK ASISTEN / PENGEMBANG BERIKUTNYA
 
