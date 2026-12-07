@@ -152,7 +152,7 @@ create or replace function public.nexus_store_ict_universe_scan(
 ) returns uuid
 language plpgsql security definer set search_path = pg_catalog,nexus
 as $fn$
-declare v_scan_id uuid; v_bad integer;
+declare v_scan_id uuid; v_bad integer; v_current_offset integer; v_existing_timeframe text;
 begin
  if p_timeframe not in ('M5','M15','H1','H4','D1','W1') then raise exception 'ICT timeframe invalid'; end if;
  if jsonb_typeof(p_candidates) is distinct from 'array' or jsonb_array_length(p_candidates)>50
@@ -163,7 +163,6 @@ begin
   where t.id=p_task_id and t.task_type='quant.analyze' and t.autonomy_stage='propose'
    and t.status='running' and t.lease_owner=p_worker and t.fencing_token=p_fencing_token
    and t.lease_expires_at>clock_timestamp() and t.input_ref::jsonb->>'schema_version'='ict-universe-scan.v1'
-   and coalesce((t.input_ref::jsonb->>'universe_offset')::integer,-1)=(select universe_offset from nexus.quant_ict_schedule_config where timeframe=p_timeframe)
    and a.division_code='04' and a.status='approved' and a.permission_profile_id='quant-proposal-only-v1'
    and a.capability_manifest->>'read_public_market'='true'
    and a.capability_manifest->>'run_quant_engine'='true'
@@ -172,6 +171,15 @@ begin
    and a.capability_manifest->>'paper_trade'='false' and a.capability_manifest->>'withdraw'='false'
   for update of t;
  if not found then raise exception 'ICT scan task lease or agent invalid'; end if;
+ select id,timeframe into v_scan_id,v_existing_timeframe from nexus.quant_ict_scans where task_id=p_task_id;
+ if found then
+  if v_existing_timeframe<>p_timeframe then raise exception 'ICT scan task timeframe conflict'; end if;
+  return v_scan_id;
+ end if;
+ select universe_offset into v_current_offset from nexus.quant_ict_schedule_config where timeframe=p_timeframe for update;
+ if not found or coalesce((select (input_ref::jsonb->>'universe_offset')::integer from nexus.tasks where id=p_task_id),-1)<>v_current_offset then
+  raise exception 'ICT universe cursor changed before persistence';
+ end if;
  select count(*) into v_bad from jsonb_array_elements(p_candidates) c
   where coalesce(c->>'symbol','') !~ '^[A-Z0-9]{2,15}USDT$'
    or coalesce((c->>'quoteVolumeUsd')::numeric,0)<5000000
