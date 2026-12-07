@@ -18,7 +18,7 @@ test('ICT UI uses the existing anonymous NEXUS session and authenticated read-on
   assert.match(ui, /radar-nexus-auth-session-v1/);
   assert.match(ui, /auth\/v1\/signup/);
   assert.match(ui, /action: 'quant_ict_scanner'/);
-  assert.match(ui, /Authorization: 'Bearer '/);
+  assert.match(ui, /'Authorization': 'Bearer '/);
   assert.doesNotMatch(ui, /apiSecret|secretKey|placeOrder|withdraw/i);
 });
 
