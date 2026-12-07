@@ -34,7 +34,7 @@ test('ICT worker scans bounded Binance USD-M candidates with six closed-candle i
   for (const tf of ['M5','M15','H1','H4','D1','W1']) assert.match(ict, new RegExp(tf + ':'));
   assert.match(ict, /closedCandleAt/);
   assert.match(ict, /HEURISTIC_NOT_PROBABILITY/);
-  assert.match(migration, /date_trunc\\('week',v_now at time zone 'UTC'\\)/);
+  assert.ok(migration.includes("date_trunc('week',v_now at time zone 'UTC')"));
 });
 
 test('cron validates its private token, prioritizes ICT scheduling, then drains the canonical queue', () => {
