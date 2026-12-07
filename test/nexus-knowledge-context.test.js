@@ -18,6 +18,7 @@ test("NEXUS injects retrieved project knowledge and scoped memory into model mes
   assert.match(source, /context\|\|["']No approved, non-expired shared knowledge documents were returned/);
   assert.match(source, /memoryContext\|\|["']No matching owner-scoped memory was returned/);
   assert.match(source, /p_owner_subject:"project:radar-ai-v2".*p_query:"",p_limit:10,p_include_confidential:false/);
+  assert.match(source, /p_owner_subject:owner,p_scope:"user",p_scope_id:owner,p_query:content,p_limit:4,p_include_confidential:true/);
 });
 
 test("NEXUS does not mistake organization divisions for registered agents or drop existing actions", () => {
