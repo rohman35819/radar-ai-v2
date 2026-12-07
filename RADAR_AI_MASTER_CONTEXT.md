@@ -3648,3 +3648,11 @@ BOS memberikan kewenangan tetap kepada AI untuk mengusulkan dan menetapkan tamba
 - Not implemented yet: realized PnL/income history, commissions, funding, TP/SL order discovery, durable trade journal, WebSocket/User Data Stream, reconnect/backfill.
 - No production deploy, database migration, order, transfer, or withdrawal action performed.
 - NEXT: resolve safe owner-session auth for account endpoints; then add tests and implement open TP/SL discovery + realized income history, fees/funding, and persistent journal.
+
+
+### Follow-up implementation — 2026-12-07 (PR #370)
+- Added signed read-only Binance USDⓈ-M Futures `GET /fapi/v1/openOrders` request and normalized protective order fields (type, trigger price, status, reduceOnly, closePosition, positionSide).
+- Position UI now displays detected reduce-only/close-position TP/SL orders, or explicitly says none detected / order data unavailable.
+- Added fail-closed owner token guard to private `GET /api/exchanges/binance/account`; unauthenticated callers receive 403 before upstream account data is fetched. Added tests for the denial path and normalized ROI/liquidation/TP-SL data.
+- Important functional limitation: current browser client does not possess a secure owner session/token, so account auto-load will be denied until a proper authenticated owner session is wired. Do NOT expose ADMIN_TOKEN in browser JavaScript or weaken the guard to restore anonymous account access.
+- CI/runtime tests have not been executed in this session. Must run `npm test`, source/artifact build consistency, and security checks before merge.
