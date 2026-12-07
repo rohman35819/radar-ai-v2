@@ -4,6 +4,7 @@ import { executePaperWorkerCycle, type PaperWorkerSignal } from "../../../src/pa
 import type { PaperState, SymbolMarketData } from "../../../src/quant/quantFeeder.ts";
 import { executeDivisionTask } from "./division-executors.mjs";
 import { buildTaskEvaluation } from "./task-evaluation.mjs";
+import { selectUsdmPerpetualUniverse } from "../nexus-quant-agent/universe.js";
 
 const url = Deno.env.get("SUPABASE_URL") ?? "";
 const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -18,6 +19,7 @@ const ALLOWED_WORKER_TASKS = new Set([
   "system.healthcheck",
   "knowledge.ingest",
   "quant.analyze",
+  "quant.universe_scan",
   "division.audit",
   "division.research",
   "orchestration.handoff",
@@ -218,7 +220,42 @@ Deno.serve(async (req: Request) => {
   try {
     if (!isAllowedWorkerTask(task.task_type)) throw new Error("task_type_not_allowed");
 
-    if (task.task_type === "system.healthcheck") {
+    if (task.task_type === "quant.universe_scan") {
+      if (!task.assigned_agent_id) throw new Error("quant_agent_not_assigned");
+      const parsed = JSON.parse(task.input_ref ?? "{}") as Record<string, unknown>;
+      if (parsed.schema_version !== "binance-universe-scan.v1") throw new Error("universe_scan_contract_invalid");
+      const maxSymbols = parsed.max_symbols === undefined ? 5 : parsed.max_symbols;
+      if (maxSymbols !== 5) throw new Error("universe_scan_limit_must_be_five");
+      const [exchangeResponse, tickerResponse] = await Promise.all([
+        fetch("https://fapi.binance.com/fapi/v1/exchangeInfo", {
+          headers: { accept: "application/json", "cache-control": "no-cache" },
+          signal: AbortSignal.timeout(12000),
+        }),
+        fetch("https://fapi.binance.com/fapi/v1/ticker/24hr", {
+          headers: { accept: "application/json", "cache-control": "no-cache" },
+          signal: AbortSignal.timeout(12000),
+        }),
+      ]);
+      if (!exchangeResponse.ok || !tickerResponse.ok) throw new Error("binance_public_market_unavailable");
+      const [exchangeInfo, tickers] = await Promise.all([exchangeResponse.json(), tickerResponse.json()]);
+      const candidates = selectUsdmPerpetualUniverse({
+        exchangeInfo, tickers, maxSymbols: 5,
+        minQuoteVolumeUsd: 5000000,
+        excludeSymbols: Array.isArray(parsed.exclude_symbols) ? parsed.exclude_symbols as string[] : [],
+      }).map((candidate, index) => ({ ...candidate, rank: index + 1 }));
+      const scannedAt = new Date().toISOString();
+      const { data: scanId, error: persistError } = await db.rpc("nexus_store_universe_scan", {
+        p_task_id: task.id,
+        p_worker: worker,
+        p_fencing_token: task.fencing_token,
+        p_candidates: candidates,
+        p_scanned_at: scannedAt,
+        p_exchange_metadata: { exchange: "binance_usdm", source: "public_rest", volume_window: "24h", limit: 5 },
+      });
+      if (persistError || typeof scanId !== "string") throw new Error("universe_scan_persist_failed");
+      succeeded = true;
+      detail = "quant.universe_scan:" + JSON.stringify({ scan_id: scanId, scanned_at: scannedAt, candidate_count: candidates.length, symbols: candidates.map((item) => item.symbol) });
+    } else if (task.task_type === "system.healthcheck") {
       succeeded = true;
       detail = "NEXUS Edge worker healthcheck OK";
     } else if (task.task_type === "knowledge.ingest") {
