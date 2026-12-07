@@ -138,7 +138,7 @@ begin
 
   perform public.nexus_enqueue_task(
     'quant.analyze','ict-scanner-smoke','ict-scanner-backpressure',
-    '{"symbol":"BTCUSDT","timeframe":"M5"}',0
+    '{"symbol":"BTCUSDT","timeframe":"M5"}',0::smallint
   );
   v_result:=public.nexus_enqueue_due_ict_scan_tasks(v_next);
   if v_result->>'status'<>'ok' or (v_result->>'enqueued')::integer<>0
