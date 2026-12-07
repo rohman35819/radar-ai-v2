@@ -17,7 +17,7 @@
   const $ = (selector) => document.querySelector(selector);
   let session = null;
   let activeTimeframe = 'M5';
-  let showAll = false;
+  let showAll = true;
   let busy = false;
 
   function readSession() {
@@ -116,7 +116,8 @@
     const symbol = node('strong', 'ict-symbol', item.symbol);
     const direction = node('span', 'ict-direction ' + (item.bias === 'BULLISH' ? 'bullish' : item.bias === 'BEARISH' ? 'bearish' : 'neutral'),
       item.bias === 'BULLISH' ? 'BULLISH' : item.bias === 'BEARISH' ? 'BEARISH' : 'NETRAL');
-    top.append(symbol, direction);
+    const state = node('span', 'ict-state ' + String(item.status || 'unknown').toLowerCase(), LABELS[item.status] || item.status || 'UNKNOWN');
+    top.append(symbol, direction, state);
     const score = node('div', 'ict-score');
     score.append(node('b', '', Number(item.confluence_score || 0) + '/100'), node('small', '', 'KONFLUENSI · HEURISTIK'));
     const setups = node('div', 'ict-setups');
@@ -207,7 +208,7 @@
     $('#ict-refresh')?.addEventListener('click', refresh);
     $('#ict-show-all')?.addEventListener('click', () => {
       showAll = !showAll;
-      $('#ict-show-all').textContent = showAll ? 'Tampilkan setup saja' : 'Semua hasil scan';
+      $('#ict-show-all').textContent = showAll ? 'Hanya setup ICT' : 'Semua hasil scan';
       refresh();
     });
     refresh();
