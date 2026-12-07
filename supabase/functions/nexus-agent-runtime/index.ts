@@ -360,7 +360,15 @@ Deno.serve(async (req: Request) => {
         }).map((candidate, index) => ({ ...candidate, rank: index + 1 }));
         const scannedAtMs = Date.now();
         const scannedAt = new Date(scannedAtMs).toISOString();
+        let binanceRateLimited = false;
         const ictResults = await mapBounded(candidates, 10, async (candidate) => {
+          if (binanceRateLimited) {
+            return {
+              symbol: candidate.symbol, status: "FAILED", bias: "NEUTRAL",
+              confluenceScore: 0, setupTypes: [], lastPrice: null, closedCandleAt: null,
+              details: { reason: "BINANCE_RATE_LIMITED_COOLDOWN" },
+            };
+          }
           try {
             const endpoint = new URL("https://fapi.binance.com/fapi/v1/klines");
             endpoint.searchParams.set("symbol", candidate.symbol);
@@ -371,6 +379,7 @@ Deno.serve(async (req: Request) => {
               signal: AbortSignal.timeout(8000),
             });
             if (!marketResponse.ok) {
+              if (marketResponse.status === 418 || marketResponse.status === 429) binanceRateLimited = true;
               return {
                 symbol: candidate.symbol, status: "FAILED", bias: "NEUTRAL",
                 confluenceScore: 0, setupTypes: [], lastPrice: null, closedCandleAt: null,
