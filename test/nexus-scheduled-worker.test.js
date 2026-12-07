@@ -19,6 +19,8 @@ test('scheduled worker authenticates with a private token before scheduling or f
 });
 test('scheduler failure remains visible while the existing worker queue is still drained',()=>{
  assert.match(source,/quant_scheduler_unavailable/);
+ assert.match(source,/schedulerFailed = true/);
+ assert.match(source,/scheduler transport failure must not strand tasks/);
  assert.match(source,/worker_status: upstream\.status/);
  assert.match(source,/x-nexus-quant-scheduler-status/);
  assert.match(source,/x-nexus-quant-scheduler-enqueued/);
