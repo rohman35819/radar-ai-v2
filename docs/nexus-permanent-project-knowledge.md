@@ -37,7 +37,7 @@ Divisions 06/07 have architecture/charter documentation, but must not be describ
 
 Recheck the live registry and function versions before every status report.
 
-- Supabase Edge Functions: `nexus-chat` ACTIVE v31, `nexus-agent-runtime` ACTIVE v20, `nexus-quant-agent` ACTIVE v3, `nexus-scheduled-worker` ACTIVE v15, `agent-platform-overview` ACTIVE v1.
+- Supabase Edge Functions: `nexus-chat` ACTIVE v32, `nexus-agent-runtime` ACTIVE v20, `nexus-quant-agent` ACTIVE v3, `nexus-scheduled-worker` ACTIVE v15, `agent-platform-overview` ACTIVE v1.
 - Production `nexus.agents` registry: one approved agent — Division 04 Quant Trading Agent v1.0.0.
 - Its capability manifest permits public market reads, proposal signals and Quant engine runs; private account reads, paper_trade, execute_trade and withdraw are false.
 - Runtime controls observed: worker_enabled=true, paused=false, kill_switch=false, autonomy_stage=1, max_concurrency=1, daily_budget_usd=0. This does not prove 24/7 worker health or that every division is active.
@@ -64,7 +64,7 @@ Every chat must inject all approved, non-expired shared knowledge documents, ind
 Mission: build and govern the NEXUS execution substrate for safe, bounded work and eventual offline progress. Scope includes agent registry and typed capability manifests; task admission/routing; durable queue; orchestrator; workers/scheduler; division communication; permission profiles; audit; budget; pause/kill switch; retries, leases/fencing and recovery; owner approval workflow.
 
 Production baseline verified 8 December 2026:
-- nexus-chat ACTIVE v31; nexus-agent-runtime ACTIVE v20; nexus-scheduled-worker ACTIVE v15; agent-platform-overview ACTIVE v1. ACTIVE endpoint status alone does not prove continuous scheduled execution.
+- nexus-chat ACTIVE v32; nexus-agent-runtime ACTIVE v20; nexus-scheduled-worker ACTIVE v15; agent-platform-overview ACTIVE v1. ACTIVE endpoint status alone does not prove continuous scheduled execution.
 - nexus.agents contains one approved agent: Division 04 Quant Trading Agent v1.0.0. Orchestration APIs and division role definitions do not mean other divisions are registered agents.
 - runtime_controls: worker_enabled=true, paused=false, kill_switch=false, autonomy_stage=1, max_concurrency=1, daily_budget_usd=0. Stage 1 is bounded observe/propose only.
 - Worker allowlist: system.healthcheck, knowledge.ingest and quant.analyze. Queue processing uses claim/start/heartbeat/finish with lease fencing. No arbitrary shell, automatic merge/deploy, live order or withdrawal capability is authorized.
@@ -95,6 +95,6 @@ Production data/retrieval verified 8 December 2026:
 Continuity defect and fix:
 - Production nexus-chat v31 previously filtered shared knowledge by the entire user message and built context/memoryContext without injecting them into provider messages. Generic first messages therefore left the model without project context.
 - PR #380 loads all approved/non-expired shared docs independent of the user message (empty query, limit 20) and injects shared context plus owner-scoped memory into every model request. It records source revision/publication metadata and removes a false eight-agent registration claim.
-- Until PR #380 passes exact-head CI, merges and deploys, do not claim the chat continuity fix is active in production.
+- PR #380 was merged to main as 91973c8d6d82e834d63460d1b95e882168b6b1a0. Exact-head PR CI and security scans passed; main push CI and security scans also passed. Supabase nexus-chat is now ACTIVE v32 with verify_jwt=true. The deployed source was re-fetched and verified to load approved shared knowledge and project memory independent of the first user message, then inject both into provider messages. It preserves existing Quant/Exchange actions and live orchestration actions. Remaining acceptance: authenticated BOS fresh-chat/browser E2E; do not claim user-visible closure until a new BOS session confirms project-context recall.
 
 Backlog: maintain canonical versioned docs; evaluate source freshness/conflicts; test generic first messages, owner isolation, sensitivity, expiration and supersession; only consider semantic/vector retrieval if free-tier evidence justifies it; provide audited owner-controlled retention/deletion. Rp0/free-tier-first; no secrets or sensitive personal data in shared knowledge.

@@ -303,3 +303,14 @@ Snapshot yang diverifikasi pada 22 November 2026:
 
 
 - 8 Dec 2026 follow-up: five stale project memory records from 28 Nov superseded and replaced by six current approved records: identity 4bef7410-cdd4-4edd-abb1-94c28f6337d0; D06 e9805451-6ccd-44eb-ac81-c18a2ad0cad1; D07 7d49017d-7c2e-4c5c-a330-98632b4af312; policy 31ee32ef-25a3-472a-b1cc-c3154cc1ffdd; risk 5c06e6bd-2b59-4513-a668-027646f0bcc3; active handoff 4c87202b-60a4-4d09-a0c7-5d6d4a080efa. Empty-query project memory returns six current records; user memory remains authenticated-owner-scoped and query-filtered.
+
+
+## 8 December 2026 — Post-deploy handoff (current)
+
+- PR #380 merged to main: 91973c8d6d82e834d63460d1b95e882168b6b1a0.
+- Exact-head PR CI 5074 and security 1997 passed; main push CI 5079 and security 2000 passed.
+- Supabase nexus-chat deployed ACTIVE v32, verify_jwt=true. Bundle SHA-256: 1c17a02869ff788cc03c6c866d88c5a3986775e020b1a79e1adf6203f45be215.
+- Deployed-source verification passed: five approved/non-expired shared docs load query-independently (limit 20); six approved project memories load query-independently (limit 10); user memory remains JWT-owner-scoped and query-filtered; shared knowledge and memory are injected into the actual provider messages. Existing Quant proposal delivery, task IDs, Quant/Exchange actions and v31 orchestration actions remain.
+- Database now has five current shared docs and six current project-memory records. Old 28 Nov project memories and stale D06/D07 charters/status docs are superseded.
+- Remaining: authenticated BOS fresh-chat/browser E2E. No post-deploy NEXUS chat invocation was seen in edge logs yet. Do not claim user-visible closure until BOS opens a brand-new chat and confirms it knows the project from a generic opener. If it fails, inspect v32 logs and provider response.
+- Safety: Rp0; no secrets or paid services; only Division 04 approved in live registry; D06/D07 are not registered agents; live orders OFF, withdrawals prohibited; stage 1 is not full offline autonomy.
