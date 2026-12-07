@@ -25,6 +25,8 @@ test('ICT worker scans bounded Binance USD-M candidates with six closed-candle i
   assert.match(runtime, /selectUsdmPerpetualUniverse/);
   assert.match(runtime, /maxSymbols: 50/);
   assert.match(runtime, /minQuoteVolumeUsd: 5000000/);
+  assert.match(runtime, /universe_offset/);
+  assert.match(migration, /universe_offset=case when jsonb_array_length\(p_candidates\)<50 then 0 else least\(universe_offset\+50/);
   assert.match(runtime, /fapi\.binance\.com\/fapi\/v1\/klines/);
   assert.match(runtime, /signal: AbortSignal\.timeout\(8000\)/);
   assert.match(runtime, /mapBounded\(candidates, 10/);
