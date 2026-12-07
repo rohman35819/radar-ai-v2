@@ -14,6 +14,7 @@ const quantChat = read('supabase/functions/nexus-chat/index.ts');
 test('ICT universe scan has its own proposal-only quant.universe_scan task contract', () => {
   assert.match(renameMigration, /quant\.universe_scan/);
   assert.match(renameMigration, /nexus_enqueue_task/);
+  assert.ok(renameMigration.includes("if p_task_type not in ('knowledge.ingest','knowledge.approve','system.healthcheck','quant.analyze','quant.universe_scan')"));
   assert.match(renameMigration, /nexus_claim_task/);
   assert.match(renameMigration, /nexus_enqueue_due_ict_scan_tasks/);
   assert.match(renameMigration, /nexus_store_ict_universe_scan/);
