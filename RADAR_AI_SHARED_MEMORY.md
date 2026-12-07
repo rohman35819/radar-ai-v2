@@ -37,10 +37,11 @@
 - Normal WIP limit is 3 active non-emergency PRs. PR #349 merged to develop; PR #340 and #292 were closed after preserving their unique worker-handoff and APM architecture documents.
 
 ## Next actions
-1. Implement a JWT-verified, single-agent approve/disable RPC/action with capability checks, required reason and audit; keep new agents/charters proposed until BOS uses that gate.
-2. Prepare a reversible production migration/Edge deployment runbook and preflight checks. No production execution without separate BOS approval.
-3. After approval, apply migrations in a controlled sequence, deploy Edge Functions, test each division and recovery path, then consider enabling only explicitly approved observe/propose routines.
-4. Continue Quant result persistence/recovery and authenticated browser E2E. No live orders or withdrawals.
+1. P0 Quant scheduler: review draft PR #372 (`feat/quant-auto-scheduler-20261207`) at implementation head `33ec99e716795d8d31d47abbe3bdcbe8431cba81` (later commits only update handoff documentation). Exact-head CI passes: npm tests, strict TypeScript, Deno Edge checks, Python tests, disposable PostgreSQL scheduler migration/smoke, branch policy, Gitleaks and Trivy. It creates only proposal-only `quant.analyze` tasks for BTCUSDT/ETHUSDT M5 after candle close, with idempotency, max-two active-task backpressure, runtime controls and kill-switch checks.
+2. Complete independent Security/QA review. After merge to develop, forward-port only the scheduler migration, worker, tests and required CI steps to a narrow `hotfix/*` from main; do not bulk-merge develop (192 ahead / 50 behind at last compare).
+3. Production migration and scheduled-worker deployment are not applied/deployed. Keep production scheduling OFF until the separate release step is reviewed; Paper, Testnet/live orders and withdrawals remain OFF.
+4. Next P0 after scheduler release: diagnose Quant directional/risk signal readiness with reproducible evidence; never lower thresholds to force trades. Then review the atomic Paper ledger path and its production activation gates.
+5. Keep older mobile/sidebar and general cloud-worker release backlog recorded below, but do not let it displace the Quant P0 sequence while BOS's automation target is active.
 
 ## 7 Dec 2026 — owner-scoped status forward-ported to develop
 - Branch `fix/nexus-owner-scoped-overview-develop`, code `1fd1de1e`, PR #357 to `develop`. Develop's chat previously mapped registry `42501` to platform-wide `UNAVAILABLE`; it now uses the service-role-only owner-scoped overview RPC and `platform-status.mjs` with the deterministic outage-claim guard. Global owner guard, RLS and grants unchanged; no cross-owner data.
