@@ -157,7 +157,7 @@ create or replace function public.nexus_store_ict_universe_scan(
 ) returns uuid
 language plpgsql security definer set search_path = pg_catalog,nexus
 as $fn$
-declare v_scan_id uuid; v_bad integer; v_current_offset integer; v_existing_timeframe text;
+declare v_scan_id uuid; v_bad integer; v_current_offset integer; v_timeframe_seconds integer; v_bar_open timestamptz; v_expected_close timestamptz; v_existing_timeframe text;
 begin
  if p_timeframe not in ('M5','M15','H1','H4','D1','W1') then raise exception 'ICT timeframe invalid'; end if;
  if jsonb_typeof(p_candidates) is distinct from 'array' or jsonb_array_length(p_candidates)>50
@@ -181,10 +181,15 @@ begin
   if v_existing_timeframe<>p_timeframe then raise exception 'ICT scan task timeframe conflict'; end if;
   return v_scan_id;
  end if;
- select universe_offset into v_current_offset from nexus.quant_ict_schedule_config where timeframe=p_timeframe for update;
- if not found or coalesce((select (input_ref::jsonb->>'universe_offset')::integer from nexus.tasks where id=p_task_id),-1)<>v_current_offset then
-  raise exception 'ICT universe cursor changed before persistence';
+ select universe_offset,timeframe_seconds into v_current_offset,v_timeframe_seconds
+  from nexus.quant_ict_schedule_config where timeframe=p_timeframe for update;
+ select (input_ref::jsonb->>'closed_bar_open')::timestamptz into v_bar_open
+  from nexus.tasks where id=p_task_id;
+ if not found or v_bar_open is null
+  or coalesce((select (input_ref::jsonb->>'universe_offset')::integer from nexus.tasks where id=p_task_id),-1)<>v_current_offset then
+  raise exception 'ICT universe cursor or scheduled candle changed before persistence';
  end if;
+ v_expected_close:=v_bar_open+make_interval(secs=>v_timeframe_seconds)-interval '1 millisecond';
  select count(*) into v_bad from jsonb_array_elements(p_candidates) c
   where coalesce(c->>'symbol','') !~ '^[A-Z0-9]{2,15}USDT$'
    or coalesce((c->>'quoteVolumeUsd')::numeric,0)<5000000
@@ -195,6 +200,7 @@ begin
    or coalesce(r->>'status','') not in ('SIGNAL_READY','NO_SIGNAL','BLOCKED','STALE','FAILED')
    or coalesce(r->>'bias','') not in ('BULLISH','BEARISH','NEUTRAL')
    or coalesce((r->>'confluenceScore')::integer,-1) not between 0 and 100
+   or (nullif(r->>'closedCandleAt','') is not null and nullif(r->>'closedCandleAt','')::timestamptz<>v_expected_close)
    or not exists(select 1 from jsonb_array_elements(p_candidates) c where c->>'symbol'=r->>'symbol');
  if v_bad>0 then raise exception 'ICT result validation failed'; end if;
  insert into nexus.quant_ict_scans(task_id,timeframe,scanned_at,candidate_count,metadata)
