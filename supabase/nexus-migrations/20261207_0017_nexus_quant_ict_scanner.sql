@@ -120,7 +120,12 @@ begin
  end if;
  for v_schedule in select * from nexus.quant_ict_schedule_config where enabled order by priority desc,timeframe
  loop
-  v_boundary:=date_bin(make_interval(secs=>v_schedule.timeframe_seconds),v_now,timestamptz 'epoch');
+  -- Binance weekly candles open on Monday 00:00 UTC (not the Unix epoch weekday).
+  if v_schedule.timeframe='W1' then
+   v_boundary:=date_trunc('week',v_now at time zone 'UTC') at time zone 'UTC';
+  else
+   v_boundary:=date_bin(make_interval(secs=>v_schedule.timeframe_seconds),v_now,timestamptz 'epoch');
+  end if;
   if v_now<v_boundary+interval '10 seconds' then v_grace:=v_grace+1; continue; end if;
   v_bar_open:=v_boundary-make_interval(secs=>v_schedule.timeframe_seconds);
   v_key:='quant-ict:'||v_schedule.timeframe||':'||to_char(v_bar_open at time zone 'UTC','YYYYMMDDHH24MISS');
