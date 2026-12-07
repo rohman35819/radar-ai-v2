@@ -35,7 +35,7 @@
 - Quant scheduler PR #372 remains a separate P0 draft; proposal-only task creation only. Do not bulk-merge divergent `develop` into `main`.
 
 ## Next actions
-1. ICT Scanner PR #378 is OPEN/DRAFT to develop (`feat/ict-multi-timeframe-scanner-20261208`), latest PR head before this handoff-doc update `b2c7672f128f4920f20d79d5d439140576687ead`. CI passed: npm 656/656; strict TS, Deno, NEXUS worker checks, Python, disposable PostgreSQL, branch policy, Gitleaks, Trivy and browser bundle all PASS. Independent Security/QA review remains.
+1. ICT Scanner PR #378 is OPEN/DRAFT to develop (`feat/ict-multi-timeframe-scanner-20261208`), validated code head `ea56516c0d04baa24b197433af77e43c5b8201c5`; subsequent branch commits only update handoff docs. CI passed: npm 656/656; strict TS, Deno, NEXUS worker checks, Python, disposable PostgreSQL, branch policy, Gitleaks, Trivy and browser bundle all PASS. Independent Security/QA review remains.
 2. Scanner scope: Binance USDⓈ-M Futures public data, top 40/80/100 liquid USDT perpetual pairs (default 80, min $1m 24h quote volume), 5m/15m/1h/4h/1D/1W. Closed-candle ICT heuristics, no order execution. Do not call this full Binance listing coverage.
 3. Request independent Security/QA review for PR #378. Merge to develop only after review; Hostless release is a separate step and not verified.
 4. Keep Quant automation P0 PR #372 tracked separately; do not bulk-merge develop to main. No live orders or withdrawals.
