@@ -31,7 +31,7 @@
     <a href="#ict-scanner">ICT Scanner</a><a href="#overview" class="active">Overview</a><a href="#research">Research Lab</a><a href="#strategies">Strategies</a><a href="#formula-lab">Formula Lab</a><a href="#models">Greeks & Microstructure</a><a href="#validation">Validation</a><a href="#paper">Paper Trading</a><a href="#risk">Risk Control</a><a href="#activity">Process Log</a><a href="#market-pulse">Live Quant Radar</a>
   </nav>
   <section id="ict-scanner" class="quant-panel ict-scanner-panel">
-    <div class="quant-panel-head"><div><small>BINANCE USDⓈ-M · ICT MARKET STRUCTURE</small><h2>ICT Multi-Timeframe Scanner</h2><p>Memindai hingga 50 kontrak USDT perpetual paling likuid per siklus, lalu menampilkan hanya setup ICT yang lolos konfluensi.</p></div><span class="quant-tag">READ-ONLY · NO ORDERS</span></div>
+    <div class="quant-panel-head"><div><small>BINANCE USDⓈ-M · ICT MARKET STRUCTURE</small><h2>ICT Multi-Timeframe Scanner</h2><p>Merotasi batch hingga 50 kontrak USDT perpetual yang memenuhi likuiditas per siklus, sehingga seluruh universe eligible tercakup bertahap.</p></div><span class="quant-tag">READ-ONLY · NO ORDERS</span></div>
     <div class="ict-toolbar">
       <div id="ict-timeframes" class="ict-timeframes" aria-label="Pilih timeframe">
         <button type="button" data-timeframe="M5" class="active" aria-pressed="true">M5</button>
@@ -45,7 +45,7 @@
     </div>
     <p id="ict-scan-meta" class="ict-scan-meta">Menghubungkan scanner…</p>
     <div id="ict-results" aria-live="polite"><div class="ict-empty">Mengambil hasil scan ICT…</div></div>
-    <p class="quant-note">Setup ICT adalah hasil deteksi teknikal deterministik (BOS/CHoCH, liquidity sweep, FVG, order block, premium/discount). Skor konfluensi bukan probabilitas menang dan bukan instruksi order. Universe awal dibatasi volume 24 jam minimal USD 5 juta; koin baru/kurang likuid dapat belum masuk.</p>
+    <p class="quant-note">Setup ICT adalah hasil deteksi teknikal deterministik (BOS/CHoCH, liquidity sweep, FVG, order block, premium/discount). Skor konfluensi bukan probabilitas menang dan bukan instruksi order. Universe memerlukan volume 24 jam minimal USD 5 juta; batch berotasi agar cakupan meluas tanpa membanjiri API.</p>
   </section>
   <section id="overview" class="quant-grid">
     <article class="quant-panel quant-panel-wide"><div class="quant-panel-head"><div><small>WORKFLOW</small><h2>Alur mesin Quant</h2><p>Setiap tahap harus lulus sebelum hasil diteruskan ke tahap berikutnya.</p></div><span class="quant-tag">GATED PIPELINE</span></div>
