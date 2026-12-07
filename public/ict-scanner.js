@@ -3,7 +3,7 @@ const $ = (selector) => document.querySelector(selector);
 const TIMEFRAMES = ['5m', '15m', '1h', '4h', '1d', '1w'];
 const LABELS = { '5m': '5 Menit', '15m': '15 Menit', '1h': '1 Jam', '4h': '4 Jam', '1d': '1 Hari', '1w': '1 Minggu' };
 let payload = null, activeTimeframe = '5m', busy = false, search = '';
-const number = (value) => Number.isFinite(Number(value)) ? Number(value) : null;
+const number = (value) => value === null || value === undefined || value === '' ? null : Number.isFinite(Number(value)) ? Number(value) : null;
 const price = (value) => {
   const n = number(value);
   if (n === null) return '—';
