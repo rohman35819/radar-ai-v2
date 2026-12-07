@@ -52,4 +52,8 @@
 
 ## 7 Dec 2026 — Skill Registry descriptors connected on develop (code only)
 - Branch `feat/nexus-skill-registry-v1`, code `23c258ed`, PR #359 to develop. `nexus.skills` previously had no rows/RPCs; now one read-only approved descriptor per division 01-08 plus service-role-only `nexus_skill_catalog(text)` and NEXUS action `skill_catalog`. Descriptors grant no authority: no agent, RLS, grant, queue or permission change.
-- Evidence: npm 617/617; disposable PostgreSQL full chain 40/40 including 8-division coverage and privilege smoke. No production apply/deploy, agent approval, order or withdrawal. Next: exact-head CI and BOS merge; re-check PR #356/#357/#358 state first. Remaining blocker is production activation/owner approval, not missing code paths.
+- Evidence: npm 617/617; disposable PostgreSQL full chain 40/40 including 8-division coverage and privilege smoke. No production apply/deploy, agent approval, order or withdrawal.
+
+## 7 Dec 2026 — integration closed in code (all PRs merged)
+- PR #356 merged to main `665e85dd`; #357 `7805d618`, #358 `e1579b67`, #359 `f6db11c` merged to develop after rebase and exact-head green checks. Final merged develop: npm **631/631**, disposable PostgreSQL chain **44/44** (owner-scoped overview, evaluation, skill catalog). All eight divisions now have proposed agent identity, read-only skill descriptor, bounded executor, results/audit and deterministic evaluation in code.
+- Not live: no Supabase production migration/deploy, Edge deployment, agent promotion or routine enablement. Live registry remains Division 04. Trading/order/withdrawal OFF. NEXT: explicit BOS approval to apply migrations 0011-0013 and deploy `nexus-chat`/`nexus-agent-runtime`, then verify a real task evaluation is stored.
