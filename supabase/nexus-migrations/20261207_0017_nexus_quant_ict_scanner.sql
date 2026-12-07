@@ -4,6 +4,7 @@ create table nexus.quant_ict_schedule_config (
   timeframe text primary key check (timeframe in ('M5','M15','H1','H4','D1','W1')),
   timeframe_seconds integer not null check (timeframe_seconds in (300,900,3600,14400,86400,604800)),
   enabled boolean not null default false,
+  universe_offset integer not null default 0 check (universe_offset between 0 and 10000),
   priority smallint not null default 10 check (priority between -100 and 100),
   updated_at timestamptz not null default clock_timestamp(),
   check (
@@ -129,7 +130,7 @@ begin
    where task_type='quant.analyze' and status in ('queued','claimed','running');
   if v_active>=2 then v_backpressure:=v_backpressure+1; continue; end if;
   v_input:=jsonb_build_object('schema_version','ict-universe-scan.v1','timeframe',v_schedule.timeframe,
-   'max_symbols',50,'min_quote_volume_usd',5000000,'source','nexus.quant.ict.scheduler',
+   'max_symbols',50,'universe_offset',v_schedule.universe_offset,'min_quote_volume_usd',5000000,'source','nexus.quant.ict.scheduler',
    'closed_bar_open',to_char(v_bar_open at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"'))::text;
   v_task_id:=public.nexus_enqueue_task('quant.analyze','system:ict-scanner',v_key,v_input,v_schedule.priority);
   v_enqueued:=v_enqueued+1;
@@ -162,6 +163,7 @@ begin
   where t.id=p_task_id and t.task_type='quant.analyze' and t.autonomy_stage='propose'
    and t.status='running' and t.lease_owner=p_worker and t.fencing_token=p_fencing_token
    and t.lease_expires_at>clock_timestamp() and t.input_ref::jsonb->>'schema_version'='ict-universe-scan.v1'
+   and coalesce((t.input_ref::jsonb->>'universe_offset')::integer,-1)=(select universe_offset from nexus.quant_ict_schedule_config where timeframe=p_timeframe)
    and a.division_code='04' and a.status='approved' and a.permission_profile_id='quant-proposal-only-v1'
    and a.capability_manifest->>'read_public_market'='true'
    and a.capability_manifest->>'run_quant_engine'='true'
@@ -192,6 +194,10 @@ begin
   array(select jsonb_array_elements_text(coalesce(r->'setupTypes','[]'::jsonb))),
   nullif(r->>'lastPrice','')::numeric,nullif(r->>'closedCandleAt','')::timestamptz,coalesce(r->'details','{}'::jsonb)
  from jsonb_array_elements(p_results) r;
+ update nexus.quant_ict_schedule_config
+  set universe_offset=case when jsonb_array_length(p_candidates)<50 then 0 else least(universe_offset+50,10000) end,
+      updated_at=clock_timestamp()
+  where timeframe=p_timeframe;
  insert into nexus.audit_events(actor_type,actor_id,action,entity_type,entity_id,outcome,correlation_id,metadata)
  values('worker',left(p_worker,128),'quant.ict_scan.persisted','quant_ict_scan',v_scan_id::text,'success',
   gen_random_uuid()::text,jsonb_build_object('task_id',p_task_id,'timeframe',p_timeframe,
