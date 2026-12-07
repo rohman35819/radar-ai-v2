@@ -61,7 +61,7 @@ test('ICT persistence is private, fenced, bounded and has no order or withdrawal
   assert.match(migration, /create table nexus\.quant_ict_scans/i);
   assert.match(migration, /create table nexus\.quant_ict_scan_candidates/i);
   assert.match(migration, /create table nexus\.quant_ict_scan_results/i);
-  assert.match(migration, /unique\(timeframe,symbol\)/);
+  assert.match(migration, /unique\(scan_id,symbol\)/);
   assert.match(migration, /for update of t/i);
   assert.match(migration, /force row level security/i);
   assert.match(migration, /grant execute on function public\.nexus_store_ict_universe_scan[\s\S]*to service_role/i);
