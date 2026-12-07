@@ -70,7 +70,7 @@ begin
   end if;
 
   select * into v_task from nexus.tasks
-   where requested_by='system:ict-scanner' and task_type='quant.analyze'
+   where requested_by='system:ict-scanner' and task_type='quant.universe_scan'
    order by created_at desc limit 1;
   if not found or v_task.assigned_agent_id is distinct from v_agent.id
      or v_task.autonomy_stage<>'propose'
@@ -91,13 +91,13 @@ begin
      set available_at=clock_timestamp(),
          deadline_at=clock_timestamp()+interval '15 minutes'
    where requested_by='system:ict-scanner'
-     and task_type='quant.analyze'
+     and task_type='quant.universe_scan'
      and idempotency_key like 'quant-ict:M5:%'
      and status='queued';
 
   select * into v_task from public.nexus_claim_task('ict-scanner-smoke',90);
   if not found or v_task.id is null then
-    select * into v_task from nexus.tasks where requested_by='system:ict-scanner' and task_type='quant.analyze' order by created_at desc limit 1;
+    select * into v_task from nexus.tasks where requested_by='system:ict-scanner' and task_type='quant.universe_scan' order by created_at desc limit 1;
     select * into v_controls from nexus.runtime_controls where id=true;
     select count(*) into v_active from nexus.tasks where status in ('claimed','running') and lease_expires_at>clock_timestamp();
     raise exception 'ICT task could not be claimed: task_status %, available_at %, deadline_at %, attempts %/%, controls worker %, paused %, kill %, stage %, concurrency %, active %',
