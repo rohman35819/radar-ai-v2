@@ -10,6 +10,11 @@ declare
   v_result jsonb;
   v_task nexus.tasks%rowtype;
   v_agent nexus.agents%rowtype;
+  v_candidates jsonb;
+  v_results jsonb;
+  v_scan_id uuid;
+  v_retry_id uuid;
+  v_read jsonb;
 begin
   perform public.nexus_set_runtime_controls(
     true,false,false,1::smallint,1::smallint,0::numeric,
@@ -62,6 +67,42 @@ begin
   if v_result->>'status'<>'ok' or (v_result->>'enqueued')::integer<>0
      or (v_result->>'already_scheduled')::integer<>1 then
     raise exception 'ICT scan idempotency failed: %',v_result;
+  end if;
+
+  select * into v_task from public.nexus_claim_task('ict-scanner-smoke',90);
+  if not found or v_task.id is null then raise exception 'ICT task could not be claimed'; end if;
+  if not public.nexus_start_task(v_task.id,'ict-scanner-smoke',v_task.fencing_token,90) then
+    raise exception 'ICT task could not be started';
+  end if;
+
+  select jsonb_agg(jsonb_build_object(
+    'symbol','COIN'||lpad(i::text,2,'0')||'USDT','rank',i,'quoteVolumeUsd',10000000
+  ) order by i) into v_candidates from generate_series(1,50) i;
+  select jsonb_agg(jsonb_build_object(
+    'symbol','COIN'||lpad(i::text,2,'0')||'USDT','status','SIGNAL_READY','bias','BULLISH',
+    'confluenceScore',65,'setupTypes',jsonb_build_array('BOS_BULLISH','BULLISH_FVG'),
+    'lastPrice',1.25,'closedCandleAt',to_char(clock_timestamp() at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+    'details',jsonb_build_object('entryZone',jsonb_build_object('low',1.2,'high',1.3))
+  ) order by i) into v_results from generate_series(1,50) i;
+
+  v_scan_id:=public.nexus_store_ict_universe_scan(
+    v_task.id,'ict-scanner-smoke',v_task.fencing_token,'M5',v_candidates,v_results,
+    clock_timestamp(),jsonb_build_object('universe_offset',0,'test_fixture',true)
+  );
+  v_retry_id:=public.nexus_store_ict_universe_scan(
+    v_task.id,'ict-scanner-smoke',v_task.fencing_token,'M5',v_candidates,v_results,
+    clock_timestamp(),jsonb_build_object('universe_offset',0,'test_fixture',true)
+  );
+  if v_scan_id is null or v_retry_id is distinct from v_scan_id then
+    raise exception 'ICT result persistence retry is not idempotent';
+  end if;
+  if (select universe_offset from nexus.quant_ict_schedule_config where timeframe='M5')<>50 then
+    raise exception 'ICT universe rotation cursor did not advance';
+  end if;
+  v_read:=public.nexus_get_quant_ict_scanner('M5',5);
+  if (v_read->>'candidate_count')::integer<>50 or (v_read->>'signal_count')::integer<>50
+     or jsonb_array_length(v_read->'results')<>5 then
+    raise exception 'ICT scanner read RPC did not return bounded persisted results: %',v_read;
   end if;
 
   perform public.nexus_enqueue_task(
