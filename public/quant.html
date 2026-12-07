@@ -28,8 +28,25 @@
     <article><small>LIVE EXECUTION</small><b class="quant-off">NONAKTIF</b><span>Memerlukan persetujuan dan kontrol risiko</span></article>
   </section>
   <nav class="quant-tabs" aria-label="Navigasi Quant Trading">
-    <a href="#overview" class="active">Overview</a><a href="#research">Research Lab</a><a href="#strategies">Strategies</a><a href="#formula-lab">Formula Lab</a><a href="#models">Greeks & Microstructure</a><a href="#validation">Validation</a><a href="#paper">Paper Trading</a><a href="#risk">Risk Control</a><a href="#activity">Process Log</a><a href="#market-pulse">Live Quant Radar</a>
+    <a href="#ict-scanner">ICT Scanner</a><a href="#overview" class="active">Overview</a><a href="#research">Research Lab</a><a href="#strategies">Strategies</a><a href="#formula-lab">Formula Lab</a><a href="#models">Greeks & Microstructure</a><a href="#validation">Validation</a><a href="#paper">Paper Trading</a><a href="#risk">Risk Control</a><a href="#activity">Process Log</a><a href="#market-pulse">Live Quant Radar</a>
   </nav>
+  <section id="ict-scanner" class="quant-panel ict-scanner-panel">
+    <div class="quant-panel-head"><div><small>BINANCE USDⓈ-M · ICT MARKET STRUCTURE</small><h2>ICT Multi-Timeframe Scanner</h2><p>Memindai hingga 50 kontrak USDT perpetual paling likuid per siklus, lalu menampilkan hanya setup ICT yang lolos konfluensi.</p></div><span class="quant-tag">READ-ONLY · NO ORDERS</span></div>
+    <div class="ict-toolbar">
+      <div id="ict-timeframes" class="ict-timeframes" aria-label="Pilih timeframe">
+        <button type="button" data-timeframe="M5" class="active" aria-pressed="true">M5</button>
+        <button type="button" data-timeframe="M15" aria-pressed="false">M15</button>
+        <button type="button" data-timeframe="H1" aria-pressed="false">H1</button>
+        <button type="button" data-timeframe="H4" aria-pressed="false">H4</button>
+        <button type="button" data-timeframe="D1" aria-pressed="false">D1</button>
+        <button type="button" data-timeframe="W1" aria-pressed="false">W1</button>
+      </div>
+      <div class="ict-actions"><span id="ict-status">MENYIAPKAN…</span><button id="ict-show-all" type="button" class="quant-button secondary">Semua hasil scan</button><button id="ict-refresh" type="button" class="quant-button">↻ Refresh</button></div>
+    </div>
+    <p id="ict-scan-meta" class="ict-scan-meta">Menghubungkan scanner…</p>
+    <div id="ict-results" aria-live="polite"><div class="ict-empty">Mengambil hasil scan ICT…</div></div>
+    <p class="quant-note">Setup ICT adalah hasil deteksi teknikal deterministik (BOS/CHoCH, liquidity sweep, FVG, order block, premium/discount). Skor konfluensi bukan probabilitas menang dan bukan instruksi order. Universe awal dibatasi volume 24 jam minimal USD 5 juta; koin baru/kurang likuid dapat belum masuk.</p>
+  </section>
   <section id="overview" class="quant-grid">
     <article class="quant-panel quant-panel-wide"><div class="quant-panel-head"><div><small>WORKFLOW</small><h2>Alur mesin Quant</h2><p>Setiap tahap harus lulus sebelum hasil diteruskan ke tahap berikutnya.</p></div><span class="quant-tag">GATED PIPELINE</span></div>
       <div class="quant-pipeline">
@@ -137,6 +154,7 @@
 </main>
 </div>
 <script src="/quant.js?v=2"></script>
+<script src="/quant-ict.js?v=20261208-ict1"></script>
 <script type="module" src="/quant-live.js?v=20261205-b45"></script>
 </body>
 </html>
