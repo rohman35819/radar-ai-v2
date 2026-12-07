@@ -1,9 +1,33 @@
 # RADAR AI — MASTER PROJECT CONTEXT
 
 > Dokumen pegangan utama proyek. Baca dokumen ini sebelum menjawab atau mengubah kode.
-> Terakhir diperbarui: 5 Desember 2026 (Asia/Jakarta) — rancangan organisasi Divisi 06/07 dan P1 Agent Platform.
+> Terakhir diperbarui: 8 Desember 2026 (Asia/Jakarta) — ICT Multi-Timeframe Scanner ditambahkan pada PR #377.
 > Repository: https://github.com/rohman35819/radar-ai-v2
 > Aplikasi: https://radar-ai-v2.hostless.app/
+
+## 0. LATEST DELIVERY STATUS — 7 DESEMBER 2026
+
+- P0 automatic Quant enqueue: **IN_PROGRESS**, draft PR #372 (`feat/quant-auto-scheduler-20261207` → `develop`); implementation head `33ec99e716795d8d31d47abbe3bdcbe8431cba81` (later commits only update handoff documentation). The branch adds a private BTCUSDT/ETHUSDT M5 allowlist, closed-candle scheduling with a 10-second publication grace period, per-candle idempotency, maximum two active Quant tasks, Stage 1/runtime/kill-switch/Rp0 checks, and a service-role-only RPC invoked by the existing canonical scheduled worker.
+- CI for implementation head on 7 Dec: npm test, strict TypeScript, Deno Edge checks, Python tests, disposable PostgreSQL migration + scheduler smoke, branch policy, Gitleaks, Trivy, and browser bundle all **PASS**. Test run: `47866800028`; security run: `47866799988`.
+- Initial scheduler smoke exposed an invalid test setup (the runtime-control RPC correctly rejects enabling a worker with kill switch ON). The fixture was corrected to disable the worker while turning the kill switch ON; the final exact-head SQL smoke passes.
+- PR #372 remains **OPEN / DRAFT** pending independent Security & QA review. No production migration applied, no Edge Function deployed, no Hostless deployment, no production schedule activated. No Paper/Testnet/live order, withdrawal, private-account read or paid service was used.
+- Release constraint: `main` and `develop` are materially divergent (192 commits ahead / 50 behind at the latest compare). Do not bulk-merge `develop`; after review/merge, forward-port only the scheduler files through a narrow `hotfix/*` release and test its production-schema compatibility separately.
+- NEXT: complete independent review of PR #372, then prepare the narrow production hotfix. Production migration + scheduled-worker deployment remain a separate release step; only `quant.analyze` proposal tasks may be generated. Next P0 after scheduler is reproducible signal-readiness diagnosis, then Paper worker activation review.
+
+
+## 0.1 ICT MULTI-TIMEFRAME SCANNER — 8 DESEMBER 2026
+
+- Implementasi pada branch `feat/quant-universe-worker-db-p0`, PR #377 menuju `develop`. CI dan Security masih dalam proses finalisasi; jangan menyatakan fitur terintegrasi/production-ready sebelum exact-head test dan review selesai.
+- Timeframe: M5, M15, H1, H4, D1, W1. Scheduler memakai candle yang sudah tutup + grace 10 detik; W1 mengikuti pembukaan candle Binance pada Senin 00:00 UTC.
+- Universe: kontrak Binance USD-M USDT perpetual yang aktif, volume quote 24 jam minimal USD 5 juta. Pemindaian dilakukan dalam batch maksimal 50 simbol dan cursor per timeframe disimpan agar seluruh universe eligible diputar bertahap.
+- Deteksi: confirmed swing pivots, BOS/CHoCH, buy-side/sell-side liquidity sweep, FVG dengan filter gap/displacement, order block, premium/discount, dan OTE. Candle yang belum tutup diabaikan; history kurang/stale diberi status BLOCKED/STALE.
+- `confluence_score` adalah heuristik 0–100, bukan probabilitas menang. `SIGNAL_READY` perlu bias arah dan minimal dua confluence yang searah serta skor minimal 55. Tidak ada sinyal yang dipaksakan.
+- Task tetap memakai kontrak `quant.analyze` yang sudah ada dengan schema `ict-universe-scan.v1`; tidak menambah jenis task baru. Scheduler memeriksa runtime controls, kill switch, agen Quant yang approved, permission read-only/proposal-only, idempotency per candle, dan backpressure maksimal dua task Quant aktif.
+- Data persisten: `nexus.quant_ict_schedule_config`, `quant_ict_scans`, `quant_ict_scan_candidates`, `quant_ict_scan_results`; RPC scheduler/store/read dibatasi ke service_role. Hasil UI dibaca melalui action terautentikasi `quant_ict_scanner` pada `nexus-chat`.
+- UI Quant: panel ICT dengan tab enam timeframe, hasil setup, bias, skor heuristik, zona FVG/OB/OTE, referensi invalidasi, waktu candle, dan toggle semua hasil.
+- Keamanan: hanya Binance public market data. Tidak membaca private account, tidak membuka Paper/Testnet/live order, tidak withdrawal, tidak menambah layanan berbayar. Supabase migration `0017`, Edge Function, dan Hostless belum diterapkan ke production.
+- Verified production agent saat diperiksa 8 Desember: Division 04 approved, `quant-proposal-only-v1`, `read_public_market=true`, `run_quant_engine=true`, `read_private_account=false`, `execute_trade=false`, `paper_trade=false`, `withdraw=false`. Runtime worker aktif, Stage 1, concurrency 1, budget USD 0, kill switch OFF.
+- NEXT: tuntaskan exact-head CI (Node tests, TypeScript/Deno, PostgreSQL smoke, Gitleaks, Trivy, browser bundle), perbaiki setiap kegagalan, lalu review PR #372/#377. Setelah merge ke develop, siapkan forward-port selektif ke hotfix dari main; jangan bulk-merge develop. Production migration/deployment tetap langkah terpisah.
 
 ## 1. ATURAN WAJIB UNTUK ASISTEN / PENGEMBANG BERIKUTNYA
 
