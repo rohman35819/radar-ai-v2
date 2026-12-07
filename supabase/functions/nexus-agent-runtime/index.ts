@@ -58,7 +58,9 @@ async function mapBounded<T, R>(items: readonly T[], concurrency: number, mapper
     while (true) {
       const index = cursor++;
       if (index >= items.length) return;
-      results[index] = await mapper(items[index]);
+      const item = items[index];
+      if (item === undefined) return;
+      results[index] = await mapper(item);
     }
   });
   await Promise.all(workers);
