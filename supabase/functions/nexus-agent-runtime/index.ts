@@ -349,7 +349,9 @@ Deno.serve(async (req: Request) => {
         if (!exchangeResponse.ok || !tickerResponse.ok) throw new Error("binance_public_market_unavailable");
         const [exchangeInfo, tickers] = await Promise.all([exchangeResponse.json(), tickerResponse.json()]);
         const candidates = selectUsdmPerpetualUniverse({
-          exchangeInfo, tickers, maxSymbols: 50, minQuoteVolumeUsd: 5000000,
+          exchangeInfo, tickers, maxSymbols: 50,
+          offset: Number.isInteger(parsed.universe_offset) ? Number(parsed.universe_offset) : 0,
+          minQuoteVolumeUsd: 5000000,
         }).map((candidate, index) => ({ ...candidate, rank: index + 1 }));
         const scannedAtMs = Date.now();
         const scannedAt = new Date(scannedAtMs).toISOString();
@@ -395,6 +397,7 @@ Deno.serve(async (req: Request) => {
             exchange: "binance_usdm", source: "public_rest", volume_window: "24h",
             min_quote_volume_usd: 5000000, universe_limit: 50,
             timeframe, interval: timeframeMeta.interval, kline_limit: 120,
+            universe_offset: Number.isInteger(parsed.universe_offset) ? Number(parsed.universe_offset) : 0,
           },
         });
         if (persistError || typeof scanId !== "string") throw new Error("ict_universe_scan_persist_failed");
