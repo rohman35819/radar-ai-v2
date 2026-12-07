@@ -28,15 +28,15 @@ Deno.serve(async (req: Request) => {
     let ictSchedulerResult: unknown = null;
     let schedulerFailed = false;
     try {
-      const { data, error } = await db.rpc("nexus_enqueue_due_quant_tasks");
-      schedulerResult = data;
+      const { data, error } = await db.rpc("nexus_enqueue_due_ict_scan_tasks");
+      ictSchedulerResult = data;
       schedulerFailed = Boolean(error);
     } catch {
       schedulerFailed = true;
     }
     try {
-      const { data, error } = await db.rpc("nexus_enqueue_due_ict_scan_tasks");
-      ictSchedulerResult = data;
+      const { data, error } = await db.rpc("nexus_enqueue_due_quant_tasks");
+      schedulerResult = data;
       schedulerFailed = schedulerFailed || Boolean(error);
     } catch {
       schedulerFailed = true;
