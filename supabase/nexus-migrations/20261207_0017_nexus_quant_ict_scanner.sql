@@ -102,7 +102,7 @@ begin
  if v_reason is null then
   select * into v_agent from nexus.agents
    where division_code='04' and name='Quant Trading Agent' and status='approved'
-    and permission_profile_id='quant-proposal-only-v1'
+    and permission_profile_id in ('quant-proposal-only-v1','quant-research-readonly-v1')
     and capability_manifest->>'read_public_market'='true'
     and capability_manifest->>'run_quant_engine'='true'
     and capability_manifest->>'propose_signal'='true'
@@ -163,10 +163,10 @@ begin
   where t.id=p_task_id and t.task_type='quant.analyze' and t.autonomy_stage='propose'
    and t.status='running' and t.lease_owner=p_worker and t.fencing_token=p_fencing_token
    and t.lease_expires_at>clock_timestamp() and t.input_ref::jsonb->>'schema_version'='ict-universe-scan.v1'
-   and a.division_code='04' and a.status='approved' and a.permission_profile_id='quant-proposal-only-v1'
+   and a.division_code='04' and a.status='approved' and a.permission_profile_id in ('quant-proposal-only-v1','quant-research-readonly-v1')
    and a.capability_manifest->>'read_public_market'='true'
    and a.capability_manifest->>'run_quant_engine'='true'
-   and a.capability_manifest->>'propose_signal'='true'
+   and a.capability_manifest->>'read_private_account'='false'
    and a.capability_manifest->>'execute_trade'='false'
    and a.capability_manifest->>'paper_trade'='false' and a.capability_manifest->>'withdraw'='false'
   for update of t;
