@@ -276,3 +276,6 @@ This policy applies equally to ChatGPT, Grok, Gemini, Claude, Groq-powered worke
 - The live registry is the sole authority for registered agents. Division charters/organization roles are not agent registrations. Never claim all eight divisions are registered unless the current snapshot lists all eight.
 - Supersede outdated status documents when runtime state changes; keep historical records clearly marked as superseded/expired so retrieval cannot surface them as current truth.
 - Reconcile deployed Edge Function source with repository source before deployment. Never replace a newer production function with an older repository copy that omits action handlers.
+
+
+- 8 Dec 2026 deployment acceptance: PR #380 merged and nexus-chat v32 deployed with verify_jwt=true. Before declaring a continuity incident closed, require an authenticated BOS fresh-chat/browser E2E; source presence and database retrieval alone do not prove user-visible success.
