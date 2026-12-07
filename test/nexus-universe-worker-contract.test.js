@@ -53,7 +53,7 @@ test('authenticated NEXUS action reads a bounded timeframe result without exposi
   assert.match(quantChat, /action==="quant_ict_scanner"/);
   assert.match(quantChat, /invalid_ict_timeframe/);
   assert.match(quantChat, /nexus_get_quant_ict_scanner/);
-  assert.match(quantChat, /Math\.min\(50/);
+  assert.match(quantChat, /Math\.min\(500/);
 });
 
 test('ICT persistence is private, fenced, bounded and has no order or withdrawal path', () => {
