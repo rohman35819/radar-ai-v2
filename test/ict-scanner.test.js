@@ -65,3 +65,18 @@ test('score is explicitly a heuristic, not a probability', () => {
   const result = detectIctSetup({ candles: candlesFrom(Array.from({ length: 80 }, (_, i) => 10 + i * 0.02), 300000, now), timeframe: 'M5', now });
   assert.equal(result.scoreKind, 'HEURISTIC_NOT_PROBABILITY');
 });
+
+test('Binance universe selector rotates bounded batches without repeating the first page', () => {
+  const { selectUsdmPerpetualUniverse } = require('../supabase/functions/nexus-quant-agent/universe.js');
+  const symbols = Array.from({ length: 7 }, (_, index) => ({
+    symbol: 'COIN' + index + 'USDT', status: 'TRADING', contractType: 'PERPETUAL',
+    quoteAsset: 'USDT', marginAsset: 'USDT',
+  }));
+  const tickers = symbols.map((item, index) => ({ symbol: item.symbol, quoteVolume: String((7 - index) * 10000000) }));
+  const exchangeInfo = { symbols };
+  const first = selectUsdmPerpetualUniverse({ exchangeInfo, tickers, maxSymbols: 3, offset: 0 });
+  const second = selectUsdmPerpetualUniverse({ exchangeInfo, tickers, maxSymbols: 3, offset: 3 });
+  assert.deepEqual(first.map((item) => item.symbol), ['COIN0USDT','COIN1USDT','COIN2USDT']);
+  assert.deepEqual(second.map((item) => item.symbol), ['COIN3USDT','COIN4USDT','COIN5USDT']);
+  assert.throws(() => selectUsdmPerpetualUniverse({ exchangeInfo, tickers, maxSymbols: 3, offset: -1 }), /OFFSET_INVALID/);
+});
