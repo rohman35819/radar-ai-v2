@@ -4,7 +4,7 @@ const SYMBOL_PATTERN = /^[A-Z0-9]{2,15}USDT$/;
  * Build a bounded Binance USDⓈ-M USDT perpetual universe from public exchange
  * metadata and 24h ticker data. This is a pure selector: it never places orders.
  */
-/** @param {{ exchangeInfo: { symbols: unknown[] }, tickers: unknown[], maxSymbols?: number, minQuoteVolumeUsd?: number, excludeSymbols?: string[] }} options */
+/** @param {{ exchangeInfo: { symbols: any[] }, tickers: any[], maxSymbols?: number, minQuoteVolumeUsd?: number, excludeSymbols?: string[] }} options */
 export function selectUsdmPerpetualUniverse({
   exchangeInfo,
   tickers,
