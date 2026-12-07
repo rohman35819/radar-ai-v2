@@ -21,9 +21,12 @@ begin
 
   select * into v_agent from nexus.agents
    where division_code='04' and name='Quant Trading Agent' and status='approved'
-     and permission_profile_id='quant-proposal-only-v1';
-  if not found or v_agent.capability_manifest->>'propose_signal'<>'true'
+     and permission_profile_id in ('quant-proposal-only-v1','quant-research-readonly-v1');
+  if not found or v_agent.capability_manifest->>'read_public_market'<>'true'
+     or v_agent.capability_manifest->>'run_quant_engine'<>'true'
+     or v_agent.capability_manifest->>'read_private_account'<>'false'
      or v_agent.capability_manifest->>'execute_trade'<>'false'
+     or v_agent.capability_manifest->>'paper_trade'<>'false'
      or v_agent.capability_manifest->>'withdraw'<>'false' then
     raise exception 'ICT scheduler requires approved proposal-only Quant capabilities';
   end if;
