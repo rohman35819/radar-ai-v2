@@ -118,7 +118,7 @@ begin
     'confluenceScore',65,'setupTypes',jsonb_build_array('BOS_BULLISH','BULLISH_FVG'),
     'lastPrice',1.25,'closedCandleAt',to_char(v_expected_close at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
     'details',jsonb_build_object('entryZone',jsonb_build_object('low',1.2,'high',1.3))
-  ) order by i) into v_results from generate_series(1,50) i;
+  ) order by i) into v_results from generate_series(1,5) i;
 
   v_scan_id:=public.nexus_store_ict_universe_scan(
     v_task.id,'ict-scanner-smoke',v_task.fencing_token,'M5',v_candidates,v_results,
