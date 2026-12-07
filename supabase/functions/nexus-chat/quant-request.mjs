@@ -20,7 +20,7 @@ function extractTimeframe(value) {
 export function extractQuantRequest(content, priorMessages = []) {
   const directSymbol = extractSymbol(content);
   const directTimeframe = extractTimeframe(content);
-  const hasAnalysisIntent = /\b(long|short|buy|sell|beli|jual|arah|sinyal|signal|analisis|analisa|scan|evaluasi|cek|lihat)\b/i.test(content);
+  const hasAnalysisIntent = /\b(long|short|buy|sell|beli|jual|arah|sinyal|signal|analisis|analisa|scan|evaluasi|cek|lihat|sambungkan|hubungkan|otomatisasi)\b/i.test(content);
   const directRequest = Boolean(directSymbol && directTimeframe && hasAnalysisIntent);
   const confirmation = /^(?:coba|ya|lanjut|silakan|proses|kerjakan|gas|ok|oke|boleh|setuju)(?:[.,!\s]|$)/i.test(content.trim());
   const previousOffer = [...priorMessages].reverse().find((message) => message.role === "assistant")?.content ?? "";
