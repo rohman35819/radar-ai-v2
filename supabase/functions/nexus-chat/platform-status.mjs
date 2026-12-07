@@ -6,20 +6,32 @@ export function buildPlatformSnapshot(platformOverview, platformOverviewError) {
     const diagnosticCode = rawCode && /^[A-Z0-9_]{1,32}$/.test(rawCode)
       ? rawCode
       : null;
+    const scopedRpcMissing = diagnosticCode === "PGRST202" || diagnosticCode === "42883";
     return {
       status: "PARTIAL",
       source: "server",
-      registry_status: diagnosticCode === "42501" ? "ACCESS_SCOPE_BLOCKED" : "NOT_VERIFIED",
+      registry_status: diagnosticCode === "42501"
+        ? "ACCESS_SCOPE_BLOCKED"
+        : scopedRpcMissing
+          ? "SCOPED_RPC_NOT_DEPLOYED"
+          : "NOT_VERIFIED",
       ...(diagnosticCode ? { registry_error_code: diagnosticCode } : {}),
       note: "The platform registry could not be verified for this session. This is not evidence that RADAR AI, its agents, divisions, or workers are unavailable. Report only the unverified registry scope; do not generalize this result into a platform outage."
     };
   }
 
+  const ownerScoped = platformOverview.scope === "owner"
+    && platformOverview.data_boundary === "OWNER_SCOPED_ONLY_NO_CROSS_OWNER_DATA";
   return {
     status: "VERIFIED",
     source: "live Supabase NEXUS registry",
+    registry_scope: ownerScoped ? "OWNER_SCOPED" : "UNKNOWN",
+    data_boundary: ownerScoped ? "OWNER_SCOPED_ONLY_NO_CROSS_OWNER_DATA" : "NOT_DECLARED",
     generated_at: platformOverview.generated_at,
     runtime: platformOverview.runtime,
+    task_scope: ownerScoped ? "CURRENT_OWNER_ONLY" : "UNKNOWN",
+    ...(typeof platformOverview.task_count === "number"
+      ? { owner_task_count: platformOverview.task_count } : {}),
     registered_agents: (platformOverview.agents ?? []).map((agent) => ({
       division: agent.division_code,
       name: agent.name,
@@ -36,7 +48,10 @@ export function buildPlatformSnapshot(platformOverview, platformOverviewError) {
     exchange_preflight_mode: "READ_ONLY_PREFLIGHT_ONLY_NO_ORDERS",
     exchange_credentials: "NO_NEXUS_SCOPED_ORDER_CREDENTIALS_VERIFIED",
     live_orders: "OFF",
-    withdrawals: "PROHIBITED"
+    withdrawals: "PROHIBITED",
+    scope_note: ownerScoped
+      ? "Agent registry and runtime are global non-sensitive metadata. Task counts and audit counts are restricted to the current owner's session and must not be presented as platform-wide totals."
+      : "Registry scope was not declared by the source; do not present these counts as platform-wide."
   };
 }
 
