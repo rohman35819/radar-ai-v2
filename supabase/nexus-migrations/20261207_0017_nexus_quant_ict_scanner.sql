@@ -135,7 +135,7 @@ begin
    where task_type='quant.analyze' and status in ('queued','claimed','running');
   if v_active>=2 then v_backpressure:=v_backpressure+1; continue; end if;
   v_input:=jsonb_build_object('schema_version','ict-universe-scan.v1','timeframe',v_schedule.timeframe,
-   'max_symbols',50,'universe_offset',v_schedule.universe_offset,'min_quote_volume_usd',5000000,'source','nexus.quant.ict.scheduler',
+   'max_symbols',5,'universe_offset',v_schedule.universe_offset,'min_quote_volume_usd',5000000,'source','nexus.quant.ict.scheduler',
    'closed_bar_open',to_char(v_bar_open at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"'))::text;
   v_task_id:=public.nexus_enqueue_task('quant.analyze','system:ict-scanner',v_key,v_input,v_schedule.priority);
   v_enqueued:=v_enqueued+1;
@@ -208,7 +208,7 @@ begin
   nullif(r->>'lastPrice','')::numeric,nullif(r->>'closedCandleAt','')::timestamptz,coalesce(r->'details','{}'::jsonb)
  from jsonb_array_elements(p_results) r;
  update nexus.quant_ict_schedule_config
-  set universe_offset=case when jsonb_array_length(p_candidates)<50 then 0 else least(universe_offset+50,10000) end,
+  set universe_offset=case when jsonb_array_length(p_candidates)<5 then 0 else least(universe_offset+5,10000) end,
       updated_at=clock_timestamp()
   where timeframe=p_timeframe;
  insert into nexus.audit_events(actor_type,actor_id,action,entity_type,entity_id,outcome,correlation_id,metadata)
@@ -221,7 +221,7 @@ begin
 end;
 $fn$;
 
-create or replace function public.nexus_get_quant_ict_scanner(p_timeframe text default 'M5',p_limit integer default 50)
+create or replace function public.nexus_get_quant_ict_scanner(p_timeframe text default 'M5',p_limit integer default 5)
 returns jsonb
 language plpgsql security definer set search_path = pg_catalog,nexus
 as $fn$
@@ -242,7 +242,7 @@ begin
     order by case when r.status='SIGNAL_READY' then 0 else 1 end,r.confluence_score desc,r.symbol)
    from (select * from nexus.quant_ict_scan_results where scan_id=s.id and timeframe=s.timeframe
     order by case when status='SIGNAL_READY' then 0 else 1 end,confluence_score desc,symbol
-    limit greatest(1,least(coalesce(p_limit,50),50))) r
+    limit greatest(1,least(coalesce(p_limit,5),5))) r
   ),'[]'::jsonb)
  ) into v_result from nexus.quant_ict_scans s where s.id=v_scan_id;
  return v_result;
