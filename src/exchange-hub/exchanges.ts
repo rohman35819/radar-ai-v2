@@ -113,10 +113,11 @@ function createExchangeService({ env = process.env as Env, fetchImpl = globalThi
       return body;
     };
 
-    const [spotResult, futuresResult, positionsResult, permissionsResult] = await Promise.allSettled([
+    const [spotResult, futuresResult, positionsResult, openOrdersResult, permissionsResult] = await Promise.allSettled([
       signedGet(spotBase, '/api/v3/account'),
       signedGet(futuresBase, '/fapi/v2/account'),
       signedGet(futuresBase, '/fapi/v2/positionRisk'),
+      signedGet(futuresBase, '/fapi/v1/openOrders'),
       signedGet(spotBase, '/sapi/v1/account/apiRestrictions'),
     ]);
     if (spotResult.status === 'rejected') throw spotResult.reason;
@@ -125,6 +126,17 @@ function createExchangeService({ env = process.env as Env, fetchImpl = globalThi
     const futures: Json | null = futuresResult.status === 'fulfilled' ? futuresResult.value : null;
     const rawPositions: Json[] = positionsResult.status === 'fulfilled' && Array.isArray(positionsResult.value)
       ? positionsResult.value : [];
+    const rawOpenOrders: Json[] = openOrdersResult.status === 'fulfilled' && Array.isArray(openOrdersResult.value)
+      ? openOrdersResult.value : [];
+    const protectionOrders = rawOpenOrders.filter((order: Json) =>
+      ['STOP', 'STOP_MARKET', 'TAKE_PROFIT', 'TAKE_PROFIT_MARKET', 'TRAILING_STOP_MARKET'].includes(String(order.type || '').toUpperCase())
+    ).map((order: Json) => ({
+      symbol: String(order.symbol || ''), order_id: String(order.orderId || ''),
+      type: String(order.type || ''), side: String(order.side || ''),
+      stop_price: number(order.stopPrice), status: String(order.status || ''),
+      reduce_only: Boolean(order.reduceOnly), close_position: Boolean(order.closePosition),
+      position_side: String(order.positionSide || 'BOTH'),
+    }));
 
     const balances = (Array.isArray(spot.balances) ? spot.balances as Json[] : []).map((item: Json) => ({
       asset: String(item.asset || ''),
@@ -133,16 +145,28 @@ function createExchangeService({ env = process.env as Env, fetchImpl = globalThi
       total: number(item.free) + number(item.locked),
     })).filter((item: Json) => item.asset && item.total > 0).slice(0, 40);
 
-    const positions = rawPositions.map((item: Json) => ({
-      symbol: String(item.symbol || ''),
-      side: number(item.positionAmt) > 0 ? 'LONG' : number(item.positionAmt) < 0 ? 'SHORT' : 'FLAT',
-      size: Math.abs(number(item.positionAmt)),
-      entry_price: number(item.entryPrice),
-      mark_price: number(item.markPrice),
-      unrealized_pnl: number(item.unRealizedProfit),
-      leverage: number(item.leverage),
-      margin_type: String(item.marginType || ''),
-    })).filter((item: Json) => item.size > 0).slice(0, 50);
+    const positions = rawPositions.map((item: Json) => {
+      const size = Math.abs(number(item.positionAmt));
+      const leverage = number(item.leverage);
+      const notional = Math.abs(number(item.notional));
+      const initialMargin = number(item.positionInitialMargin) || (leverage > 0 ? notional / leverage : 0);
+      const unrealizedPnl = number(item.unRealizedProfit);
+      return {
+        symbol: String(item.symbol || ''),
+        side: number(item.positionAmt) > 0 ? 'LONG' : number(item.positionAmt) < 0 ? 'SHORT' : 'FLAT',
+        size,
+        entry_price: number(item.entryPrice),
+        mark_price: number(item.markPrice),
+        unrealized_pnl: unrealizedPnl,
+        roi_pct: initialMargin > 0 ? (unrealizedPnl / initialMargin) * 100 : null,
+        margin_usdt: initialMargin,
+        notional_usdt: notional,
+        liquidation_price: number(item.liquidationPrice) || null,
+        leverage,
+        margin_type: String(item.marginType || ''),
+        isolated: Boolean(item.isolated),
+      };
+    }).filter((item: Json) => item.size > 0).slice(0, 50);
 
     const rawPermissions: Json | null = permissionsResult.status === 'fulfilled' ? permissionsResult.value : null;
     const permissionsAvailable = Boolean(rawPermissions &&
@@ -172,7 +196,10 @@ function createExchangeService({ env = process.env as Env, fetchImpl = globalThi
           positions_available: positionsResult.status === 'fulfilled' && Array.isArray(positionsResult.value),
           positions_error: positionsResult.status === 'rejected' ? 'FUTURES_POSITIONS_READ_UNAVAILABLE' : null,
           positions,
-        } : { available: false, error: 'FUTURES_READ_UNAVAILABLE', positions: [], positions_available: false, positions_error: 'FUTURES_READ_UNAVAILABLE' },
+          protection_orders_available: openOrdersResult.status === 'fulfilled' && Array.isArray(openOrdersResult.value),
+          protection_orders_error: openOrdersResult.status === 'rejected' ? 'FUTURES_OPEN_ORDERS_READ_UNAVAILABLE' : null,
+          protection_orders: protectionOrders,
+        } : { available: false, error: 'FUTURES_READ_UNAVAILABLE', positions: [], positions_available: false, positions_error: 'FUTURES_READ_UNAVAILABLE', protection_orders_available: false, protection_orders: [] },
       },
     };
   }

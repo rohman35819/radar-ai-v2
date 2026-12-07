@@ -51,6 +51,11 @@ function createExchangeHubRoutes(deps: RouteDeps) {
     const requested = match[1];
     if (requested !== activeExchange) return deferred(res, requested, 'account');
     if (req.method !== 'GET') return false;
+    // Private account data must fail closed. IP rate limiting is not authentication.
+    if (!hasValidAdminToken(req.headers['x-admin-token'])) {
+      send(res, 403, { status: 'error', code: 'EXCHANGE_ACCOUNT_AUTH_REQUIRED', message: 'Autentikasi pemilik diperlukan untuk membaca data akun.' }, 'application/json', { 'cache-control': 'no-store' });
+      return true;
+    }
     if (accountLimited(ip)) {
       send(res, 429, {
         status: 'error', code: 'EXCHANGE_ACCOUNT_RATE_LIMITED',

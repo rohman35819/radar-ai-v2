@@ -29,12 +29,13 @@ test('Binance menandatangani request di server dan menormalkan saldo serta posis
       if (parsed.pathname === '/api/v3/account') return response({ canTrade: false, balances: [{ asset: 'USDT', free: '12.5', locked: '1' }, { asset: 'BTC', free: '0', locked: '0' }] });
       if (parsed.pathname === '/fapi/v2/account') return response({ canTrade: true, totalWalletBalance: '25', availableBalance: '20', totalUnrealizedProfit: '2' });
       if (parsed.pathname === '/sapi/v1/account/apiRestrictions') return response({ enableReading: true, enableSpotAndMarginTrading: false, enableFutures: false, enableWithdrawals: false, enableInternalTransfer: false, permitsUniversalTransfer: false });
-      if (parsed.pathname === '/fapi/v2/positionRisk') return response([{ symbol: 'BTCUSDT', positionAmt: '0.01', entryPrice: '50000', markPrice: '51000', unRealizedProfit: '10', leverage: '5', marginType: 'isolated' }, { symbol: 'ETHUSDT', positionAmt: '0' }]);
+      if (parsed.pathname === '/fapi/v2/positionRisk') return response([{ symbol: 'BTCUSDT', positionAmt: '0.01', entryPrice: '50000', markPrice: '51000', unRealizedProfit: '10', notional: '510', positionInitialMargin: '102', liquidationPrice: '40000', leverage: '5', marginType: 'isolated', isolated: true }, { symbol: 'ETHUSDT', positionAmt: '0' }]);
+      if (parsed.pathname === '/fapi/v1/openOrders') return response([{ symbol: 'BTCUSDT', orderId: 123, type: 'STOP_MARKET', side: 'SELL', stopPrice: '49000', status: 'NEW', reduceOnly: true, closePosition: true }]);
       throw new Error('unexpected endpoint');
     },
   });
   const result = await service.account('binance');
-  assert.equal(seen.length, 4);
+  assert.equal(seen.length, 5);
   assert.equal(result.connected, true);
   assert.equal(result.account.api_permissions.available, true);
   assert.equal(result.account.api_permissions.spot_trading, false);
@@ -45,6 +46,12 @@ test('Binance menandatangani request di server dan menormalkan saldo serta posis
   assert.equal(result.account.futures.wallet_balance, 25);
   assert.equal(result.account.futures.can_trade, true);
   assert.equal(result.account.futures.positions[0].side, 'LONG');
+  assert.equal(result.account.futures.positions[0].roi_pct, 9.803921568627452);
+  assert.equal(result.account.futures.positions[0].margin_usdt, 102);
+  assert.equal(result.account.futures.positions[0].liquidation_price, 40000);
+  assert.equal(result.account.futures.protection_orders_available, true);
+  assert.equal(result.account.futures.protection_orders[0].type, 'STOP_MARKET');
+  assert.equal(result.account.futures.protection_orders[0].stop_price, 49000);
   assert.equal(JSON.stringify(result).includes(secret), false);
 });
 
@@ -130,37 +137,32 @@ test('kegagalan HTTP upstream tidak meneruskan body sensitif', async () => {
   await assert.rejects(service.account('binance'), (error) => error.code === 'EXCHANGE_UPSTREAM_HTTP_401' && !error.message.includes('secret should not leak'));
 });
 
-test('server memuat akun Binance otomatis tanpa token browser dan hanya mengumumkan Binance', async () => {
+test('private Binance account endpoint menolak akses tanpa token owner', async () => {
   const { createApp } = require('../server');
   const state = { tokens: [], fundamentals: {}, vol10m: {}, health: {}, news: [], unlocks: [], alerts: [], lastOk: null, lastRefresh: null };
   let accountCalls = 0;
   const service = {
-    status: () => ({ binance: { configured: true, mode: 'read-only' }, bybit: { configured: true, mode: 'read-only' } }),
-    account: async (name) => { accountCalls++; return { exchange: name, connected: true, checked_at: '2026-11-22T00:00:00.000Z', account: { spot: { balances: [] } } }; },
+    status: () => ({ binance: { configured: true, mode: 'read-only' } }),
+    account: async () => { accountCalls++; return { exchange: 'binance', connected: true, account: {} }; },
     market: async (name, symbol) => ({ exchange: name, symbol, spot: { last_price: 1 }, futures: null }),
   };
   const app = createApp({ state, exchangeService: service });
   await new Promise((resolve) => app.server.listen(0, resolve));
-  const base = 'http://127.0.0.1:' + app.server.address().port;
   try {
+    const base = 'http://127.0.0.1:' + app.server.address().port;
+    const response = await fetch(base + '/api/exchanges/binance/account');
+    const body = await response.json();
+    assert.equal(response.status, 403);
+    assert.equal(body.code, 'EXCHANGE_ACCOUNT_AUTH_REQUIRED');
+    assert.equal(accountCalls, 0);
     const status = await (await fetch(base + '/api/exchanges/status')).json();
     assert.equal(status.active_exchange, 'binance');
-    assert.equal(status.exchanges.binance.configured, true);
-    assert.equal(status.exchanges.bybit, undefined);
-    assert.equal(status.access_configured, undefined);
-    const accountResponse = await fetch(base + '/api/exchanges/binance/account');
-    const account = await accountResponse.json();
-    assert.equal(accountResponse.status, 200);
-    assert.equal(account.connected, true);
-    assert.equal(accountCalls, 1);
-    assert.equal(JSON.stringify(account).includes('secret'), false);
     const market = await (await fetch(base + '/api/exchanges/market?exchange=binance&symbol=BTCUSDT')).json();
     assert.equal(market.symbol, 'BTCUSDT');
   } finally { app.stop(); }
 });
 
-
-test('route akun Binance membatasi pembacaan berulang per IP', async () => {
+test('private Binance account endpoint menolak akses tanpa token sebelum rate-limit atau upstream', async () => {
   const { createApp } = require('../server');
   const state = { tokens: [], fundamentals: {}, vol10m: {}, health: {}, news: [], unlocks: [], alerts: [], lastOk: null, lastRefresh: null };
   let accountCalls = 0;
@@ -171,18 +173,16 @@ test('route akun Binance membatasi pembacaan berulang per IP', async () => {
   };
   const app = createApp({ state, exchangeService: service });
   await new Promise((resolve) => app.server.listen(0, resolve));
-  const base = 'http://127.0.0.1:' + app.server.address().port;
   try {
-    for (let i = 0; i < 10; i++) assert.equal((await fetch(base + '/api/exchanges/binance/account')).status, 200);
-    const limited = await fetch(base + '/api/exchanges/binance/account');
-    const body = await limited.json();
-    assert.equal(limited.status, 429);
-    assert.equal(limited.headers.get('retry-after'), '60');
-    assert.equal(body.code, 'EXCHANGE_ACCOUNT_RATE_LIMITED');
-    assert.equal(accountCalls, 10);
+    const base = 'http://127.0.0.1:' + app.server.address().port;
+    for (let i = 0; i < 12; i++) {
+      const response = await fetch(base + '/api/exchanges/binance/account');
+      assert.equal(response.status, 403);
+      assert.equal((await response.json()).code, 'EXCHANGE_ACCOUNT_AUTH_REQUIRED');
+    }
+    assert.equal(accountCalls, 0);
   } finally { app.stop(); }
 });
-
 
 
 test('menerima nama environment secret key yang umum tanpa mengekspos nilainya', () => {
@@ -264,11 +264,11 @@ test('Exchange Hub forwards safe Retry-After for rate-limited Binance responses'
     account: async () => { throw new ExchangeError('EXCHANGE_RATE_LIMITED', 429, 15); },
     market: async () => ({}),
   };
-  const app = createApp({ state, exchangeService: service });
+  const app = createApp({ cfg: { adminToken: 'test-owner-token' }, state, exchangeService: service });
   await new Promise((resolve) => app.server.listen(0, resolve));
   try {
     const base = 'http://127.0.0.1:' + app.server.address().port;
-    const result = await fetch(base + '/api/exchanges/binance/account');
+    const result = await fetch(base + '/api/exchanges/binance/account', { headers: { 'x-admin-token': 'test-owner-token' } });
     const body = await result.json();
     assert.equal(result.status, 429);
     assert.equal(result.headers.get('retry-after'), '15');
