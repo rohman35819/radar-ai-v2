@@ -300,3 +300,6 @@ Snapshot yang diverifikasi pada 22 November 2026:
 - NEXT: finish CI/review, merge/deploy, then test a brand-new NEXUS chat beginning with a generic greeting and ask it to summarize RADAR identity, division roles, live registry, budget and safety gates. Confirm it cites current facts and does not hallucinate registrations.
 
 - 8 Dec 2026 follow-up: production knowledge migration nexus_current_division_charters_20261208 superseded stale Divisi 06/07 docs and inserted current approved charters (D06 df3c7b68-4b13-4653-9767-93e8348d4758; D07 f9ce71f1-1f92-41da-a0f3-42cd55d17c75). Empty-query shared retrieval now returns five current approved/non-expired docs. PR #380's live-v31 code was merged with the four main-only Quant/Exchange actions preserved. CI/deploy/E2E remain pending.
+
+
+- 8 Dec 2026 follow-up: five stale project memory records from 28 Nov superseded and replaced by six current approved records: identity 4bef7410-cdd4-4edd-abb1-94c28f6337d0; D06 e9805451-6ccd-44eb-ac81-c18a2ad0cad1; D07 7d49017d-7c2e-4c5c-a330-98632b4af312; policy 31ee32ef-25a3-472a-b1cc-c3154cc1ffdd; risk 5c06e6bd-2b59-4513-a668-027646f0bcc3; active handoff 4c87202b-60a4-4d09-a0c7-5d6d4a080efa. Empty-query project memory returns six current records; user memory remains authenticated-owner-scoped and query-filtered.
