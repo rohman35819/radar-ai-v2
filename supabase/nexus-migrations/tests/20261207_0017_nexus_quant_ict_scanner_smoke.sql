@@ -76,6 +76,15 @@ begin
     raise exception 'ICT scan idempotency failed: %',v_result;
   end if;
 
+  -- Ensure the newly enqueued task is immediately eligible in this deterministic smoke.
+  update nexus.tasks
+     set available_at=clock_timestamp(),
+         deadline_at=clock_timestamp()+interval '15 minutes'
+   where requested_by='system:ict-scanner'
+     and task_type='quant.analyze'
+     and idempotency_key like 'quant-ict:M5:%'
+     and status='queued';
+
   select * into v_task from public.nexus_claim_task('ict-scanner-smoke',90);
   if not found or v_task.id is null then
     select * into v_task from nexus.tasks where requested_by='system:ict-scanner' and task_type='quant.analyze' order by created_at desc limit 1;
