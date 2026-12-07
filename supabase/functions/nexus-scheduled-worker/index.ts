@@ -24,7 +24,16 @@ Deno.serve(async (req: Request) => {
     // Produce only bounded, proposal-only Quant tasks for fully closed candles.
     // The RPC is service-role-only and enforces runtime controls, agent capability,
     // idempotency and queue backpressure in one database transaction.
-    const { data: schedulerResult, error: schedulerError } = await db.rpc("nexus_enqueue_due_quant_tasks");
+    let schedulerResult: unknown = null;
+    let schedulerFailed = false;
+    try {
+      const { data, error } = await db.rpc("nexus_enqueue_due_quant_tasks");
+      schedulerResult = data;
+      schedulerFailed = Boolean(error);
+    } catch {
+      // A scheduler transport failure must not strand tasks already in the queue.
+      schedulerFailed = true;
+    }
     const upstream = await fetch(supabaseUrl + "/functions/v1/nexus-agent-runtime", {
       method: "POST",
       headers: {
@@ -36,7 +45,7 @@ Deno.serve(async (req: Request) => {
       signal: AbortSignal.timeout(30_000),
     });
     const body = await upstream.text();
-    if (schedulerError || !schedulerResult || typeof schedulerResult !== "object") {
+    if (schedulerFailed || !schedulerResult || typeof schedulerResult !== "object") {
       // Still drain the pre-existing queue, but fail the cron invocation visibly
       // so a missing/failed scheduler migration cannot be mistaken for success.
       return reply({ error: "quant_scheduler_unavailable", worker_status: upstream.status }, 503);
