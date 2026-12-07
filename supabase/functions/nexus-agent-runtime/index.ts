@@ -3,6 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { executePaperWorkerCycle, type PaperWorkerSignal } from "../../../src/paper/paper-worker-executor.mts";
 import type { PaperState, SymbolMarketData } from "../../../src/quant/quantFeeder.ts";
 import { executeDivisionTask } from "./division-executors.mjs";
+import { buildTaskEvaluation } from "./task-evaluation.mjs";
 
 const url = Deno.env.get("SUPABASE_URL") ?? "";
 const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -401,6 +402,26 @@ Deno.serve(async (req: Request) => {
       });
       if (saveError || saved !== true) throw new Error("division_result_persist_failed");
 
+      // Evaluation is additive and permission-neutral. A missing RPC during a
+      // staged deployment is tolerated; any other failure fails closed.
+      const evaluation = buildTaskEvaluation(execution);
+      const { data: evaluated, error: evaluationError } = await db.rpc("nexus_record_task_evaluation", {
+        p_task_id: task.id,
+        p_worker: worker,
+        p_fencing_token: task.fencing_token,
+        p_evaluator: evaluation.evaluator,
+        p_rubric_version: evaluation.rubric_version,
+        p_score: evaluation.score,
+        p_verdict: evaluation.verdict,
+        p_evidence_ref: (task.id + "|" + correlationId).slice(0, 240),
+      });
+      const evaluationCode = typeof evaluationError?.code === "string" ? evaluationError.code : "";
+      if (evaluationError && evaluationCode !== "PGRST202" && evaluationCode !== "42883") {
+        throw new Error("task_evaluation_persist_failed");
+      }
+      if (!evaluationError && evaluated !== true) throw new Error("task_evaluation_not_recorded");
+      const evaluationRecorded = !evaluationError && evaluated === true;
+
       const { data: orchestratorId, error: orchestratorError } = await db.rpc("nexus_orchestrator_agent_id");
       if (orchestratorError || typeof orchestratorId !== "string") throw new Error("orchestrator_not_available");
       if (orchestratorId === task.assigned_agent_id) throw new Error("orchestrator_self_message");
@@ -417,6 +438,8 @@ Deno.serve(async (req: Request) => {
           summary: execution.summary,
           findings_count: execution.findings.length,
           blockers: execution.blockers,
+          evaluation_verdict: evaluation.verdict,
+          evaluation_recorded: evaluationRecorded,
           mode: "OBSERVE_PROPOSE_ONLY",
         },
       });
@@ -430,7 +453,9 @@ Deno.serve(async (req: Request) => {
           p_severity: "warning",
         });
       }
-      detail = "division.executed:" + divisionCode + "|" + executionStatus + "|" + execution.summary.slice(0, 600);
+      detail = "division.executed:" + divisionCode + "|" + executionStatus
+        + "|evaluation=" + evaluation.verdict + ":" + String(evaluationRecorded)
+        + "|" + execution.summary.slice(0, 600);
       succeeded = true;
     }
   } catch (error) {
