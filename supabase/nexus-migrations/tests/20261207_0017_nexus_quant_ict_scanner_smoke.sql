@@ -23,6 +23,14 @@ begin
     'ict-scanner-smoke','enable proposal-only ICT scanner smoke'
   );
 
+  if (select count(*) from nexus.quant_ict_schedule_config where enabled)<>6 then
+    raise exception 'ICT scanner must configure all six requested timeframes';
+  end if;
+  v_boundary:=date_trunc('week',timestamptz '2026-12-08 12:00:00+00' at time zone 'UTC') at time zone 'UTC';
+  if v_boundary<>timestamptz '2026-12-07 00:00:00+00' then
+    raise exception 'ICT W1 boundary must match Binance Monday 00:00 UTC, got %',v_boundary;
+  end if;
+
   -- The disposable migration chain may contain seeded task fixtures; isolate this smoke.
   update nexus.tasks set status='succeeded',lease_owner=null,lease_expires_at=null,
     output_ref='ict_scanner_smoke_fixture_reset',updated_at=clock_timestamp()
