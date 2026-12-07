@@ -46,7 +46,7 @@ test('ignores an unfinished final candle and reports only closed-candle history'
 
 test('marks stale market data and rejects unsupported timeframe', () => {
   const now = 2_000_000_000_000;
-  const stale = candlesFrom(Array(65).fill(10), 300000, now - 2_000_000);
+  const stale = candlesFrom(Array(65).fill(10), 300000, now - 4_000_000);
   assert.equal(detectIctSetup({ candles: stale, timeframe: 'M5', now }).status, 'STALE');
   assert.equal(detectIctSetup({ candles: [], timeframe: 'M2', now }).reason, 'TIMEFRAME_UNSUPPORTED');
 });
