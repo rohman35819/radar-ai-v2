@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080d19">
+<meta name="description" content="ICT multi-timeframe scanner for Binance USDT perpetual markets">
+<title>RADAR AI · ICT Scanner</title>
+<link rel="stylesheet" href="/style.css?v=ict-1">
+<link rel="stylesheet" href="/ict-scanner.css?v=ict-1">
+</head>
+<body>
+<div class="app-shell">
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="/"><span class="brand-mark">R</span><span><b>RADAR<span>AI</span></b><small>INTELLIGENCE TERMINAL</small></span></a>
+  <div class="side-label">WORKSPACE</div>
+  <nav class="side-nav">
+    <a class="trade-nav-link" href="/"><i>◫</i> Dashboard utama</a>
+    <a class="trade-nav-link" href="/market.html"><i>◈</i> Market Intelligence</a>
+    <a class="trade-nav-link active" href="/ict-scanner.html"><i>⌁</i> ICT Scanner <kbd>NEW</kbd></a>
+    <a class="trade-nav-link" href="/quant.html"><i>∑</i> Quant Trading</a>
+    <a class="trade-nav-link" href="/trading.html"><i>⌁</i> Exchange Hub</a>
+    <a class="trade-nav-link" href="/nexus.html"><i>✧</i> NEXUS AI Workspace</a>
+  </nav>
+  <div class="sidebar-bottom"><div class="live-indicator"><span></span><div><b>ICT ENGINE</b><small id="side-status">Menunggu pemindaian</small></div></div><div class="side-foot">RADAR AI V2 · ICT MARKET STRUCTURE</div></div>
+</aside>
+<button class="sidebar-backdrop" id="sidebar-backdrop" type="button" aria-label="Tutup menu"></button>
+<div class="main-shell">
+<header class="topbar">
+  <div class="top-left"><button class="mobile-menu" id="menu-toggle" type="button" aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false"><span class="menu-icon" aria-hidden="true">☰</span><span class="menu-text">Menu</span></button><div><div class="eyebrow">MARKET INTELLIGENCE / ICT</div><h1>ICT Multi-Timeframe Scanner</h1></div></div>
+  <div class="top-actions"><span class="ict-source">BINANCE FUTURES · PUBLIC DATA</span><a class="icon-btn" href="/" aria-label="Dashboard utama">⌂</a></div>
+</header>
+<main class="ict-content">
+  <section class="ict-hero">
+    <div><div class="ict-kicker">SMART MONEY CONCEPTS / MARKET STRUCTURE</div><h2>Temukan setup ICT lintas timeframe</h2><p>Memindai pair USDT perpetual Binance berdasarkan likuiditas 24 jam, lalu mengelompokkan setup per timeframe.</p></div>
+    <div class="ict-controls"><label for="universe-limit">Universe</label><select id="universe-limit"><option value="40">Top 40</option><option value="80" selected>Top 80</option><option value="100">Top 100</option></select><button id="scan-now" type="button">⟳ Scan sekarang</button></div>
+  </section>
+  <section class="ict-stats" aria-live="polite">
+    <article><small>PAIR DIPINDAI</small><strong id="stat-scanned">—</strong><span>USDT perpetual aktif</span></article>
+    <article><small>ICT SETUP DITEMUKAN</small><strong id="stat-found">—</strong><span>Gabungan seluruh timeframe</span></article>
+    <article><small>TERKONFIRMASI</small><strong id="stat-confirmed">—</strong><span>Memenuhi aturan konfirmasi internal</span></article>
+    <article><small>TERAKHIR DIPINDAI</small><strong id="stat-updated">Belum ada</strong><span id="stat-errors">Menunggu data Binance</span></article>
+  </section>
+  <section class="ict-panel">
+    <div class="ict-panel-head"><div><h2>Hasil berdasarkan timeframe</h2><p>Pilih timeframe untuk melihat hanya koin yang memiliki setup ICT terdeteksi.</p></div><div class="ict-filter"><input id="symbol-search" type="search" maxlength="24" placeholder="Cari pair, mis. BTCUSDT" aria-label="Cari pair"></div></div>
+    <div class="ict-timeframes" role="tablist" aria-label="Pilih timeframe">
+      <button class="active" data-timeframe="5m" role="tab" aria-selected="true">5 Menit <small>5m</small></button>
+      <button data-timeframe="15m" role="tab" aria-selected="false">15 Menit <small>15m</small></button>
+      <button data-timeframe="1h" role="tab" aria-selected="false">1 Jam <small>1h</small></button>
+      <button data-timeframe="4h" role="tab" aria-selected="false">4 Jam <small>4h</small></button>
+      <button data-timeframe="1d" role="tab" aria-selected="false">1 Hari <small>1D</small></button>
+      <button data-timeframe="1w" role="tab" aria-selected="false">1 Minggu <small>1W</small></button>
+    </div>
+    <div class="ict-results-meta"><span id="results-count">Belum ada hasil pemindaian</span><span id="scan-status" role="status">Siap memindai</span></div>
+    <div id="ict-results" class="ict-results"><div class="ict-empty"><b>Scanner belum dijalankan</b><span>Tekan “Scan sekarang” untuk memindai pair Binance.</span></div></div>
+  </section>
+  <section class="ict-panel ict-method">
+    <div class="ict-panel-head"><div><h2>Metode deteksi ICT</h2><p>Aturan kuantitatif yang digunakan scanner — bukan penilaian subjektif atau sinyal dari AI generatif.</p></div><span class="ict-tag">RULE-BASED</span></div>
+    <div class="ict-method-grid">
+      <div><b>Liquidity sweep</b><span>Wick menembus swing high/low terkonfirmasi lalu candle ditutup kembali ke dalam level.</span></div>
+      <div><b>BOS / structure</b><span>Penutupan candle menembus swing struktur sebelumnya.</span></div>
+      <div><b>Fair Value Gap</b><span>Imbalance tiga candle bullish/bearish yang belum termitigasi.</span></div>
+      <div><b>Order Block</b><span>Candle berlawanan terakhir sebelum displacement dengan body minimal 1,15 ATR.</span></div>
+      <div><b>Premium / Discount</b><span>Posisi harga terhadap equilibrium rentang 50 candle.</span></div>
+      <div><b>OTE</b><span>Zona retracement 62–79% untuk bullish atau 21–38% untuk bearish.</span></div>
+    </div>
+    <p class="ict-disclaimer">Skor adalah bobot konfluensi internal, bukan probabilitas profit. “Terkonfirmasi” berarti lolos aturan scanner ini, bukan jaminan setup ICT valid. Data menggunakan candle yang sudah tutup. Scanner tidak membuat entry otomatis, tidak mengirim order, dan tidak menggantikan konfirmasi struktur timeframe lebih tinggi.</p>
+  </section>
+  <footer class="ict-footer">Sumber: Binance USDⓈ-M Futures public API · Tanpa API key · Universe dibatasi Top 40/80/100 pair berdasarkan quote volume 24 jam untuk menjaga rate limit dan menghindari pair tidak likuid.</footer>
+</main>
+</div>
+</div>
+<script src="/ict-scanner.js?v=ict-1"></script>
+</body>
+</html>
