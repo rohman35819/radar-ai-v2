@@ -196,7 +196,10 @@ function createExchangeService({ env = process.env as Env, fetchImpl = globalThi
           positions_available: positionsResult.status === 'fulfilled' && Array.isArray(positionsResult.value),
           positions_error: positionsResult.status === 'rejected' ? 'FUTURES_POSITIONS_READ_UNAVAILABLE' : null,
           positions,
-        } : { available: false, error: 'FUTURES_READ_UNAVAILABLE', positions: [], positions_available: false, positions_error: 'FUTURES_READ_UNAVAILABLE' },
+          protection_orders_available: openOrdersResult.status === 'fulfilled' && Array.isArray(openOrdersResult.value),
+          protection_orders_error: openOrdersResult.status === 'rejected' ? 'FUTURES_OPEN_ORDERS_READ_UNAVAILABLE' : null,
+          protection_orders: protectionOrders,
+        } : { available: false, error: 'FUTURES_READ_UNAVAILABLE', positions: [], positions_available: false, positions_error: 'FUTURES_READ_UNAVAILABLE', protection_orders_available: false, protection_orders: [] },
       },
     };
   }
