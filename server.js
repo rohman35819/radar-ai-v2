@@ -8,6 +8,7 @@ const { createExchangeService, ExchangeError } = require('./lib/exchanges');
 const sources = require('./lib/sources');
 const { createSolscanService, SolscanError } = require('./lib/solscan');
 const { createMarketIntelligenceService } = require('./lib/market-intelligence');
+const { createIctScannerService } = require('./lib/ict-scanner');
 const { createDerivativesService } = require('./lib/derivatives');
 const { calculateOptionGreeks } = require('./lib/options-greeks');
 const { calculateQuantModel } = require('./lib/quant-models');
@@ -55,10 +56,11 @@ function createRateLimiter({ limit = 60, windowMs = 60000, maxKeys = 5000, sweep
   };
 }
 
-function createApp({ cfg = ingest.loadConfig(), src = sources, state, exchangeService, exchangeAccessToken, solscanService, marketIntelligenceService, derivativesService, dexScreenerService, goPlusService } = {}) {
+function createApp({ cfg = ingest.loadConfig(), src = sources, state, exchangeService, exchangeAccessToken, solscanService, marketIntelligenceService, derivativesService, dexScreenerService, goPlusService, ictScannerService } = {}) {
   const exchangeApi = exchangeService || createExchangeService();
   const solscanApi = solscanService || createSolscanService();
   const marketIntelligence = marketIntelligenceService || createMarketIntelligenceService({ apiKey: cfg.cgKey });
+  const ictScanner = ictScannerService || createIctScannerService();
   const derivatives = derivativesService || createDerivativesService();
   const dexScreener = dexScreenerService || createDexScreenerService();
   
@@ -118,6 +120,7 @@ function createApp({ cfg = ingest.loadConfig(), src = sources, state, exchangeSe
   const reportHour = Math.max(0, Math.min(23, Number(process.env.AI_REPORT_HOUR || 9)));
   const limited = createRateLimiter({ limit: 60, windowMs: 60000, maxKeys: 5000 });
   const solscanLimited = createRateLimiter({ limit: 10, windowMs: 60000, maxKeys: 1000 });
+  const ictScannerLimited = createRateLimiter({ limit: 2, windowMs: 60000, maxKeys: 1000 });
   const dexScreenerGlobalLimited = createRateLimiter({ limit: 240, windowMs: 60000, maxKeys: 1000 });
   const dexScreenerLimited = createRateLimiter({ limit: 30, windowMs: 60000, maxKeys: 1000 });
   const goPlusLimited = createRateLimiter({ limit: 5, windowMs: 60000, maxKeys: 1000 });
@@ -158,6 +161,27 @@ function createApp({ cfg = ingest.loadConfig(), src = sources, state, exchangeSe
       const url = new URL(req.url, 'http://x');
       if (url.pathname.startsWith('/api/')) {
         if (limited(ip)) return send(res, 429, { status: 'error', message: 'Terlalu banyak permintaan' }, 'application/json', { 'retry-after': '60' });
+        if (url.pathname === '/api/ict-scanner' && req.method === 'GET') {
+          if (ictScannerLimited(ip)) return send(res, 429, { status: 'error', code: 'ICT_SCANNER_RATE_LIMITED', message: 'Scanner dibatasi agar kuota publik Binance tetap aman. Coba lagi sebentar.' }, 'application/json', { 'retry-after': '60', 'cache-control': 'no-store' });
+          const rawLimit = url.searchParams.get('limit');
+          const limit = rawLimit === null ? undefined : Number(rawLimit);
+          if (limit !== undefined && (!Number.isInteger(limit) || limit < 10 || limit > 100)) {
+            return send(res, 400, { status: 'error', code: 'INVALID_ICT_SCANNER_LIMIT', message: 'Batas scanner harus 10 sampai 100 pair.' }, 'application/json', { 'cache-control': 'no-store' });
+          }
+          const rawTimeframes = url.searchParams.get('timeframes');
+          const timeframes = rawTimeframes === null ? undefined : rawTimeframes.split(',').map((value) => value.trim());
+          if (timeframes && (!timeframes.length || timeframes.length > 6 || timeframes.some((value) => !['5m', '15m', '1h', '4h', '1d', '1w'].includes(value)))) {
+            return send(res, 400, { status: 'error', code: 'INVALID_ICT_TIMEFRAME', message: 'Timeframe yang didukung: 5m, 15m, 1h, 4h, 1d, 1w.' }, 'application/json', { 'cache-control': 'no-store' });
+          }
+          ictScanner.scan({ limit, timeframes }).then((payload) => {
+            send(res, 200, payload, 'application/json', { 'cache-control': 'private, max-age=60' });
+          }).catch((error) => {
+            const code = /^[A-Z0-9_]+$/.test(String(error.code || '')) ? error.code : 'ICT_SCANNER_UPSTREAM_ERROR';
+            const status = Number.isInteger(error.status) ? error.status : 502;
+            send(res, status, { status: 'error', code, message: code === 'BINANCE_FUTURES_HTTP_429' ? 'Binance membatasi request sementara. Tunggu sebelum memindai ulang.' : 'Data ICT Scanner dari Binance Futures belum tersedia.' }, 'application/json', { 'cache-control': 'no-store' });
+          });
+          return;
+        }
         if (url.pathname.startsWith('/api/solscan/')) {
           if (solscanLimited(ip)) return send(res, 429, { status: 'error', code: 'SOLSCAN_LOCAL_RATE_LIMITED', message: 'Terlalu banyak permintaan Solscan. Tunggu sebentar.' }, 'application/json', { 'retry-after': '60', 'cache-control': 'no-store' });
           if (url.pathname === '/api/solscan/overview' && req.method === 'GET') {
