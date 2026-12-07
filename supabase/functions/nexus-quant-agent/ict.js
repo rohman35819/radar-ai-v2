@@ -80,18 +80,20 @@ function confirmedStructure(candles, left = 2, right = 2) {
   return { swingHigh, swingLow, bias, events };
 }
 
-function findActiveFvg(candles) {
+function findActiveFvg(candles, minimumGap) {
   const start = Math.max(0, candles.length - 24);
   for (let i = candles.length - 3; i >= start; i -= 1) {
     const first = candles[i];
     const third = candles[i + 2];
-    if (first.high < third.low) {
+    const middle = candles[i + 1];
+    const displacement = Math.abs(middle.close - middle.open);
+    if (first.high < third.low && third.low - first.high >= minimumGap && displacement >= minimumGap * 1.5) {
       const low = first.high;
       const high = third.low;
       const mitigated = candles.slice(i + 3).some((candle) => overlap(candle, low, high));
       if (!mitigated) return { direction: "BULLISH", low, high, formedAt: third.closeTime ?? third.openTime };
     }
-    if (first.low > third.high) {
+    if (first.low > third.high && first.low - third.high >= minimumGap && displacement >= minimumGap * 1.5) {
       const low = third.high;
       const high = first.low;
       const mitigated = candles.slice(i + 3).some((candle) => overlap(candle, low, high));
@@ -169,8 +171,11 @@ export function detectIctSetup({
     && last.low < structure.swingLow.price && last.close > structure.swingLow.price;
   const buySideSweep = structure.swingHigh
     && last.high > structure.swingHigh.price && last.close < structure.swingHigh.price;
-  const sweepDirection = sellSideSweep ? "BULLISH" : buySideSweep ? "BEARISH" : null;
-  const fvg = findActiveFvg(closed);
+  const ambiguousSweep = Boolean(sellSideSweep && buySideSweep);
+  const sweepDirection = ambiguousSweep ? null : sellSideSweep ? "BULLISH" : buySideSweep ? "BEARISH" : null;
+  const atrWindow = closed.slice(-14);
+  const averageRange = atrWindow.reduce((sum, candle) => sum + (candle.high - candle.low), 0) / atrWindow.length;
+  const fvg = findActiveFvg(closed, Math.max(averageRange * 0.08, last.close * 0.0001));
   const orderBlock = findOrderBlock(closed, structureEvent);
 
   const rangeCandles = closed.slice(-50);
@@ -189,15 +194,37 @@ export function detectIctSetup({
   const alignedOb = orderBlock?.direction === bias;
   const alignedLocation = (bias === "BULLISH" && location === "DISCOUNT")
     || (bias === "BEARISH" && location === "PREMIUM");
-  const score = (alignedStructure ? 30 : 0) + (alignedSweep ? 25 : 0)
-    + (alignedFvg ? 20 : 0) + (alignedOb ? 15 : 0) + (alignedLocation ? 10 : 0);
-  const coreConfluences = [alignedStructure, alignedSweep, alignedFvg, alignedOb].filter(Boolean).length;
+  let oteZone = null;
+  if (structureEvent?.direction === "BULLISH" && structure.swingLow) {
+    const impulseLow = structure.swingLow.price;
+    const impulseHigh = Math.max(last.high, structureEvent.level);
+    const impulseRange = impulseHigh - impulseLow;
+    if (impulseRange > 0) {
+      const low = impulseHigh - impulseRange * 0.79;
+      const high = impulseHigh - impulseRange * 0.62;
+      if (last.close >= low && last.close <= high) oteZone = { direction: "BULLISH", low, high };
+    }
+  } else if (structureEvent?.direction === "BEARISH" && structure.swingHigh) {
+    const impulseHigh = structure.swingHigh.price;
+    const impulseLow = Math.min(last.low, structureEvent.level);
+    const impulseRange = impulseHigh - impulseLow;
+    if (impulseRange > 0) {
+      const low = impulseLow + impulseRange * 0.62;
+      const high = impulseLow + impulseRange * 0.79;
+      if (last.close >= low && last.close <= high) oteZone = { direction: "BEARISH", low, high };
+    }
+  }
+  const alignedOte = oteZone?.direction === bias;
+  const score = Math.min(100, (alignedStructure ? 30 : 0) + (alignedSweep ? 25 : 0)
+    + (alignedFvg ? 20 : 0) + (alignedOb ? 15 : 0) + (alignedLocation ? 10 : 0) + (alignedOte ? 10 : 0));
+  const coreConfluences = [alignedStructure, alignedSweep, alignedFvg, alignedOb, alignedOte].filter(Boolean).length;
   const setupTypes = [];
   if (alignedStructure && structureEvent) setupTypes.push(structureEvent.kind);
   if (alignedSweep) setupTypes.push(bias === "BULLISH" ? "SELL_SIDE_LIQUIDITY_SWEEP" : "BUY_SIDE_LIQUIDITY_SWEEP");
   if (alignedFvg && fvg) setupTypes.push(bias === "BULLISH" ? "BULLISH_FVG" : "BEARISH_FVG");
   if (alignedOb && orderBlock) setupTypes.push(bias === "BULLISH" ? "BULLISH_ORDER_BLOCK" : "BEARISH_ORDER_BLOCK");
   if (alignedLocation) setupTypes.push(location);
+  if (alignedOte) setupTypes.push(bias === "BULLISH" ? "OTE_BULLISH" : "OTE_BEARISH");
 
   const status = bias !== "NEUTRAL" && score >= 55 && coreConfluences >= 2
     ? "SIGNAL_READY" : "NO_SIGNAL";
@@ -226,6 +253,8 @@ export function detectIctSetup({
     } : null,
     fvg,
     orderBlock,
+    oteZone,
+    ambiguousSweep,
     dealingRange: { high: rangeHigh, low: rangeLow, equilibrium, location },
     entryZone: zone ? { low: zone.low, high: zone.high, source: alignedFvg ? "FVG" : "ORDER_BLOCK" } : null,
     invalidationReference: bias === "BULLISH" ? structure.swingLow?.price ?? null
