@@ -125,6 +125,15 @@ function findOrderBlock(candles, event) {
  * Deterministic ICT-style structure scanner. It uses only closed candles and
  * confirmed pivots; the score is a confluence heuristic, not a probability.
  */
+/**
+ * @param {{
+ *   candles: Array<{openTime:number,closeTime?:number,open:number,high:number,low:number,close:number,volume:number}>,
+ *   timeframe: string,
+ *   now?: number,
+ *   minCandles?: number,
+ *   maxCandleAgeIntervals?: number
+ * }} options
+ */
 export function detectIctSetup({
   candles,
   timeframe,
