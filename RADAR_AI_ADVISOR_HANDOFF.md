@@ -287,3 +287,12 @@ Snapshot yang diverifikasi pada 22 November 2026:
 - Corrective task `71786cd7-33e7-41ac-985b-21dee1b52b9d` succeeded through Cron→Queue→Worker→Quant Agent with exact input ACTUSDT/M15. Result: NO_SIGNAL/NEUTRAL; composite alpha 0.2488; risk filter 0.3673; blockers direction unconfirmed, risk filter rejected, order-book liquidity rejected; no trade plan/order.
 - Chat page polls queued tasks while open; no push exists when the page is closed. Browser-session click-through and durable result persistence remain unverified/incomplete.
 - NEXT: (1) authenticated BOS browser E2E of direct ACTUSDT/M15 chat dispatch and result render; (2) persist async result messages; (3) add task status recovery. Live trading OFF, withdrawals prohibited; no order credentials or order dispatch added.
+
+
+## 20. NEXUS Owner-Scoped Registry Production Fix — 8 December 2026
+- Root cause: production `nexus-chat` v31 called `nexus_owner_scoped_platform_overview`, but the additive RPC migration from PR #356 had not been applied. Live logs showed HTTP 404 / `PGRST202`, not a provider failure.
+- PR #356 merged to main by BOS as `665e85dd3817abfdf151662257e5730218d1e402`. Exact-head push CI run 47866838237 and security run 47821075094 succeeded. Live v31 source already includes the scoped call and JWT-derived owner, so the fix was DB-only.
+- Applied `supabase/nexus-migrations/20261207_0011_nexus_owner_scoped_platform_overview.sql` to `radar-nexus-core`; production migration version `20261207230218`. PostgREST schema reload issued. SQL test returned owner scope, registry/runtime metadata and correct data-boundary marker. Privilege test: anon=false, authenticated=false, service_role=true. Legacy single-owner guard remains intact.
+- Registry currently contains one approved agent: Division 04 Quant Trading Agent. No evidence to claim Divisions 03/06/07 are registered agents yet. Worker controls: enabled=true, paused=false, kill_switch=false, stage=1, concurrency=1, budget USD 0; this is not proof that all divisions or background automation are operational.
+- Remaining: BOS-authenticated browser/chat E2E after refresh. Do not report user-visible success until a fresh chat request returns `VERIFIED / OWNER_SCOPED`. No Edge Function redeploy, RLS/grant changes, paid resource, order, live trading or withdrawal.
+- NEXT: BOS refreshes NEXUS and asks which divisions are connected; verify the actual answer and then separately coordinate Divisi 06/07 registration under the approved security/review gates.
