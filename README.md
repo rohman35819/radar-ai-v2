@@ -68,6 +68,18 @@ Halaman Market Intelligence menambahkan panel **Futures Flow Intelligence**. Pai
 
 Tidak memerlukan API key. Respons tiap endpoint memiliki status terpisah; kegagalan parsial tetap ditampilkan sebagai N/A, bukan nol. Cache server 5 menit dan fetch hanya saat pengguna meminta pair agar tidak menghabiskan kuota/IP rate limit. Data hanya untuk pair USDⓈ-M USDT yang didukung Binance. Open interest tidak menunjukkan sisi long saja; setiap kontrak memiliki long dan short. Taker flow adalah volume agresor, bukan identitas wallet/whale. Tidak ada order/trading yang dikirim.
 
+## ICT Multi-Timeframe Scanner (Quant Trading)
+
+Panel ICT tersedia pada halaman Quant Trading (`/quant.html`). Scanner memantau kontrak Binance USDⓈ-M USDT perpetual aktif dengan volume quote 24 jam minimal USD 5 juta. Universe diputar bertahap dalam batch maksimal 50 simbol per siklus dan cursor per timeframe disimpan, sehingga cakupan bergerak melewati seluruh pasangan yang memenuhi filter.
+
+Timeframe yang dipantau:
+- M5, M15, H1, H4, D1, W1 (candle yang sudah tutup; W1 mengikuti minggu Binance yang dimulai Senin 00:00 UTC).
+- Deteksi ICT: BOS/CHoCH, buy-side/sell-side liquidity sweep, FVG dengan filter displacement, order block, premium/discount, dan OTE.
+- UI mengelompokkan hasil per timeframe. Default hanya menampilkan setup `SIGNAL_READY`; tombol **Semua hasil scan** menampilkan status NO_SIGNAL/BLOCKED/STALE/FAILED juga.
+- Skor konfluensi 0–100 adalah heuristik, bukan probabilitas menang. Tidak ada order yang dibuat scanner ini.
+
+Integrasi memerlukan migrasi Supabase NEXUS #0016 (scheduler) dan #0017 (ICT scanner), serta Edge Function `nexus-agent-runtime`, `nexus-scheduled-worker`, dan `nexus-chat` yang diperbarui. Pada 8 Desember 2026, implementasi masih berada di PR #377; migration dan Edge Function belum diterapkan ke production. Scanner memakai data publik Binance dan tidak membaca private account, tidak mengeksekusi order, dan tidak melakukan withdrawal.
+
 ## Exchange Hub (read-only)
 
 Halaman `/trading.html` menyediakan satu antarmuka untuk Binance, Bybit, dan integrasi berikutnya. Koneksi akun berjalan di backend; API key dan secret tidak pernah dikirim ke browser.
