@@ -123,7 +123,7 @@
     score.append(node('b', '', Number(item.confluence_score || 0) + '/100'), node('small', '', 'KONFLUENSI · HEURISTIK'));
     const setups = node('div', 'ict-setups');
     (Array.isArray(item.setup_types) ? item.setup_types : []).forEach((setup) => setups.append(node('span', 'ict-chip', LABELS[setup] || setup)));
-    if (!setups.childElementCount) setups.append(node('span', 'ict-muted', LABELS[item.status] || item.status));
+    if (!setups.childElementCount) setups.append(node('span', 'ict-muted', 'Belum ada setup terkonfirmasi'));
     const price = node('div', 'ict-price-row');
     price.append(node('span', '', 'Harga candle'), node('b', '', formatPrice(item.last_price)));
     const details = item.details && typeof item.details === 'object' ? item.details : {};
