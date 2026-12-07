@@ -62,3 +62,7 @@
 - Branch `feat/nexus-agent-approval-gate-v1`, code `b687c42b`, PR #361 to develop. All 8 divisions now carry directive alias, description, allowed tasks and validation evidence in `capability_manifest`. Only Division 04 is approved (live quant evidence); 01/02/03/05/06/07/08 remain proposed pending owner decision, with 06/07 prioritized in tests.
 - New private `nexus.owner_subject_registry` starts empty; service-role-only bootstrap/decision/report RPCs, fail-closed `42501` for unknown or second owners, capability/version/transition checks and append-only audit. Chat derives owner from JWT only. No production apply/deploy or agent promotion.
 - Evidence: npm 635/635; disposable PostgreSQL chain 46/46. Next: exact-head CI, merge to develop; production gate activation requires explicit BOS approval. Trading/withdrawal OFF.
+
+## 7 Dec 2026 — activation runbook ready, production still gated
+- PR #361 merged to develop `bdc68d89`. `docs/nexus-production-activation-runbook.md` gives the exact ordered activation path: migrations 0011-0014, Edge deploy, one-time owner bootstrap, owner-only promotion (06/07 first), one safe task + evaluation proof, verification gates, rollback.
+- This session cannot execute it: no Supabase credentials, CLI unusable on Android, no MCP resource. No production apply/deploy/bootstrap/promotion. Until BOS executes it, status is "connected in code, not live".
