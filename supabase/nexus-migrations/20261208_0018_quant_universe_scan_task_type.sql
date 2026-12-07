@@ -39,9 +39,12 @@ begin
 
   -- ICT scheduler now enqueues only quant.universe_scan.
   v_def := pg_get_functiondef('public.nexus_enqueue_due_ict_scan_tasks(timestamp with time zone)'::regprocedure);
-  v_new := replace(v_def, '''quant.analyze''', '''quant.universe_scan''');
-  if v_new = v_def or position('quant.analyze' in v_new)>0 then
-    raise exception 'could not rename ICT scheduler task type';
+  v_new := replace(v_def, 'task_type=''quant.analyze''',
+    'task_type in (''quant.analyze'',''quant.universe_scan'')');
+  v_new := replace(v_new, 'nexus_enqueue_task(''quant.analyze''',
+    'nexus_enqueue_task(''quant.universe_scan''');
+  if v_new = v_def or position('nexus_enqueue_task(''quant.analyze''' in v_new)>0 then
+    raise exception 'could not rename ICT scheduler task type while retaining shared backpressure';
   end if;
   execute v_new;
 
