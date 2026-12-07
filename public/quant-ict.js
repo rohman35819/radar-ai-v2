@@ -125,7 +125,7 @@
     const price = node('div', 'ict-price-row');
     price.append(node('span', '', 'Harga candle'), node('b', '', formatPrice(item.last_price)));
     const details = item.details && typeof item.details === 'object' ? item.details : {};
-    const zone = details.entryZone;
+    const zone = details.entryZone || (details.oteZone ? { ...details.oteZone, source: 'OTE' } : null);
     if (zone && Number.isFinite(Number(zone.low)) && Number.isFinite(Number(zone.high))) {
       const zoneRow = node('div', 'ict-price-row');
       zoneRow.append(node('span', '', 'Zona ' + (zone.source || 'ICT')), node('b', '', formatPrice(zone.low) + ' – ' + formatPrice(zone.high)));
