@@ -18,18 +18,20 @@ test('universe scan is allowlisted and assigned only to the approved proposal-on
   assert.match(migration, /capability_manifest->>'withdraw'='false'/);
 });
 
-test('worker uses public Binance USD-M market endpoints and bounded top-five selector', () => {
+test('worker uses public Binance USD-M market endpoints and bounded top-50 selector', () => {
   assert.match(runtime, /selectUsdmPerpetualUniverse/);
   assert.match(runtime, /https:\/\/fapi\.binance\.com\/fapi\/v1\/exchangeInfo/);
   assert.match(runtime, /https:\/\/fapi\.binance\.com\/fapi\/v1\/ticker\/24hr/);
-  assert.match(runtime, /maxSymbols: 5/);
+  assert.match(runtime, /maxSymbols: 50/);
   assert.match(runtime, /minQuoteVolumeUsd: 5000000/);
   assert.match(runtime, /nexus_store_universe_scan/);
 });
 
 test('cron enqueue is minute-idempotent and migration keeps persistence in private nexus schema', () => {
-  assert.match(scheduler, /binance-usdm-universe:/);
-  assert.match(scheduler, /quant\.universe_scan/);
+  assert.match(scheduler, /nexus_enqueue_due_ict_scan_tasks/);
+  assert.match(scheduler, /nexus_enqueue_due_quant_tasks/);
+  assert.match(scheduler, /nexus_enqueue_due_ict_scan_tasks/);
+  assert.match(scheduler, /x-nexus-ict-scheduler-enqueued/);
   assert.match(migration, /create table if not exists nexus\.quant_universe_scans/i);
   assert.match(migration, /create table if not exists nexus\.quant_universe_scan_candidates/i);
   assert.match(migration, /enable row level security/i);
