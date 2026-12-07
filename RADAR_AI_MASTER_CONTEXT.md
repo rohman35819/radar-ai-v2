@@ -7,13 +7,13 @@
 
 ## 0. STATUS TERBARU — ICT MULTI-TIMEFRAME SCANNER (8 DESEMBER 2026)
 
-- PR #378 OPEN/DRAFT: `feat/ict-multi-timeframe-scanner-20261208` → `develop`; current code head `ea56516c0d04baa24b197433af77e43c5b8201c5`. This is a feature branch, not a production deployment.
+- PR #378 OPEN/DRAFT: `feat/ict-multi-timeframe-scanner-20261208` → `develop`; current PR head `b2c7672f128f4920f20d79d5d439140576687ead` (implementation code head `ea56516c0d04baa24b197433af77e43c5b8201c5`; later commits only update docs). This is a feature branch, not a production deployment.
 - New read-only ICT scanner uses Binance USDⓈ-M Futures public endpoints; no API key, paid provider, DB migration or new dependency. Dashboard menu + standalone `/ict-scanner.html` page are added.
 - Timeframes: 5m, 15m, 1h, 4h, 1D, 1W. ICT-style rules: confirmed 2-left/2-right pivots, liquidity sweep, BOS, unmitigated 3-candle FVG, displacement order block, premium/discount, OTE. Uses fully closed candles only.
 - Initial universe is deliberately bounded to top 40/80/100 active USDT perpetual pairs by 24h quote volume, minimum $1m, default 80. Do not describe it as every Binance listing. A full-universe rotating batch is a later enhancement to avoid rate-limit and low-liquidity noise.
 - Result card exposes direction, internal confluence score, WATCH/DEVELOPING/CONFIRMED state, setup tags, reference levels and invalidation. Score is not a win probability; no auto-entry/order/withdrawal exists.
 - Safety: per-timeframe cache, bounded concurrency, 2 scans/minute per client, one scan at a time, stops fanout on Binance 418/429. Browser refresh is 3 minutes while visible.
-- Tests added: closed candle, pivots, FVG, insufficient history, universe volume filter, API parameter validation, rate-limit circuit breaker, dashboard link and safe text rendering. Exact-head CI/security for `ea56516c0d04baa24b197433af77e43c5b8201c5` is currently running; do not claim pass until completed.
+- Tests added: closed candle, pivots, FVG, insufficient history, universe volume filter, API parameter validation, rate-limit circuit breaker, dashboard link and safe text rendering. Exact PR-head CI at `b2c7672f128f4920f20d79d5d439140576687ead`: `npm test` 656/656; strict TypeScript, Deno Edge checks, canonical NEXUS worker checks, Python offline tests, disposable PostgreSQL migration/security smoke suite, branch source policy, Gitleaks, Trivy and Quant browser bundle all PASS. GitHub runs: tests 47919835392, security 47919835250, browser bundle 47919826306. PR remains Draft pending independent review.
 - Files: `lib/ict-scanner.js`, `server.js`, `public/ict-scanner.{html,css,js}`, `public/index.html`, `public/market.html`, `public/app.js`, `public/sw.js`, `package.json`, `test/ict-scanner*.test.js`, `test/frontend-ui.test.js`, `test/service-worker.test.js`.
 - Hostless build/LIVE not checked or deployed. No production data or exchange order state changed.
 
