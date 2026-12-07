@@ -10,6 +10,8 @@ declare
   v_result jsonb;
   v_task nexus.tasks%rowtype;
   v_agent nexus.agents%rowtype;
+  v_controls nexus.runtime_controls%rowtype;
+  v_active integer;
   v_candidates jsonb;
   v_results jsonb;
   v_scan_id uuid;
@@ -75,7 +77,14 @@ begin
   end if;
 
   select * into v_task from public.nexus_claim_task('ict-scanner-smoke',90);
-  if not found or v_task.id is null then raise exception 'ICT task could not be claimed'; end if;
+  if not found or v_task.id is null then
+    select * into v_task from nexus.tasks where requested_by='system:ict-scanner' and task_type='quant.analyze' order by created_at desc limit 1;
+    select * into v_controls from nexus.runtime_controls where id=true;
+    select count(*) into v_active from nexus.tasks where status in ('claimed','running') and lease_expires_at>clock_timestamp();
+    raise exception 'ICT task could not be claimed: task_status %, available_at %, deadline_at %, attempts %/%, controls worker %, paused %, kill %, stage %, concurrency %, active %',
+      v_task.status,v_task.available_at,v_task.deadline_at,v_task.attempt_count,v_task.max_attempts,
+      v_controls.worker_enabled,v_controls.paused,v_controls.kill_switch,v_controls.autonomy_stage,v_controls.max_concurrency,v_active;
+  end if;
   if not public.nexus_start_task(v_task.id,'ict-scanner-smoke',v_task.fencing_token,90) then
     raise exception 'ICT task could not be started';
   end if;
