@@ -5,6 +5,7 @@ import type { PaperState, SymbolMarketData } from "../../../src/quant/quantFeede
 import { executeDivisionTask } from "./division-executors.mjs";
 import { buildTaskEvaluation } from "./task-evaluation.mjs";
 import { selectUsdmPerpetualUniverse } from "../nexus-quant-agent/universe.js";
+import { detectIctSetup, ICT_TIMEFRAMES, parseBinanceKlines } from "../nexus-quant-agent/ict.js";
 
 const url = Deno.env.get("SUPABASE_URL") ?? "";
 const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -49,6 +50,20 @@ async function fetchBounded(url: string, timeoutMs: number, asJson: boolean): Pr
   } catch {
     return null;
   }
+}
+
+async function mapBounded<T, R>(items: readonly T[], concurrency: number, mapper: (item: T) => Promise<R>): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let cursor = 0;
+  const workers = Array.from({ length: Math.max(1, Math.min(concurrency, items.length)) }, async () => {
+    while (true) {
+      const index = cursor++;
+      if (index >= items.length) return;
+      results[index] = await mapper(items[index]);
+    }
+  });
+  await Promise.all(workers);
+  return results;
 }
 
 async function collectDivisionContext(
@@ -223,9 +238,18 @@ Deno.serve(async (req: Request) => {
     if (task.task_type === "quant.universe_scan") {
       if (!task.assigned_agent_id) throw new Error("quant_agent_not_assigned");
       const parsed = JSON.parse(task.input_ref ?? "{}") as Record<string, unknown>;
-      if (parsed.schema_version !== "binance-universe-scan.v1") throw new Error("universe_scan_contract_invalid");
-      const maxSymbols = parsed.max_symbols === undefined ? 5 : parsed.max_symbols;
-      if (maxSymbols !== 5) throw new Error("universe_scan_limit_must_be_five");
+      const schemaVersion = parsed.schema_version;
+      const ictScan = schemaVersion === "ict-universe-scan.v1";
+      if (!ictScan && schemaVersion !== "binance-universe-scan.v1") {
+        throw new Error("universe_scan_contract_invalid");
+      }
+      const timeframe = typeof parsed.timeframe === "string" ? parsed.timeframe : "";
+      const timeframeMeta = ictScan ? ICT_TIMEFRAMES[timeframe as keyof typeof ICT_TIMEFRAMES] : null;
+      if (ictScan && !timeframeMeta) throw new Error("ict_timeframe_unsupported");
+      const maxSymbols = ictScan ? 50 : 5;
+      if (parsed.max_symbols !== undefined && parsed.max_symbols !== maxSymbols) {
+        throw new Error("universe_scan_limit_invalid");
+      }
       const [exchangeResponse, tickerResponse] = await Promise.all([
         fetch("https://fapi.binance.com/fapi/v1/exchangeInfo", {
           headers: { accept: "application/json", "cache-control": "no-cache" },
@@ -239,22 +263,101 @@ Deno.serve(async (req: Request) => {
       if (!exchangeResponse.ok || !tickerResponse.ok) throw new Error("binance_public_market_unavailable");
       const [exchangeInfo, tickers] = await Promise.all([exchangeResponse.json(), tickerResponse.json()]);
       const candidates = selectUsdmPerpetualUniverse({
-        exchangeInfo, tickers, maxSymbols: 5,
+        exchangeInfo, tickers, maxSymbols,
         minQuoteVolumeUsd: 5000000,
         excludeSymbols: Array.isArray(parsed.exclude_symbols) ? parsed.exclude_symbols as string[] : [],
       }).map((candidate, index) => ({ ...candidate, rank: index + 1 }));
-      const scannedAt = new Date().toISOString();
-      const { data: scanId, error: persistError } = await db.rpc("nexus_store_universe_scan", {
-        p_task_id: task.id,
-        p_worker: worker,
-        p_fencing_token: task.fencing_token,
-        p_candidates: candidates,
-        p_scanned_at: scannedAt,
-        p_exchange_metadata: { exchange: "binance_usdm", source: "public_rest", volume_window: "24h", limit: 5 },
-      });
-      if (persistError || typeof scanId !== "string") throw new Error("universe_scan_persist_failed");
-      succeeded = true;
-      detail = "quant.universe_scan:" + JSON.stringify({ scan_id: scanId, scanned_at: scannedAt, candidate_count: candidates.length, symbols: candidates.map((item) => item.symbol) });
+      const scannedAtMs = Date.now();
+      const scannedAt = new Date(scannedAtMs).toISOString();
+      if (ictScan && timeframeMeta) {
+        const ictResults = await mapBounded(candidates, 10, async (candidate) => {
+          try {
+            const endpoint = new URL("https://fapi.binance.com/fapi/v1/klines");
+            endpoint.searchParams.set("symbol", candidate.symbol);
+            endpoint.searchParams.set("interval", timeframeMeta.interval);
+            endpoint.searchParams.set("limit", "120");
+            const marketResponse = await fetch(endpoint, {
+              headers: { accept: "application/json", "cache-control": "no-cache" },
+              signal: AbortSignal.timeout(8000),
+            });
+            if (!marketResponse.ok) {
+              return {
+                symbol: candidate.symbol,
+                status: marketResponse.status === 429 || marketResponse.status === 418 ? "FAILED" : "STALE",
+                bias: "NEUTRAL",
+                confluenceScore: 0,
+                setupTypes: [],
+                lastPrice: null,
+                closedCandleAt: null,
+                details: { reason: marketResponse.status === 429 || marketResponse.status === 418 ? "BINANCE_RATE_LIMITED" : "BINANCE_KLINES_HTTP_ERROR" },
+              };
+            }
+            const candles = parseBinanceKlines(await marketResponse.json());
+            const result = detectIctSetup({ candles, timeframe, now: scannedAtMs });
+            return {
+              symbol: candidate.symbol,
+              status: result.status,
+              bias: result.bias,
+              confluenceScore: result.confluenceScore,
+              setupTypes: result.setupTypes,
+              lastPrice: result.lastPrice ?? null,
+              closedCandleAt: result.closedCandleAt ?? null,
+              details: result,
+            };
+          } catch {
+            return {
+              symbol: candidate.symbol,
+              status: "FAILED",
+              bias: "NEUTRAL",
+              confluenceScore: 0,
+              setupTypes: [],
+              lastPrice: null,
+              closedCandleAt: null,
+              details: { reason: "BINANCE_KLINES_FETCH_FAILED" },
+            };
+          }
+        });
+        const { data: scanId, error: persistError } = await db.rpc("nexus_store_ict_universe_scan", {
+          p_task_id: task.id,
+          p_worker: worker,
+          p_fencing_token: task.fencing_token,
+          p_timeframe: timeframe,
+          p_candidates: candidates,
+          p_results: ictResults,
+          p_scanned_at: scannedAt,
+          p_exchange_metadata: {
+            exchange: "binance_usdm",
+            source: "public_rest",
+            volume_window: "24h",
+            min_quote_volume_usd: 5000000,
+            universe_limit: 50,
+            timeframe,
+            interval: timeframeMeta.interval,
+            kline_limit: 120,
+          },
+        });
+        if (persistError || typeof scanId !== "string") throw new Error("ict_universe_scan_persist_failed");
+        const signalCount = ictResults.filter((item) => item.status === "SIGNAL_READY").length;
+        const failedCount = ictResults.filter((item) => item.status === "FAILED" || item.status === "STALE").length;
+        succeeded = true;
+        detail = "quant.ict_scan:" + JSON.stringify({
+          scan_id: scanId, scanned_at: scannedAt, timeframe,
+          candidate_count: candidates.length, signal_count: signalCount, failed_count: failedCount,
+          symbols: ictResults.filter((item) => item.status === "SIGNAL_READY").map((item) => item.symbol),
+        });
+      } else {
+        const { data: scanId, error: persistError } = await db.rpc("nexus_store_universe_scan", {
+          p_task_id: task.id,
+          p_worker: worker,
+          p_fencing_token: task.fencing_token,
+          p_candidates: candidates,
+          p_scanned_at: scannedAt,
+          p_exchange_metadata: { exchange: "binance_usdm", source: "public_rest", volume_window: "24h", limit: 5 },
+        });
+        if (persistError || typeof scanId !== "string") throw new Error("universe_scan_persist_failed");
+        succeeded = true;
+        detail = "quant.universe_scan:" + JSON.stringify({ scan_id: scanId, scanned_at: scannedAt, candidate_count: candidates.length, symbols: candidates.map((item) => item.symbol) });
+      }
     } else if (task.task_type === "system.healthcheck") {
       succeeded = true;
       detail = "NEXUS Edge worker healthcheck OK";
