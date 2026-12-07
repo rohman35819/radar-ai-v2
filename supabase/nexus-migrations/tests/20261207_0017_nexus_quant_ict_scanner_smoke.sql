@@ -76,7 +76,7 @@ begin
      or v_task.autonomy_stage<>'propose'
      or v_task.input_ref::jsonb->>'schema_version'<>'ict-universe-scan.v1'
      or v_task.input_ref::jsonb->>'timeframe'<>'M5'
-     or v_task.input_ref::jsonb->>'max_symbols'<>'50' then
+     or v_task.input_ref::jsonb->>'max_symbols'<>'5' then
     raise exception 'ICT scan task contract or assigned agent is invalid';
   end if;
 
@@ -110,7 +110,7 @@ begin
 
   select jsonb_agg(jsonb_build_object(
     'symbol','COIN'||lpad(i::text,2,'0')||'USDT','rank',i,'quoteVolumeUsd',10000000
-  ) order by i) into v_candidates from generate_series(1,50) i;
+  ) order by i) into v_candidates from generate_series(1,5) i;
   v_bar_open:=(v_task.input_ref::jsonb->>'closed_bar_open')::timestamptz;
   v_expected_close:=v_bar_open+interval '5 minutes'-interval '1 millisecond';
   select jsonb_agg(jsonb_build_object(
@@ -131,11 +131,11 @@ begin
   if v_scan_id is null or v_retry_id is distinct from v_scan_id then
     raise exception 'ICT result persistence retry is not idempotent';
   end if;
-  if (select universe_offset from nexus.quant_ict_schedule_config where timeframe='M5')<>50 then
+  if (select universe_offset from nexus.quant_ict_schedule_config where timeframe='M5')<>5 then
     raise exception 'ICT universe rotation cursor did not advance';
   end if;
   v_read:=public.nexus_get_quant_ict_scanner('M5',5);
-  if (v_read->>'candidate_count')::integer<>50 or (v_read->>'signal_count')::integer<>50
+  if (v_read->>'candidate_count')::integer<>5 or (v_read->>'signal_count')::integer<>5
      or jsonb_array_length(v_read->'results')<>5 then
     raise exception 'ICT scanner read RPC did not return bounded persisted results: %',v_read;
   end if;
