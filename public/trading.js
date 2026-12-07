@@ -194,10 +194,17 @@ function renderAccount(data                )       {
 
   if (assets.length) assetList.append(table(['Aset', 'Free', 'Locked', 'Total'], assets));
   else { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Tidak ada saldo aset non-zero yang dikembalikan.'; assetList.append(p); }
-  if (positions.length) positionList.append(table(['Pair', 'Arah', 'Size', 'Entry', 'Mark', 'Unrealized PnL', 'ROI', 'Margin', 'Leverage', 'Mode', 'Harga Likuidasi'],
-    positions.map((x) => [x.symbol, x.side, money(x.size), money(x.entry_price), money(x.mark_price), money(x.unrealized_pnl),
-      x.roi_pct === null || x.roi_pct === undefined ? '—' : money(x.roi_pct) + '%', money(x.margin_usdt),
-      money(x.leverage) + 'x', String(x.margin_type || '—').toUpperCase(), x.liquidation_price === null ? '—' : money(x.liquidation_price)])));
+  if (positions.length) {
+    positionList.append(table(['Pair', 'Arah', 'Size', 'Entry', 'Mark', 'Unrealized PnL', 'ROI', 'Margin', 'Leverage', 'Mode', 'Harga Likuidasi', 'TP/SL'],
+      positions.map((x) => {
+        const guards = (futures.protection_orders || []).filter((o) => o.symbol === x.symbol && (o.close_position || o.reduce_only));
+        const guardText = futures.protection_orders_available === false ? 'Data TP/SL tidak tersedia'
+          : guards.length ? guards.map((o) => `${o.type} ${money(o.stop_price)} (${o.status})`).join(' | ') : 'Belum ada TP/SL terdeteksi';
+        return [x.symbol, x.side, money(x.size), money(x.entry_price), money(x.mark_price), money(x.unrealized_pnl),
+          x.roi_pct === null || x.roi_pct === undefined ? '—' : money(x.roi_pct) + '%', money(x.margin_usdt),
+          money(x.leverage) + 'x', String(x.margin_type || '—').toUpperCase(), x.liquidation_price === null ? '—' : money(x.liquidation_price), guardText];
+      }));
+  }
   else {
     const p = document.createElement('p'); p.className = 'muted';
     p.textContent = positionsAvailable ? 'Tidak ada posisi terbuka.' : 'Data posisi gagal dibaca (' + positionsError + '). Saldo berhasil diambil, tetapi hasil posisi belum dapat dipastikan.';
