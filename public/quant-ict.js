@@ -155,7 +155,7 @@
     const visible = showAll ? results : signals;
     $('#ict-scan-meta').textContent =
       LABELS[scanner.timeframe] + ' · ' + Number(scanner.candidate_count || 0) +
-      ' kandidat · ' + Number(scanner.signal_count || 0) + ' setup ICT · scan ' + formatTime(scanner.scanned_at);
+      ' koin tercatat · ' + Number(scanner.signal_count || 0) + ' setup aktif · scan terbaru ' + formatTime(scanner.scanned_at);
     if (!visible.length) {
       host.append(node('div', 'ict-empty', showAll
         ? 'Belum ada data hasil untuk timeframe ini.'
