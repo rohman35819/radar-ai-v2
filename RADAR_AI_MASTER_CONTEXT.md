@@ -1,9 +1,19 @@
 # RADAR AI — MASTER PROJECT CONTEXT
 
 > Dokumen pegangan utama proyek. Baca dokumen ini sebelum menjawab atau mengubah kode.
-> Terakhir diperbarui: 5 Desember 2026 (Asia/Jakarta) — rancangan organisasi Divisi 06/07 dan P1 Agent Platform.
+> Terakhir diperbarui: 7 Desember 2026 (Asia/Jakarta) — P0 Quant closed-candle scheduler disiapkan pada PR #372.
 > Repository: https://github.com/rohman35819/radar-ai-v2
 > Aplikasi: https://radar-ai-v2.hostless.app/
+
+## 0. LATEST DELIVERY STATUS — 7 DESEMBER 2026
+
+- P0 automatic Quant enqueue: **IN_PROGRESS**, draft PR #372 (`feat/quant-auto-scheduler-20261207` → `develop`), exact head `57cea97ed680e5aad1c0134e4c30dee936b4062f`. The branch adds a private BTCUSDT/ETHUSDT M5 allowlist, closed-candle scheduling with a 10-second publication grace period, per-candle idempotency, maximum two active Quant tasks, Stage 1/runtime/kill-switch/Rp0 checks, and a service-role-only RPC invoked by the existing canonical scheduled worker.
+- Exact-head CI on 7 Dec: npm test, strict TypeScript, Deno Edge checks, Python tests, disposable PostgreSQL migration + scheduler smoke, branch policy, Gitleaks, Trivy, and browser bundle all **PASS**. Test run: `47865915132`; security run: `47865915114`.
+- Initial scheduler smoke exposed an invalid test setup (the runtime-control RPC correctly rejects enabling a worker with kill switch ON). The fixture was corrected to disable the worker while turning the kill switch ON; the final exact-head SQL smoke passes.
+- PR #372 remains **OPEN / DRAFT** pending independent Security & QA review. No production migration applied, no Edge Function deployed, no Hostless deployment, no production schedule activated. No Paper/Testnet/live order, withdrawal, private-account read or paid service was used.
+- Release constraint: `main` and `develop` are materially divergent (192 commits ahead / 50 behind at the latest compare). Do not bulk-merge `develop`; after review/merge, forward-port only the scheduler files through a narrow `hotfix/*` release and test its production-schema compatibility separately.
+- NEXT: complete independent review of PR #372, then prepare the narrow production hotfix. Production migration + scheduled-worker deployment remain a separate release step; only `quant.analyze` proposal tasks may be generated. Next P0 after scheduler is reproducible signal-readiness diagnosis, then Paper worker activation review.
+
 
 ## 1. ATURAN WAJIB UNTUK ASISTEN / PENGEMBANG BERIKUTNYA
 
