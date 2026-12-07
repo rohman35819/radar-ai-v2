@@ -49,7 +49,7 @@ Deno.serve(async (req: Request) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ action: "worker_tick", worker_id: "nexus-cron-worker", allow_routine: true }),
-      signal: AbortSignal.timeout(30_000),
+      signal: AbortSignal.timeout(90_000),
     });
     const body = await upstream.text();
     if (schedulerFailed || !schedulerResult || typeof schedulerResult !== "object"
