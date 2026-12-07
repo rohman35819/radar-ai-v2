@@ -133,16 +133,28 @@ function createExchangeService({ env = process.env as Env, fetchImpl = globalThi
       total: number(item.free) + number(item.locked),
     })).filter((item: Json) => item.asset && item.total > 0).slice(0, 40);
 
-    const positions = rawPositions.map((item: Json) => ({
-      symbol: String(item.symbol || ''),
-      side: number(item.positionAmt) > 0 ? 'LONG' : number(item.positionAmt) < 0 ? 'SHORT' : 'FLAT',
-      size: Math.abs(number(item.positionAmt)),
-      entry_price: number(item.entryPrice),
-      mark_price: number(item.markPrice),
-      unrealized_pnl: number(item.unRealizedProfit),
-      leverage: number(item.leverage),
-      margin_type: String(item.marginType || ''),
-    })).filter((item: Json) => item.size > 0).slice(0, 50);
+    const positions = rawPositions.map((item: Json) => {
+      const size = Math.abs(number(item.positionAmt));
+      const leverage = number(item.leverage);
+      const notional = Math.abs(number(item.notional));
+      const initialMargin = number(item.positionInitialMargin) || (leverage > 0 ? notional / leverage : 0);
+      const unrealizedPnl = number(item.unRealizedProfit);
+      return {
+        symbol: String(item.symbol || ''),
+        side: number(item.positionAmt) > 0 ? 'LONG' : number(item.positionAmt) < 0 ? 'SHORT' : 'FLAT',
+        size,
+        entry_price: number(item.entryPrice),
+        mark_price: number(item.markPrice),
+        unrealized_pnl: unrealizedPnl,
+        roi_pct: initialMargin > 0 ? (unrealizedPnl / initialMargin) * 100 : null,
+        margin_usdt: initialMargin,
+        notional_usdt: notional,
+        liquidation_price: number(item.liquidationPrice) || null,
+        leverage,
+        margin_type: String(item.marginType || ''),
+        isolated: Boolean(item.isolated),
+      };
+    }).filter((item: Json) => item.size > 0).slice(0, 50);
 
     const rawPermissions: Json | null = permissionsResult.status === 'fulfilled' ? permissionsResult.value : null;
     const permissionsAvailable = Boolean(rawPermissions &&
