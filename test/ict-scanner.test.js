@@ -45,6 +45,26 @@ test('swing pivots and three-candle fair value gaps are detected deterministical
   assert.deepEqual({ lower: gap.lower, upper: gap.upper, type: gap.type }, { lower: 100, upper: 103, type: 'FVG' });
 });
 
+test('partially traded bullish FVG is marked mitigated before a full fill', () => {
+  const candles = [
+    { openTime: 1, open: 99, high: 100, low: 98, close: 99, closeTime: 2 },
+    { openTime: 3, open: 102, high: 104, low: 101, close: 103, closeTime: 4 },
+    { openTime: 5, open: 106, high: 108, low: 103, close: 107, closeTime: 6 },
+    { openTime: 7, open: 104, high: 106, low: 102, close: 103, closeTime: 8 }
+  ];
+  assert.equal(findFairValueGap(candles, 'BULLISH'), null);
+});
+
+test('partially traded bearish FVG is marked mitigated before a full fill', () => {
+  const candles = [
+    { openTime: 1, open: 111, high: 112, low: 110, close: 111, closeTime: 2 },
+    { openTime: 3, open: 108, high: 109, low: 106, close: 107, closeTime: 4 },
+    { openTime: 5, open: 106, high: 107, low: 104, close: 105, closeTime: 6 },
+    { openTime: 7, open: 106, high: 108, low: 104, close: 107, closeTime: 8 }
+  ];
+  assert.equal(findFairValueGap(candles, 'BEARISH'), null);
+});
+
 test('ICT analysis fails closed when candle history is insufficient', () => {
   assert.equal(analyzeIct('BTCUSDT', '5m', [], Date.now()), null);
   assert.equal(analyzeIct('BTCUSDT', '5m', Array.from({ length: 34 }, (_, i) => candle(i + 1, 100, 101, 99, 100, i + 2)), 1000), null);
