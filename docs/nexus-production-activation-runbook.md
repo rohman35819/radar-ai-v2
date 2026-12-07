@@ -2,6 +2,10 @@
 
 Status: **PREPARED, NOT EXECUTED**. This runbook is the tested, ordered path from the merged `develop` code to a verified live Agent Platform. It must not be executed by an automated agent without explicit BOS approval and a trusted Supabase session. Nothing in this document authorizes trading, orders, withdrawals, paid services, permission changes or weakening RLS/authentication.
 
+### Owner-dispatched workflow (authorized 7 December 2026)
+
+`.github/workflows/nexus-agent-platform-activation.yml` implements steps 2, 3 and 8 with `workflow_dispatch` actions `verify | apply | deploy | rollback`. It is gated by `environment: production-activation`, an exact pinned source SHA (`cf7354b0…`), checksum verification of every SQL/Edge source file, a one-time `ACTIVATE_AGENT_PLATFORM` confirmation and a 10-500 character reason for mutating actions. Required repository secrets: `SUPABASE_DB_URL`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`. The workflow deliberately has no `owner_subject` input and never calls `nexus_owner_agent_decision`: agent promotion in steps 4-5 remains a JWT-verified NEXUS chat action. Before dispatch, an administrator should add required reviewers to the `production-activation` environment.
+
 ## 0. Scope and current verified state
 
 - Repository: `rohman35819/radar-ai-v2`. Integration branch after PRs #356-#361: `develop` `bdc68d89`.
