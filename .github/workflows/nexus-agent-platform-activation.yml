@@ -14,12 +14,13 @@ on:
         type: choice
         default: verify
         options:
+          - preflight
           - verify
           - apply
           - deploy
           - rollback
       expected_sha:
-        description: 'Must exactly equal the pinned source SHA below'
+        description: '40-char develop commit SHA to activate; must equal dispatched commit'
         required: true
         type: string
       confirmation:
@@ -37,14 +38,12 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 
 concurrency:
   group: nexus-agent-platform-activation
   cancel-in-progress: false
-
-env:
-  PINNED_SHA: cf7354b027b1e94b3ef921de63d3ac939b4bcb8a
 
 jobs:
   gate:
@@ -61,18 +60,22 @@ jobs:
           REASON: ${{ inputs.reason }}
           ROLLBACK_SHA: ${{ inputs.rollback_sha }}
           REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
           ACTOR: ${{ github.actor }}
         run: |
           set -euo pipefail
           if [ "$REF" != "refs/heads/develop" ]; then
             echo "Activation must be dispatched from develop"; exit 1
           fi
-          if [ "$EXPECTED_SHA" != "$PINNED_SHA" ]; then
-            echo "expected_sha does not match pinned source"; exit 1
+          if ! printf '%s' "$EXPECTED_SHA" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "expected_sha must be a 40-char develop commit SHA"; exit 1
+          fi
+          if [ "$EXPECTED_SHA" != "$GITHUB_SHA" ]; then
+            echo "expected_sha must equal the dispatched commit"; exit 1
           fi
           HEAD_SHA=$(git rev-parse HEAD)
-          if [ "$HEAD_SHA" != "$PINNED_SHA" ]; then
-            echo "checkout SHA does not match pinned source"; exit 1
+          if [ "$HEAD_SHA" != "$GITHUB_SHA" ]; then
+            echo "checkout SHA does not match dispatched commit"; exit 1
           fi
           case "$ACTION" in
             verify) ;;
@@ -93,10 +96,23 @@ jobs:
           fi
           echo "Owner gate passed for action=$ACTION actor=$ACTOR sha=$HEAD_SHA"
 
+      - name: Require configured reviewers on production environment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/environments/production-activation" > "$RUNNER_TEMP/environment.json"
+          if ! jq -e '(.protection_rules // []) | any(.type == "required_reviewers")' "$RUNNER_TEMP/environment.json" >/dev/null; then
+            echo "production-activation environment must have required reviewers"; exit 1
+          fi
+          echo "Required reviewers are configured"
+
       - name: Verify pinned file checksums
         run: |
           set -euo pipefail
           cat <<'SUMS' | sha256sum --check --strict
+          9bc4d61ffb002d06df7ad4da4d5500884ec25af96b47d3a881b5b3726686142f  supabase/nexus-migrations/20261207_activation_preflight.sql
           26f90ee6ac562f429148a47bd262c7a6e5d39b765c701d40909ca3e9085f972e  supabase/nexus-migrations/20261207_0011_nexus_owner_scoped_platform_overview.sql
           2d12e37f38fd3c18af5d21a2216dab5b41feb48102bf034ce95adf2902c5f4a9  supabase/nexus-migrations/20261207_0012_nexus_task_evaluation.sql
           b026416a71a828402a63b6d25ec630079dc22546a23897294242cd2d3a8cd2b2  supabase/nexus-migrations/20261207_0013_nexus_skill_registry.sql
@@ -107,7 +123,8 @@ jobs:
           dfddcc6202ce5fdc48bc2421a9341b374227b78d10743325b5f89b7ced67d6ee  supabase/functions/nexus-agent-runtime/task-evaluation.mjs
           18ef0c816fbb266a779da3b6e75057094b4347085b3cf1b03343fab114f92757  supabase/functions/nexus-agent-runtime/division-executors.mjs
           bceb38151c793f68f5d63bad9b791968e345084c820de584d5d223a77f8c8aa0  supabase/nexus-migrations/20261207_activation_verify.sql
-          ca5707796ef840b341aec94e7cd25b6f3cf169e9b7b87ebf4ec75599f46ebfcb  supabase/nexus-migrations/20261207_activation_rollback.sql
+          fe6438e6428d292e52ceb5271e92102ad2fe7d1d427c17e17189d915e006f83b  supabase/nexus-migrations/20261207_0015_nexus_owner_bootstrap_hardening.sql
+          2e26d3f95ba483c206db1bd794a8ba63e91297d06ac72b9273d4826fec712c62  supabase/nexus-migrations/20261207_activation_rollback.sql
           SUMS
 
       - name: Confirm required secrets are configured
@@ -121,6 +138,24 @@ jobs:
             if [ -z "${!name}" ]; then echo "Missing required secret: $name"; exit 1; fi
           done
           echo "Required secrets are present (values not printed)"
+
+  preflight:
+    name: Read-only production preflight
+    needs: gate
+    if: ${{ inputs.action == 'preflight' }}
+    runs-on: ubuntu-latest
+    environment: production-activation
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install PostgreSQL client
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client >/dev/null
+      - name: Run read-only preflight SQL
+        env:
+          PGURL: ${{ secrets.SUPABASE_DB_URL }}
+        run: psql "$PGURL" -v ON_ERROR_STOP=1 -f supabase/nexus-migrations/20261207_activation_preflight.sql
 
   verify:
     name: Read-only production verification
@@ -160,6 +195,10 @@ jobs:
           set -euo pipefail
           pg_dump "$PGURL" --schema-only --no-owner --no-privileges -n nexus -f "$RUNNER_TEMP/nexus-schema-before.sql"
           sha256sum "$RUNNER_TEMP/nexus-schema-before.sql" | awk '{print "pre_change_nexus_schema_sha256=" $1}' | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Refuse apply unless preflight passes
+        env:
+          PGURL: ${{ secrets.SUPABASE_DB_URL }}
+        run: psql "$PGURL" -v ON_ERROR_STOP=1 -f supabase/nexus-migrations/20261207_activation_preflight.sql
       - name: Apply migrations in pinned order
         env:
           PGURL: ${{ secrets.SUPABASE_DB_URL }}
@@ -169,7 +208,8 @@ jobs:
             supabase/nexus-migrations/20261207_0011_nexus_owner_scoped_platform_overview.sql \
             supabase/nexus-migrations/20261207_0012_nexus_task_evaluation.sql \
             supabase/nexus-migrations/20261207_0013_nexus_skill_registry.sql \
-            supabase/nexus-migrations/20261207_0014_nexus_agent_approval_gate.sql; do
+            supabase/nexus-migrations/20261207_0014_nexus_agent_approval_gate.sql \
+            supabase/nexus-migrations/20261207_0015_nexus_owner_bootstrap_hardening.sql; do
             echo "Applying $file"
             psql "$PGURL" -v ON_ERROR_STOP=1 -f "$file"
           done

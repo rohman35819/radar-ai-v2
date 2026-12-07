@@ -8,9 +8,10 @@ const read = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 test('activation workflow is owner-dispatched, pinned and environment-gated', () => {
   const yml = read('.github/workflows/nexus-agent-platform-activation.yml');
   assert.match(yml, /workflow_dispatch:/);
-  assert.equal((yml.match(/^    environment: production-activation$/gm) || []).length, 5);
+  assert.equal((yml.match(/^    environment: production-activation$/gm) || []).length, 6);
   assert.doesNotMatch(yml, /^environment: production-activation$/m);
-  assert.match(yml, /PINNED_SHA: cf7354b027b1e94b3ef921de63d3ac939b4bcb8a/);
+  assert.doesNotMatch(yml, /PINNED_SHA/);
+  assert.match(yml, /\$EXPECTED_SHA" != "\$GITHUB_SHA"/);
   assert.match(yml, /expected_sha:/);
   assert.match(yml, /confirmation:/);
   assert.match(yml, /reason:/);
@@ -24,7 +25,10 @@ test('mutating actions require explicit confirmation and bounded reason', () => 
   assert.match(yml, /\$\{#REASON\} -lt 10/);
   assert.match(yml, /\$\{#REASON\} -gt 500/);
   assert.match(yml, /ROLLBACK_SHA/);
+  assert.match(yml, /- preflight\n/);
+  assert.match(yml, /if: \$\{\{ inputs\.action == 'preflight' \}\}/);
   assert.match(yml, /if: \$\{\{ inputs\.action == 'apply' \}\}/);
+  assert.match(yml, /required_reviewers/);
   assert.match(yml, /if: \$\{\{ inputs\.action == 'deploy' \}\}/);
   assert.match(yml, /if: \$\{\{ inputs\.action == 'rollback' \}\}/);
 });
@@ -35,7 +39,11 @@ test('workflow pins checksums and applies migrations in exact order', () => {
     assert.match(yml, new RegExp(`20261207_${n}_`));
   }
   assert.match(yml, /sha256sum --check --strict/);
+  assert.ok((yml.match(/^          [0-9a-f]{64}  /gm) || []).length >= 12);
+  assert.match(yml, /Refuse apply unless preflight passes/);
+  assert.match(yml, /psql "\$PGURL" -v ON_ERROR_STOP=1 -f supabase\/nexus-migrations\/20261207_activation_preflight.sql/);
   assert.match(yml, /psql "\$PGURL" -v ON_ERROR_STOP=1 -f supabase\/nexus-migrations\/20261207_activation_verify.sql/);
+  assert.match(yml, /20261207_0015_nexus_owner_bootstrap_hardening.sql/);
   assert.match(yml, /pg_dump "\$PGURL" --schema-only/);
   assert.doesNotMatch(yml, /SET status='approved'/);
   assert.doesNotMatch(yml, /nexus_owner_agent_decision/);
