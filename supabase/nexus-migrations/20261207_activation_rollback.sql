@@ -16,6 +16,7 @@ drop function if exists public.nexus_skill_catalog(text);
 drop function if exists public.nexus_owner_scoped_platform_overview(text);
 
 drop table if exists nexus.owner_subject_registry;
+drop table if exists nexus.owner_bootstrap_grant;
 
 delete from nexus.skills
 where id in (
