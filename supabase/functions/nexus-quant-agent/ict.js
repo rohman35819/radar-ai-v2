@@ -80,14 +80,14 @@ function confirmedStructure(candles, left = 2, right = 2) {
   return { swingHigh, swingLow, bias, events };
 }
 
-function findActiveFvg(candles, minimumGap) {
+function findActiveFvg(candles, minimumGap, minimumDisplacement) {
   const start = Math.max(0, candles.length - 24);
   for (let i = candles.length - 3; i >= start; i -= 1) {
     const first = candles[i];
     const third = candles[i + 2];
     const middle = candles[i + 1];
     const displacement = Math.abs(middle.close - middle.open);
-    if (first.high < third.low && third.low - first.high >= minimumGap && displacement >= minimumGap * 1.5) {
+    if (first.high < third.low && third.low - first.high >= minimumGap && displacement >= minimumDisplacement) {
       const low = first.high;
       const high = third.low;
       const mitigated = candles.slice(i + 3).some((candle) => overlap(candle, low, high));
@@ -175,7 +175,7 @@ export function detectIctSetup({
   const sweepDirection = ambiguousSweep ? null : sellSideSweep ? "BULLISH" : buySideSweep ? "BEARISH" : null;
   const atrWindow = closed.slice(-14);
   const averageRange = atrWindow.reduce((sum, candle) => sum + (candle.high - candle.low), 0) / atrWindow.length;
-  const fvg = findActiveFvg(closed, Math.max(averageRange * 0.08, last.close * 0.0001));
+  const fvg = findActiveFvg(closed, Math.max(averageRange * 0.08, last.close * 0.0001), averageRange * 0.5);
   const orderBlock = findOrderBlock(closed, structureEvent);
 
   const rangeCandles = closed.slice(-50);
