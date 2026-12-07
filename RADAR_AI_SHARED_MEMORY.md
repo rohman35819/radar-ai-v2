@@ -57,3 +57,8 @@
 ## 7 Dec 2026 — integration closed in code (all PRs merged)
 - PR #356 merged to main `665e85dd`; #357 `7805d618`, #358 `e1579b67`, #359 `f6db11c` merged to develop after rebase and exact-head green checks. Final merged develop: npm **631/631**, disposable PostgreSQL chain **44/44** (owner-scoped overview, evaluation, skill catalog). All eight divisions now have proposed agent identity, read-only skill descriptor, bounded executor, results/audit and deterministic evaluation in code.
 - Not live: no Supabase production migration/deploy, Edge deployment, agent promotion or routine enablement. Live registry remains Division 04. Trading/order/withdrawal OFF. NEXT: explicit BOS approval to apply migrations 0011-0013 and deploy `nexus-chat`/`nexus-agent-runtime`, then verify a real task evaluation is stored.
+
+## 7 Dec 2026 — governed agent approval gate (code only)
+- Branch `feat/nexus-agent-approval-gate-v1`, code `b687c42b`, PR #361 to develop. All 8 divisions now carry directive alias, description, allowed tasks and validation evidence in `capability_manifest`. Only Division 04 is approved (live quant evidence); 01/02/03/05/06/07/08 remain proposed pending owner decision, with 06/07 prioritized in tests.
+- New private `nexus.owner_subject_registry` starts empty; service-role-only bootstrap/decision/report RPCs, fail-closed `42501` for unknown or second owners, capability/version/transition checks and append-only audit. Chat derives owner from JWT only. No production apply/deploy or agent promotion.
+- Evidence: npm 635/635; disposable PostgreSQL chain 46/46. Next: exact-head CI, merge to develop; production gate activation requires explicit BOS approval. Trading/withdrawal OFF.
