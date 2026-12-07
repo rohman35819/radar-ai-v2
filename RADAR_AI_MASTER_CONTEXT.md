@@ -3656,3 +3656,20 @@ BOS memberikan kewenangan tetap kepada AI untuk mengusulkan dan menetapkan tamba
 - Added fail-closed owner token guard to private `GET /api/exchanges/binance/account`; unauthenticated callers receive 403 before upstream account data is fetched. Added tests for the denial path and normalized ROI/liquidation/TP-SL data.
 - Important functional limitation: current browser client does not possess a secure owner session/token, so account auto-load will be denied until a proper authenticated owner session is wired. Do NOT expose ADMIN_TOKEN in browser JavaScript or weaken the guard to restore anonymous account access.
 - CI/runtime tests have not been executed in this session. Must run `npm test`, source/artifact build consistency, and security checks before merge.
+
+
+## Architecture language policy — reaffirmed 2026-12-07
+- **Python is the primary language for quantitative computation and AI/agent intelligence:** Quant Trading research/evaluators, PCA/statistics, backtesting, risk analytics, model evaluation, agent workers and data-processing jobs.
+- **TypeScript is the primary application/integration language:** dashboard, browser-facing UI, existing Node.js API routes, Exchange Hub adapters, auth/session boundary, and web orchestration.
+- JavaScript in `public/` and generated `lib/` files is runtime/build output where the existing app requires it; new strategic compute logic should not be added there when it belongs in Python.
+- Python services must be internal/private, authenticated service-to-service, read-only toward exchange data by default, with schemas/contracts, timeout/retry/idempotency, tests, health checks and Rp0/free-tier deployment constraints.
+- Do not rewrite the existing Exchange Hub in Python solely for language uniformity. Keep Binance API credentials and signed requests server-side; never expose admin tokens or API secrets in browser bundles.
+- Planned boundary: TypeScript Exchange Hub obtains owner-authorized exchange data; Python Quant/Agent services consume normalized internal data and return analysis/proposals. No live orders or withdrawals without a separately approved and tested safety gate.
+
+## Binance Futures monitor implementation checkpoint — 2026-12-07
+- Branch `hotfix/binance-futures-pnl-display` carries the current implementation from the original draft PR #370.
+- Added position ROI/margin/notional/leverage/margin mode/liquidation price and read-only protective order discovery; UI displays actual TP/SL detection status.
+- Added fail-closed owner token check to private account endpoint. Dashboard owner-session integration is still a blocker; do not expose admin token to browser.
+- CI exposed and fixed a syntax error in the UI table expression. Latest CI must be rerun on this branch before merge.
+- Original PR #370 failed Branch Source Policy because a `feat/*` branch cannot target `main`; use this `hotfix/*` branch for the main-target PR.
+- Remaining: owner session integration, realized income/fees/funding history, persistent journal, WebSocket/User Data Stream, reconnect/backfill, full CI. No production deployment, DB migration, order execution, transfer or withdrawal performed.
