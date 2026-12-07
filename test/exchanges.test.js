@@ -29,12 +29,13 @@ test('Binance menandatangani request di server dan menormalkan saldo serta posis
       if (parsed.pathname === '/api/v3/account') return response({ canTrade: false, balances: [{ asset: 'USDT', free: '12.5', locked: '1' }, { asset: 'BTC', free: '0', locked: '0' }] });
       if (parsed.pathname === '/fapi/v2/account') return response({ canTrade: true, totalWalletBalance: '25', availableBalance: '20', totalUnrealizedProfit: '2' });
       if (parsed.pathname === '/sapi/v1/account/apiRestrictions') return response({ enableReading: true, enableSpotAndMarginTrading: false, enableFutures: false, enableWithdrawals: false, enableInternalTransfer: false, permitsUniversalTransfer: false });
-      if (parsed.pathname === '/fapi/v2/positionRisk') return response([{ symbol: 'BTCUSDT', positionAmt: '0.01', entryPrice: '50000', markPrice: '51000', unRealizedProfit: '10', leverage: '5', marginType: 'isolated' }, { symbol: 'ETHUSDT', positionAmt: '0' }]);
+      if (parsed.pathname === '/fapi/v2/positionRisk') return response([{ symbol: 'BTCUSDT', positionAmt: '0.01', entryPrice: '50000', markPrice: '51000', unRealizedProfit: '10', notional: '510', positionInitialMargin: '102', liquidationPrice: '40000', leverage: '5', marginType: 'isolated', isolated: true }, { symbol: 'ETHUSDT', positionAmt: '0' }]);
+      if (parsed.pathname === '/fapi/v1/openOrders') return response([{ symbol: 'BTCUSDT', orderId: 123, type: 'STOP_MARKET', side: 'SELL', stopPrice: '49000', status: 'NEW', reduceOnly: true, closePosition: true }]);
       throw new Error('unexpected endpoint');
     },
   });
   const result = await service.account('binance');
-  assert.equal(seen.length, 4);
+  assert.equal(seen.length, 5);
   assert.equal(result.connected, true);
   assert.equal(result.account.api_permissions.available, true);
   assert.equal(result.account.api_permissions.spot_trading, false);
@@ -45,6 +46,12 @@ test('Binance menandatangani request di server dan menormalkan saldo serta posis
   assert.equal(result.account.futures.wallet_balance, 25);
   assert.equal(result.account.futures.can_trade, true);
   assert.equal(result.account.futures.positions[0].side, 'LONG');
+  assert.equal(result.account.futures.positions[0].roi_pct, 9.803921568627452);
+  assert.equal(result.account.futures.positions[0].margin_usdt, 102);
+  assert.equal(result.account.futures.positions[0].liquidation_price, 40000);
+  assert.equal(result.account.futures.protection_orders_available, true);
+  assert.equal(result.account.futures.protection_orders[0].type, 'STOP_MARKET');
+  assert.equal(result.account.futures.protection_orders[0].stop_price, 49000);
   assert.equal(JSON.stringify(result).includes(secret), false);
 });
 
