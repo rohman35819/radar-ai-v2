@@ -105,7 +105,7 @@ begin
     and permission_profile_id in ('quant-proposal-only-v1','quant-research-readonly-v1')
     and capability_manifest->>'read_public_market'='true'
     and capability_manifest->>'run_quant_engine'='true'
-    and capability_manifest->>'propose_signal'='true'
+    and capability_manifest->>'read_private_account'='false'
     and capability_manifest->>'execute_trade'='false'
     and capability_manifest->>'paper_trade'='false'
     and capability_manifest->>'withdraw'='false'
