@@ -37,7 +37,7 @@ Divisions 06/07 have architecture/charter documentation, but must not be describ
 
 Recheck the live registry and function versions before every status report.
 
-- Supabase Edge Functions: `nexus-chat` ACTIVE v31, `nexus-agent-runtime` ACTIVE v20, `nexus-quant-agent` ACTIVE v3, `nexus-scheduled-worker` ACTIVE v15, `agent-platform-overview` ACTIVE v1.
+- Supabase Edge Functions: `nexus-chat` ACTIVE v32, `nexus-agent-runtime` ACTIVE v20, `nexus-quant-agent` ACTIVE v3, `nexus-scheduled-worker` ACTIVE v15, `agent-platform-overview` ACTIVE v1.
 - Production `nexus.agents` registry: one approved agent — Division 04 Quant Trading Agent v1.0.0.
 - Its capability manifest permits public market reads, proposal signals and Quant engine runs; private account reads, paper_trade, execute_trade and withdraw are false.
 - Runtime controls observed: worker_enabled=true, paused=false, kill_switch=false, autonomy_stage=1, max_concurrency=1, daily_budget_usd=0. This does not prove 24/7 worker health or that every division is active.
