@@ -12,7 +12,8 @@
     BUY_SIDE_LIQUIDITY_SWEEP:'Buy-side liquidity sweep',
     BULLISH_FVG:'Bullish FVG', BEARISH_FVG:'Bearish FVG',
     BULLISH_ORDER_BLOCK:'Bullish order block', BEARISH_ORDER_BLOCK:'Bearish order block',
-    DISCOUNT:'Discount', PREMIUM:'Premium'
+    DISCOUNT:'Discount', PREMIUM:'Premium', OTE_BULLISH:'OTE bullish', OTE_BEARISH:'OTE bearish',
+    SIGNAL_READY:'SETUP ICT', NO_SIGNAL:'NO SIGNAL', BLOCKED:'DATA KURANG', STALE:'STALE', FAILED:'GAGAL'
   };
   const $ = (selector) => document.querySelector(selector);
   let session = null;
