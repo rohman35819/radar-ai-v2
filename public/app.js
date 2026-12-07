@@ -389,6 +389,7 @@ function top5Card(item){
 }
 const intelCapabilities=[
  ['Live Market Scanner','AKTIF','/api/snapshot','Ringkasan & Market Screener'],
+ ['ICT Multi-Timeframe Scanner','AKTIF','/api/ict-scanner','ICT Scanner · 5m, 15m, 1h, 4h, 1D, 1W'],
  ['Top 5 Action Center','AKTIF','skor lokal dari snapshot','Menu Top 5 Action Center'],
  ['Trading Analysis','AKTIF','/api/market-intelligence/chart','Tombol VIEW TRADE ANALYSIS'],
  ['Token Discovery','AKTIF','feed on-chain','Early Gem Scanner'],
