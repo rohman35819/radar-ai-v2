@@ -37,10 +37,11 @@
 - Normal WIP limit is 3 active non-emergency PRs. PR #349 merged to develop; PR #340 and #292 were closed after preserving their unique worker-handoff and APM architecture documents.
 
 ## Next actions
-1. Implement a JWT-verified, single-agent approve/disable RPC/action with capability checks, required reason and audit; keep new agents/charters proposed until BOS uses that gate.
-2. Prepare a reversible production migration/Edge deployment runbook and preflight checks. No production execution without separate BOS approval.
-3. After approval, apply migrations in a controlled sequence, deploy Edge Functions, test each division and recovery path, then consider enabling only explicitly approved observe/propose routines.
-4. Continue Quant result persistence/recovery and authenticated browser E2E. No live orders or withdrawals.
+1. ICT Scanner PR #378 is OPEN/DRAFT to develop (`feat/ict-multi-timeframe-scanner-20261208`), current code head `ea56516c0d04baa24b197433af77e43c5b8201c5`. Wait for exact-head tests/security; fix any failures before requesting review.
+2. Scanner scope: Binance USDⓈ-M Futures public data, top 40/80/100 liquid USDT perpetual pairs (default 80, min $1m 24h quote volume), 5m/15m/1h/4h/1D/1W. Closed-candle ICT heuristics, no order execution. Do not call this full Binance listing coverage.
+3. After CI, request independent Security/QA review. Merge to develop only after required checks; Hostless release is a separate step and not verified.
+4. Keep Quant automation P0 PR #372 tracked separately; do not bulk-merge develop to main. No live orders or withdrawals.
+5. Follow-up improvement: rotating batches for wider-than-top-100 symbol coverage, multi-timeframe alignment, and persistent alert history only after free-tier resource review.
 
 ## 7 Dec 2026 — owner-scoped status forward-ported to develop
 - Branch `fix/nexus-owner-scoped-overview-develop`, code `1fd1de1e`, PR #357 to `develop`. Develop's chat previously mapped registry `42501` to platform-wide `UNAVAILABLE`; it now uses the service-role-only owner-scoped overview RPC and `platform-status.mjs` with the deterministic outage-claim guard. Global owner guard, RLS and grants unchanged; no cross-owner data.
