@@ -27,7 +27,7 @@ test('NEXUS read action is authenticated, timeframe allowlisted and bounded', ()
   assert.match(edge, /action==="quant_ict_scanner"/);
   assert.match(edge, /invalid_ict_timeframe/);
   assert.match(edge, /nexus_get_quant_ict_scanner/);
-  assert.match(edge, /Math\.min\(50/);
+  assert.match(edge, /Math\.min\(500/);
 });
 
 test('ICT scheduler and persistence are service-role only and proposal-only', () => {
