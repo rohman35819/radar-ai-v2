@@ -20,6 +20,7 @@ const ALLOWED_WORKER_TASKS = new Set([
   "system.healthcheck",
   "knowledge.ingest",
   "quant.analyze",
+  "quant.universe_scan",
   "division.audit",
   "division.research",
   "orchestration.handoff",
@@ -331,9 +332,13 @@ Deno.serve(async (req: Request) => {
           succeeded: true, finalized: true, detail: committedDetail, invocation_id: invocation,
         });
       }
-    } else if (task.task_type === "quant.analyze") {
+    } else if (task.task_type === "quant.analyze" || task.task_type === "quant.universe_scan") {
       if (!task.assigned_agent_id) throw new Error("quant_agent_not_assigned");
       const parsed = JSON.parse(task.input_ref ?? "{}") as Record<string, unknown>;
+      const isUniverseScanTask = task.task_type === "quant.universe_scan";
+      if (isUniverseScanTask !== (parsed.schema_version === "ict-universe-scan.v1")) {
+        throw new Error("universe_scan_task_contract_mismatch");
+      }
       if (parsed.schema_version === "ict-universe-scan.v1") {
         const timeframe = typeof parsed.timeframe === "string" ? parsed.timeframe : "";
         const timeframeMeta = ICT_TIMEFRAMES[timeframe as keyof typeof ICT_TIMEFRAMES];
@@ -426,7 +431,7 @@ Deno.serve(async (req: Request) => {
         if (persistError || typeof scanId !== "string") throw new Error("ict_universe_scan_persist_failed");
         const signalCount = ictResults.filter((item) => item.status === "SIGNAL_READY").length;
         const failedCount = ictResults.filter((item) => item.status === "FAILED" || item.status === "STALE").length;
-        detail = "quant.ict_scan:" + JSON.stringify({
+        detail = "quant.universe_scan:" + JSON.stringify({
           scan_id: scanId, scanned_at: scannedAt, timeframe,
           candidate_count: candidates.length, signal_count: signalCount, failed_count: failedCount,
         });
