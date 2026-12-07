@@ -75,7 +75,7 @@ begin
   if v_count<>2 then raise exception 'backpressure admitted excess tasks'; end if;
 
   perform public.nexus_set_runtime_controls(
-    true,false,true,1::smallint,1::smallint,0::numeric,
+    false,false,true,1::smallint,1::smallint,0::numeric,
     'quant-scheduler-smoke','kill switch must stop scheduler'
   );
   v_result := public.nexus_enqueue_due_quant_tasks(v_next);
