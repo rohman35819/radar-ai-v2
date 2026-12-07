@@ -144,10 +144,12 @@ begin
   v_items:=v_items||jsonb_build_array(jsonb_build_object('task_id',v_task_id,'timeframe',v_schedule.timeframe,
    'closed_bar_open',to_char(v_bar_open at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"')));
  end loop;
- insert into nexus.audit_events(actor_type,actor_id,action,entity_type,entity_id,outcome,correlation_id,metadata)
- values('worker','nexus-ict-scheduler','quant.ict_scheduler.tick','quant_ict_schedule',null,'success',
-  gen_random_uuid()::text,jsonb_build_object('enqueued',v_enqueued,'already_scheduled',v_seen,
-   'backpressure_skipped',v_backpressure,'candle_grace_skipped',v_grace,'active_quant_limit',2));
+ if v_enqueued>0 or v_backpressure>0 then
+  insert into nexus.audit_events(actor_type,actor_id,action,entity_type,entity_id,outcome,correlation_id,metadata)
+  values('worker','nexus-ict-scheduler','quant.ict_scheduler.tick','quant_ict_schedule',null,'success',
+   gen_random_uuid()::text,jsonb_build_object('enqueued',v_enqueued,'already_scheduled',v_seen,
+    'backpressure_skipped',v_backpressure,'candle_grace_skipped',v_grace,'active_quant_limit',2));
+ end if;
  return jsonb_build_object('status','ok','enqueued',v_enqueued,'already_scheduled',v_seen,
   'backpressure_skipped',v_backpressure,'candle_grace_skipped',v_grace,'active_quant_limit',2,'tasks',v_items);
 end;
