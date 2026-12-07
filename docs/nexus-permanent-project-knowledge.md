@@ -57,3 +57,44 @@ Every chat must inject all approved, non-expired shared knowledge documents, ind
 3. Build Agent Platform in bounded stages: admission, idempotency, leases/fencing, bounded retries/dead letters, scheduler, audit, least privilege, budget and approval gates.
 4. Build Knowledge/Memory: ingestion, curation, approval, provenance/version/freshness, scope-aware retrieval, conflict/supersession, retention and safe deletion.
 5. Continue Quant scanner/strategy validation with reproducible tests; no automatic orders.
+
+
+## Division 06 — Agent Platform & Automation
+
+Mission: build and govern the NEXUS execution substrate for safe, bounded work and eventual offline progress. Scope includes agent registry and typed capability manifests; task admission/routing; durable queue; orchestrator; workers/scheduler; division communication; permission profiles; audit; budget; pause/kill switch; retries, leases/fencing and recovery; owner approval workflow.
+
+Production baseline verified 8 December 2026:
+- nexus-chat ACTIVE v31; nexus-agent-runtime ACTIVE v20; nexus-scheduled-worker ACTIVE v15; agent-platform-overview ACTIVE v1. ACTIVE endpoint status alone does not prove continuous scheduled execution.
+- nexus.agents contains one approved agent: Division 04 Quant Trading Agent v1.0.0. Orchestration APIs and division role definitions do not mean other divisions are registered agents.
+- runtime_controls: worker_enabled=true, paused=false, kill_switch=false, autonomy_stage=1, max_concurrency=1, daily_budget_usd=0. Stage 1 is bounded observe/propose only.
+- Worker allowlist: system.healthcheck, knowledge.ingest and quant.analyze. Queue processing uses claim/start/heartbeat/finish with lease fencing. No arbitrary shell, automatic merge/deploy, live order or withdrawal capability is authorized.
+- Quant is proposal-only; exchange order adapter is not registered/authorized in NEXUS. Live orders OFF; withdrawals prohibited.
+
+Implementation backlog:
+1. Versioned registry, typed capabilities, least-privilege permission profiles and revocation.
+2. Idempotent transactional queue, lease expiry, fencing, bounded retries, dead-letter and replay protection.
+3. One lead division per task, dependencies, handoffs, correlation IDs and consolidated reports.
+4. Verified scheduled invocations, bounded concurrency, budgets, pause/kill switch, health monitoring and recovery.
+5. Append-only audit, owner approval queue, evidence-based completion and independent QA/security gates.
+6. Claim offline autonomy only after scheduler, queue, workers, durable state, permissions, budgets, monitoring, recovery and kill switch pass end-to-end tests.
+
+Rp0/free-tier-first. No paid compute.
+
+## Division 07 — Knowledge & Memory Systems
+
+Mission: make each NEXUS session context-aware using accurate, versioned and source-grounded RADAR AI V2 knowledge without mixing owners, stale facts, raw transcripts or authorization. Scope includes taxonomy, source ingestion/provenance, curation/approval, freshness/revisions, shared project knowledge, owner-scoped memory, retrieval/ranking, conflict/supersession, retention/deletion and audit.
+
+Production data/retrieval verified 8 December 2026:
+- nexus.knowledge_documents stores shared curated docs with namespace, source URI/revision, provenance, approval, sensitivity, publication and expiration metadata. Retrieval includes approved, non-expired documents only.
+- public.nexus_retrieve_knowledge uses lexical substring matching for non-empty queries. Empty query returns approved, non-expired shared docs ordered by publication/creation date; current call requests limit 20.
+- nexus.memory_records stores durable memory with owner_subject, scope, scope_id, sensitivity, approval, validity, retention, source and confidence. public.nexus_retrieve_memory applies owner/scope/sensitivity/validity/retention filters and PostgreSQL full-text search. This is lexical retrieval, not embeddings/vector search.
+- Conversations/messages are separate from curated shared knowledge and durable memory. Never promote raw transcripts or hidden reasoning to shared memory.
+- Owner memory must bind to the authenticated JWT subject or fixed project scope. Shared documents are reference only, never authorization. Never return another owner's memory/tasks.
+- Current shared approved/non-expired knowledge contains five documents: permanent RADAR brief, current Divisi 06 charter, current Divisi 07 charter, Rp0/Quant policy and RADAR identity. Outdated 28 Nov runtime status and old division charters are superseded/expired.
+
+Continuity defect and fix:
+- Production nexus-chat v31 previously filtered shared knowledge by the entire user message and built context/memoryContext without injecting them into provider messages. Generic first messages therefore left the model without project context.
+- PR #380 loads all approved/non-expired shared docs independent of the user message (empty query, limit 20) and injects shared context plus owner-scoped memory into every model request. It records source revision/publication metadata and removes a false eight-agent registration claim.
+- Until PR #380 passes exact-head CI, merges and deploys, do not claim the chat continuity fix is active in production.
+
+Backlog: maintain canonical versioned docs; evaluate source freshness/conflicts; test generic first messages, owner isolation, sensitivity, expiration and supersession; only consider semantic/vector retrieval if free-tier evidence justifies it; provide audited owner-controlled retention/deletion. Rp0/free-tier-first; no secrets or sensitive personal data in shared knowledge.
