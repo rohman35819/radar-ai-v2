@@ -84,7 +84,7 @@
         'Authorization': 'Bearer ' + session.access_token,
         'apikey': PUBLISHABLE_KEY
       },
-      body: JSON.stringify({ action: 'quant_ict_scanner', timeframe, limit: 50 }),
+      body: JSON.stringify({ action: 'quant_ict_scanner', timeframe, limit: 500 }),
       signal: AbortSignal.timeout(30000)
     });
     let response = await send();
@@ -138,6 +138,7 @@
       card.append(invalidRow);
     }
     card.append(node('small', 'ict-card-time', 'Candle tutup: ' + formatTime(item.closed_candle_at)));
+    card.append(node('small', 'ict-card-time', 'Terakhir dipindai: ' + formatTime(item.scanned_at)));
     return card;
   }
   function render(scanner) {
