@@ -1,6 +1,6 @@
 # RADAR AI Shared Project Memory
 
-> Compact cross-agent handoff. Last verified: 6 December 2026. This file stores durable project facts only; it is not a chat archive.
+> Compact cross-agent handoff. Last verified: 8 December 2026. This file stores durable project facts only; it is not a chat archive.
 
 ## Project and operating rules
 - Product: RADAR AI V2; repository: https://github.com/rohman35819/radar-ai-v2.
@@ -30,11 +30,9 @@
 - Live trading and withdrawals remain OFF.
 
 ## Agent Platform development status
-- Grok's multi-division implementation PR #346 merged to `develop` only (merge base `3571c375`), not `main` and not production.
-- Fix PR #349: `fix/nexus-division-execution-guardrails`. Code/test commit `68da46a8907d01f25572eb26d7e057670f25fb90` passed exact-head PR tests and security: RADAR tests 614/614; Python 60 tests (8 skipped); TypeScript and Deno checks; disposable PostgreSQL migration/smoke chain; Branch Source Policy; Gitleaks; Trivy.
-- Fixes include: seven new division agents and their charters remain proposed; existing approved Division 04 Quant agent is preserved; `knowledge.approve` removed from task admission; fan-out returns `NO_APPROVED_AGENTS` when no approved target exists; Divisi 06 reads real runtime controls; Divisi 07 retrieves owner/division-scoped approved memory and audits provenance without exposing record contents; memory statistics are project-scoped; Quant symbol/timeframe must be explicit through chat, worker and Quant agent.
-- PR #349 merged into develop at `d45d46d2171a36068be5dbaee469db53203109fc`; exact PR head `3d8b65445a5111367f104b99e44f3248c334a925` passed all checks. No production migration, agent approval or Edge deployment is authorized/performed.
-- Normal WIP limit is 3 active non-emergency PRs. PR #349 merged to develop; PR #340 and #292 were closed after preserving their unique worker-handoff and APM architecture documents.
+- Multi-division code (Divisions 01–08, owner-scoped overview, evaluation, skill catalog, approval gates and activation runbook) is merged to `develop`; production activation remains BOS-gated. Live registry is still Division 04 only. No production migration/Edge deployment/agent promotion has been performed for the new multi-division stack.
+- PR #356 owner-scoped overview is merged to `main` (`665e85dd`), but its production DB migration/function deployment was not verified in this handoff. Preserve global owner guard; never expose cross-owner data.
+- Quant scheduler PR #372 remains a separate P0 draft; proposal-only task creation only. Do not bulk-merge divergent `develop` into `main`.
 
 ## Next actions
 1. ICT Scanner PR #378 is OPEN/DRAFT to develop (`feat/ict-multi-timeframe-scanner-20261208`), latest PR head before this handoff-doc update `b2c7672f128f4920f20d79d5d439140576687ead`. CI passed: npm 656/656; strict TS, Deno, NEXUS worker checks, Python, disposable PostgreSQL, branch policy, Gitleaks, Trivy and browser bundle all PASS. Independent Security/QA review remains.
