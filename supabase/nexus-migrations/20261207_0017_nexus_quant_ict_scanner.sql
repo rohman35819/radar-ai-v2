@@ -183,6 +183,7 @@ begin
  end if;
  select universe_offset,timeframe_seconds into v_current_offset,v_timeframe_seconds
   from nexus.quant_ict_schedule_config where timeframe=p_timeframe for update;
+ if not found then raise exception 'ICT timeframe schedule config missing'; end if;
  select (input_ref::jsonb->>'closed_bar_open')::timestamptz into v_bar_open
   from nexus.tasks where id=p_task_id;
  if not found or v_bar_open is null
