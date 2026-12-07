@@ -3,42 +3,64 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-
 const root = path.resolve(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
-const migration = read('supabase/nexus-migrations/20261207_0016_nexus_quant_universe_scan.sql');
+const migration = read('supabase/nexus-migrations/20261207_0017_nexus_quant_ict_scanner.sql');
 const runtime = read('supabase/functions/nexus-agent-runtime/index.ts');
 const scheduler = read('supabase/functions/nexus-scheduled-worker/index.ts');
+const quantChat = read('supabase/functions/nexus-chat/index.ts');
 
-test('universe scan is allowlisted and assigned only to the approved proposal-only Division 04 agent', () => {
-  assert.match(migration, /'quant\.universe_scan'/);
+test('ICT scanner reuses the approved proposal-only quant.analyze task contract', () => {
+  assert.match(migration, /public\.nexus_enqueue_task\('quant\.analyze','system:ict-scanner'/);
   assert.match(migration, /permission_profile_id='quant-proposal-only-v1'/);
-  assert.match(migration, /capability_manifest->>'execute_trade'='false'/);
-  assert.match(migration, /capability_manifest->>'paper_trade'='false'/);
-  assert.match(migration, /capability_manifest->>'withdraw'='false'/);
+  assert.match(migration, /propose_signal'='true'/);
+  assert.match(migration, /execute_trade'='false'/);
+  assert.match(migration, /paper_trade'='false'/);
+  assert.match(migration, /withdraw'='false'/);
+  assert.match(runtime, /parsed\.schema_version === "ict-universe-scan\.v1"/);
+  assert.doesNotMatch(runtime, /quant\.universe_scan/);
 });
 
-test('worker uses public Binance USD-M market endpoints and bounded top-50 selector', () => {
+test('ICT worker scans bounded Binance USD-M candidates with six closed-candle intervals', () => {
   assert.match(runtime, /selectUsdmPerpetualUniverse/);
-  assert.match(runtime, /https:\/\/fapi\.binance\.com\/fapi\/v1\/exchangeInfo/);
-  assert.match(runtime, /https:\/\/fapi\.binance\.com\/fapi\/v1\/ticker\/24hr/);
   assert.match(runtime, /maxSymbols: 50/);
   assert.match(runtime, /minQuoteVolumeUsd: 5000000/);
-  assert.match(runtime, /nexus_store_universe_scan/);
+  assert.match(runtime, /fapi\.binance\.com\/fapi\/v1\/klines/);
+  assert.match(runtime, /signal: AbortSignal\.timeout\(8000\)/);
+  assert.match(runtime, /mapBounded\(candidates, 10/);
+  assert.match(runtime, /nexus_store_ict_universe_scan/);
+  const ict = read('supabase/functions/nexus-quant-agent/ict.js');
+  for (const tf of ['M5','M15','H1','H4','D1','W1']) assert.match(ict, new RegExp(tf + ':'));
+  assert.match(ict, /closedCandleAt/);
+  assert.match(ict, /HEURISTIC_NOT_PROBABILITY/);
 });
 
-test('cron enqueue is minute-idempotent and migration keeps persistence in private nexus schema', () => {
-  assert.match(scheduler, /nexus_enqueue_due_ict_scan_tasks/);
-  assert.match(scheduler, /nexus_enqueue_due_quant_tasks/);
-  assert.match(scheduler, /nexus_enqueue_due_ict_scan_tasks/);
+test('cron validates its private token, prioritizes ICT scheduling, then drains the canonical queue', () => {
+  const auth = scheduler.indexOf('valid !== true');
+  const ict = scheduler.indexOf('nexus_enqueue_due_ict_scan_tasks');
+  const quant = scheduler.indexOf('nexus_enqueue_due_quant_tasks');
+  const worker = scheduler.indexOf('/functions/v1/nexus-agent-runtime');
+  assert.ok(auth >= 0 && auth < ict && ict < quant && quant < worker);
   assert.match(scheduler, /x-nexus-ict-scheduler-enqueued/);
-  assert.match(migration, /create table if not exists nexus\.quant_universe_scans/i);
-  assert.match(migration, /create table if not exists nexus\.quant_universe_scan_candidates/i);
-  assert.match(migration, /enable row level security/i);
-  assert.match(migration, /force row level security/i);
-  assert.match(migration, /for update of t/i);
+  assert.match(scheduler, /quant_scheduler_unavailable/);
 });
 
-test('universe worker path does not enable paper/testnet/live order execution', () => {
-  assert.doesNotMatch(runtime.slice(runtime.indexOf('if (task.task_type === "quant.universe_scan")'), runtime.indexOf('} else if (task.task_type === "system.healthcheck")')), /paper\.cycle|testnet|placeOrder|execute_trade/i);
+test('authenticated NEXUS action reads a bounded timeframe result without exposing writes', () => {
+  assert.match(quantChat, /action==="quant_ict_scanner"/);
+  assert.match(quantChat, /invalid_ict_timeframe/);
+  assert.match(quantChat, /nexus_get_quant_ict_scanner/);
+  assert.match(quantChat, /Math\.min\(50/);
+});
+
+test('ICT persistence is private, fenced, bounded and has no order or withdrawal path', () => {
+  assert.match(migration, /create table nexus\.quant_ict_scans/i);
+  assert.match(migration, /create table nexus\.quant_ict_scan_candidates/i);
+  assert.match(migration, /create table nexus\.quant_ict_scan_results/i);
+  assert.match(migration, /for update of t/i);
+  assert.match(migration, /force row level security/i);
+  assert.match(migration, /grant execute on function public\.nexus_store_ict_universe_scan[\s\S]*to service_role/i);
+  const start = runtime.indexOf('parsed.schema_version === "ict-universe-scan.v1"');
+  const end = runtime.indexOf('} else {', start);
+  assert.ok(start >= 0 && end > start);
+  assert.doesNotMatch(runtime.slice(start, end), /placeOrder|createOrder|withdraw|paper\.cycle/i);
 });
