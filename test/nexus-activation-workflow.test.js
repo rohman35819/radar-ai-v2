@@ -8,7 +8,8 @@ const read = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 test('activation workflow is owner-dispatched, pinned and environment-gated', () => {
   const yml = read('.github/workflows/nexus-agent-platform-activation.yml');
   assert.match(yml, /workflow_dispatch:/);
-  assert.match(yml, /environment: production-activation/);
+  assert.equal((yml.match(/^    environment: production-activation$/gm) || []).length, 5);
+  assert.doesNotMatch(yml, /^environment: production-activation$/m);
   assert.match(yml, /PINNED_SHA: cf7354b027b1e94b3ef921de63d3ac939b4bcb8a/);
   assert.match(yml, /expected_sha:/);
   assert.match(yml, /confirmation:/);
