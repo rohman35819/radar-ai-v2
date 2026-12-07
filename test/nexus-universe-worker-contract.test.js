@@ -11,7 +11,7 @@ const scheduler = read('supabase/functions/nexus-scheduled-worker/index.ts');
 const quantChat = read('supabase/functions/nexus-chat/index.ts');
 
 test('ICT scanner reuses the approved proposal-only quant.analyze task contract', () => {
-  assert.match(migration, /public\.nexus_enqueue_task\('quant\.analyze','system:ict-scanner'/);
+  assert.match(migration, /public\.nexus_enqueue_task\('quant\.analyze'::text,'system:ict-scanner'::text/);
   assert.match(migration, /permission_profile_id in \('quant-proposal-only-v1','quant-research-readonly-v1'\)/);
   assert.match(migration, /execute_trade'='false'/);
   assert.match(migration, /paper_trade'='false'/);
