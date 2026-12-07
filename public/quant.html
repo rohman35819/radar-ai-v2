@@ -45,7 +45,7 @@
     </div>
     <p id="ict-scan-meta" class="ict-scan-meta">Menghubungkan scanner…</p>
     <div id="ict-results" aria-live="polite"><div class="ict-empty">Mengambil hasil scan ICT…</div></div>
-    <p class="quant-note">Setup ICT adalah hasil deteksi teknikal deterministik (BOS/CHoCH, liquidity sweep, FVG, order block, premium/discount). Skor konfluensi bukan probabilitas menang dan bukan instruksi order. Universe memerlukan volume 24 jam minimal USD 5 juta; batch berotasi agar cakupan meluas tanpa membanjiri API.</p>
+    <p class="quant-note">Setup ICT adalah hasil deteksi teknikal deterministik (BOS/CHoCH, liquidity sweep, FVG, order block, premium/discount). Skor konfluensi bukan probabilitas menang dan bukan instruksi order. Universe memerlukan volume 24 jam minimal USD 5 juta; batch berotasi dan hasil terbaru per simbol tetap tampil lintas batch selama 14 hari. Hasil lama otomatis ditandai STALE.</p>
   </section>
   <section id="overview" class="quant-grid">
     <article class="quant-panel quant-panel-wide"><div class="quant-panel-head"><div><small>WORKFLOW</small><h2>Alur mesin Quant</h2><p>Setiap tahap harus lulus sebelum hasil diteruskan ke tahap berikutnya.</p></div><span class="quant-tag">GATED PIPELINE</span></div>
@@ -154,7 +154,7 @@
 </main>
 </div>
 <script src="/quant.js?v=2"></script>
-<script src="/quant-ict.js?v=20261208-ict4"></script>
+<script src="/quant-ict.js?v=20261208-ict5"></script>
 <script type="module" src="/quant-live.js?v=20261205-b45"></script>
 </body>
 </html>
