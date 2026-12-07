@@ -208,7 +208,12 @@ begin
   nullif(r->>'lastPrice','')::numeric,nullif(r->>'closedCandleAt','')::timestamptz,coalesce(r->'details','{}'::jsonb)
  from jsonb_array_elements(p_results) r;
  update nexus.quant_ict_schedule_config
-  set universe_offset=case when jsonb_array_length(p_candidates)<5 then 0 else least(universe_offset+5,10000) end,
+  set universe_offset=case
+        when exists(select 1 from jsonb_array_elements(p_results) r
+          where r->'details'->>'reason' in ('BINANCE_RATE_LIMITED','BINANCE_RATE_LIMITED_COOLDOWN'))
+         then universe_offset
+        when jsonb_array_length(p_candidates)<5 then 0
+        else least(universe_offset+5,10000) end,
       updated_at=clock_timestamp()
   where timeframe=p_timeframe;
  insert into nexus.audit_events(actor_type,actor_id,action,entity_type,entity_id,outcome,correlation_id,metadata)
