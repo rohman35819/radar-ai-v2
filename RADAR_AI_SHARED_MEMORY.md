@@ -35,11 +35,11 @@
 - Quant scheduler PR #372 remains a separate P0 draft; proposal-only task creation only. Do not bulk-merge divergent `develop` into `main`.
 
 ## Next actions
-1. ICT Scanner PR #378 is OPEN/DRAFT to develop (`feat/ict-multi-timeframe-scanner-20261208`), validated code head `ea56516c0d04baa24b197433af77e43c5b8201c5`; subsequent branch commits only update handoff docs. CI passed: npm 656/656; strict TS, Deno, NEXUS worker checks, Python, disposable PostgreSQL, branch policy, Gitleaks, Trivy and browser bundle all PASS. Independent Security/QA review remains.
-2. Scanner scope: Binance USDⓈ-M Futures public data, top 40/80/100 liquid USDT perpetual pairs (default 80, min $1m 24h quote volume), 5m/15m/1h/4h/1D/1W. Closed-candle ICT heuristics, no order execution. Do not call this full Binance listing coverage.
-3. Request independent Security/QA review for PR #378. Merge to develop only after review; Hostless release is a separate step and not verified.
-4. Keep Quant automation P0 PR #372 tracked separately; do not bulk-merge develop to main. No live orders or withdrawals.
-5. Follow-up improvement: rotating batches for wider-than-top-100 symbol coverage, multi-timeframe alignment, and persistent alert history only after free-tier resource review.
+1. ICT Scanner PR #378 is OPEN/DRAFT to develop on `feat/ict-multi-timeframe-scanner-20261208`, exact HEAD `bb89728ca76ed4955c1d8124e949f8bd5edb1564`. FVG partial-return mitigation was fixed and regression tests added. Exact-head CI: npm 658/658; strict TS, Deno, NEXUS worker checks, Python (60 tests, 8 optional skips), disposable PostgreSQL, branch policy, Gitleaks, Trivy and browser bundle all PASS.
+2. Independent Security/QA review remains before merge. Hostless deployment/LIVE is not verified; do not mark this feature deployed.
+3. Scanner covers top 40/80/100 liquid USDT perpetual pairs (default 80, min $1m 24h quote volume), 5m/15m/1h/4h/1D/1W; not every Binance listing. Read-only; no order execution.
+4. Keep Quant automation P0 PR #372 and Binance universe worker PR #377 tracked separately. Do not bulk-merge divergent develop to main. No live orders or withdrawals.
+5. Follow-up: wider rotating symbol batches, stronger multi-timeframe alignment and persistent alert history only after free-tier resource review.
 
 ## 7 Dec 2026 — Agent Platform and NEXUS governance (compact handoff)
 - PR #356 owner-scoped overview merged to `main` (`665e85dd`); its additive production SQL RPC was still absent at last database verification. Do not weaken the global owner guard or permit cross-owner reads.
