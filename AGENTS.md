@@ -28,6 +28,11 @@ These rules remain in force for the entire project lifecycle, including future c
 At the end of every task, leave the repository in a state where the next contributor can continue without asking the owner to reconstruct the work.
 
 
+## NEXUS platform-status ownership boundary (effective 7 December 2026)
+- A registry read that fails because of session/owner scope is **not** a platform outage. Agents must report the exact unverified scope (for example `ACCESS_SCOPE_BLOCKED` or `SCOPED_RPC_NOT_DEPLOYED`) and must not claim that all divisions, agents or workers are unavailable, nor ask BOS to name a division solely because that read failed.
+- The global single-owner guard in `nexus_agent_platform_overview` is a security control and must not be weakened to make a status query succeed. Use the owner-scoped overview RPC instead: bind `p_owner_subject` to the JWT-verified user, keep EXECUTE service-role-only, return only the caller's tasks/audit data, and expose only non-sensitive global registry/runtime metadata.
+- Owner-scoped task and audit counts must be labeled as current-session-only. Never present them as platform-wide totals, and never expose another owner's tasks, conversations, memory or credentials to make a status answer look complete.
+
 ## Multi-division AI organization and chat routing
 
 The permanent organization, division scopes, routing matrix, autonomy levels, handoff format, specialist chat prompts, and universal new-chat prompt are defined in section 35 of `RADAR_AI_MASTER_CONTEXT.md`. Read that section in full before taking a RADAR task.
