@@ -22,4 +22,7 @@ test("NEXUS injects retrieved project knowledge and scoped memory into model mes
 test("NEXUS does not mistake organization divisions for registered agents", () => {
   assert.match(source, /Divisions 01-08 are organizational scopes, not proof of agent registration/);
   assert.doesNotMatch(source, /Eight division agents .* are registered in NEXUS/);
+  for (const action of ["quant_task_status", "quant_analyze", "exchange_preflight_status", "exchange_preflight"]) {
+    assert.ok(source.includes(`if(action===\"${action}\")`), `preserves ${action} action`);
+  }
 });
