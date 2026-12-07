@@ -26,18 +26,18 @@
 - Live worker allowlist remains only `system.healthcheck`, `knowledge.ingest`, and `quant.analyze`. This is not full eight-division autonomy.
 - Production does not yet contain the new `agent_messages`, `task_results`, `escalations`, or `routine_schedules` tables from the multi-division proposal. No new migration or Edge Function deployment was performed.
 - Quant routing hotfix PR #321 is on main (merge `4ab4b5f6`): explicit symbol + timeframe required; ACTUSDT/M15 task completed as NO_SIGNAL/NEUTRAL with no order. Chat polling only works while the page remains open; durable push/result recovery is still incomplete.
+- APM remains simulation-only and is not connected to the canonical worker scheduler. Its testnet drill is blocked by absent `RADAR_TESTNET_API_KEY` / `RADAR_TESTNET_API_SECRET`; no order or credential action occurred.
 - Live trading and withdrawals remain OFF.
 
 ## Agent Platform development status
 - Grok's multi-division implementation PR #346 merged to `develop` only (merge base `3571c375`), not `main` and not production.
 - Fix PR #349: `fix/nexus-division-execution-guardrails`. Code/test commit `68da46a8907d01f25572eb26d7e057670f25fb90` passed exact-head PR tests and security: RADAR tests 614/614; Python 60 tests (8 skipped); TypeScript and Deno checks; disposable PostgreSQL migration/smoke chain; Branch Source Policy; Gitleaks; Trivy.
 - Fixes include: seven new division agents and their charters remain proposed; existing approved Division 04 Quant agent is preserved; `knowledge.approve` removed from task admission; fan-out returns `NO_APPROVED_AGENTS` when no approved target exists; Divisi 06 reads real runtime controls; Divisi 07 retrieves owner/division-scoped approved memory and audits provenance without exposing record contents; memory statistics are project-scoped; Quant symbol/timeframe must be explicit through chat, worker and Quant agent.
-- PR #349 remains Draft pending final documentation-head CI and review. No production migration, agent approval or Edge deployment is authorized/performed.
-- Current active non-emergency PR limit is 3; PR #349 occupies one slot alongside existing active work. PR #340 was closed as superseded after its worker-handoff protocol was carried into the new develop-based branch.
+- PR #349 merged into develop at `d45d46d2171a36068be5dbaee469db53203109fc`; exact PR head `3d8b65445a5111367f104b99e44f3248c334a925` passed all checks. No production migration, agent approval or Edge deployment is authorized/performed.
+- Normal WIP limit is 3 active non-emergency PRs. PR #349 merged to develop; PR #340 and #292 were closed after preserving their unique worker-handoff and APM architecture documents.
 
 ## Next actions
-1. Re-run exact-head CI/security after the final documentation-only update to PR #349.
-2. Review PR #349 diff and mergeability; merge to `develop` only after exact-head checks are green. Do not release `develop` wholesale to `main`.
-3. Keep new agents/charters proposed. Obtain explicit BOS approval before promoting agents or applying migrations/deploying Edge Functions to production.
-4. After approval, apply migrations in a controlled sequence, deploy Edge Functions, test each division and recovery path, then consider enabling only the approved observe/propose routines.
-5. Continue Quant result persistence/recovery and authenticated browser E2E. No live orders or withdrawals.
+1. Implement a JWT-verified, single-agent approve/disable RPC/action with capability checks, required reason and audit; keep new agents/charters proposed until BOS uses that gate.
+2. Prepare a reversible production migration/Edge deployment runbook and preflight checks. No production execution without separate BOS approval.
+3. After approval, apply migrations in a controlled sequence, deploy Edge Functions, test each division and recovery path, then consider enabling only explicitly approved observe/propose routines.
+4. Continue Quant result persistence/recovery and authenticated browser E2E. No live orders or withdrawals.

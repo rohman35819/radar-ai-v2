@@ -5024,19 +5024,40 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 
 ### Verified production boundary
 - PR #346 merged the Grok multi-division implementation into `develop` at `3571c375`; it did not reach `main` or Supabase production.
-- Read-only live inspection: `nexus-chat` v28, `nexus-agent-runtime` v19, `nexus-quant-agent` v3; scheduled worker cron runs every minute and the last five runs succeeded. Controls: worker enabled, pause=false, kill_switch=false, daily budget USD 0, concurrency 1, autonomy stage 1.
-- The live worker allowlist remains only `system.healthcheck`, `knowledge.ingest`, and `quant.analyze`. Production lacks the proposed `agent_messages`, `task_results`, `escalations`, and `routine_schedules` tables. No migration or Edge Function deployment from PR #346 was applied.
+- PR #349 (`fix/nexus-division-execution-guardrails`) merged into `develop` at `d45d46d2171a36068be5dbaee469db53203109fc`. Exact PR head `3d8b65445a5111367f104b99e44f3248c334a925` passed tests and security before squash merge. `main` remains `2491052bc3aae6666875ca530e00b59fb0920f9d`; no production release occurred.
+- Read-only live Supabase inspection: `nexus-chat` v28, `nexus-agent-runtime` v19, `nexus-scheduled-worker` v14, `agent-platform-overview` v1, `nexus-quant-agent` v3. Cron `nexus-edge-worker-tick` runs every minute; last five runs succeeded. Controls: worker enabled, pause=false, kill_switch=false, daily budget USD 0, concurrency 1, autonomy stage 1.
+- Live worker allowlist remains only `system.healthcheck`, `knowledge.ingest`, and `quant.analyze`. Production migration history ends at `20261204130504`; the proposed `agent_messages`, `task_results`, `escalations`, and `routine_schedules` tables are absent. No migration or Edge Function deployment from PR #346/#349 was applied.
 - Live trading and withdrawals remain OFF.
 
-### Findings and corrective implementation
+### Findings and corrective implementation merged to develop
 - The un-deployed develop migration auto-approved seven new agents and their memory charters, attempted to overwrite the existing approved Division 04 Quant agent, and reintroduced `knowledge.approve` into queue admission. Quant execution also retained silent BTCUSDT/H1 defaults. Division 06 reported static worker claims rather than live controls; Division 07 only counted memory and did not retrieve owner/division-scoped records.
-- PR #349: `fix/nexus-division-execution-guardrails`, based on `develop`. New agents and charters remain proposed; existing Division 04 is preserved; `knowledge.approve` is removed; no-target fan-out returns `NO_APPROVED_AGENTS`; Divisi 06 reads real runtime controls; Divisi 07 reads only approved in-scope memory and audits provenance without exposing content; memory statistics are project-scoped; Quant requires explicit supported symbol/timeframe end-to-end.
-- The persistent worker handoff protocol from superseded PR #340 was preserved in `docs/persistent-worker-handoff-protocol.md`. PR #340 was closed after its unique document was carried into this develop-based branch.
+- PR #349 keeps new agents and charters proposed; preserves Division 04; removes `knowledge.approve`; returns `NO_APPROVED_AGENTS` for empty fan-out; makes Divisi 06 read real runtime controls; makes Divisi 07 read only approved in-scope memory and audit provenance without exposing content; scopes memory statistics to the RADAR AI project; and requires explicit supported Quant symbol/timeframe end-to-end.
+- Validation on exact PR head: RADAR AI tests **614/614**; Python **60 tests (8 skipped)**; strict TypeScript and Deno checks; full disposable PostgreSQL 16 migration/smoke chain including migrations 0009/0010; Branch Source Policy; Gitleaks and Trivy all passed (runs #47663338378 and #47663338417).
+- Persistent worker handoff protocol from superseded PR #340 was preserved in `docs/persistent-worker-handoff-protocol.md`. PR #340 was closed after its unique document was carried into the develop-based branch. The unique APM architecture document from PR #292 was also preserved in `docs/apm-architecture.md`; PR #292 was closed after porting that document into this consolidation.
 
-### Exact-head validation and release boundary
-- Code/test commit `68da46a8907d01f25572eb26d7e057670f25fb90`: PR test workflow #47663004261 passed — Node tests **614/614**, Python **60 tests (8 skipped)**, strict TypeScript and Deno checks, full disposable PostgreSQL 16 migration/smoke chain including migrations 0009/0010, and Branch Source Policy.
-- Security workflow #47663004418 passed Gitleaks and Trivy on the same exact code/test SHA.
-- Shared-memory compaction commit `09ee5f39614345afd69bc77515e830cb67b9bb44` is documentation-only; rerun exact-head CI/security on the final PR head before marking ready or merging. Manual divisional review was not performed; automated PostgreSQL, type, test and security gates are the objective controls.
-- PR #349 remains Draft. No production migration, agent approval, Edge deployment, paid resource, order, or withdrawal was performed. Do not release all of `develop` to `main`.
+### Remaining gaps and activation boundary
+- There is not yet an owner-controlled agent approval RPC/action. New agents and charters must remain proposed; direct SQL status promotion is not an acceptable activation workflow. Next implementation task: add a single-agent owner approval/disable gate with JWT-verified NEXUS action, capability allowlist validation, reason capture and immutable audit.
+- APM remains an isolated simulation-only vertical slice. Its worker-path adapter is not connected to the canonical NEXUS scheduler; APM task types are not in the live allowlist. The credential-gated testnet drill is blocked because testnet credentials are absent; no order was sent or credential requested/stored.
+- The merged code is in `develop` only. No production migration, agent approval, Edge deployment, paid resource, order, or withdrawal was performed. Do not release all of `develop` to `main`.
 
-**NEXT TASK:** verify final-head CI/security on PR #349, inspect mergeability and complete self-review, then merge to `develop` only if all gates remain green. Production migration/deployment and promotion of proposed agents require separate explicit BOS approval.
+**NEXT TASK:** implement and test the explicit owner approval/disable gate for proposed agents; preserve APM's isolated state and prepare its testnet/worker integration gates. Production migrations/Edge deployment, APM task admission and any agent promotion require separate explicit BOS approval.
+
+## 243. Owner approval gate — identity audit (7 December 2026)
+
+### Verified live identity boundary
+- Read-only inspection of the Primary Supabase project found exactly one distinct `nexus.conversations.owner_subject`. Its matching `auth.users` row has `is_anonymous=true`; there is no verified email/external identity attached to the current NEXUS owner subject.
+- The stable JWT subject can distinguish the existing owner session from newly created anonymous accounts. It is possession-based session authentication, not MFA or proof of the human's identity; session theft/replay remains a risk.
+- Production `nexus.agents` currently contains only the already-approved Division 04 Quant agent. No approval/disable RPC or agent audit table exists in production. Newly proposed division agents are not deployed there.
+- No production writes, migrations, Edge deployments, agent promotions, or permission changes were performed.
+
+### Security decision
+- Preserve the current anonymous NEXUS login; do not silently switch BOS to email/password or alter onboarding.
+- An initial owner gate may bind to the exact existing owner JWT subject, but must derive the subject only from server-verified `auth.getUser()`; never accept an owner ID from request JSON or mutable `user_metadata`.
+- Each action must target one agent, be exactly `approve` or `disable`, require a bounded non-empty reason, validate a strict capability allowlist, enforce legal status transitions, and append an immutable audit event. Unknown subjects and every second anonymous account fail closed.
+- This session-bound gate is not strong MFA. A future step-up factor requires a separately reviewed enrollment ceremony and out-of-band bootstrap; the anonymous session must not be allowed to enroll its own stronger factor.
+- Approval does not grant deployment, permission changes, secret access, exchange trading, withdrawals, paid services, or production operations. Those remain separately prohibited or require their own explicit BOS approval.
+
+### Implementation status and blocker
+- This turn verified live identity cardinality, anonymous-user status, current production agent inventory, and absence of approval RPCs. It updated the advisor handoff with the threat model and acceptance tests.
+- Supabase CLI is not installed in the current execution environment; installing through npm timed out. The required `supabase migration new` workflow has not been run. No migration or Edge Function has been applied/deployed.
+- **NEXT TASK:** obtain the official Supabase CLI in a controlled workspace; generate a migration with `supabase migration new`; implement an owner-subject registry, single-agent approve/disable RPC, immutable audit, and a JWT-verified NEXUS action; test unknown/second owner, invalid reasons, forbidden capabilities, state transitions, idempotency and audit immutability on disposable PostgreSQL. Re-run exact-head CI/security. Production migration/deploy and actual agent promotion require separate BOS approval.
