@@ -21,6 +21,17 @@ Deno.serve(async (req: Request) => {
   if (validationError || valid !== true) return reply({ error: "unauthorized" }, 401);
 
   try {
+    const minuteWindow = new Date();
+    minuteWindow.setUTCSeconds(0, 0);
+    const idempotencyKey = "binance-usdm-universe:" + minuteWindow.toISOString();
+    const { error: enqueueError } = await db.rpc("nexus_enqueue_task", {
+      p_task_type: "quant.universe_scan",
+      p_requested_by: "system",
+      p_idempotency_key: idempotencyKey,
+      p_input_ref: JSON.stringify({ schema_version: "binance-universe-scan.v1", max_symbols: 5, min_quote_volume_usd: 5000000 }),
+      p_priority: 10,
+    });
+    if (enqueueError) return reply({ error: "universe_scan_enqueue_failed" }, 500);
     const upstream = await fetch(supabaseUrl + "/functions/v1/nexus-agent-runtime", {
       method: "POST",
       headers: {
