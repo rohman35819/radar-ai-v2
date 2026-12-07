@@ -47,11 +47,13 @@ test("migration restricts Quant agent to proposal-only public research",()=>{
 
 test("NEXUS injects a live server-verified agent/queue/exchange snapshot",()=>{
  const chat=read("supabase/functions/nexus-chat/index.ts");
- assert.match(chat,/nexus_agent_platform_overview/);
+ const status=read("supabase/functions/nexus-chat/platform-status.mjs");
+ assert.match(chat,/nexus_owner_scoped_platform_overview/);
+ assert.doesNotMatch(chat,/db\.rpc\("nexus_agent_platform_overview"/);
  assert.match(chat,/SERVER-VERIFIED PLATFORM STATUS/);
  assert.match(chat,/NOT_REGISTERED_OR_AUTHORIZED_IN_NEXUS/);
  assert.match(chat,/Do not ask the owner to choose or invent a division/);
- assert.match(chat,/NO_NEXUS_SCOPED_ORDER_CREDENTIALS_VERIFIED/);
+ assert.match(status,/NO_NEXUS_SCOPED_ORDER_CREDENTIALS_VERIFIED/);
 });
 test("NEXUS dispatch intent recognizes explicit connect Quant automation requests",()=>{
  const parser=read("supabase/functions/nexus-chat/quant-request.mjs");

@@ -41,3 +41,7 @@
 2. Prepare a reversible production migration/Edge deployment runbook and preflight checks. No production execution without separate BOS approval.
 3. After approval, apply migrations in a controlled sequence, deploy Edge Functions, test each division and recovery path, then consider enabling only explicitly approved observe/propose routines.
 4. Continue Quant result persistence/recovery and authenticated browser E2E. No live orders or withdrawals.
+
+## 7 Dec 2026 — owner-scoped status forward-ported to develop
+- Branch `fix/nexus-owner-scoped-overview-develop`, code `1fd1de1e`, PR #357 to `develop`. Develop's chat previously mapped registry `42501` to platform-wide `UNAVAILABLE`; it now uses the service-role-only owner-scoped overview RPC and `platform-status.mjs` with the deterministic outage-claim guard. Global owner guard, RLS and grants unchanged; no cross-owner data.
+- Evidence: npm 624/624; disposable PostgreSQL 18.7 full develop chain 40/40 files including new owner-isolation smoke. Exact-head CI passed on the pre-rebase head (`47803639812`/`47803650244`, plus policy/Gitleaks/Trivy); rerun after rebase onto develop `8cbd9687`. No production apply/deploy, agent promotion, order or withdrawal. Next: BOS merges PR #357; production apply/deploy and main PR #356 remain BOS-gated.
