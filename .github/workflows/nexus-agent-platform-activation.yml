@@ -78,7 +78,7 @@ jobs:
             echo "checkout SHA does not match dispatched commit"; exit 1
           fi
           case "$ACTION" in
-            verify) ;;
+            verify|preflight) ;;
             apply|deploy|rollback)
               if [ "$CONFIRMATION" != "ACTIVATE_AGENT_PLATFORM" ]; then
                 echo "Missing explicit activation confirmation"; exit 1
