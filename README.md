@@ -75,7 +75,7 @@ Panel ICT tersedia pada halaman Quant Trading (`/quant.html`). Scanner memantau 
 Timeframe yang dipantau:
 - M5, M15, H1, H4, D1, W1 (candle yang sudah tutup; W1 mengikuti minggu Binance yang dimulai Senin 00:00 UTC).
 - Deteksi ICT: BOS/CHoCH, buy-side/sell-side liquidity sweep, FVG dengan filter displacement, order block, premium/discount, dan OTE.
-- UI mengelompokkan hasil per timeframe. Default hanya menampilkan setup `SIGNAL_READY`; tombol **Semua hasil scan** menampilkan status NO_SIGNAL/BLOCKED/STALE/FAILED juga.
+- UI mengelompokkan hasil per timeframe dan mempertahankan hasil terbaru per simbol dari batch-batch sebelumnya (14 hari). Semua koin yang telah dipindai tampil secara default; tombol **Hanya setup ICT** memfilter ke setup `SIGNAL_READY`. Status NO_SIGNAL/BLOCKED/STALE/FAILED tetap terlihat.
 - Skor konfluensi 0–100 adalah heuristik, bukan probabilitas menang. Tidak ada order yang dibuat scanner ini.
 
 Integrasi memerlukan migrasi Supabase NEXUS #0016 (scheduler) dan #0017 (ICT scanner), serta Edge Function `nexus-agent-runtime`, `nexus-scheduled-worker`, dan `nexus-chat` yang diperbarui. Pada 8 Desember 2026, implementasi masih berada di PR #377; migration dan Edge Function belum diterapkan ke production. Scanner memakai data publik Binance dan tidak membaca private account, tidak mengeksekusi order, dan tidak melakukan withdrawal.
