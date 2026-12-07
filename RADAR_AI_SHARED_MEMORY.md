@@ -93,3 +93,6 @@
 
 
 - 8 Dec 2026 — Five stale project memory records from 28 Nov were superseded and replaced with six current approved project records (identity, D06, D07, operating policy, risk policy, active handoff). Empty-query project-memory retrieval verified returns all six. The code patch preloads these project records every session while keeping user memory JWT-owner-scoped and query-filtered.
+
+
+- 8 Dec 2026 — NEXUS knowledge hotfix PR #380 merged to main (91973c8d6d82e834d63460d1b95e882168b6b1a0); exact-head tests/security and main push tests/security all green. Supabase nexus-chat ACTIVE v32, verify_jwt=true, bundle SHA-256 1c17a02869ff788cc03c6c866d88c5a3986775e020b1a79e1adf6203f45be215. Deployed source verified: all shared docs + all project memory are loaded independently of first message and injected into provider messages; user memory stays JWT-owner scoped. Five current shared docs and six current project-memory records; stale 28 Nov records superseded. Remaining acceptance: BOS authenticated fresh-chat E2E; no user-visible test yet. Only D04 is a registered agent; live orders/withdrawals OFF.
