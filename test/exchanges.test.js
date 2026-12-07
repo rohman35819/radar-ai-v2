@@ -264,11 +264,11 @@ test('Exchange Hub forwards safe Retry-After for rate-limited Binance responses'
     account: async () => { throw new ExchangeError('EXCHANGE_RATE_LIMITED', 429, 15); },
     market: async () => ({}),
   };
-  const app = createApp({ state, exchangeService: service });
+  const app = createApp({ cfg: { adminToken: 'test-owner-token' }, state, exchangeService: service });
   await new Promise((resolve) => app.server.listen(0, resolve));
   try {
     const base = 'http://127.0.0.1:' + app.server.address().port;
-    const result = await fetch(base + '/api/exchanges/binance/account');
+    const result = await fetch(base + '/api/exchanges/binance/account', { headers: { 'x-admin-token': 'test-owner-token' } });
     const body = await result.json();
     assert.equal(result.status, 429);
     assert.equal(result.headers.get('retry-after'), '15');
