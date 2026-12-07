@@ -19,13 +19,13 @@ test("NEXUS injects retrieved project knowledge and scoped memory into model mes
   assert.match(source, /memoryContext\|\|["']No matching owner-scoped memory was returned/);
 });
 
-test("NEXUS does not mistake organization divisions for registered agents", () => {
+test("NEXUS does not mistake organization divisions for registered agents or drop existing actions", () => {
   assert.match(source, /Divisions 01-08 are organizational scopes, not proof of agent registration/);
   assert.doesNotMatch(source, /Eight division agents .* are registered in NEXUS/);
-  assert.match(source, /SIGNAL_READY proposal with reference entry and SL\\/TP levels/);
+  assert.match(source, /SIGNAL_READY proposal with reference entry and SL\/TP levels/);
   assert.match(source, /QUANT RESULT DELIVERY POLICY/);
   assert.match(source, /quant_task_id:quantTaskId/);
   for (const action of ["quant_task_status", "quant_analyze", "exchange_preflight_status", "exchange_preflight"]) {
-    assert.ok(source.includes(`if(action===\"${action}\")`), `preserves ${action} action`);
+    assert.ok(source.includes(`if(action==="${action}")`), `preserves ${action} action`);
   }
 });
