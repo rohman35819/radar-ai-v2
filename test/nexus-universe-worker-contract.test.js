@@ -17,6 +17,7 @@ test('ICT universe scan has its own proposal-only quant.universe_scan task contr
   assert.match(renameMigration, /nexus_claim_task/);
   assert.match(renameMigration, /nexus_enqueue_due_ict_scan_tasks/);
   assert.match(renameMigration, /nexus_store_ict_universe_scan/);
+  assert.match(renameMigration, /task_type in \\('quant\\.analyze','quant\\.universe_scan'\\)/);
   assert.match(migration, /permission_profile_id in \('quant-proposal-only-v1','quant-research-readonly-v1'\)/);
   assert.match(migration, /execute_trade'='false'/);
   assert.match(migration, /paper_trade'='false'/);
