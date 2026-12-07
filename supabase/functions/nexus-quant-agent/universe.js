@@ -4,11 +4,12 @@ const SYMBOL_PATTERN = /^[A-Z0-9]{2,15}USDT$/;
  * Build a bounded Binance USDⓈ-M USDT perpetual universe from public exchange
  * metadata and 24h ticker data. This is a pure selector: it never places orders.
  */
-/** @param {{ exchangeInfo: { symbols: any[] }, tickers: any[], maxSymbols?: number, minQuoteVolumeUsd?: number, excludeSymbols?: string[] }} options */
+/** @param {{ exchangeInfo: { symbols: any[] }, tickers: any[], maxSymbols?: number, offset?: number, minQuoteVolumeUsd?: number, excludeSymbols?: string[] }} options */
 export function selectUsdmPerpetualUniverse({
   exchangeInfo,
   tickers,
   maxSymbols = 50,
+  offset = 0,
   minQuoteVolumeUsd = 5_000_000,
   excludeSymbols = [],
 }) {
@@ -18,6 +19,9 @@ export function selectUsdmPerpetualUniverse({
   if (!Array.isArray(tickers)) throw new Error("BINANCE_24H_TICKER_INVALID");
   if (!Number.isInteger(maxSymbols) || maxSymbols < 1 || maxSymbols > 50) {
     throw new Error("UNIVERSE_LIMIT_INVALID");
+  }
+  if (!Number.isInteger(offset) || offset < 0 || offset > 10000) {
+    throw new Error("UNIVERSE_OFFSET_INVALID");
   }
   if (!Number.isFinite(minQuoteVolumeUsd) || minQuoteVolumeUsd < 0) {
     throw new Error("UNIVERSE_VOLUME_FLOOR_INVALID");
@@ -49,5 +53,5 @@ export function selectUsdmPerpetualUniverse({
 
   return [...bySymbol.values()]
     .sort((a, b) => b.quoteVolumeUsd - a.quoteVolumeUsd || a.symbol.localeCompare(b.symbol))
-    .slice(0, maxSymbols);
+    .slice(offset, offset + maxSymbols);
 }
