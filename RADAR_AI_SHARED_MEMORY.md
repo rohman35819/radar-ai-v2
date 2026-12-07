@@ -41,35 +41,8 @@
 4. Keep Quant automation P0 PR #372 tracked separately; do not bulk-merge develop to main. No live orders or withdrawals.
 5. Follow-up improvement: rotating batches for wider-than-top-100 symbol coverage, multi-timeframe alignment, and persistent alert history only after free-tier resource review.
 
-## 7 Dec 2026 — owner-scoped status forward-ported to develop
-- Branch `fix/nexus-owner-scoped-overview-develop`, code `1fd1de1e`, PR #357 to `develop`. Develop's chat previously mapped registry `42501` to platform-wide `UNAVAILABLE`; it now uses the service-role-only owner-scoped overview RPC and `platform-status.mjs` with the deterministic outage-claim guard. Global owner guard, RLS and grants unchanged; no cross-owner data.
-- Evidence: npm 624/624; disposable PostgreSQL 18.7 full develop chain 40/40 files including new owner-isolation smoke. Exact-head CI passed on the pre-rebase head (`47803639812`/`47803650244`, plus policy/Gitleaks/Trivy); rerun after rebase onto develop `8cbd9687`. No production apply/deploy, agent promotion, order or withdrawal. Next: BOS merges PR #357; production apply/deploy and main PR #356 remain BOS-gated.
-
-## 7 Dec 2026 — evaluation layer connected on develop (code only)
-- Branch `feat/nexus-task-evaluation-v1`, code `9d56576a`, PR #358 to develop. `nexus.evaluations` previously had no writer/reader; now service-role-only `nexus_record_task_evaluation` (lease/fencing, verdict constrained by persisted result status) plus owner-scoped `nexus_task_evaluations` and `nexus_evaluation_report_by_correlation`. Worker records a bounded deterministic rubric after saving a result; chat exposes `evaluation_report`. No new table, no RLS/grant/agent-permission change.
-- Evidence: npm 618/618; disposable PostgreSQL full chain 40/40 including evaluator privilege/verdict/owner-isolation smoke. No production apply/deploy, agent approval, order or withdrawal. Next: exact-head CI, BOS merge, then a separate proposed skill-registry seed if required.
-
-## 7 Dec 2026 — Skill Registry descriptors connected on develop (code only)
-- Branch `feat/nexus-skill-registry-v1`, code `23c258ed`, PR #359 to develop. `nexus.skills` previously had no rows/RPCs; now one read-only approved descriptor per division 01-08 plus service-role-only `nexus_skill_catalog(text)` and NEXUS action `skill_catalog`. Descriptors grant no authority: no agent, RLS, grant, queue or permission change.
-- Evidence: npm 617/617; disposable PostgreSQL full chain 40/40 including 8-division coverage and privilege smoke. No production apply/deploy, agent approval, order or withdrawal.
-
-## 7 Dec 2026 — integration closed in code (all PRs merged)
-- PR #356 merged to main `665e85dd`; #357 `7805d618`, #358 `e1579b67`, #359 `f6db11c` merged to develop after rebase and exact-head green checks. Final merged develop: npm **631/631**, disposable PostgreSQL chain **44/44** (owner-scoped overview, evaluation, skill catalog). All eight divisions now have proposed agent identity, read-only skill descriptor, bounded executor, results/audit and deterministic evaluation in code.
-- Not live: no Supabase production migration/deploy, Edge deployment, agent promotion or routine enablement. Live registry remains Division 04. Trading/order/withdrawal OFF. NEXT: explicit BOS approval to apply migrations 0011-0013 and deploy `nexus-chat`/`nexus-agent-runtime`, then verify a real task evaluation is stored.
-
-## 7 Dec 2026 — governed agent approval gate (code only)
-- Branch `feat/nexus-agent-approval-gate-v1`, code `b687c42b`, PR #361 to develop. All 8 divisions now carry directive alias, description, allowed tasks and validation evidence in `capability_manifest`. Only Division 04 is approved (live quant evidence); 01/02/03/05/06/07/08 remain proposed pending owner decision, with 06/07 prioritized in tests.
-- New private `nexus.owner_subject_registry` starts empty; service-role-only bootstrap/decision/report RPCs, fail-closed `42501` for unknown or second owners, capability/version/transition checks and append-only audit. Chat derives owner from JWT only. No production apply/deploy or agent promotion.
-- Evidence: npm 635/635; disposable PostgreSQL chain 46/46. Next: exact-head CI, merge to develop; production gate activation requires explicit BOS approval. Trading/withdrawal OFF.
-
-## 7 Dec 2026 — activation runbook ready, production still gated
-- PR #361 merged to develop `bdc68d89`. `docs/nexus-production-activation-runbook.md` gives the exact ordered activation path: migrations 0011-0014, Edge deploy, one-time owner bootstrap, owner-only promotion (06/07 first), one safe task + evaluation proof, verification gates, rollback.
-- This session cannot execute it: no Supabase credentials, CLI unusable on Android, no MCP resource. No production apply/deploy/bootstrap/promotion. Until BOS executes it, status is "connected in code, not live".
-
-## 7 Dec 2026 — owner-authorized activation workflow prepared
-- BOS authorized `workflow_dispatch`. Added `.github/workflows/nexus-agent-platform-activation.yml` with actions verify/apply/deploy/rollback, pinned SHA, 11 checksums, `ACTIVATE_AGENT_PLATFORM` confirmation, reason, environment gate and post-deploy `verify_jwt` assertion. No owner_subject input and no agent-promotion call: promotion stays in NEXUS chat.
-- New `20261207_activation_verify.sql` and `20261207_activation_rollback.sql` tested locally: verify 8/1/8/0, rollback removes all activation functions without deleting audit/results. Evidence: npm 639/639, checksum check PASS. Not dispatched. Next: merge, configure secrets and environment reviewers, dispatch verify→apply→deploy, then bootstrap/promote from chat.
-
-## 7 Dec 2026 — activation workflow hardened (no production action)
-- BOS halted activation. Branch `fix/activation-workflow-hardening`: SHA gate now accepts the chosen develop commit (must equal dispatched SHA) while 13 file checksums stay pinned; new read-only `preflight` action; `apply` re-runs preflight to block double apply; 0015 adds administrator `nexus.owner_bootstrap_grant` so a second anonymous session cannot claim BOS (`42501`); reviewer protection rule required in gate.
-- Evidence: npm 642/642; SQL chain 48/48; actionlint clean; 13 checksums OK; scenarios PASS (initial preflight, post-apply verify, double-apply refusal, second-owner refusal, rollback preserves audit/tasks). No dispatch/apply/deploy/bootstrap/promotion. Next: merge then BOS configures environment and secrets.
+## 7 Dec 2026 — Agent Platform and NEXUS governance (compact handoff)
+- PR #356 owner-scoped overview merged to `main` (`665e85dd`); its additive production SQL RPC was still absent at last database verification. Do not weaken the global owner guard or permit cross-owner reads.
+- PRs #357–#359 merged to `develop`: owner-scoped overview integration, task evaluation, and read-only skill catalog for Divisions 01–08. PR #361 added proposed-agent capability manifests, owner bootstrap/decision gates, and an activation runbook/workflow.
+- These multi-division changes are code-only, not live. No production migration, Edge deploy, owner bootstrap, agent promotion, or workflow dispatch has been performed. Production registry remains Division 04; Stage 1, worker budget USD 0, no live orders or withdrawals.
+- Full technical detail and per-PR test history remain in `RADAR_AI_MASTER_CONTEXT.md`; this shared file retains only the current handoff.
