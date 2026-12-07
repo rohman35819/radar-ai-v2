@@ -20,6 +20,11 @@ begin
     true,false,false,1::smallint,1::smallint,0::numeric,
     'ict-scanner-smoke','enable proposal-only ICT scanner smoke'
   );
+
+  -- The disposable migration chain may contain seeded task fixtures; isolate this smoke.
+  update nexus.tasks set status='succeeded',lease_owner=null,lease_expires_at=null,
+    output_ref='ict_scanner_smoke_fixture_reset',updated_at=clock_timestamp()
+   where status in ('queued','claimed','running');
   update nexus.quant_ict_schedule_config
      set enabled=(timeframe='M5')
    where timeframe in ('M5','M15','H1','H4','D1','W1');
