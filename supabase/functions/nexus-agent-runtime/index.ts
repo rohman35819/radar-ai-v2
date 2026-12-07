@@ -337,7 +337,10 @@ Deno.serve(async (req: Request) => {
       if (parsed.schema_version === "ict-universe-scan.v1") {
         const timeframe = typeof parsed.timeframe === "string" ? parsed.timeframe : "";
         const timeframeMeta = ICT_TIMEFRAMES[timeframe as keyof typeof ICT_TIMEFRAMES];
-        if (!timeframeMeta || parsed.max_symbols !== 50) throw new Error("ict_scan_contract_invalid");
+        const closedBarOpenMs = typeof parsed.closed_bar_open === "string" ? Date.parse(parsed.closed_bar_open) : Number.NaN;
+        if (!timeframeMeta || parsed.max_symbols !== 50 || !Number.isFinite(closedBarOpenMs)) {
+          throw new Error("ict_scan_contract_invalid");
+        }
         const [exchangeResponse, tickerResponse] = await Promise.all([
           fetch("https://fapi.binance.com/fapi/v1/exchangeInfo", {
             headers: { accept: "application/json", "cache-control": "no-cache" },
@@ -376,7 +379,16 @@ Deno.serve(async (req: Request) => {
               };
             }
             const candles = parseBinanceKlines(await marketResponse.json());
-            const result = detectIctSetup({ candles, timeframe, now: scannedAtMs });
+            const targetCandle = candles.find((candle) => candle.openTime === closedBarOpenMs);
+            if (!targetCandle || targetCandle.closeTime >= scannedAtMs) {
+              return {
+                symbol: candidate.symbol, status: "STALE", bias: "NEUTRAL",
+                confluenceScore: 0, setupTypes: [], lastPrice: null, closedCandleAt: null,
+                details: { reason: targetCandle ? "SCHEDULED_CANDLE_NOT_CLOSED" : "SCHEDULED_CANDLE_NOT_FOUND" },
+              };
+            }
+            const targetCandles = candles.filter((candle) => candle.openTime <= closedBarOpenMs);
+            const result = detectIctSetup({ candles: targetCandles, timeframe, now: scannedAtMs });
             return {
               symbol: candidate.symbol, status: result.status, bias: result.bias,
               confluenceScore: result.confluenceScore, setupTypes: result.setupTypes,
