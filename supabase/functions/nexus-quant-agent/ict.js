@@ -87,13 +87,13 @@ function findActiveFvg(candles, minimumGap, minimumDisplacement) {
     const third = candles[i + 2];
     const middle = candles[i + 1];
     const displacement = Math.abs(middle.close - middle.open);
-    if (first.high < third.low && third.low - first.high >= minimumGap && displacement >= minimumDisplacement) {
+    if (first.high < third.low && middle.close > middle.open && third.low - first.high >= minimumGap && displacement >= minimumDisplacement) {
       const low = first.high;
       const high = third.low;
       const mitigated = candles.slice(i + 3).some((candle) => overlap(candle, low, high));
       if (!mitigated) return { direction: "BULLISH", low, high, formedAt: third.closeTime ?? third.openTime };
     }
-    if (first.low > third.high && first.low - third.high >= minimumGap && displacement >= minimumGap * 1.5) {
+    if (first.low > third.high && middle.close < middle.open && first.low - third.high >= minimumGap && displacement >= minimumDisplacement) {
       const low = third.high;
       const high = first.low;
       const mitigated = candles.slice(i + 3).some((candle) => overlap(candle, low, high));
