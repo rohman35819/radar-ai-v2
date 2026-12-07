@@ -24,7 +24,8 @@ interface AccountPayload {
     spot?: { balances?: WalletBalance[] };
     futures?: { available?: boolean; wallet_balance?: number; available_balance?: number;
       unrealized_pnl?: number; positions?: Position[]; positions_available?: boolean;
-      positions_error?: string; error?: string };
+      positions_error?: string; error?: string; protection_orders?: Array<{symbol:string;type:string;stop_price:number;status:string;reduce_only:boolean;close_position:boolean}>;
+      protection_orders_available?: boolean; protection_orders_error?: string };
   };
 }
 
