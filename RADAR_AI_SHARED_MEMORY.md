@@ -37,10 +37,12 @@
 - Normal WIP limit is 3 active non-emergency PRs. PR #349 merged to develop; PR #340 and #292 were closed after preserving their unique worker-handoff and APM architecture documents.
 
 ## Next actions
-1. Implement a JWT-verified, single-agent approve/disable RPC/action with capability checks, required reason and audit; keep new agents/charters proposed until BOS uses that gate.
-2. Prepare a reversible production migration/Edge deployment runbook and preflight checks. No production execution without separate BOS approval.
-3. After approval, apply migrations in a controlled sequence, deploy Edge Functions, test each division and recovery path, then consider enabling only explicitly approved observe/propose routines.
-4. Continue Quant result persistence/recovery and authenticated browser E2E. No live orders or withdrawals.
+1. P0 ICT Multi-Timeframe Scanner: validate PR #377 (`feat/quant-universe-worker-db-p0`) exact head. Six timeframes M5/M15/H1/H4/D1/W1; Binance USD-M USDT perpetual universe rotated in batches of 50 with quote volume ≥ USD 5m; ICT BOS/CHoCH, liquidity sweep, displacement FVG, order block, premium/discount and OTE; closed-candle-only.
+2. PR #377 includes the guarded scheduler prerequisite migration #0016 from PR #372 plus ICT persistence/scheduler migration #0017. ICT scheduler runs before the regular Quant scheduler, uses only proposal-stage `quant.analyze`, enforces runtime/kill-switch/agent permissions, per-candle idempotency, max-two active tasks, and per-timeframe universe cursor.
+3. Complete exact-head npm/TS/Deno/Python/PostgreSQL smoke, Gitleaks, Trivy and browser bundle. Fix failures before marking PR ready. No production migration, Supabase Edge deploy or Hostless deployment has been performed.
+4. After PR #372/#377 review and merge to develop, forward-port only the scheduler + ICT scanner slice to a narrow hotfix from main. Do not bulk-merge divergent develop.
+5. Next Quant P0 after scanner: measure signal quality/confluence against historical candles and false-positive rate. Never lower thresholds just to force a trade. Paper worker activation follows only after scanner and signal validation.
+
 
 ## 7 Dec 2026 — owner-scoped status forward-ported to develop
 - Branch `fix/nexus-owner-scoped-overview-develop`, code `1fd1de1e`, PR #357 to `develop`. Develop's chat previously mapped registry `42501` to platform-wide `UNAVAILABLE`; it now uses the service-role-only owner-scoped overview RPC and `platform-status.mjs` with the deterministic outage-claim guard. Global owner guard, RLS and grants unchanged; no cross-owner data.
