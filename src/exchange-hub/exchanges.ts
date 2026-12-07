@@ -113,10 +113,11 @@ function createExchangeService({ env = process.env as Env, fetchImpl = globalThi
       return body;
     };
 
-    const [spotResult, futuresResult, positionsResult, permissionsResult] = await Promise.allSettled([
+    const [spotResult, futuresResult, positionsResult, openOrdersResult, permissionsResult] = await Promise.allSettled([
       signedGet(spotBase, '/api/v3/account'),
       signedGet(futuresBase, '/fapi/v2/account'),
       signedGet(futuresBase, '/fapi/v2/positionRisk'),
+      signedGet(futuresBase, '/fapi/v1/openOrders'),
       signedGet(spotBase, '/sapi/v1/account/apiRestrictions'),
     ]);
     if (spotResult.status === 'rejected') throw spotResult.reason;
