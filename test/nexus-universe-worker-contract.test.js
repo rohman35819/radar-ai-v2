@@ -32,6 +32,7 @@ test('ICT worker scans bounded Binance USD-M candidates with six closed-candle i
   assert.match(runtime, /signal: AbortSignal\.timeout\(8000\)/);
   assert.match(runtime, /mapBounded\(candidates, 10/);
   assert.match(runtime, /nexus_store_ict_universe_scan/);
+  assert.match(runtime, /BINANCE_RATE_LIMITED_COOLDOWN/);
   const ict = read('supabase/functions/nexus-quant-agent/ict.js');
   for (const tf of ['M5','M15','H1','H4','D1','W1']) assert.match(ict, new RegExp(tf + ':'));
   assert.match(ict, /closedCandleAt/);
