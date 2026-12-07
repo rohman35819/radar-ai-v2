@@ -3650,3 +3650,11 @@ BOS memberikan kewenangan tetap kepada AI untuk mengusulkan dan menetapkan tamba
 - Status organisasi live: hanya Divisi 04 Quant Trading Agent yang approved di nexus.agents. Divisi 06/07 punya charter dan arsitektur, tetapi belum menjadi agent terdaftar. Runtime controls terakhir: worker_enabled=true, paused=false, kill_switch=false, autonomy_stage=1, max_concurrency=1, daily_budget_usd=0. Ini bukan bukti 24/7 autonomy.
 - Safety: Rp0; no paid resources; no secret; no order, live trading or withdrawal. Owner-scoped RPC privilege boundary and legacy guard unchanged.
 - NEXT: jalankan exact-head CI dan review patch; merge ke main sesuai branch policy; deploy seluruh file nexus-chat v31-compatible ke Supabase; verify deployed source includes context injection; kemudian lakukan fresh BOS chat E2E dengan pesan pembuka sederhana dan pertanyaan project/division. Setelah lulus, tutup PR #379 sebagai superseded oleh patch yang lebih lengkap atau update dengan bukti final. Jangan mengklaim offline autonomy aktif.
+
+
+## 250. DIVISI 06/07 KNOWLEDGE BASE RECONCILIATION — 8 DESEMBER 2026
+
+- Supabase migration data nexus_current_division_charters_20261208 berhasil diterapkan. Dua charter lama yang berisi status stale ditandai superseded: Divisi 06 ID b045eacf-e2e5-477a-881d-f6c5d6867a73 dan Divisi 07 ID 96dc56f5-0633-4ae3-9a9a-72780f5d8379.
+- Diganti dengan charter current: Divisi 06 ID df3c7b68-4b13-4653-9767-93e8348d4758 dan Divisi 07 ID f9ce71f1-1f92-41da-a0f3-42cd55d17c75. Keduanya memuat status produksi aktual, batas Stage 1, queue/worker contract, dan backlog masing-masing.
+- Query public.nexus_retrieve_knowledge('shared','',20) sekarang mengembalikan lima dokumen aktif: brief inti, charter 06, charter 07, kebijakan biaya/Quant, identitas RADAR AI. Catatan worker-OFF dan charter lama tidak lagi muncul sebagai pengetahuan current.
+- PR #380 diperbarui agar mempertahankan empat action yang hanya ada di main (quant_task_status, quant_analyze, exchange_preflight_status, exchange_preflight) sekaligus action orchestration tambahan yang sudah live v31. Exact-head CI terbaru masih berjalan; production Edge Function belum diganti.
