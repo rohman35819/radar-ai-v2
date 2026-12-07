@@ -16,7 +16,7 @@ test('Quant page exposes six ICT timeframe groups and the live result host', () 
 test('ICT UI uses the existing anonymous NEXUS session and authenticated read-only action', () => {
   const ui = read('public/quant-ict.js');
   assert.match(ui, /radar-nexus-auth-session-v1/);
-  assert.match(ui, /auth\/v1\/signup/);
+  assert.match(ui, /authRequest\('signup'/);
   assert.match(ui, /action: 'quant_ict_scanner'/);
   assert.match(ui, /'Authorization': 'Bearer '/);
   assert.doesNotMatch(ui, /apiSecret|secretKey|placeOrder|withdraw/i);
@@ -35,7 +35,7 @@ test('ICT scheduler and persistence are service-role only and proposal-only', ()
   assert.match(sql, /nexus_enqueue_due_ict_scan_tasks/);
   assert.match(sql, /nexus_store_ict_universe_scan/);
   assert.match(sql, /nexus_get_quant_ict_scanner/);
-  assert.match(sql, /permission_profile_id='quant-proposal-only-v1'/);
+  assert.match(sql, /permission_profile_id in \('quant-proposal-only-v1','quant-research-readonly-v1'\)/);
   assert.match(sql, /execute_trade'='false'/);
   assert.match(sql, /withdraw'='false'/);
   assert.match(sql, /from public,anon,authenticated/);
