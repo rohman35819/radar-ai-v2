@@ -1,0 +1,244 @@
+name: NEXUS Agent Platform activation (owner-dispatched)
+
+# Owner-authored, narrowly scoped activation of the already-tested Agent
+# Platform layer. This workflow does NOT promote agents, enable routines,
+# enable trading, submit orders, permit withdrawals, change RLS/grants, or
+# accept an owner identity from input. Agent promotion remains a JWT-verified
+# NEXUS chat action guarded by nexus.owner_subject_registry.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'verify = read-only checks; apply = migrations; deploy = Edge Functions; rollback = reverse migration/deploy'
+        required: true
+        type: choice
+        default: verify
+        options:
+          - verify
+          - apply
+          - deploy
+          - rollback
+      expected_sha:
+        description: 'Must exactly equal the pinned source SHA below'
+        required: true
+        type: string
+      confirmation:
+        description: 'Type ACTIVATE_AGENT_PLATFORM for apply / deploy / rollback'
+        required: false
+        type: string
+      reason:
+        description: 'Bounded audit reason (10-500 chars) for any mutating action'
+        required: false
+        type: string
+      rollback_sha:
+        description: 'Only for rollback: deployed source SHA to restore'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+environment: production-activation
+
+concurrency:
+  group: nexus-agent-platform-activation
+  cancel-in-progress: false
+
+env:
+  PINNED_SHA: cf7354b027b1e94b3ef921de63d3ac939b4bcb8a
+
+jobs:
+  gate:
+    name: Owner gate and source integrity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Enforce dispatch ref, exact SHA, confirmation and reason
+        env:
+          ACTION: ${{ inputs.action }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+          REASON: ${{ inputs.reason }}
+          ROLLBACK_SHA: ${{ inputs.rollback_sha }}
+          REF: ${{ github.ref }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          if [ "$REF" != "refs/heads/develop" ]; then
+            echo "Activation must be dispatched from develop"; exit 1
+          fi
+          if [ "$EXPECTED_SHA" != "$PINNED_SHA" ]; then
+            echo "expected_sha does not match pinned source"; exit 1
+          fi
+          HEAD_SHA=$(git rev-parse HEAD)
+          if [ "$HEAD_SHA" != "$PINNED_SHA" ]; then
+            echo "checkout SHA does not match pinned source"; exit 1
+          fi
+          case "$ACTION" in
+            verify) ;;
+            apply|deploy|rollback)
+              if [ "$CONFIRMATION" != "ACTIVATE_AGENT_PLATFORM" ]; then
+                echo "Missing explicit activation confirmation"; exit 1
+              fi
+              if [ ${#REASON} -lt 10 ] || [ ${#REASON} -gt 500 ]; then
+                echo "Reason must be 10-500 characters"; exit 1
+              fi
+              ;;
+            *) echo "Unsupported action"; exit 1 ;;
+          esac
+          if [ "$ACTION" = "rollback" ]; then
+            if ! printf '%s' "$ROLLBACK_SHA" | grep -Eq '^[0-9a-f]{40}$'; then
+              echo "rollback_sha must be a 40-char commit SHA"; exit 1
+            fi
+          fi
+          echo "Owner gate passed for action=$ACTION actor=$ACTOR sha=$HEAD_SHA"
+
+      - name: Verify pinned file checksums
+        run: |
+          set -euo pipefail
+          cat <<'SUMS' | sha256sum --check --strict
+          26f90ee6ac562f429148a47bd262c7a6e5d39b765c701d40909ca3e9085f972e  supabase/nexus-migrations/20261207_0011_nexus_owner_scoped_platform_overview.sql
+          2d12e37f38fd3c18af5d21a2216dab5b41feb48102bf034ce95adf2902c5f4a9  supabase/nexus-migrations/20261207_0012_nexus_task_evaluation.sql
+          b026416a71a828402a63b6d25ec630079dc22546a23897294242cd2d3a8cd2b2  supabase/nexus-migrations/20261207_0013_nexus_skill_registry.sql
+          eacd3c0bc189b6c6948fc46c7058259ed92bce9b2b2346934fb71ce9072b34a9  supabase/nexus-migrations/20261207_0014_nexus_agent_approval_gate.sql
+          a7fad483560237f8144510f9ce0850fa6829ebaf2a53d59952d134281792c1e2  supabase/functions/nexus-chat/index.ts
+          e161115958e032faf186356d425022cf67e558e36a666796eaf87b55f9942f27  supabase/functions/nexus-chat/platform-status.mjs
+          2be74191d05583ff72b2e7bfe8f991c80f618de7459aa904182132e23d3a8b5c  supabase/functions/nexus-agent-runtime/index.ts
+          dfddcc6202ce5fdc48bc2421a9341b374227b78d10743325b5f89b7ced67d6ee  supabase/functions/nexus-agent-runtime/task-evaluation.mjs
+          18ef0c816fbb266a779da3b6e75057094b4347085b3cf1b03343fab114f92757  supabase/functions/nexus-agent-runtime/division-executors.mjs
+          bceb38151c793f68f5d63bad9b791968e345084c820de584d5d223a77f8c8aa0  supabase/nexus-migrations/20261207_activation_verify.sql
+          ca5707796ef840b341aec94e7cd25b6f3cf169e9b7b87ebf4ec75599f46ebfcb  supabase/nexus-migrations/20261207_activation_rollback.sql
+          SUMS
+
+      - name: Confirm required secrets are configured
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          set -euo pipefail
+          for name in DB_URL TOKEN REF; do
+            if [ -z "${!name}" ]; then echo "Missing required secret: $name"; exit 1; fi
+          done
+          echo "Required secrets are present (values not printed)"
+
+  verify:
+    name: Read-only production verification
+    needs: gate
+    if: ${{ inputs.action == 'verify' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install PostgreSQL client
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client >/dev/null
+      - name: Run read-only NEXUS verification SQL
+        env:
+          PGURL: ${{ secrets.SUPABASE_DB_URL }}
+        run: psql "$PGURL" -v ON_ERROR_STOP=1 -f supabase/nexus-migrations/20261207_activation_verify.sql
+
+  apply:
+    name: Apply additive Agent Platform migrations
+    needs: gate
+    if: ${{ inputs.action == 'apply' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install PostgreSQL client
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client >/dev/null
+      - name: Record pre-change schema checksum (no data export)
+        env:
+          PGURL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          pg_dump "$PGURL" --schema-only --no-owner --no-privileges -n nexus -f "$RUNNER_TEMP/nexus-schema-before.sql"
+          sha256sum "$RUNNER_TEMP/nexus-schema-before.sql" | awk '{print "pre_change_nexus_schema_sha256=" $1}' | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Apply migrations in pinned order
+        env:
+          PGURL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          for file in \
+            supabase/nexus-migrations/20261207_0011_nexus_owner_scoped_platform_overview.sql \
+            supabase/nexus-migrations/20261207_0012_nexus_task_evaluation.sql \
+            supabase/nexus-migrations/20261207_0013_nexus_skill_registry.sql \
+            supabase/nexus-migrations/20261207_0014_nexus_agent_approval_gate.sql; do
+            echo "Applying $file"
+            psql "$PGURL" -v ON_ERROR_STOP=1 -f "$file"
+          done
+      - name: Verify post-apply invariant
+        env:
+          PGURL: ${{ secrets.SUPABASE_DB_URL }}
+        run: psql "$PGURL" -v ON_ERROR_STOP=1 -f supabase/nexus-migrations/20261207_activation_verify.sql
+
+  deploy:
+    name: Deploy NEXUS Edge Functions
+    needs: gate
+    if: ${{ inputs.action == 'deploy' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Deploy pinned functions with JWT verification preserved
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          set -euo pipefail
+          npx --yes supabase@2.49.1 functions deploy nexus-chat --project-ref "$PROJECT_REF"
+          npx --yes supabase@2.49.1 functions deploy nexus-agent-runtime --project-ref "$PROJECT_REF"
+      - name: Verify deployed functions keep JWT verification
+        env:
+          TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          set -euo pipefail
+          curl -fsS -H "Authorization: Bearer $TOKEN" \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/functions" \
+            -o "$RUNNER_TEMP/functions.json"
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const rows = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/functions.json', 'utf8'));
+          const list = Array.isArray(rows) ? rows : (rows.data ?? []);
+          for (const name of ['nexus-chat', 'nexus-agent-runtime']) {
+            const f = list.find((x) => x.slug === name || x.name === name);
+            if (!f) throw new Error('function missing: ' + name);
+            if (f.verify_jwt !== true) throw new Error('verify_jwt disabled: ' + name);
+            if (f.status && f.status !== 'ACTIVE') throw new Error('function not active: ' + name);
+            console.log(name + ' verified: verify_jwt=true status=' + (f.status ?? 'unknown'));
+          }
+          NODE
+
+  rollback:
+    name: Rollback activation (owner-dispatched)
+    needs: gate
+    if: ${{ inputs.action == 'rollback' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install PostgreSQL client
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client >/dev/null
+      - name: Restore prior Edge Function sources and redeploy
+        env:
+          ROLLBACK_SHA: ${{ inputs.rollback_sha }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          set -euo pipefail
+          git checkout "$ROLLBACK_SHA" -- supabase/functions/nexus-chat supabase/functions/nexus-agent-runtime
+          npx --yes supabase@2.49.1 functions deploy nexus-chat --project-ref "$PROJECT_REF"
+          npx --yes supabase@2.49.1 functions deploy nexus-agent-runtime --project-ref "$PROJECT_REF"
+      - name: Reverse Agent Platform database layer
+        env:
+          PGURL: ${{ secrets.SUPABASE_DB_URL }}
+        run: psql "$PGURL" -v ON_ERROR_STOP=1 -f supabase/nexus-migrations/20261207_activation_rollback.sql

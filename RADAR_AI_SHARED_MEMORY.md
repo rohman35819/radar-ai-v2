@@ -66,3 +66,7 @@
 ## 7 Dec 2026 — activation runbook ready, production still gated
 - PR #361 merged to develop `bdc68d89`. `docs/nexus-production-activation-runbook.md` gives the exact ordered activation path: migrations 0011-0014, Edge deploy, one-time owner bootstrap, owner-only promotion (06/07 first), one safe task + evaluation proof, verification gates, rollback.
 - This session cannot execute it: no Supabase credentials, CLI unusable on Android, no MCP resource. No production apply/deploy/bootstrap/promotion. Until BOS executes it, status is "connected in code, not live".
+
+## 7 Dec 2026 — owner-authorized activation workflow prepared
+- BOS authorized `workflow_dispatch`. Added `.github/workflows/nexus-agent-platform-activation.yml` with actions verify/apply/deploy/rollback, pinned SHA, 11 checksums, `ACTIVATE_AGENT_PLATFORM` confirmation, reason, environment gate and post-deploy `verify_jwt` assertion. No owner_subject input and no agent-promotion call: promotion stays in NEXUS chat.
+- New `20261207_activation_verify.sql` and `20261207_activation_rollback.sql` tested locally: verify 8/1/8/0, rollback removes all activation functions without deleting audit/results. Evidence: npm 639/639, checksum check PASS. Not dispatched. Next: merge, configure secrets and environment reviewers, dispatch verify→apply→deploy, then bootstrap/promote from chat.
