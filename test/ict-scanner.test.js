@@ -60,6 +60,27 @@ test('does not claim a trade signal from neutral structure with no ICT confluenc
   assert.equal(result.confluenceScore, 0);
 });
 
+test('detects a displacement-backed bullish FVG without forcing a trade signal', () => {
+  const now = 2_000_000_000_000;
+  const candles = candlesFrom(Array(80).fill(100), 300000, now);
+  candles[77] = { ...candles[77], open: 100, high: 100.2, low: 99.8, close: 100.1 };
+  candles[78] = { ...candles[78], open: 100.1, high: 111, low: 100, close: 110 };
+  candles[79] = { ...candles[79], open: 110, high: 111.5, low: 110.5, close: 111 };
+  const result = detectIctSetup({ candles, timeframe: 'M5', now });
+  assert.equal(result.fvg.direction, 'BULLISH');
+  assert.equal(result.status, 'NO_SIGNAL');
+});
+
+test('rejects a tiny gap without sufficient displacement as an ICT FVG', () => {
+  const now = 2_000_000_000_000;
+  const candles = candlesFrom(Array(80).fill(100), 300000, now);
+  candles[77] = { ...candles[77], open: 100, high: 100.2, low: 99.8, close: 100.1 };
+  candles[78] = { ...candles[78], open: 100.1, high: 100.3, low: 100, close: 100.11 };
+  candles[79] = { ...candles[79], open: 100.12, high: 100.5, low: 100.25, close: 100.3 };
+  const result = detectIctSetup({ candles, timeframe: 'M5', now });
+  assert.equal(result.fvg, null);
+});
+
 test('score is explicitly a heuristic, not a probability', () => {
   const now = 2_000_000_000_000;
   const result = detectIctSetup({ candles: candlesFrom(Array.from({ length: 80 }, (_, i) => 10 + i * 0.02), 300000, now), timeframe: 'M5', now });
