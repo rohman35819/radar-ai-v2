@@ -344,7 +344,7 @@ if(action==="quant_task_status"){
   }
   : baseSnapshot;
  const {data:knowledge}=await db.rpc("nexus_retrieve_knowledge",{p_namespace:"shared",p_query:"",p_limit:20});
- const {data:projectMemory}=await db.rpc("nexus_retrieve_memory",{p_owner_subject:"project:radar-ai-v2",p_scope:"project",p_scope_id:"radar-ai-v2",p_query:content,p_limit:4,p_include_confidential:false});
+ const {data:projectMemory}=await db.rpc("nexus_retrieve_memory",{p_owner_subject:"project:radar-ai-v2",p_scope:"project",p_scope_id:"radar-ai-v2",p_query:"",p_limit:10,p_include_confidential:false});
  const {data:userMemory}=await db.rpc("nexus_retrieve_memory",{p_owner_subject:owner,p_scope:"user",p_scope_id:owner,p_query:content,p_limit:4,p_include_confidential:true});
  const memory=[...(projectMemory??[]),...(userMemory??[])];
  const memoryContext=memory.map((m:{memory_type:string;scope:string;scope_id:string;source_ref:string;source_revision:string;verified_at:string;content:string})=>"Type: "+m.memory_type+" | Scope: "+m.scope+"/"+m.scope_id+"\nSource: "+m.source_ref+" @ "+(m.source_revision??"unversioned")+" | Verified: "+(m.verified_at??"unknown")+"\n"+m.content.slice(0,3000)).join("\n\n");
