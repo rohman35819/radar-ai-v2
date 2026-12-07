@@ -16,6 +16,8 @@ declare
   v_results jsonb;
   v_scan_id uuid;
   v_retry_id uuid;
+  v_bar_open timestamptz;
+  v_expected_close timestamptz;
   v_read jsonb;
 begin
   perform public.nexus_set_runtime_controls(
@@ -109,10 +111,12 @@ begin
   select jsonb_agg(jsonb_build_object(
     'symbol','COIN'||lpad(i::text,2,'0')||'USDT','rank',i,'quoteVolumeUsd',10000000
   ) order by i) into v_candidates from generate_series(1,50) i;
+  v_bar_open:=(v_task.input_ref::jsonb->>'closed_bar_open')::timestamptz;
+  v_expected_close:=v_bar_open+interval '5 minutes'-interval '1 millisecond';
   select jsonb_agg(jsonb_build_object(
     'symbol','COIN'||lpad(i::text,2,'0')||'USDT','status','SIGNAL_READY','bias','BULLISH',
     'confluenceScore',65,'setupTypes',jsonb_build_array('BOS_BULLISH','BULLISH_FVG'),
-    'lastPrice',1.25,'closedCandleAt',to_char(clock_timestamp() at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+    'lastPrice',1.25,'closedCandleAt',to_char(v_expected_close at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
     'details',jsonb_build_object('entryZone',jsonb_build_object('low',1.2,'high',1.3))
   ) order by i) into v_results from generate_series(1,50) i;
 
