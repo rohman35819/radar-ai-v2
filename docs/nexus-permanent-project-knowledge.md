@@ -64,7 +64,7 @@ Every chat must inject all approved, non-expired shared knowledge documents, ind
 Mission: build and govern the NEXUS execution substrate for safe, bounded work and eventual offline progress. Scope includes agent registry and typed capability manifests; task admission/routing; durable queue; orchestrator; workers/scheduler; division communication; permission profiles; audit; budget; pause/kill switch; retries, leases/fencing and recovery; owner approval workflow.
 
 Production baseline verified 8 December 2026:
-- nexus-chat ACTIVE v31; nexus-agent-runtime ACTIVE v20; nexus-scheduled-worker ACTIVE v15; agent-platform-overview ACTIVE v1. ACTIVE endpoint status alone does not prove continuous scheduled execution.
+- nexus-chat ACTIVE v32; nexus-agent-runtime ACTIVE v20; nexus-scheduled-worker ACTIVE v15; agent-platform-overview ACTIVE v1. ACTIVE endpoint status alone does not prove continuous scheduled execution.
 - nexus.agents contains one approved agent: Division 04 Quant Trading Agent v1.0.0. Orchestration APIs and division role definitions do not mean other divisions are registered agents.
 - runtime_controls: worker_enabled=true, paused=false, kill_switch=false, autonomy_stage=1, max_concurrency=1, daily_budget_usd=0. Stage 1 is bounded observe/propose only.
 - Worker allowlist: system.healthcheck, knowledge.ingest and quant.analyze. Queue processing uses claim/start/heartbeat/finish with lease fencing. No arbitrary shell, automatic merge/deploy, live order or withdrawal capability is authorized.
