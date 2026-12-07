@@ -137,7 +137,7 @@ begin
   v_input:=jsonb_build_object('schema_version','ict-universe-scan.v1','timeframe',v_schedule.timeframe,
    'max_symbols',50,'universe_offset',v_schedule.universe_offset,'min_quote_volume_usd',5000000,'source','nexus.quant.ict.scheduler',
    'closed_bar_open',to_char(v_bar_open at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"'))::text;
-  v_task_id:=public.nexus_enqueue_task('quant.analyze','system:ict-scanner',v_key,v_input,v_schedule.priority);
+  v_task_id:=public.nexus_enqueue_task('quant.analyze'::text,'system:ict-scanner'::text,v_key::text,v_input::text,v_schedule.priority::smallint);
   v_enqueued:=v_enqueued+1;
   v_items:=v_items||jsonb_build_array(jsonb_build_object('task_id',v_task_id,'timeframe',v_schedule.timeframe,
    'closed_bar_open',to_char(v_bar_open at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"')));
