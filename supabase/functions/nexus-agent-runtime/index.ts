@@ -338,7 +338,7 @@ Deno.serve(async (req: Request) => {
         const timeframe = typeof parsed.timeframe === "string" ? parsed.timeframe : "";
         const timeframeMeta = ICT_TIMEFRAMES[timeframe as keyof typeof ICT_TIMEFRAMES];
         const closedBarOpenMs = typeof parsed.closed_bar_open === "string" ? Date.parse(parsed.closed_bar_open) : Number.NaN;
-        if (!timeframeMeta || parsed.max_symbols !== 50 || !Number.isFinite(closedBarOpenMs)) {
+        if (!timeframeMeta || parsed.max_symbols !== 5 || !Number.isFinite(closedBarOpenMs)) {
           throw new Error("ict_scan_contract_invalid");
         }
         const [exchangeResponse, tickerResponse] = await Promise.all([
@@ -354,7 +354,7 @@ Deno.serve(async (req: Request) => {
         if (!exchangeResponse.ok || !tickerResponse.ok) throw new Error("binance_public_market_unavailable");
         const [exchangeInfo, tickers] = await Promise.all([exchangeResponse.json(), tickerResponse.json()]);
         const candidates = selectUsdmPerpetualUniverse({
-          exchangeInfo, tickers, maxSymbols: 50,
+          exchangeInfo, tickers, maxSymbols: 5,
           offset: Number.isInteger(parsed.universe_offset) ? Number(parsed.universe_offset) : 0,
           minQuoteVolumeUsd: 5000000,
         }).map((candidate, index) => ({ ...candidate, rank: index + 1 }));
@@ -418,7 +418,7 @@ Deno.serve(async (req: Request) => {
           p_scanned_at: scannedAt,
           p_exchange_metadata: {
             exchange: "binance_usdm", source: "public_rest", volume_window: "24h",
-            min_quote_volume_usd: 5000000, universe_limit: 50,
+            min_quote_volume_usd: 5000000, universe_limit: 5,
             timeframe, interval: timeframeMeta.interval, kline_limit: 120,
             universe_offset: Number.isInteger(parsed.universe_offset) ? Number(parsed.universe_offset) : 0,
           },
