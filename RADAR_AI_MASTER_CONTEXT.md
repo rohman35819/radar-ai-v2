@@ -3637,3 +3637,14 @@ BOS memberikan kewenangan tetap kepada AI untuk mengusulkan dan menetapkan tamba
 - Safety: Rp0; no paid service; no secret; no order, Testnet/live trading or withdrawal; no global owner-guard change; no cross-owner data exposure; no destructive migration or production data change.
 - Rollback: revert the commit, revoke/drop the new function and restore the previous `nexus-chat` RPC call. No table/RLS change to roll back.
 - NEXT TASK (owner-gated): after exact-head CI green and review, merge PR #356 to `main`; then apply the additive migration to `radar-nexus-core` and deploy `nexus-chat` including `platform-status.mjs`, and verify a fresh BOS session returns `VERIFIED / OWNER_SCOPED`. Separately, forward-port to `develop` and, under explicit BOS approval, apply the already-tested multi-division migration PR #346 plus Edge Functions to production before claiming all divisions are live. Live orders and withdrawals remain OFF.
+
+
+## 2026-12-07 — Binance Futures PnL display (PR #370)
+- Source branch: `feat/binance-futures-pnl-display`; draft PR #370 targets `main` because the active Exchange Hub TypeScript sources/artifacts are present on main but absent from current `develop` tree. Do not merge until branch strategy is reconciled.
+- Changed: `src/exchange-hub/exchanges.ts`, `src/exchange-hub/trading.ts`, generated `lib/exchanges.js`, generated `public/trading.js`.
+- Position payload now includes ROI percentage (based on Binance `positionInitialMargin`, fallback notional/leverage), margin, notional, liquidation price, leverage, and isolated/cross mode; UI adds matching columns.
+- Tests were NOT run in this session (no repository checkout/runtime). CI is required.
+- P0 blocker: private account GET route still lacks owner/admin authorization. Rate limiting is not authentication. Do not merge/deploy until owner-only auth is implemented and tested.
+- Not implemented yet: realized PnL/income history, commissions, funding, TP/SL order discovery, durable trade journal, WebSocket/User Data Stream, reconnect/backfill.
+- No production deploy, database migration, order, transfer, or withdrawal action performed.
+- NEXT: resolve safe owner-session auth for account endpoints; then add tests and implement open TP/SL discovery + realized income history, fees/funding, and persistent journal.
