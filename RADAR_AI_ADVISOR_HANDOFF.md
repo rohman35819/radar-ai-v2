@@ -287,3 +287,19 @@ Snapshot yang diverifikasi pada 22 November 2026:
 - Corrective task `71786cd7-33e7-41ac-985b-21dee1b52b9d` succeeded through Cron→Queue→Worker→Quant Agent with exact input ACTUSDT/M15. Result: NO_SIGNAL/NEUTRAL; composite alpha 0.2488; risk filter 0.3673; blockers direction unconfirmed, risk filter rejected, order-book liquidity rejected; no trade plan/order.
 - Chat page polls queued tasks while open; no push exists when the page is closed. Browser-session click-through and durable result persistence remain unverified/incomplete.
 - NEXT: (1) authenticated BOS browser E2E of direct ACTUSDT/M15 chat dispatch and result render; (2) persist async result messages; (3) add task status recovery. Live trading OFF, withdrawals prohibited; no order credentials or order dispatch added.
+
+
+## 8 December 2026 — NEXUS knowledge continuity hotfix
+
+- Lead: Divisi 07 Knowledge & Memory Systems; support: Divisi 06 Agent Platform & Automation, Divisi 04 AI Intelligence, Divisi 05 QA.
+- Root cause: nexus-chat built shared knowledge context but did not inject it into the provider messages. Retrieval was filtered by the entire user message and limited to five docs; simple first messages did not retrieve project knowledge.
+- Production DB action: applied nexus_permanent_project_brief_20261208; brief ID af52ac4d-422a-4f33-a785-c4969df8a5fb approved. Superseded outdated 28 Nov runtime status doc. Retrieval query with empty string and limit 20 returned five approved/non-expired docs.
+- Code: branch hotfix/nexus-persistent-project-context-20261208; patch starts from deployed v31 source to preserve production-only action handlers; syncs deployed quant request parser; injects shared knowledge and owner-scoped memory into each model request; fixes division-registration prompt claim; adds source-level regression test and durable docs.
+- Not yet complete: exact-head CI, merge, Supabase nexus-chat deploy, deployed-source verification, authenticated BOS fresh-chat E2E. Do not claim NEXUS new sessions are fixed until these pass.
+- Current production registry: one approved agent only, Division 04 Quant Trading Agent. Divisions 06/07 remain architecture/charter scopes, not registered agents. Live trading and withdrawals OFF.
+- NEXT: finish CI/review, merge/deploy, then test a brand-new NEXUS chat beginning with a generic greeting and ask it to summarize RADAR identity, division roles, live registry, budget and safety gates. Confirm it cites current facts and does not hallucinate registrations.
+
+- 8 Dec 2026 follow-up: production knowledge migration nexus_current_division_charters_20261208 superseded stale Divisi 06/07 docs and inserted current approved charters (D06 df3c7b68-4b13-4653-9767-93e8348d4758; D07 f9ce71f1-1f92-41da-a0f3-42cd55d17c75). Empty-query shared retrieval now returns five current approved/non-expired docs. PR #380's live-v31 code was merged with the four main-only Quant/Exchange actions preserved. CI/deploy/E2E remain pending.
+
+
+- 8 Dec 2026 follow-up: five stale project memory records from 28 Nov superseded and replaced by six current approved records: identity 4bef7410-cdd4-4edd-abb1-94c28f6337d0; D06 e9805451-6ccd-44eb-ac81-c18a2ad0cad1; D07 7d49017d-7c2e-4c5c-a330-98632b4af312; policy 31ee32ef-25a3-472a-b1cc-c3154cc1ffdd; risk 5c06e6bd-2b59-4513-a668-027646f0bcc3; active handoff 4c87202b-60a4-4d09-a0c7-5d6d4a080efa. Empty-query project memory returns six current records; user memory remains authenticated-owner-scoped and query-filtered.
