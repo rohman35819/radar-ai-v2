@@ -36,7 +36,7 @@ Deno.serve(async(req:Request)=>{
  if(action==="quant_ict_scanner"){
   const timeframe=typeof body.timeframe==="string"?body.timeframe:"M5";
   if(!["M5","M15","H1","H4","D1","W1"].includes(timeframe))return reply({error:"invalid_ict_timeframe"},400);
-  const limit=typeof body.limit==="number"?Math.max(1,Math.min(50,Math.floor(body.limit))):50;
+  const limit=typeof body.limit==="number"?Math.max(1,Math.min(500,Math.floor(body.limit))):50;
   const {data,error}=await db.rpc("nexus_get_quant_ict_scanner",{p_timeframe:timeframe,p_limit:limit});
   if(error)return reply({error:"quant_ict_scanner_unavailable"},503);
   return reply({scanner:data??null});
