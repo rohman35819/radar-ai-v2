@@ -285,6 +285,8 @@ if(action==="quant_task_status"){
  const conversationId=row.conversation_id as string;const userSequenceNo=Number(row.user_sequence_no);const prior=Array.isArray(row.prior_messages)?row.prior_messages:[];
  const quantRequest=extractQuantRequest(content,prior as Array<{role:string;content:string}>);
  const quantRunRequested=quantRequest.shouldDispatch;
+ let quantTaskId:string|null=null;
+ let quantTaskStatus:string|null=null;
  let quantDispatchEvidence="";
  if(quantRunRequested){
   const symbol=quantRequest.symbol!;
@@ -302,6 +304,7 @@ if(action==="quant_task_status"){
    if(enqueueError||typeof taskId!=="string"){
     quantDispatchEvidence="NOT DISPATCHED: queue rejected the Quant analysis request.";
    }else{
+    quantTaskId=taskId;
     quantDispatchEvidence="QUEUED task "+taskId+" for "+symbol+" "+timeframe+".";
     try{
      const tick=await fetch(url+"/functions/v1/nexus-agent-runtime",{
@@ -318,6 +321,8 @@ if(action==="quant_task_status"){
     }catch{
      quantDispatchEvidence="QUEUED task "+taskId+"; immediate worker trigger timed out, scheduled worker will retry.";
     }
+    const {data:task,error:statusError}=await db.rpc("nexus_get_task_status",{p_owner_subject:owner,p_task_id:taskId});
+    quantTaskStatus=statusError||!task?"unknown":String(task.status);
    }
   }
  }
@@ -366,5 +371,5 @@ if(action==="quant_task_status"){
  const answer=guardPlatformClaims(providerResult.answer,platformSnapshot);
  const {data:saved,error:saveError}=await db.rpc("nexus_complete_chat",{p_owner_subject:owner,p_conversation_id:conversationId,p_user_sequence_no:userSequenceNo,p_answer:answer});
  if(saveError||saved!==true)return reply({error:"assistant_reply_persist_failed",conversation_id:conversationId},500);
- return reply({conversation_id:conversationId,provider:providerResult.provider,model:providerResult.model,provider_attempts:providerResult.attempts,answer,knowledge_items_used:knowledge?.length??0,memory_items_used:memory.length});
+ return reply({conversation_id:conversationId,provider:providerResult.provider,model:providerResult.model,provider_attempts:providerResult.attempts,answer,...(quantTaskId?{quant_task_id:quantTaskId,quant_task_status:quantTaskStatus}:{}),knowledge_items_used:knowledge?.length??0,memory_items_used:memory.length});
 });
