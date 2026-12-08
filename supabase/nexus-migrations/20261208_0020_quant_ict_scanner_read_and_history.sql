@@ -36,7 +36,7 @@ begin
   limit 1;
 
   select coalesce(jsonb_agg(jsonb_build_object(
-    'symbol',latest.symbol,'status',latest.status,'bias',latest.bias,
+    'symbol',latest.symbol,'timeframe',p_timeframe,'status',latest.status,'bias',latest.bias,
     'confluence_score',latest.confluence_score,'setup_types',latest.setup_types,
     'last_price',latest.last_price,'closed_candle_at',latest.closed_candle_at,
     'details',latest.details,'scan_id',latest.scan_id,'scanned_at',latest.scanned_at

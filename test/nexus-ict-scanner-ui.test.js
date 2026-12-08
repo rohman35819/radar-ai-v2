@@ -32,6 +32,18 @@ test('NEXUS read action is authenticated, timeframe allowlisted and bounded', ()
   assert.match(edge, /Math\.min\(500/);
 });
 
+test('ICT card reports timeframe, structure, stale/failed reason and provenance', () => {
+  const ui = read('public/quant-ict.js');
+  const edge = read('supabase/functions/nexus-chat/index.ts');
+  const migration = read('supabase/nexus-migrations/20261208_0020_quant_ict_scanner_read_and_history.sql');
+  assert.match(ui, /String\(item\.timeframe \|\| activeTimeframe\)/);
+  assert.match(ui, /structure\.dealingRange\?\.location/);
+  assert.match(ui, /'Alasan data: ' \+ String\(details\.reason\)/);
+  assert.match(ui, /' siklus tersimpan · jendela '/);
+  assert.match(edge, /action==="quant_ict_scanner"/);
+  assert.match(migration, /'symbol',latest\.symbol,'timeframe',p_timeframe/);
+});
+
 test('ICT UI exposes bounded scan history from an authenticated read-only action', () => {
   const html = read('public/quant.html');
   const ui = read('public/quant-ict.js');

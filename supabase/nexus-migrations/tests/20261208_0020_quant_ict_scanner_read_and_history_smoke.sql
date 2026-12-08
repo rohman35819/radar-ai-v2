@@ -38,7 +38,9 @@ begin
   v_read:=public.nexus_get_quant_ict_scanner('M5',500);
   if jsonb_array_length(v_read->'results')<>2
     or (v_read->>'signal_count')::integer<>0
-    or v_read->>'scan_id'<>v_new_scan::text then
+    or v_read->>'scan_id'<>v_new_scan::text
+    or exists (select 1 from jsonb_array_elements(v_read->'results') item
+      where item->>'timeframe' is distinct from 'M5') then
     raise exception 'latest-per-symbol read failed: %',v_read;
   end if;
   if not exists (select 1 from jsonb_array_elements(v_read->'results') item

@@ -136,7 +136,7 @@
     const direction = node('span', 'ict-direction ' + (item.bias === 'BULLISH' ? 'bullish' : item.bias === 'BEARISH' ? 'bearish' : 'neutral'),
       item.bias === 'BULLISH' ? 'BULLISH' : item.bias === 'BEARISH' ? 'BEARISH' : 'NETRAL');
     const state = node('span', 'ict-state ' + String(item.status || 'unknown').toLowerCase(), LABELS[item.status] || item.status || 'UNKNOWN');
-    top.append(symbol, direction, state);
+    top.append(symbol, node('span', 'ict-chip', String(item.timeframe || activeTimeframe)), direction, state);
     const score = node('div', 'ict-score');
     score.append(node('b', '', Number(item.confluence_score || 0) + '/100'), node('small', '', 'KONFLUENSI · HEURISTIK'));
     const setups = node('div', 'ict-setups');
@@ -157,6 +157,16 @@
       invalidRow.append(node('span', '', 'Referensi invalidasi'), node('b', '', formatPrice(invalidation)));
       card.append(invalidRow);
     }
+    const structure = details.structure && typeof details.structure === 'object' ? details.structure : {};
+    if (structure.dealingRange || structure.event) {
+      const parts = [];
+      if (structure.dealingRange?.location) parts.push(String(structure.dealingRange.location));
+      if (structure.event?.kind) parts.push(String(structure.event.kind));
+      if (parts.length) card.append(node('small', 'ict-card-time', 'Struktur: ' + parts.join(' · ')));
+    }
+    if (['STALE', 'FAILED', 'BLOCKED'].includes(String(item.status)) && details.reason) {
+      card.append(node('small', 'ict-reason', 'Alasan data: ' + String(details.reason)));
+    }
     card.append(node('small', 'ict-card-time', 'Candle tutup: ' + formatTime(item.closed_candle_at)));
     card.append(node('small', 'ict-card-time', 'Terakhir dipindai: ' + formatTime(item.scanned_at)));
     return card;
@@ -175,7 +185,9 @@
     const visible = showAll ? results : signals;
     $('#ict-scan-meta').textContent =
       LABELS[scanner.timeframe] + ' · ' + Number(scanner.candidate_count || 0) +
-      ' koin tercatat · ' + Number(scanner.signal_count || 0) + ' setup aktif · scan terbaru ' + formatTime(scanner.scanned_at);
+      ' koin tercatat · ' + Number(scanner.signal_count || 0) + ' setup aktif · ' +
+      Number(scanner.scan_count || 0) + ' siklus tersimpan · jendela ' +
+      Number(scanner.history_window_days || 14) + ' hari · scan terbaru ' + formatTime(scanner.scanned_at);
     if (!visible.length) {
       host.append(node('div', 'ict-empty', showAll
         ? 'Belum ada data hasil untuk timeframe ini.'
