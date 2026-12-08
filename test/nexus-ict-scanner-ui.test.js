@@ -32,6 +32,31 @@ test('NEXUS read action is authenticated, timeframe allowlisted and bounded', ()
   assert.match(edge, /Math\.min\(500/);
 });
 
+test('ICT UI exposes bounded scan history from an authenticated read-only action', () => {
+  const html = read('public/quant.html');
+  const ui = read('public/quant-ict.js');
+  const edge = read('supabase/functions/nexus-chat/index.ts');
+  assert.match(html, /id="ict-history"/);
+  assert.match(ui, /action: 'quant_ict_scan_history'/);
+  assert.match(ui, /limit: 20/);
+  assert.doesNotMatch(ui, /placeOrder|withdraw|apiSecret/i);
+  assert.match(edge, /action==="quant_ict_scan_history"/);
+  assert.match(edge, /nexus_list_quant_ict_scans/);
+  assert.match(edge, /Math\.min\(50/);
+});
+
+test('Scanner read shows latest result per symbol across rotating batches up to 500 rows', () => {
+  const migration = read('supabase/nexus-migrations/20261208_0020_quant_ict_scanner_read_and_history.sql');
+  const smoke = read('supabase/nexus-migrations/tests/20261208_0020_quant_ict_scanner_read_and_history_smoke.sql');
+  assert.match(migration, /distinct on \(r\.symbol\)/);
+  assert.match(migration, /least\(coalesce\(p_limit,5\),500\)/);
+  assert.match(migration, /interval '14 days'/);
+  assert.match(migration, /create or replace function public\.nexus_list_quant_ict_scans/);
+  assert.match(migration, /grant execute on function public\.nexus_list_quant_ict_scans\(text,integer\) to service_role/);
+  assert.match(smoke, /latest-per-symbol read failed/);
+  assert.match(smoke, /scan history is not ordered or lacks counts/);
+});
+
 test('ICT scheduler and persistence are service-role only and proposal-only', () => {
   const sql = read('supabase/nexus-migrations/20261207_0017_nexus_quant_ict_scanner.sql');
   assert.match(sql, /nexus_enqueue_due_ict_scan_tasks/);

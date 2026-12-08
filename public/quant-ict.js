@@ -94,6 +94,24 @@
     if (!response.ok) throw new Error(body.error || 'ICT_SCANNER_HTTP_' + response.status);
     return body.scanner;
   }
+  async function requestHistory(timeframe) {
+    await ensureSession();
+    const send = () => fetch(PROJECT_URL + '/functions/v1/nexus-chat', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + session.access_token,
+        'apikey': PUBLISHABLE_KEY
+      },
+      body: JSON.stringify({ action: 'quant_ict_scan_history', timeframe, limit: 20 }),
+      signal: AbortSignal.timeout(30000)
+    });
+    let response = await send();
+    if (response.status === 401 && await refreshSession()) response = await send();
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || 'ICT_HISTORY_HTTP_' + response.status);
+    return body.history;
+  }
   function node(tag, className, text) {
     const element = document.createElement(tag);
     if (className) element.className = className;
@@ -172,6 +190,26 @@
     });
     host.append(grid);
   }
+  function renderHistory(history) {
+    const host = $('#ict-history');
+    if (!host) return;
+    host.replaceChildren();
+    const scans = Array.isArray(history?.scans) ? history.scans : [];
+    host.append(node('b', 'ict-history-title', 'Riwayat siklus scan'));
+    if (!scans.length) {
+      host.append(node('span', 'ict-muted', 'Belum ada siklus tersimpan.'));
+      return;
+    }
+    const list = node('div', 'ict-history-list');
+    scans.forEach((scan) => {
+      const row = node('span', 'ict-history-row');
+      row.append(node('span', '', formatTime(scan.scanned_at)));
+      row.append(node('b', '', Number(scan.candidate_count || 0) + ' koin · ' +
+        Number(scan.signal_count || 0) + ' setup · ' + Number(scan.failed_count || 0) + ' gagal/stale'));
+      list.append(row);
+    });
+    host.append(list);
+  }
   async function refresh() {
     if (busy) return;
     busy = true;
@@ -182,6 +220,11 @@
     try {
       const scanner = await requestScanner(activeTimeframe);
       render(scanner);
+      try {
+        renderHistory(await requestHistory(activeTimeframe));
+      } catch {
+        renderHistory({ scans: [] });
+      }
       if (status) status.textContent = 'TERHUBUNG · ' + LABELS[activeTimeframe];
     } catch (error) {
       const host = $('#ict-results');
