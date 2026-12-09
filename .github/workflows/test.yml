@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main, develop]
   push:
-    branches: [main, develop, 'feat/**', 'fix/**', 'exp/**', 'hotfix/**']
+    branches: [main, develop, 'feat/**', 'fix/**', 'exp/**', 'hotfix/**', 'pr377-cycle-proof']
 
 jobs:
   branch-policy:
@@ -63,6 +63,8 @@ jobs:
           node --check public/quant-live.js
           node scripts/quant-batch1-public-check.mjs
       - run: npm test
+      - name: Verify Quant signal and proposal contract directly
+        run: node --test test/nexus-quant-signal.test.js test/nexus-quant-proposal-contract.test.js
       - name: Set up Python for offline research tests
         uses: actions/setup-python@v6
         with:
