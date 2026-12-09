@@ -54,7 +54,7 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - Batch 42: 2 SIZING evaluators from exact-time-aligned pair data (Total Least Squares hedge ratio on log prices; rolling 60-return OLS beta). Non-directional, dimensionless magnitudes; no capital recommendation.
 - Batch 16: 4 explicit SIZING evaluators (Continuous Kelly/Thorp, Fractional Kelly using strategy EQ, Volatility Targeting and ATR-Based Position Sizing).
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
-- Current branch baseline after Batch46: **170/228** exact catalogue evaluators, **58 remain**, and **194** registered evaluators (20 core +174 batch); four research helpers remain outside the 228-row catalogue. The checksum-verified public BTC/ETH M5 fixture reports 194 registered /143 active; Batch46 DTW is active (0.1612213697) and Johansen basket sizing is correctly null on the two-asset fixture (requires 3–5 aligned assets). Registration/fixture availability is not evidence of OOS profitability or permission to trade. Batch46 is research-only and fail-closed; production main, Hostless and LIVE remain separate release gates.
+- Current branch baseline after Batch47: **173/228** exact catalogue evaluators, **55 remain**, and **197** registered evaluators (20 core +177 batch); four research helpers remain outside the 228-row catalogue. The checksum-verified public BTC/ETH M5 fixture reports 197 registered /143 active; Batch47 evaluators are correctly unavailable there because the fixture lacks aligned peer series and timestamped aggTrades. Registration/fixture availability is not evidence of OOS profitability or permission to trade. Batch46 is research-only and fail-closed; production main, Hostless and LIVE remain separate release gates.
 
 ## Already registered (168 exact catalogue entries)
 
@@ -655,3 +655,10 @@ Exact catalogue coverage after Batch 20: 125/228; 103 remain pending. Default re
 - `dynamic_time_warping_pair_signal` (SIGNAL, PAIR): 80–250 exact timestamp-aligned closed candles, z-normalized log prices, Sakoe–Chiba constrained DTW, bounded terminal-residual z-score damped by path similarity; fail-closed on flat/short/duplicate/future/misaligned/partial data.
 - `johansen_basket_weights_sizing` (SIZING, PAIR multi-asset): 3–5 aligned assets, 100–250 closed returns, rank-one generalized eigenproblem, L1-normalized absolute weights; not cointegration proof, p-value, capital allocation or directional alpha.
 - Old competing branches #333 and #337 used the same Batch46 filename; this unified implementation preserves both distinct formulas. Coverage 170/228, 58 remain.
+
+
+### Batch 47 — Kalman hedge ratio, distance selection, square-root impact (9 December 2026)
+- `kalman_filter_dynamic_hedge_ratio_sizing` (SIZING, PAIR): scalar Kalman beta on aligned closed returns, bounded absolute hedge share; not an order size or directional alpha.
+- `distance_method_pair_selection_signal` (SIGNAL, PAIR): z-normalized cumulative-return SSD ranking with a 20% separation gate; bounded divergence signal.
+- `square_root_impact_law_sizing` (SIZING, TRADES): realized-volatility times square-root participation from fresh timestamped trades and closed-candle ADV; higher impact reduces the bounded sizing suggestion.
+- All three fail closed on missing, stale, flat, duplicated, misaligned or malformed inputs. Coverage 173/228, 55 remain.

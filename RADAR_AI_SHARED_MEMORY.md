@@ -103,3 +103,8 @@
 ## 9 Dec 2026 — Batch46 merged to develop (code only)
 - PR #386 MERGED to `develop` as `66deb9f27ae7853631fa8e5c2ba3dc0b392b7e0a`; exact-head CI 698/698 + TS/Deno/Python/PG/scientific/security/bundle all PASS. Superseded #333/#337 closed with disposition comments; both formulas preserved.
 - Registry 194, coverage 170/228, 58 remain, Stage 1 active. NEXT: Batch47 audit; no deploy/order/withdrawal/paid/main merge.
+
+## 9 Dec 2026 — Batch47 on branch (code only)
+- Issue #238: added Kalman dynamic hedge ratio SIZING, distance-method pair selection SIGNAL, square-root market-impact SIZING; both engines register them. Registry 197, coverage 173/228, 55 remain.
+- Evidence: batch47 tests 7/7, npm expected 705/705, bundle 209,721 bytes cache `20261209-b47`, public report 197 registered /143 active; Batch47 null on fixture without peers/aggTrades (correct fail-closed).
+- Next: exact-head CI then merge to develop under BOS direct-merge authorization; no deploy/order/withdrawal/paid action.

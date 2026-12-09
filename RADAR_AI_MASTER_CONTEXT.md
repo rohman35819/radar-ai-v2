@@ -5236,3 +5236,12 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Earlier wording in §261 saying "BOS decision on merge to `develop`" is superseded by this section for repository integration. Deployment/LIVE verification remains outside this merge.
 - Rollback: revert merge commit `66deb9f2` on `develop`; registry/generated artifacts and docs revert with it. No data migration or permission change to reverse.
 - Current catalogue state: registry 194, exact coverage **170/228**, **58 remain**, Stage 1 remains active. NEXT: Batch47 audit of only contract-backed distinct estimators; issue #238 stays open until all 228 rows are resolved and LIVE verification is separately approved.
+
+## 263. BATCH47 — KALMAN HEDGE, DISTANCE SELECTION, SQUARE-ROOT IMPACT (9 DECEMBER 2026)
+
+- Issue #238 continuation. Added three distinct evaluators supported by the existing contract: `kalman_filter_dynamic_hedge_ratio_sizing` (SIZING, aligned pair returns, scalar Kalman beta bounded as an absolute hedge share), `distance_method_pair_selection_signal` (SIGNAL, z-normalized cumulative-return SSD ranking with 20% separation gate), and `square_root_impact_law_sizing` (SIZING, timestamped aggTrades participation against closed-candle ADV and realized volatility).
+- No new provider, option chain, credential or execution path. All fail closed on missing/stale/flat/duplicate/misaligned/future inputs; SIZING never enters directional alpha.
+- Source and NEXUS Edge engines register Batch47. Registry **197** (20 core +177 batch), four helpers outside catalogue; exact coverage **173/228**, **55 remain**.
+- Local evidence: `node --test test/quant-formula-batch47.test.js` **7/7 PASS**; full `npm test` expected **705/705 PASS**; bundle regenerated to **209,721 bytes**, cache key `20261209-b47`; checksum-verified BTC/ETH M5 report **197 registered /143 active**, Batch47 0/3 active because that fixture has no aligned peer set or timestamped aggTrades (correct fail-closed behavior, not an error).
+- Safety: research-only. No live order, withdrawal, paper/Testnet activation, permission change, secret, paid resource, production migration or deploy. Rollback: revert this PR and regenerate artifacts.
+- NEXT: exact-head CI, direct merge to `develop` per BOS authorization, then Batch48 audit. Issue #238 remains open until all 228 rows are resolved and LIVE verification is separately approved.
