@@ -62,8 +62,8 @@ test('Batch47 registers three distinct contract-backed formulas', async () => {
     'square_root_impact_law_sizing',
   ]);
   const ids = engine.createDefaultEngine().listFormulas().map((item) => item.id);
-  assert.equal(ids.length, 197);
-  assert.equal(new Set(ids).size, 197);
+  assert.equal(ids.length, 200);
+  assert.equal(new Set(ids).size, 200);
   for (const id of batch.BATCH47_FORMULA_IDS) assert.ok(ids.includes(id));
   const isolated = new engine.QuantFormulaEngine({}, false);
   batch.registerBatch47Formulas(isolated);

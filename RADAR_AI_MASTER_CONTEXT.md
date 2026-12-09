@@ -5254,3 +5254,12 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Earlier wording in §263 saying "direct merge to develop per BOS authorization" is now a completed action, not a pending next step.
 - Rollback: revert merge commit `0493ee5e` on `develop`; generated artifacts and docs revert with it. No data migration or permission change to reverse.
 - NEXT: Batch48 audit of only contract-backed distinct estimators; issue #238 remains open until all 228 rows are resolved and LIVE verification is separately approved.
+
+## 265. BATCH48 — VWAP, JOHANSEN TRACE, ALMGREN–CHRISS (9 DECEMBER 2026)
+
+- Issue #238 continuation. Added three distinct registered evaluators: `vwap_signal` (SIGNAL, closed-candle typical-price VWAP deviation), `johansen_trace_test_risk_filter` (RISK_FILTER, ridge-regularized Johansen rank-zero trace on 3–5 aligned assets) and `almgren_chriss_market_impact_sizing` (SIZING, temporary impact plus risk-aversion/horizon term from fresh aggTrades).
+- A scalar-vs-array type bug in the matrix validation helper was found and fixed during testing; all matrix checks now validate rows explicitly. No production code outside this batch was affected.
+- Source and NEXUS Edge engines register Batch48. Registry **200** (20 core +180 batch), four helpers outside catalogue; exact coverage **176/228**, **52 remain**.
+- Evidence: batch48 tests **7/7 PASS**; `npm test` **712/712 PASS**; bundle 215,846 bytes, cache key `20261209-b48`; BTC/ETH M5 report **200 registered /144 active**, Batch48 1/3 active (VWAP -0.3579960312; trace needs 3 assets and sizing needs aggTrades, both correctly null).
+- Safety: research-only. No live order, withdrawal, paper/Testnet activation, permission change, secret, paid resource, production migration or deploy. Rollback: revert this PR and regenerate artifacts.
+- NEXT: exact-head CI, direct merge to `develop` under BOS authorization, then Batch49 audit. Issue #238 remains open until all 228 rows are resolved and LIVE verification is separately approved.

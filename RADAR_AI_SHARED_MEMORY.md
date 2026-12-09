@@ -112,3 +112,8 @@
 ## 9 Dec 2026 — Batch47 merged to develop (code only)
 - PR #388 MERGED as `0493ee5e29d5efc0cf43ea50943cd48717cc879b`; exact-head CI 705/705 + TS/Deno/Python/PG/scientific/security/bundle all PASS. Registry 197, coverage 173/228, 55 remain.
 - Batch48 next; no deploy/order/withdrawal/paid/main merge.
+
+## 9 Dec 2026 — Batch48 on branch (code only)
+- Issue #238: added VWAP SIGNAL, Johansen trace RISK_FILTER, Almgren–Chriss SIZING; both engines register them. Registry 200, coverage 176/228, 52 remain.
+- Evidence: batch48 7/7, npm 712/712, bundle 215,846 bytes cache `20261209-b48`, public report 200 registered /144 active (VWAP active; other two correctly null on 2-asset no-trade fixture).
+- Next: exact-head CI then merge to develop under direct-merge authorization; no deploy/order/withdrawal/paid action.

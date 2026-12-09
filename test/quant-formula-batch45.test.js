@@ -63,8 +63,8 @@ test('Batch45 registers DCC-GARCH as a distinct bounded RISK_FILTER', async () =
   assert.equal(isolated.listFormulas().length, 1);
   assert.equal(isolated.listFormulas()[0].role, 'RISK_FILTER');
   const ids = engine.createDefaultEngine().listFormulas().map((item) => item.id);
-  assert.equal(ids.length, 197);
-  assert.equal(new Set(ids).size, 197);
+  assert.equal(ids.length, 200);
+  assert.equal(new Set(ids).size, 200);
   assert.ok(ids.includes('dcc_garch_correlation_risk_filter'));
 });
 
