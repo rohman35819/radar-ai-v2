@@ -77,3 +77,5 @@
 
 
 - 9 Dec 2026 — P0 Paper worker continuation (#315): PR #343 ledger implementation merged to develop; follow-up branch feat/paper-worker-fault-matrix-20261209 fixes ignored task-finalization RPC results and adds fault injection for pause/kill switch, stale fencing, heartbeat rejection, atomic commit failure, post-commit finalization loss/replay, and concurrent duplicate ticks. Exact-head CI/security and independent D01/D05 review pending. No production migration/deploy/worker activation; paper_trade, execute_trade and withdraw remain false; Rp0.
+
+- 9 Dec follow-up: audit write failures are isolated from transaction control; completed/replayed results carry `AUDIT_WRITE_FAILED` instead of re-entering the failure/finalize path. Added thrown-finish and audit-failure fault tests. Commits 3add8629f07e2af39c53de8a012f580c5f5cfd70 / fe01c35792c82fbd03e1af11de59407943b702e0; exact-head CI pending.
