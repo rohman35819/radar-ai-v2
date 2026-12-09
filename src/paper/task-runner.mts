@@ -6,7 +6,7 @@
  * live order path exists here. Paper state is persisted through the injected
  * PaperDurableStore; a replayed task never executes a second cycle.
  */
-import type { WorkerAudit, WorkerRpc } from '../apm/worker-path.mts';
+import type { WorkerAudit, WorkerRpc, WorkerTask } from '../apm/worker-path.mts';
 import { evaluateTaskAdmission } from '../platform/task-policy.mts';
 import { evaluatePaperRisk } from '../quant/risk.mts';
 import type { PaperState } from '../quant/quantFeeder.ts';
@@ -117,6 +117,14 @@ export class PaperTaskRunner {
     });
   }
 
+  private async finalize(task: WorkerTask, success: boolean, outputRef: string, error: string | null, nowMs: number): Promise<boolean> {
+    try {
+      return await this.config.rpc.finish(task, this.worker, task.fencing_token, success, outputRef, error, nowMs);
+    } catch {
+      return false;
+    }
+  }
+
   private async deny(taskId: string, action: string, reasons: readonly string[]): Promise<PaperTaskRunResult> {
     await this.audit(taskId || 'no-task', action, 'denied', reasons.join(','));
     return { status: 'denied', reasons, task_id: taskId || null, revision: null };
@@ -158,7 +166,8 @@ export class PaperTaskRunner {
       const priorState = await this.config.store.load();
       if (existing.status === 'recorded' && committed && priorState
         && priorState.revision >= committed.revision) {
-        await this.config.rpc.finish(task, this.worker, task.fencing_token, true, existing.intent_id, null, nowMs);
+        const finalized = await this.finalize(task, true, existing.intent_id, null, nowMs);
+        if (!finalized) return { status: 'failure', reasons: ['TASK_FINALIZE_REJECTED_ON_REPLAY'], task_id: taskId, revision: committed.revision };
         await this.audit(taskId, 'paper.replayed', 'success', existing.idempotency_key);
         return { status: 'replayed', reasons: [], task_id: taskId, revision: committed.revision };
       }
@@ -178,8 +187,8 @@ export class PaperTaskRunner {
     if (!started) return await this.deny(taskId, 'paper.lease_lost', ['LEASE_FENCING_REJECTED']);
     const beating = await this.config.rpc.heartbeat(task, this.worker, task.fencing_token, this.leaseSeconds, nowMs);
     if (!beating) {
-      await this.config.rpc.finish(task, this.worker, task.fencing_token, false, 'HEARTBEAT_REJECTED', null, nowMs);
-      return await this.deny(taskId, 'paper.lease_lost', ['HEARTBEAT_REJECTED']);
+      const finalized = await this.finalize(task, false, 'HEARTBEAT_REJECTED', null, nowMs);
+      return await this.deny(taskId, 'paper.lease_lost', finalized ? ['HEARTBEAT_REJECTED'] : ['HEARTBEAT_REJECTED', 'TASK_FINALIZE_REJECTED']);
     }
 
     const age = nowMs - Date.parse(signal.as_of);
@@ -202,9 +211,9 @@ export class PaperTaskRunner {
         provenance_ref: signal.provenance_ref, status: 'rejected',
       };
       await this.config.store.recordIntent(rejected);
-      await this.config.rpc.finish(task, this.worker, task.fencing_token, false, `RISK_DENIED:${decision.reasons.join(',')}`, null, nowMs);
+      const finalized = await this.finalize(task, false, `RISK_DENIED:${decision.reasons.join(',')}`, null, nowMs);
       await this.audit(taskId, 'paper.risk_denied', 'denied', decision.reasons.join(','));
-      return { status: 'denied', reasons: decision.reasons, task_id: taskId, revision: null };
+      return { status: 'denied', reasons: finalized ? decision.reasons : [...decision.reasons, 'TASK_FINALIZE_REJECTED'], task_id: taskId, revision: null };
     }
 
     try {
@@ -215,7 +224,8 @@ export class PaperTaskRunner {
       if (!execution) {
         // A valid signal may produce no transition (position cap/cooldown/filters).
         // Finalize as a no-op; never invent an intent or synthetic fill.
-        await this.config.rpc.finish(task, this.worker, task.fencing_token, true, 'paper.no_action', null, nowMs);
+        const finalized = await this.finalize(task, true, 'paper.no_action', null, nowMs);
+        if (!finalized) return { status: 'failure', reasons: ['TASK_FINALIZE_REJECTED'], task_id: taskId, revision: null };
         await this.audit(taskId, 'paper.no_action', 'success', 'NO_ENGINE_FILL_EVENT');
         return { status: 'no_action', reasons: ['NO_ENGINE_FILL_EVENT'], task_id: taskId, revision: null };
       }
@@ -233,14 +243,18 @@ export class PaperTaskRunner {
       };
       const committed = await this.config.store.commitCycle({ intent, fill, state });
       const revision = committed.revision;
-      await this.config.rpc.finish(task, this.worker, task.fencing_token, true, `revision:${revision}`, null, nowMs);
+      const finalized = await this.finalize(task, true, `revision:${revision}`, null, nowMs);
+      if (!finalized) {
+        await this.audit(taskId, 'paper.finalize_rejected', 'failure', `revision:${revision}`);
+        return { status: 'failure', reasons: ['TASK_FINALIZE_REJECTED_AFTER_COMMIT'], task_id: taskId, revision };
+      }
       await this.audit(taskId, 'paper.cycle_completed', 'success', `revision:${revision};side=${fill.side};qty=${fill.quantity};fee=${fill.fee_usd};slippage=${fill.slippage_usd}`);
       return { status: 'completed', reasons: [], task_id: taskId, revision };
     } catch (error) {
       const reason = error instanceof Error ? error.message.slice(0, 120) : 'UNKNOWN_ERROR';
-      await this.config.rpc.finish(task, this.worker, task.fencing_token, false, reason, null, nowMs);
-      await this.audit(taskId, 'paper.execution_failed', 'failure', reason);
-      return { status: 'failure', reasons: [reason], task_id: taskId, revision: null };
+      const finalized = await this.finalize(task, false, reason, null, nowMs);
+      await this.audit(taskId, 'paper.execution_failed', 'failure', finalized ? reason : `${reason};TASK_FINALIZE_REJECTED`);
+      return { status: 'failure', reasons: finalized ? [reason] : [reason, 'TASK_FINALIZE_REJECTED'], task_id: taskId, revision: null };
     }
   }
 }
