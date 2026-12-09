@@ -74,3 +74,6 @@
 ## 7 Dec 2026 — activation workflow hardened (no production action)
 - BOS halted activation. Branch `fix/activation-workflow-hardening`: SHA gate now accepts the chosen develop commit (must equal dispatched SHA) while 13 file checksums stay pinned; new read-only `preflight` action; `apply` re-runs preflight to block double apply; 0015 adds administrator `nexus.owner_bootstrap_grant` so a second anonymous session cannot claim BOS (`42501`); reviewer protection rule required in gate.
 - Evidence: npm 642/642; SQL chain 48/48; actionlint clean; 13 checksums OK; scenarios PASS (initial preflight, post-apply verify, double-apply refusal, second-owner refusal, rollback preserves audit/tasks). No dispatch/apply/deploy/bootstrap/promotion. Next: merge then BOS configures environment and secrets.
+
+
+- 9 Dec 2026 — P0 Paper worker continuation (#315): PR #343 ledger implementation merged to develop; follow-up branch feat/paper-worker-fault-matrix-20261209 fixes ignored task-finalization RPC results and adds fault injection for pause/kill switch, stale fencing, heartbeat rejection, atomic commit failure, post-commit finalization loss/replay, and concurrent duplicate ticks. Exact-head CI/security and independent D01/D05 review pending. No production migration/deploy/worker activation; paper_trade, execute_trade and withdraw remain false; Rp0.
