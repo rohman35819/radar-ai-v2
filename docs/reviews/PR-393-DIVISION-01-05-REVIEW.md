@@ -18,11 +18,13 @@ PR #393 is the sole canonical implementation for this work. Do not continue impl
 
 ## Exact-head CI evidence
 
-Canonical PR head at review preparation: `0f1227303b4ab6f44d38b7f26e8e6f1f761a21a6`.
+Canonical PR head under review: `865195f7940843c809ec259e0c80fa8f6d9c1b49` (code head `0f1227303b4ab6f44d38b7f26e8e6f1f761a21a6` + review-request documentation commit).
 
-- GitHub Actions test workflow run: [#48391837192](https://github.com/rohman35819/radar-ai-v2/actions/runs/48391837192) — completed successfully. Successful steps include full `npm test`, direct Quant signal/proposal contract tests, strict TypeScript type check, Deno type-check of canonical NEXUS Edge worker functions, Python offline tests, and disposable PostgreSQL migration/verification steps through migration 0021.
-- Security workflow run: [#48391836657](https://github.com/rohman35819/radar-ai-v2/actions/runs/48391836657) — completed successfully; Gitleaks and Trivy passed.
-- The earlier validation mirror reported 713/713 full npm tests and 8/8 targeted tests; those counts are supplementary only. The exact-head workflow above is the authoritative check for the canonical SHA.
+- Test workflow: [#48405302474](https://github.com/rohman35819/radar-ai-v2/actions/runs/48405302474) — `success` at head SHA `865195f`. Every required step is `success`: `Run npm test` **713 tests / 713 pass / 0 fail**, `Verify Quant signal and proposal contract directly` **8 tests / 8 pass / 0 fail**, `Strict TypeScript type check`, `Type-check canonical NEXUS Edge worker functions` (Deno, including `nexus-agent-runtime` and `nexus-scheduled-worker`), `Apply ICT Quant proposal ledger (disposable PostgreSQL only)`, and `Verify ICT scheduling, proposal persistence, rejection reasons and idempotency` (migration 0021 smoke). All earlier migration/smoke steps in the same job are also `success`.
+- Security workflow: [#48405302433](https://github.com/rohman35819/radar-ai-v2/actions/runs/48405302433) — `success` at the same SHA; Gitleaks and Trivy `success`.
+- Additional test workflow at the same SHA: [#48405289814](https://github.com/rohman35819/radar-ai-v2/actions/runs/48405289814) — `success` (its `Branch source policy` step was `skipped` because that run was not the PR-event run; the PR-event branch policy in #48405302474 is `success`).
+- Historical only: `0f122730` run [#48391837192](https://github.com/rohman35819/radar-ai-v2/actions/runs/48391837192) and security run [#48391836657](https://github.com/rohman35819/radar-ai-v2/actions/runs/48391836657). These are superseded by the exact-head runs above.
+- Rerun note: `gh run rerun` on the above runs was attempted and refused with `Resource not accessible by personal access token` (the available token lacks Actions write scope). A rerun was therefore triggered by pushing this documentation update; the new SHA and its workflow outcomes must be checked before any later claim.
 
 ## Division 01 review — architecture, data integrity, operations
 
@@ -55,3 +57,42 @@ Please independently verify:
 Each division should return: **APPROVE**, **REQUEST CHANGES**, or **BLOCK**, with file/line references and concrete evidence. Any requested change must be made on the canonical PR branch and followed by a new exact-head CI run.
 
 **Release gate:** do not merge, apply migration 0021 to production, deploy worker changes, or enable any execution capability until both divisions have reviewed and the owner has explicitly approved the next operational step.
+
+## Division 01 / Division 05 decision log
+
+GitHub API query on PR #393 returned `reviews: []` and `reviewRequests: []`. There is one owner comment requesting review, but **no independent review event from either division**.
+
+| Division | Requested scope | Decision recorded | Evidence |
+|---|---|---|---|
+| Division 01 — Security & Reliability | architecture, scheduler, database, idempotency, RLS, operational security | **AWAITING — no APPROVE / REQUEST CHANGES / BLOCK received** | no review event, no review request, no approval or change request attached to PR #393 |
+| Division 05 — QA / Testing & DevSec | Quant validity, ICT consistency, SL/TP geometry, 1R/2R/3R, safety boundaries | **AWAITING — no APPROVE / REQUEST CHANGES / BLOCK received** | same |
+
+No decision is fabricated or inferred from passing CI. The lead self-review below is **not** a division decision.
+
+## Proposal-only audit — lead self-review (not independent)
+
+| Check | Code evidence | Result |
+|---|---|---|
+| ICT and Quant agree direction | `20261209_0021_nexus_ict_quant_proposal_ledger.sql:227-250` maps `BULLISH→LONG`, `BEARISH→SHORT`, rejects NEUTRAL, missing direction and `ICT_QUANT_DIRECTION_MISMATCH` | PASS |
+| Signal freshness and validity | `:96-112` 14-day scan window and per-timeframe max age at enqueue; `:235-238` closed candle must not be in the future and must be within 2× the timeframe at decision time | PASS |
+| Entry/SL/TP1/TP2/TP3 geometry | `:269-277` strict ordering per side; `TRADE_PLAN_PRICE_INVALID` and `TRADE_PLAN_GEOMETRY_INVALID` fail closed | PASS |
+| 1R/2R/3R reward-risk | `:278-283` requires `tp1>=1`, `tp2>=2`, `tp3>=3` | PASS, with residual risk noted in PO-4 (payload values are trusted rather than recomputed) |
+| Reject reason codes | `:228-259`, `:291-293` explicit deduplicated codes; table check `:22-28` forces `trade_plan is null` on REJECT | PASS |
+| Replay cannot duplicate a proposal | `:219-225`, `:302-310` deterministic key `ict-quant:<result_id>:<engine_version>`, `on conflict do nothing`, `unique(ict_result_id,engine_version)`; replay returns `existing` | PASS |
+| Lease and fencing token | `:199-214` requires `running`, matching `lease_owner`, valid `fencing_token`, unexpired lease, matching `input_ref.ict_result_id`, and approved proposal-only Division 04 agent | PASS |
+| No proposal becomes an order automatically | `:285-289` verifies `orders_created=false`, `live_trading=false`, `withdrawal=false`; Quant Agent response `supabase/functions/nexus-quant-agent/index.ts:200` repeats those flags; no order/withdrawal path in the migration or workers | PASS |
+| Synthetic-evidence limitation | smoke uses synthetic accepted/rejected fixtures only; no live-market validation is claimed | ACCEPTED LIMITATION |
+
+## Remaining PO work — ordered by dependency and risk
+
+1. **PO-0 / HIGH — blocks every operational step.** Obtain real Division 01 and Division 05 decisions (`APPROVE` / `REQUEST CHANGES` / `BLOCK`). Current status: no response received; nothing recorded.
+2. **PO-0 / HIGH.** Verify exact-head CI on the current branch tip after this documentation push. Match SHA and workflow conclusions before claiming exact-head green.
+3. **PO-1 / HIGH — requires BOS approval.** Staged application of migration 0021 and deployment of the Edge worker/scheduler. Production does not yet contain migration 0021 or its RPCs (read-only evidence recorded in PR #393).
+4. **PO-1 / HIGH — depends on PO-3.** Deployed Quant Agent drift: PR #392 records that the live Edge source does not pass Binance `PRICE_FILTER.tickSize` into the signal builder. Until an approved deploy fixes it, real signals can be rejected by `TICK_SIZE_UNAVAILABLE`/geometry gates. Do not lower thresholds to compensate.
+5. **PO-2 / MEDIUM.** Defense in depth: recompute 1R/2R/3R from persisted prices in the SQL RPC; also validate `tick_size`, proposal expiry and decision-time freshness instead of trusting payload `risk_reward`.
+6. **PO-2 / MEDIUM.** Edge-level crash/restart and duplicate-tick fault injection. The SQL smoke validates fencing and replay, but no real worker crash/restart drill exists.
+7. **PO-2 / MEDIUM.** Signal readiness research: production output is still frequently `NO_SIGNAL`/`WARMUP_REQUIRED`. Investigate history readiness and deployed-vs-source formula parity (deployed 186 vs source 192) through approved deploy/validation, not by weakening gates.
+8. **PO-3 / LOW.** Read-only observability surface for ledger decisions and reason codes (bounded NEXUS action or UI panel).
+9. **PO-3 / LOW.** Hostless `DATA_DIR`/EROFS restart proof and real Chromium E2E on desktop/mobile.
+
+A ledger acceptance proves only a proposal contract — not profitability, execution readiness, or completed trading automation. Live trading, Testnet, production Paper Trading, withdrawals, paid services, capability changes, kill switch and autonomy stage remain OFF.
