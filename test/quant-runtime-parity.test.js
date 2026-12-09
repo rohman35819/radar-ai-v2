@@ -44,7 +44,8 @@ test('proposal ledger keeps replay, fencing and observability evidence', () => {
   const runtime = read(RUNTIME);
   const ledger = read(LEDGER);
   assert.match(runtime, /ict_decision: ictDecision \?/);
-  assert.match(ledger, /on conflict\(idempotency_key\) do nothing/);
+  assert.match(ledger, /on conflict do nothing returning id into v_id/);
+  assert.match(ledger, /quant_ict_quant_decisions_candle_uidx/);
   assert.match(ledger, /status','existing'/);
   assert.match(ledger, /t\.lease_owner=p_worker/);
   assert.match(ledger, /t\.fencing_token=p_fencing_token/);
