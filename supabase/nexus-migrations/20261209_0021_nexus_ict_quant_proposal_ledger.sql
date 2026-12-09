@@ -97,6 +97,7 @@ begin
       order by r.symbol,r.timeframe,s.scanned_at desc,r.created_at desc,r.id desc
     ) latest
     where latest.status='SIGNAL_READY'
+      and latest.timeframe in ('M5','M15','M30','H1','H4','D1')
       and latest.closed_candle_at is not null
       and latest.closed_candle_at<=v_now
       and v_now-latest.closed_candle_at <=
@@ -195,7 +196,7 @@ begin
     raise exception 'ICT Quant decision input invalid' using errcode='22023';
   end if;
 
-  select t.*,a.* into v_task,v_agent
+  select t,a into v_task,v_agent
   from nexus.tasks t join nexus.agents a on a.id=t.assigned_agent_id
   where t.id=p_task_id and t.task_type='quant.analyze' and t.autonomy_stage='propose'
     and t.status='running' and t.lease_owner=p_worker
@@ -247,12 +248,14 @@ begin
   elsif v_direction<>v_expected then
     v_reasons:=array_append(v_reasons,'ICT_QUANT_DIRECTION_MISMATCH');
   end if;
-  if v_signal->>'signal_state'<>'SIGNAL_READY' then
+  if v_signal->>'signal_state' is distinct from 'SIGNAL_READY' then
     v_reasons:=array_append(v_reasons,'QUANT_RISK_OR_QUALITY_GATES_REJECTED');
   end if;
   if jsonb_typeof(v_signal->'blockers')='array' then
-    select coalesce(array_agg('QUANT_BLOCKER_'||left(value,96)),'{}'::text[])
-      into v_reasons from jsonb_array_elements_text(v_signal->'blockers') b(value);
+    v_reasons:=v_reasons || array(
+      select 'QUANT_BLOCKER_'||left(value,96)
+      from jsonb_array_elements_text(v_signal->'blockers') b(value)
+    );
   end if;
   v_plan:=coalesce(v_signal->'trade_plan',p_quant_result->'proposal');
   if jsonb_typeof(v_plan) is distinct from 'object' then
