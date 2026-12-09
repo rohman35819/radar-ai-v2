@@ -49,11 +49,12 @@ async function setup(options = {}) {
     async heartbeat(t, w, token) { calls.heartbeat += 1; return options.heartbeatRejected !== true && token === t.fencing_token; },
     async finish(t, w, token, success, outputRef, error) {
       calls.finish.push({ success, outputRef, error });
+      if (options.finishThrows === true) throw new Error('INJECTED_FINISH_RPC_FAILURE');
       return options.finishRejected !== true && token === t.fencing_token;
     },
     async hasEffect() { return false; },
     async recordEffect() { return true; },
-    async audit(event) { calls.audit.push(event); },
+    async audit(event) { if (options.auditRejected === true) throw new Error('INJECTED_AUDIT_FAILURE'); calls.audit.push(event); },
   };
   const executor = async (request) => {
     executorCalls += 1;
@@ -266,4 +267,30 @@ test('concurrent duplicate ticks commit one durable fill and one state revision'
   assert.equal((await ctx.store.listFills()).length, 1);
   assert.equal((await ctx.store.getCommittedCycle(TASK_ID + ':paper-cycle')).revision, 1);
   assert.equal((await ctx.store.load()).revision, 1);
+});
+
+
+test('audit persistence failure after commit does not reverse finalized task or paper cycle', async () => {
+  const ctx = await setup({ auditRejected: true });
+  const result = await ctx.runner.run(ctx.signal);
+  assert.equal(result.status, 'completed');
+  assert.ok(result.reasons.includes('AUDIT_WRITE_FAILED'));
+  assert.equal(ctx.calls.finish.length, 1);
+  assert.equal(ctx.calls.finish[0].success, true);
+  assert.equal((await ctx.store.listIntents()).length, 1);
+  assert.equal((await ctx.store.listFills()).length, 1);
+  assert.equal((await ctx.store.load()).revision, 1);
+});
+
+test('thrown task finalization RPC is reported as failure and committed cycle remains replayable', async () => {
+  const ctx = await setup({ finishThrows: true });
+  const first = await ctx.runner.run(ctx.signal);
+  assert.equal(first.status, 'failure');
+  assert.ok(first.reasons.includes('TASK_FINALIZE_REJECTED_AFTER_COMMIT'));
+  assert.equal((await ctx.store.listFills()).length, 1);
+  ctx.options.finishThrows = false;
+  const replay = await ctx.runner.run(ctx.signal);
+  assert.equal(replay.status, 'replayed');
+  assert.equal(ctx.getExecutorCalls(), 1);
+  assert.equal((await ctx.store.listFills()).length, 1);
 });
