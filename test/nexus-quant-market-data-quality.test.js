@@ -32,7 +32,7 @@ test("accepts ordered, closed, contiguous OHLCV candles", () => {
 test("rejects duplicate, out-of-order, missing, malformed and late candles", () => {
   const duplicate = rows(); duplicate[50] = duplicate[49];
   assert.throws(() => parseClosedCandles(duplicate, interval, now), /KLINE_DUPLICATE/);
-  const unordered = rows(); [unordered[49], unordered[50]] = [unordered[50], unordered[49]];
+  const unordered = rows().reverse();
   assert.throws(() => parseClosedCandles(unordered, interval, now), /KLINE_OUT_OF_ORDER/);
   const gap = rows(); gap.splice(50, 1);
   assert.throws(() => parseClosedCandles(gap, interval, now), /KLINE_INTERVAL_GAP/);
