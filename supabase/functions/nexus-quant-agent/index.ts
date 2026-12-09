@@ -11,6 +11,11 @@ const MIN_READY_SIGNAL_FORMULAS = 20;
 const MIN_READY_SIGNAL_WEIGHT_COVERAGE = 0.5;
 const SYMBOL_PATTERN = /^[A-Z0-9]{2,15}USDT$/;
 const ALLOWED_TIMEFRAMES = new Set(["M5", "M15", "M30", "H1", "H4", "D1"]);
+// Batch42 aligned-pair evaluators require 256 log returns, i.e. 257 closed
+// candles. The previous 250-candle fetch made those two registered formulas
+// permanently unavailable in this runtime. Supply more data; never lower the
+// formula's own validation threshold.
+const CANDLE_FETCH_LIMIT = 300;
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 async function fetchJson(url: string): Promise<unknown> {
@@ -35,7 +40,7 @@ function parseCandles(payload: unknown, intervalMs: number, now: number): Candle
   for (let i = 1; i < result.length; i += 1) {
     if (result[i]!.openTime - result[i - 1]!.openTime !== intervalMs) throw new Error("KLINE_INTERVAL_GAP");
   }
-  return result.slice(-250);
+  return result.slice(-CANDLE_FETCH_LIMIT);
 }
 
 function parseTicker(payload: unknown, symbol: string): BookTicker {
@@ -90,10 +95,11 @@ Deno.serve(async (req: Request) => {
     const intervalMs = ({ "5m": 300000, "15m": 900000, "30m": 1800000, "1h": 3600000, "4h": 14400000, "1d": 86400000 } as Record<string, number>)[interval];
     if (!intervalMs) return reply({ error: "TIMEFRAME_NOT_SUPPORTED" }, 400);
     const now = Date.now(), base = "https://fapi.binance.com/fapi/v1";
-    const btcRequest = fetchJson(base + "/klines?symbol=BTCUSDT&interval=" + interval + "&limit=250");
-    const ethRequest = fetchJson(base + "/klines?symbol=ETHUSDT&interval=" + interval + "&limit=250");
+    const klineLimit = "&limit=" + CANDLE_FETCH_LIMIT;
+    const btcRequest = fetchJson(base + "/klines?symbol=BTCUSDT&interval=" + interval + klineLimit);
+    const ethRequest = fetchJson(base + "/klines?symbol=ETHUSDT&interval=" + interval + klineLimit);
     const targetRequest = symbol === "BTCUSDT" ? btcRequest : symbol === "ETHUSDT" ? ethRequest
-      : fetchJson(base + "/klines?symbol=" + symbol + "&interval=" + interval + "&limit=250");
+      : fetchJson(base + "/klines?symbol=" + symbol + "&interval=" + interval + klineLimit);
     const [btcRaw, ethRaw, targetRaw, tickerRaw, depthRaw, exchangeRaw] = await Promise.all([
       btcRequest, ethRequest, targetRequest,
       fetchJson(base + "/ticker/bookTicker?symbol=" + symbol),
