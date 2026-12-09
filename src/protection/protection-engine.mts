@@ -248,10 +248,14 @@ export class ProtectionEngine {
       ack = await this.config.adapter.submit(intent);
     } catch (error) {
       const reason = DurableStateStore.safeReason(error);
-      this.record = DurableStateStore.markIdempotency(this.requireRecord(), intent.client_order_id, 'failed', null, this.iso());
+      // A transport error after request dispatch is ambiguous: the exchange may
+      // have accepted the order even though the acknowledgement was lost. Keep
+      // the idempotency key pending so recovery must read exchange truth before
+      // any retry; never turn an unknown outcome into permission to resubmit.
       this.noteFailure();
-      this.emit('submit_network_error', 'rejected', [reason], 'system', null, null);
-      return { ok: false, ack: null, order: null, reasons: [reason], duplicate: false };
+      this.emit('submit_outcome_unknown', 'rejected', [reason, 'EXCHANGE_READBACK_REQUIRED'],
+        'system', null, null);
+      return { ok: false, ack: null, order: null, reasons: [reason, 'EXCHANGE_READBACK_REQUIRED'], duplicate: false };
     }
     if (!isExchangeAck(ack) || ack.status !== 'accepted' || ack.classification !== 'acknowledged') {
       this.record = DurableStateStore.markIdempotency(this.requireRecord(), intent.client_order_id, 'failed', ack, this.iso());
