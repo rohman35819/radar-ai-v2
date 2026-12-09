@@ -5272,3 +5272,14 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Earlier wording in §265 describing the pending merge is now a completed action.
 - Rollback: revert merge commit `c103077f` on `develop`; generated artifacts and docs revert with it. No data migration or permission change to reverse.
 - NEXT: Batch49 audit of only contract-backed distinct estimators; issue #238 remains open until all 228 rows are resolved and LIVE verification is separately approved.
+
+
+## 2026-12-10 — Hambatan 12: ambiguous protective-order submission recovery (IN PROGRESS)
+
+- Audit reused the existing Protection Engine from PR #279 on develop; it already has deterministic client IDs, pending/completed idempotency, read-back verification, partial-fill resizing, reconciliation, watchdog and per-position kill switch. PR #396 separately contains Position Manager SQL checkpoint hydration/flush hardening and remains an open Draft; do not recreate either component.
+- Root cause: `src/protection/protection-engine.mts` changed a pending protective-order idempotency record to `failed` when `adapter.submit()` threw. A connection loss after exchange acceptance but before acknowledgement is ambiguous; making it failed could permit a duplicate submission.
+- Branch `fix/protection-ambiguous-submit-recovery-20261210` from `develop`. Commit `3c78b84faf548dd326628ce4f17482061aa14de2` retains the pending record, emits `submit_outcome_unknown` / `EXCHANGE_READBACK_REQUIRED`, and requires existing exchange read-back recovery before retry. Regression S16 added in `e5467bf1f005f18843f5eacec3dabcbf6ad9c617`: simulated exchange accepts then acknowledgement is lost; restarted engine must read back and not resubmit. Handoff docs added in `0ecd523370d0ff88bc95eac0fe8985837b5d1847`.
+- Validation is **pending**: regression not executed in this connector session; exact-head Actions, TypeScript, Gitleaks, Trivy and review still required. No CI success, DB/runtime verification, exchange order, Testnet request, production migration/deploy, Hostless Build/LIVE, or live trading is claimed.
+- Safety unchanged: `paper_trade=false`, `execute_trade=false`, `withdraw=false`; Kill Switch/autonomy stage untouched; Rp0 only.
+- Remaining Hambatan 12: historical order lookup for ambiguous outcomes (open-orders absence is not proof of rejection), entry-order duplicate protection, rejected/partial-fill state reconciliation, SL/TP1/TP2/TP3 leg coverage, Binance↔DB position reconciliation, and canonical global Kill Switch end-to-end proof.
+- NEXT: run exact-head CI; if green, add authoritative order-history lookup and fault tests before any execution integration. No production activation.
