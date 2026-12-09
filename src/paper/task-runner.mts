@@ -161,12 +161,12 @@ export class PaperTaskRunner {
     if (!task) return { status: 'idle', reasons: [], task_id: null, revision: null };
     const taskId = task.task_id;
     if (!this.allowed.includes(task.task_type)) {
-      await this.config.rpc.finish(task, this.worker, task.fencing_token, false, 'TASK_TYPE_NOT_ALLOWED', null, nowMs);
-      return await this.deny(taskId, 'paper.task_type_denied', ['TASK_TYPE_NOT_ALLOWED']);
+      const finalized = await this.finalize(task, false, 'TASK_TYPE_NOT_ALLOWED', null, nowMs);
+      return await this.deny(taskId, 'paper.task_type_denied', finalized ? ['TASK_TYPE_NOT_ALLOWED'] : ['TASK_TYPE_NOT_ALLOWED', 'TASK_FINALIZE_REJECTED']);
     }
     if (!Number.isFinite(task.lease_expires_at_ms) || nowMs >= task.lease_expires_at_ms) {
-      await this.config.rpc.finish(task, this.worker, task.fencing_token, false, 'LEASE_EXPIRED', null, nowMs);
-      return await this.deny(taskId, 'paper.lease_expired', ['LEASE_EXPIRED']);
+      const finalized = await this.finalize(task, false, 'LEASE_EXPIRED', null, nowMs);
+      return await this.deny(taskId, 'paper.lease_expired', finalized ? ['LEASE_EXPIRED'] : ['LEASE_EXPIRED', 'TASK_FINALIZE_REJECTED']);
     }
 
     const idempotencyKey = `${taskId}:paper-cycle`;
@@ -182,15 +182,15 @@ export class PaperTaskRunner {
         return { status: 'replayed', reasons: audited ? [] : ['AUDIT_WRITE_FAILED'], task_id: taskId, revision: committed.revision };
       }
       if (existing.status === 'rejected') {
-        await this.config.rpc.finish(task, this.worker, task.fencing_token, false, 'PRIOR_RISK_DENIAL', null, nowMs);
-        return { status: 'denied', reasons: ['PRIOR_RISK_DENIAL'], task_id: taskId, revision: null };
+        const finalized = await this.finalize(task, false, 'PRIOR_RISK_DENIAL', null, nowMs);
+        return { status: 'denied', reasons: finalized ? ['PRIOR_RISK_DENIAL'] : ['PRIOR_RISK_DENIAL', 'TASK_FINALIZE_REJECTED'], task_id: taskId, revision: null };
       }
-      await this.config.rpc.finish(task, this.worker, task.fencing_token, false, 'PAPER_PARTIAL_COMMIT_DETECTED', null, nowMs);
-      return await this.deny(taskId, 'paper.partial_commit_detected', ['PAPER_PARTIAL_COMMIT_DETECTED']);
+      const finalized = await this.finalize(task, false, 'PAPER_PARTIAL_COMMIT_DETECTED', null, nowMs);
+      return await this.deny(taskId, 'paper.partial_commit_detected', finalized ? ['PAPER_PARTIAL_COMMIT_DETECTED'] : ['PAPER_PARTIAL_COMMIT_DETECTED', 'TASK_FINALIZE_REJECTED']);
     }
     if (!isSignal(signal) || signal.task_id !== taskId) {
-      await this.config.rpc.finish(task, this.worker, task.fencing_token, false, 'SIGNAL_CONTRACT_INVALID', null, nowMs);
-      return await this.deny(taskId, 'paper.signal_invalid', ['SIGNAL_CONTRACT_INVALID']);
+      const finalized = await this.finalize(task, false, 'SIGNAL_CONTRACT_INVALID', null, nowMs);
+      return await this.deny(taskId, 'paper.signal_invalid', finalized ? ['SIGNAL_CONTRACT_INVALID'] : ['SIGNAL_CONTRACT_INVALID', 'TASK_FINALIZE_REJECTED']);
     }
 
     const started = await this.config.rpc.start(task, this.worker, task.fencing_token, this.leaseSeconds, nowMs);
