@@ -117,3 +117,7 @@
 - Issue #238: added VWAP SIGNAL, Johansen trace RISK_FILTER, Almgren–Chriss SIZING; both engines register them. Registry 200, coverage 176/228, 52 remain.
 - Evidence: batch48 7/7, npm 712/712, bundle 215,846 bytes cache `20261209-b48`, public report 200 registered /144 active (VWAP active; other two correctly null on 2-asset no-trade fixture).
 - Next: exact-head CI then merge to develop under direct-merge authorization; no deploy/order/withdrawal/paid action.
+
+## 9 Dec 2026 — Batch48 merged to develop (code only)
+- PR #390 MERGED as `c103077f19a9a54d3c188572c0b17516d464d042`; exact-head CI 712/712 + TS/Deno/Python/PG/scientific/security/bundle all PASS. Registry 200, coverage 176/228, 52 remain.
+- Batch49 next; no deploy/order/withdrawal/paid/main merge.
