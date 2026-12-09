@@ -36,6 +36,11 @@ The six-formula delta is a **deployment drift**, not a missing implementation: a
 
 Also added: an engine-parity regression test that dynamically loads both `src/quant/quantEngine.ts` and the Edge engine and asserts identical 200-ID catalogues — this catches future "registered in source, missing at runtime" drift. A ledger observability/replay contract test asserts `ict_decision` reporting, `on conflict(idempotency_key) do nothing`, `existing` replay status, lease/fencing checks, reason codes and forced RLS.
 
+
+## 3A. Cross-scan duplicate protection
+
+The initial implementation deduplicated by ICT result ID, which did not prevent two scans of the same symbol/timeframe/closed candle from creating separate tasks and proposals. PR #393 now uses a stable key over symbol + timeframe + closed-candle epoch milliseconds + engine version, checks the same tuple before enqueue, and enforces a unique ledger index over that tuple (including a null-candle sentinel). The disposable smoke creates a second ICT result ID for the same closed candle and verifies that no second Quant task/proposal is created; it also proves an old M5 candle is not enqueued. This protects repeated scans and overlapping worker ticks without suppressing a genuinely new closed candle.
+
 ## 4. Causes of NO_SIGNAL
 
 `signal.js` (fail-closed, unchanged) emits `NO_SIGNAL` when any non-history gate fails:
@@ -67,7 +72,7 @@ ICT `NO_SIGNAL` is a **different** signal: it comes from `ict.js` confluence che
 1. **PO-0 / HIGH** — real Division 01 and 05 decisions on PR #393 (none received; no APPROVE/REQUEST CHANGES/BLOCK recorded).
 2. **PO-1 / HIGH** — BOS approval for staging migration 0021 + Edge worker/scheduler deploy; production still lacks the migration and RPCs.
 3. **PO-1 / HIGH** — approved deploy to fix missing `PRICE_FILTER.tickSize` in the live Quant Agent. Do not lower thresholds to compensate.
-4. **PO-2 / MEDIUM** — recompute 1R/2R/3R in SQL from persisted prices rather than trusting the payload `risk_reward` field; validate `tick_size`, expiry and decision-time freshness.
+4. **PO-2 / MEDIUM** — recompute 1R/2R/3R in SQL from persisted prices rather than trusting the payload `risk_reward` field; validate `tick_size` and proposal expiry.
 5. **PO-2 / MEDIUM** — real Edge worker crash/restart and duplicate-tick fault injection; SQL smoke already covers fence/replay only.
 6. **PO-2 / MEDIUM** — reconcile engine-version label `quant-engine-b45-v1` with the current 200-formula catalogue. Bumping it resets persisted history and would extend `WARMUP_REQUIRED`, so this needs an explicit decision, not an automatic edit.
 7. **PO-3 / LOW** — read-only UI/NEXES action to display ledger decisions and reason codes; only a static observability contract is asserted today.

@@ -13,7 +13,7 @@ PR #393 is the sole canonical implementation for this work. Do not continue impl
 - The NEXUS agent runtime records the result of `quant.analyze` against its originating ICT result through the private proposal-ledger RPC, validating task lease and fencing token.
 - The scheduled worker enqueues due ICT → Quant proposal tasks through the scheduler RPC.
 - Migration `supabase/nexus-migrations/20261209_0021_nexus_ict_quant_proposal_ledger.sql` adds a private, idempotent decision ledger, freshness/direction/plan-geometry checks, explicit rejection reason codes, forced RLS, and service-role-only RPC access.
-- The disposable smoke test `supabase/nexus-migrations/tests/20261209_0021_nexus_ict_quant_proposal_ledger_smoke.sql` covers accepted/rejected synthetic fixtures, replay idempotency, fencing rejection, and privilege boundaries.
+- The disposable smoke test `supabase/nexus-migrations/tests/20261209_0021_nexus_ict_quant_proposal_ledger_smoke.sql` covers accepted/rejected synthetic fixtures, same-candle cross-scan deduplication, stale-signal rejection, replay idempotency, fencing rejection, and privilege boundaries.
 - Tests and CI enforce the worker bridge, scheduler, schema contract, and proposal-only safety boundary.
 
 ## Exact-head CI evidence

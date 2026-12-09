@@ -7,7 +7,7 @@ create table nexus.quant_ict_quant_decisions (
   ict_result_id bigint not null references nexus.quant_ict_scan_results(id) on delete restrict,
   quant_task_id uuid not null references nexus.tasks(id) on delete restrict,
   engine_version text not null check (engine_version ~ '^[a-z0-9._-]{1,64}$'),
-  idempotency_key text not null unique check (idempotency_key ~ '^ict-quant:[0-9]+:[a-z0-9._-]{1,64}$'),
+  idempotency_key text not null unique check (idempotency_key ~ '^ict-quant:[A-Z0-9]{2,15}USDT:(M5|M15|M30|H1|H4|D1|W1):[0-9]+:[a-z0-9._-]{1,64}$'),
   symbol text not null check (symbol ~ '^[A-Z0-9]{2,15}USDT$'),
   timeframe text not null check (timeframe in ('M5','M15','M30','H1','H4','D1','W1')),
   ict_bias text not null check (ict_bias in ('BULLISH','BEARISH','NEUTRAL')),
@@ -27,6 +27,10 @@ create table nexus.quant_ict_quant_decisions (
       and trade_plan is null)
   )
 );
+create unique index quant_ict_quant_decisions_candle_uidx
+  on nexus.quant_ict_quant_decisions(
+    symbol,timeframe,coalesce(ict_closed_candle_at,'-infinity'::timestamptz),engine_version
+  );
 create index quant_ict_quant_decisions_recent_idx
   on nexus.quant_ict_quant_decisions(symbol,timeframe,created_at desc);
 alter table nexus.quant_ict_quant_decisions enable row level security;
@@ -113,11 +117,15 @@ begin
     order by latest.confluence_score desc,latest.closed_candle_at,latest.symbol
   loop
     if exists(select 1 from nexus.quant_ict_quant_decisions d
-      where d.ict_result_id=v_signal.id and d.engine_version='quant-engine-b45-v1') then
+      where d.symbol=v_signal.symbol and d.timeframe=v_signal.timeframe
+        and d.ict_closed_candle_at is not distinct from v_signal.closed_candle_at
+        and d.engine_version='quant-engine-b45-v1') then
       v_decided:=v_decided+1;
       continue;
     end if;
-    v_key:='ict-quant:'||v_signal.id::text||':quant-engine-b45-v1';
+    v_key:='ict-quant:'||v_signal.symbol||':'||v_signal.timeframe||':'
+      ||coalesce(floor(extract(epoch from v_signal.closed_candle_at)*1000)::bigint,0)::text
+      ||':quant-engine-b45-v1';
     if exists(select 1 from nexus.tasks t
       where t.requested_by='system:ict-quant-bridge' and t.idempotency_key=v_key) then
       v_existing:=v_existing+1;
@@ -216,8 +224,16 @@ begin
   select * into v_ict from nexus.quant_ict_scan_results where id=p_ict_result_id;
   if not found then raise exception 'ICT result not found' using errcode='P0002'; end if;
 
-  v_key:='ict-quant:'||p_ict_result_id::text||':'||p_engine_version;
-  select * into v_existing from nexus.quant_ict_quant_decisions where idempotency_key=v_key;
+  v_key:='ict-quant:'||v_ict.symbol||':'||v_ict.timeframe||':'
+    ||coalesce(floor(extract(epoch from v_ict.closed_candle_at)*1000)::bigint,0)::text
+    ||':'||p_engine_version;
+  select * into v_existing from nexus.quant_ict_quant_decisions
+   where idempotency_key=v_key or (
+     symbol=v_ict.symbol and timeframe=v_ict.timeframe
+     and ict_closed_candle_at is not distinct from v_ict.closed_candle_at
+     and engine_version=p_engine_version
+   )
+   order by created_at asc limit 1;
   if found then
     return jsonb_build_object('status','existing','decision_id',v_existing.id,
       'decision_status',v_existing.decision_status,'reason_codes',to_jsonb(v_existing.reason_codes),
@@ -299,10 +315,16 @@ begin
     p_ict_result_id,p_task_id,p_engine_version,v_key,v_ict.symbol,v_ict.timeframe,
     v_ict.bias,v_ict.confluence_score,v_ict.closed_candle_at,v_status,v_reasons,
     p_quant_result,case when v_status='ACCEPTED' then v_plan else null end
-  ) on conflict(idempotency_key) do nothing returning id into v_id;
+  ) on conflict do nothing returning id into v_id;
 
   if v_id is null then
-    select * into v_existing from nexus.quant_ict_quant_decisions where idempotency_key=v_key;
+    select * into v_existing from nexus.quant_ict_quant_decisions
+   where idempotency_key=v_key or (
+     symbol=v_ict.symbol and timeframe=v_ict.timeframe
+     and ict_closed_candle_at is not distinct from v_ict.closed_candle_at
+     and engine_version=p_engine_version
+   )
+   order by created_at asc limit 1;
     if not found then raise exception 'ICT Quant idempotency conflict' using errcode='23505'; end if;
     return jsonb_build_object('status','existing','decision_id',v_existing.id,
       'decision_status',v_existing.decision_status,'reason_codes',to_jsonb(v_existing.reason_codes),

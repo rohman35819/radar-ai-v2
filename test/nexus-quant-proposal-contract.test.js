@@ -43,3 +43,15 @@ test('ICT SIGNAL_READY tasks are scheduled, evaluated by Quant and durably recor
   assert.match(migration, /grant execute .* to service_role/s);
   assert.doesNotMatch(migration, /placeOrder|createOrder|withdraw\s*\(/i);
 });
+
+
+test('ICT proposal idempotency spans separate scan result IDs for one closed candle', () => {
+  const migration = read('supabase/nexus-migrations/20261209_0021_nexus_ict_quant_proposal_ledger.sql');
+  const smoke = read('supabase/nexus-migrations/tests/20261209_0021_nexus_ict_quant_proposal_ledger_smoke.sql');
+  assert.match(migration, /quant_ict_quant_decisions_candle_uidx/);
+  assert.ok(migration.includes("v_signal.symbol||':'||v_signal.timeframe"));
+  assert.ok(migration.includes("v_ict.symbol||':'||v_ict.timeframe"));
+  assert.match(migration, /on conflict do nothing returning id into v_id/);
+  assert.match(smoke, /same closed candle created duplicate Quant tasks/);
+  assert.match(smoke, /stale ICT signal was enqueued/);
+});

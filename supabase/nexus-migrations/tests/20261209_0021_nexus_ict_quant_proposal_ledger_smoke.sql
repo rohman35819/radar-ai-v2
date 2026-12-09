@@ -7,6 +7,11 @@ declare
   v_scan_id uuid;
   v_bull_id bigint;
   v_bear_id bigint;
+  v_duplicate_id bigint;
+  v_stale_id bigint;
+  v_duplicate_scan_task uuid;
+  v_duplicate_scan_id uuid;
+  v_closed_at timestamptz := clock_timestamp()-interval '1 minute';
   v_bull_task uuid;
   v_bear_task uuid;
   v_token bigint;
@@ -47,7 +52,7 @@ begin
   ) values (
     v_scan_id,'BTCUSDT','M5','SIGNAL_READY','BULLISH',80,
     array['BOS_BULLISH','BULLISH_FVG'],100,
-    clock_timestamp()-interval '1 minute','{"fixture":"bullish"}'::jsonb
+    v_closed_at,'{"fixture":"bullish"}'::jsonb
   ) returning id into v_bull_id;
 
   insert into nexus.quant_ict_scan_results(
@@ -56,12 +61,56 @@ begin
   ) values (
     v_scan_id,'ETHUSDT','M5','SIGNAL_READY','BEARISH',75,
     array['BOS_BEARISH','BEARISH_FVG'],100,
-    clock_timestamp()-interval '1 minute','{"fixture":"bearish"}'::jsonb
+    v_closed_at,'{"fixture":"bearish"}'::jsonb
   ) returning id into v_bear_id;
+
+  insert into nexus.quant_ict_scan_results(
+    scan_id,symbol,timeframe,status,bias,confluence_score,setup_types,
+    last_price,closed_candle_at,details
+  ) values (
+    v_scan_id,'SOLUSDT','M5','SIGNAL_READY','BULLISH',90,
+    array['BOS_BULLISH','BULLISH_FVG'],100,
+    v_closed_at-interval '1 hour','{"fixture":"stale"}'::jsonb
+  ) returning id into v_stale_id;
 
   v_result:=public.nexus_enqueue_due_ict_quant_tasks(clock_timestamp());
   if v_result->>'status'<>'ok' or (v_result->>'enqueued')::integer<>2 then
     raise exception 'ICT Quant scheduler did not enqueue both fresh signals: %',v_result;
+  end if;
+  -- A second scan can rediscover the same closed candle with a new result ID.
+  -- It must reuse the existing symbol/timeframe/candle task rather than duplicate it.
+  v_duplicate_scan_task:=public.nexus_enqueue_task(
+    'quant.universe_scan','ict-quant-bridge-smoke','ict-quant-duplicate-scan-fixture',
+    '{"symbol":"BTCUSDT","timeframe":"M5"}',0::smallint
+  );
+  update nexus.tasks set status='succeeded',output_ref='ict_quant_duplicate_scan_fixture',
+    lease_owner=null,lease_expires_at=null where id=v_duplicate_scan_task;
+  insert into nexus.quant_ict_scans(task_id,timeframe,candidate_count,metadata)
+  values(v_duplicate_scan_task,'M5',1,'{"fixture":"ict-quant-duplicate-scan-smoke"}'::jsonb)
+  returning id into v_duplicate_scan_id;
+  insert into nexus.quant_ict_scan_results(
+    scan_id,symbol,timeframe,status,bias,confluence_score,setup_types,
+    last_price,closed_candle_at,details
+  ) values (
+    v_duplicate_scan_id,'BTCUSDT','M5','SIGNAL_READY','BULLISH',85,
+    array['BOS_BULLISH','BULLISH_FVG'],100,v_closed_at,
+    '{"fixture":"same-closed-candle-new-result-id"}'::jsonb
+  ) returning id into v_duplicate_id;
+  v_result:=public.nexus_enqueue_due_ict_quant_tasks(clock_timestamp());
+  if v_result->>'status'<>'ok' or (v_result->>'enqueued')::integer<>0
+    or (v_result->>'already_queued')::integer<>2 then
+    raise exception 'same closed candle created duplicate Quant tasks: %',v_result;
+  end if;
+  if exists(select 1 from nexus.tasks
+    where requested_by='system:ict-quant-bridge'
+      and idempotency_key like 'ict-quant:BTCUSDT:M5:%:quant-engine-b45-v1'
+    group by idempotency_key having count(*)>1) then
+    raise exception 'same closed candle created duplicate idempotency tasks';
+  end if;
+  if exists(select 1 from nexus.tasks
+    where requested_by='system:ict-quant-bridge'
+      and input_ref::jsonb->>'ict_result_id'=v_stale_id::text) then
+    raise exception 'stale ICT signal was enqueued';
   end if;
   v_result:=public.nexus_enqueue_due_ict_quant_tasks(clock_timestamp());
   if v_result->>'status'<>'ok' or (v_result->>'enqueued')::integer<>0
@@ -71,10 +120,10 @@ begin
 
   select id into v_bull_task from nexus.tasks
    where requested_by='system:ict-quant-bridge'
-     and idempotency_key='ict-quant:'||v_bull_id::text||':quant-engine-b45-v1';
+     and idempotency_key='ict-quant:BTCUSDT:M5:'||floor(extract(epoch from v_closed_at)*1000)::bigint||':quant-engine-b45-v1';
   select id into v_bear_task from nexus.tasks
    where requested_by='system:ict-quant-bridge'
-     and idempotency_key='ict-quant:'||v_bear_id::text||':quant-engine-b45-v1';
+     and idempotency_key='ict-quant:ETHUSDT:M5:'||floor(extract(epoch from v_closed_at)*1000)::bigint||':quant-engine-b45-v1';
   if v_bull_task is null or v_bear_task is null then
     raise exception 'ICT Quant task rows were not persisted';
   end if;
@@ -147,6 +196,11 @@ begin
   if (select count(*) from nexus.quant_ict_quant_decisions
     where ict_result_id in (v_bull_id,v_bear_id))<>2 then
     raise exception 'duplicate decision rows were created';
+  end if;
+  if exists(select 1 from nexus.quant_ict_quant_decisions
+    where symbol='BTCUSDT' and timeframe='M5' and ict_closed_candle_at=v_closed_at
+      and engine_version='quant-engine-b45-v1' group by symbol,timeframe,ict_closed_candle_at,engine_version having count(*)>1) then
+    raise exception 'duplicate proposal decisions exist for the same closed candle';
   end if;
   if not (select relrowsecurity and relforcerowsecurity
     from pg_class where oid='nexus.quant_ict_quant_decisions'::regclass) then
