@@ -3,60 +3,58 @@
 Tanggal: 10 Desember 2026  
 Lead: Divisi 01 — Security & Reliability  
 Pendukung: Divisi 05 — QA / Testing, Divisi 06 — Agent Platform  
-Branch: `feat/nexus-owner-audit-monitoring-20261210`
+Branch: `feat/nexus-owner-audit-monitoring-20261210`  
+Exact head: `7d9bfb1b5f4691360dd62311f88c7753272dfda4`
 
 ## Status
 
-Implementasi kode telah melewati exact-head GitHub Actions pada SHA `013a3661bb6ba4ac072cbabf0815ba2b99b1882b`: npm test, strict TypeScript, Deno Edge type-check, Python offline tests, disposable PostgreSQL migration dan seluruh smoke test berhasil. Quant browser bundle juga berhasil. Status keseluruhan tetap **IN_PROGRESS** karena review keamanan independen dan integrasi PR belum selesai.
+**IMPLEMENTED AND CI-VERIFIED ON BRANCH.** Belum direview independen, belum dibuat PR, belum di-merge ke develop, dan belum di-deploy.
 
-## Temuan sebelum perubahan
-
-- `nexus.audit_events` telah menyimpan peristiwa lifecycle task/worker, tetapi owner-scoped platform overview hanya mengembalikan hitungan audit.
-- NEXUS belum menerima daftar event dan alasan task gagal/retry secara konsisten pada setiap sesi.
-- Task `output_ref` dapat berisi hasil atau detail error bebas; mengembalikan nilai mentah ke chat berisiko membocorkan payload.
-- Tidak ada bukti production audit feed baru sebelum migration/Edge Function diterapkan dengan persetujuan BOS.
-
-## Implementasi
+## Perubahan
 
 1. `supabase/nexus-migrations/20261210_0022_nexus_owner_audit_feed.sql`
-   - Menambah RPC read-only `nexus_owner_audit_feed(owner, limit)`.
-   - Mengikat event ke pemilik melalui actor atau task ID/metadata task ID yang cocok dengan `nexus.tasks.requested_by`.
-   - Mengembalikan status task, attempt/max_attempts, reason code yang dikenal, event outcome, correlation ID, dan waktu.
-   - Memfilter metadata dengan allowlist dan hanya mengembalikan failure reason dari daftar kode yang dikenal. Input/output mentah dan detail bebas tidak dikembalikan.
-   - Menambah ringkasan global worker tick terpisah dan disanitasi (outcome, waktu, label worker; tanpa invocation ID, task ID atau detail bebas).
-   - EXECUTE hanya untuk `service_role`; anon/authenticated/public ditolak. Batas query 100 event dan 50 task.
+   - RPC read-only `nexus_owner_audit_feed(owner, limit)` dengan akses service_role-only.
+   - Event dibatasi ke owner lewat actor ID atau task reference yang cocok dengan `nexus.tasks.requested_by`.
+   - Status task, attempt/max_attempts, reason code allowlist, outcome, correlation ID dan waktu tersedia.
+   - Input/output mentah dan detail bebas tidak dikembalikan; worker tick global diringkas terpisah tanpa invocation ID/task ID/detail.
+   - Batas 100 event dan 50 task per pembacaan.
 
 2. `supabase/functions/nexus-chat/index.ts`
-   - Menambah action read-only `audit_history`.
-   - Memuat audit feed owner-scoped pada setiap permintaan chat sehingga sesi baru dapat membaca status durable.
-   - NEXUS harus membedakan queued/running/succeeded/failed/dead_letter/rejected/NOT_VERIFIED, menjelaskan reason code yang tercatat, dan tidak menyamakan proposal/task dengan order atau fill.
-   - Jika feed gagal dibaca, NEXUS menyatakan NOT_VERIFIED; ketiadaan feed bukan bukti tidak ada pekerjaan.
+   - Action read-only `audit_history`.
+   - Feed owner-scoped dimuat pada setiap chat baru agar NEXUS tetap membaca status durable lintas sesi.
+   - NEXUS membedakan status task dan reason code; tidak menganggap proposal/task sebagai order atau fill.
+   - Jika feed tidak dapat dibaca, NEXUS wajib menyebut NOT_VERIFIED.
 
-3. Pengujian
-   - `supabase/nexus-migrations/tests/20261210_0022_nexus_owner_audit_feed_smoke.sql`: privilege boundary, owner isolation, worker tick, failure reason, redaction, bounded input.
-   - `test/nexus-owner-audit-feed.test.js`: kontrak migration, endpoint, konteks sesi baru dan batas keamanan.
-   - `.github/workflows/test.yml`: menjalankan migration dan smoke setelah migration 0021 pada disposable PostgreSQL CI.
+3. Pengujian dan dokumentasi
+   - PostgreSQL smoke: least privilege, isolasi owner, worker tick, reason code, redaction, bounded input.
+   - Node test: kontrak RPC, NEXUS context, action, batas keselamatan.
+   - GitHub Actions menjalankan migration 0022 setelah migration 0021.
 
 ## Bukti CI
 
-- Exact-head test: [48416011929](https://github.com/rohman35819/radar-ai-v2/actions/runs/48416011929) — SUCCESS pada SHA `013a3661bb6ba4ac072cbabf0815ba2b99b1882b`.
-- Quant browser bundle: [48416011397](https://github.com/rohman35819/radar-ai-v2/actions/runs/48416011397) — SUCCESS pada SHA yang sama.
-- Sebelumnya smoke menemukan collision fixture task ID dan asumsi event ownership yang keliru; fixture diisolasi dengan UUID khusus dan exact-head run di atas lulus. Beberapa percobaan SQL awal gagal; tidak dihitung sebagai lulus.
-- Tes lokal tidak dijalankan karena sesi ini menggunakan GitHub repository connector tanpa checkout/runtime repository.
-- Security scan Gitleaks/Trivy khusus branch ini dan review independen belum ada karena belum dibuat PR.
+- Test exact-head [48416791850](https://github.com/rohman35819/radar-ai-v2/actions/runs/48416791850): **SUCCESS**.
+  - npm: 732/732.
+  - Direct Quant/proposal: 9/9.
+  - Strict TypeScript, Deno Edge type-check, Python offline tests: lulus.
+  - PostgreSQL migration 0022 dan smoke: lulus.
+  - Migration 0021 + smoke dari PR #393 juga lulus pada urutan yang benar.
+- Quant browser bundle [48416791848](https://github.com/rohman35819/radar-ai-v2/actions/runs/48416791848): **SUCCESS**.
+- Branch telah diintegrasikan dengan latest develop (#393 dan #400): merge commit `7d9bfb1b5f4691360dd62311f88c7753272dfda4`; ahead 23 / behind 0.
+- Tidak ada tes lokal karena sesi memakai GitHub connector tanpa checkout repository.
 
-## Keamanan dan batas
+## Batas dan risiko tersisa
 
-- Tidak mengubah Kill Switch, pause, autonomy stage, concurrency, budget, runtime worker, atau capability manifest.
-- `paper_trade=false`, `execute_trade=false`, `withdraw=false` tetap wajib.
-- Tidak menambah dependency atau layanan berbayar; memakai Supabase/PostgreSQL dan GitHub Actions yang sudah ada.
-- Tidak mengirim order, tidak mengakses private Binance, tidak melakukan withdrawal.
-- Tidak ada production migration, Edge Function deployment, Hostless build, atau LIVE change.
-- Riwayat API dibatasi 100 event per pembacaan; pagination/cursor untuk riwayat lebih tua masih menjadi peningkatan lanjutan.
+- Belum ada Gitleaks/Trivy khusus branch ini dan belum ada review independen Divisi 01/05.
+- PR belum dibuat karena ada 31 PR terbuka; antrean WIP melampaui batas 3 PR aktif.
+- Feed dibatasi latest 100 event / 50 task; cursor pagination belum tersedia.
+- Belum ada validasi sesi NEXUS baru terhadap runtime non-production/production setelah Edge deployment.
+- Tidak ada production migration, Edge Function deployment, Hostless build, LIVE change, order, private Binance access, withdrawal, atau layanan berbayar.
+- Kill Switch, pause, autonomy stage, concurrency, budget dan capability tidak diubah.
+- `paper_trade=false`, `execute_trade=false`, `withdraw=false` dipertahankan.
 
-## Integrasi dan NEXT TASK
+## NEXT TASK
 
-- Branch dibuat dari develop sebelum merge PR #393 dan #400; akan direkonsiliasi dengan develop terbaru dalam merge commit tanpa membuang riwayat branch.
-- Repository memiliki 31 PR terbuka pada saat audit. PR baru belum dibuat agar tidak menambah antrean WIP yang sudah jauh melampaui batas 3 PR aktif.
-- Setelah rebase: jalankan ulang exact-head CI, lakukan security scan dan review Divisi 01/05 setelah antrean PR ditriase.
-- Integrasi kode ke develop memerlukan PR/review. Production migration dan Edge deployment tetap gate terpisah dengan persetujuan BOS.
+1. Triage PR queue dan tunggu slot WIP.
+2. Buka PR untuk develop, jalankan Gitleaks/Trivy, minta review Divisi 01/05.
+3. Validasi sesi NEXUS baru di non-production dan pertimbangkan cursor pagination.
+4. Production migration dan Edge Function deployment tetap memerlukan persetujuan BOS terpisah.
