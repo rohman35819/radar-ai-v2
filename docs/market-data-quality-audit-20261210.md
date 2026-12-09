@@ -28,9 +28,10 @@ Status: patch terisolasi di branch; belum PR, belum merge, belum production.
 - No DB/runtime evidence was queried for six timeframe schedules; no production task history was asserted.
 
 ## Bukti pengujian dan integrasi
-- Lima test case baru ditambahkan; belum dijalankan pada working copy sesi ini.
-- Push workflow lookup untuk commit branch terakhir tidak mengembalikan run. Exact-head CI dan Deno typecheck belum tersedia karena PR belum dibuka.
-- Branch terakhir yang diketahui: `086726d657ee800a7eebf6a98508f216a968f466`. Commit tersebut adalah koreksi fixture test terakhir; perubahan kode helper, ingress, dan W1 ada di riwayat branch sebelumnya.
+- Lima test case baru ditambahkan. CI pertama #5233 menemukan satu fixture out-of-order yang ambigu (291/292); fixture diperbaiki agar benar-benar terbalik urutannya.
+- CI push #5242 pada commit `134f4e18e5f8908c3ff1bb7794b0a48625f4cd92`: **292/292 tests PASS**; seluruh langkah PostgreSQL disposable smoke pada workflow juga PASS. Tidak ada perubahan DB production.
+- Deno/TypeScript Edge Function typecheck dan security scan exact-head belum tersedia; workflow push hanya menjalankan npm test + disposable DB checks.
+- Branch HEAD terverifikasi: `134f4e18e5f8908c3ff1bb7794b0a48625f4cd92` (`test(data): clarify closed-candle fixture scope`), 12 commits ahead of main and 0 behind.
 - Tidak ada deployment Hostless atau Supabase Edge Function yang dilakukan.
 
 ## Safety
