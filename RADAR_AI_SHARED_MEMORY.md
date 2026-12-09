@@ -75,8 +75,8 @@
 - PR #343 is already merged; the old "use PR #343" instruction is superseded. PR #372 scheduler remains draft.
 - Fixed `PaperTaskRunner`: a committed paper ledger cycle now returns retryable `finalize_pending` when finish/audit fails after commit, instead of `finish(false)` double-finalization. Audit degradation is reported as `AUDIT_DEGRADED`, never as ledger failure.
 - Added 7 fault-injection tests (start fence, heartbeat fence, pre-commit crash, finish error/fence loss, audit outage, duplicate tick). Local npm test 653/653; strict TS clean.
-- Branch `test/paper-worker-fault-injection-20261208`, code `f708dc30`, PR #383 to develop. Exact-head CI and Divisi 01/05 review pending. Paper worker, live orders and withdrawals remain OFF; Rp0 unchanged.
-- NEXT: exact-head CI on #383, then provenance/NO_SIGNAL rejection tests and SQL stale-fencing smoke; no activation before review and BOS approval.
+- Branch `test/paper-worker-fault-injection-20261208`, PR #383 to develop. Exact-head CI on `3a1d3666`: tests run 48234256728 653/653 PASS, security run 48234256736 success, branch policy/Gitleaks/Trivy success. Divisi 01/05 review pending. Paper worker, live orders and withdrawals remain OFF; Rp0 unchanged.
+- NEXT: Divisi 01/05 review, then provenance/NO_SIGNAL rejection tests and SQL stale-fencing smoke; no activation before review and BOS approval.
 
 ## 7 Dec 2026 — activation workflow hardened (no production action)
 - BOS halted activation. Branch `fix/activation-workflow-hardening`: SHA gate now accepts the chosen develop commit (must equal dispatched SHA) while 13 file checksums stay pinned; new read-only `preflight` action; `apply` re-runs preflight to block double apply; 0015 adds administrator `nexus.owner_bootstrap_grant` so a second anonymous session cannot claim BOS (`42501`); reviewer protection rule required in gate.
