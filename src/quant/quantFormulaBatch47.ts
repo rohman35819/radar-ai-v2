@@ -1,4 +1,4 @@
-import type { Candle, FormulaContext, FormulaRole, QuantFormulaEngine, TimeframeId } from './quantEngine.ts';
+import type { Candle, FormulaCategory, FormulaContext, FormulaRole, QuantFormulaEngine, TimeframeId } from './quantEngine.ts';
 
 /**
  * Batch47 — three distinct, fail-closed evaluators supported by the existing
@@ -224,7 +224,7 @@ type Evaluator = (ctx: FormulaContext) => number | null;
 const DEFINITIONS: ReadonlyArray<{
   index: number;
   name: string;
-  category: string;
+  category: FormulaCategory;
   role: FormulaRole;
   weight: number;
   evaluate: Evaluator;
