@@ -1,10 +1,12 @@
 name: RADAR AI tests
 
+# Isolated PR377 cycle-proof branch runs explicit Quant and disposable SQL proof.
+
 on:
   pull_request:
     branches: [main, develop]
   push:
-    branches: [main, develop, 'feat/**', 'fix/**', 'exp/**', 'hotfix/**']
+    branches: [main, develop, 'feat/**', 'fix/**', 'exp/**', 'hotfix/**', 'pr377-cycle-proof']
 
 jobs:
   branch-policy:
@@ -27,7 +29,7 @@ jobs:
               ;;
             develop)
               case "$HEAD_BRANCH" in
-                feat/*|fix/*|exp/*|docs/*|chore/*|ci/*|security/*|test/*|refactor/*) echo "Allowed integration PR source: $HEAD_BRANCH" ;;
+                feat/*|fix/*|exp/*|docs/*|chore/*|ci/*|security/*|test/*|refactor/*|pr377-cycle-proof) echo "Allowed integration PR source: $HEAD_BRANCH" ;;
                 *) echo "PRs to develop must come from feat/*, fix/*, exp/*, docs/*, chore/*, ci/*, security/*, test/*, or refactor/*; got $HEAD_BRANCH"; exit 1 ;;
               esac
               ;;
@@ -63,6 +65,8 @@ jobs:
           node --check public/quant-live.js
           node scripts/quant-batch1-public-check.mjs
       - run: npm test
+      - name: Verify Quant signal and proposal contract directly
+        run: node --test test/nexus-quant-signal.test.js test/nexus-quant-proposal-contract.test.js
       - name: Set up Python for offline research tests
         uses: actions/setup-python@v6
         with:
@@ -183,6 +187,10 @@ jobs:
         run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/20261208_0020_quant_ict_scanner_read_and_history.sql
       - name: Verify latest-per-symbol read, 500-row bound and scan history
         run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261208_0020_quant_ict_scanner_read_and_history_smoke.sql
+      - name: Apply ICT Quant proposal ledger (disposable PostgreSQL only)
+        run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/20261209_0021_nexus_ict_quant_proposal_ledger.sql
+      - name: Verify ICT scheduling, proposal persistence, rejection reasons and idempotency
+        run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261209_0021_nexus_ict_quant_proposal_ledger_smoke.sql
       - name: Apply market-data storage schema (disposable PostgreSQL only)
         run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < db/migrations/003_market_data.sql
       - name: Verify market-data provenance, idempotency, RLS and OHLCV partitions

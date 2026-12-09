@@ -26,6 +26,7 @@ Deno.serve(async (req: Request) => {
     // idempotency and queue backpressure in one database transaction.
     let schedulerResult: unknown = null;
     let ictSchedulerResult: unknown = null;
+    let ictQuantSchedulerResult: unknown = null;
     let schedulerFailed = false;
     try {
       const { data, error } = await db.rpc("nexus_enqueue_due_ict_scan_tasks");
@@ -37,6 +38,13 @@ Deno.serve(async (req: Request) => {
     try {
       const { data, error } = await db.rpc("nexus_enqueue_due_quant_tasks");
       schedulerResult = data;
+      schedulerFailed = schedulerFailed || Boolean(error);
+    } catch {
+      schedulerFailed = true;
+    }
+    try {
+      const { data, error } = await db.rpc("nexus_enqueue_due_ict_quant_tasks");
+      ictQuantSchedulerResult = data;
       schedulerFailed = schedulerFailed || Boolean(error);
     } catch {
       schedulerFailed = true;
@@ -53,7 +61,8 @@ Deno.serve(async (req: Request) => {
     });
     const body = await upstream.text();
     if (schedulerFailed || !schedulerResult || typeof schedulerResult !== "object"
-      || !ictSchedulerResult || typeof ictSchedulerResult !== "object") {
+      || !ictSchedulerResult || typeof ictSchedulerResult !== "object"
+      || !ictQuantSchedulerResult || typeof ictQuantSchedulerResult !== "object") {
       // Still drain the pre-existing queue, but fail the cron invocation visibly
       // so a missing/failed scheduler migration cannot be mistaken for success.
       return reply({ error: "quant_scheduler_unavailable", worker_status: upstream.status }, 503);
@@ -64,6 +73,8 @@ Deno.serve(async (req: Request) => {
       "x-nexus-quant-scheduler-enqueued": String((schedulerResult as Record<string, unknown>).enqueued ?? 0),
       "x-nexus-ict-scheduler-status": String((ictSchedulerResult as Record<string, unknown>).status ?? "unknown"),
       "x-nexus-ict-scheduler-enqueued": String((ictSchedulerResult as Record<string, unknown>).enqueued ?? 0),
+      "x-nexus-ict-quant-scheduler-status": String((ictQuantSchedulerResult as Record<string, unknown>).status ?? "unknown"),
+      "x-nexus-ict-quant-scheduler-enqueued": String((ictQuantSchedulerResult as Record<string, unknown>).enqueued ?? 0),
     });
     return new Response(body, { status: upstream.status, headers });
   } catch {

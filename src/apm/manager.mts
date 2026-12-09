@@ -141,8 +141,8 @@ export class AutonomousPositionManager {
         state = await this.createManaged(found, plan);
       } catch (error) {
         const message = error instanceof Error ? error.message : '';
-        const code = message.startsWith('PERSISTENCE_LOAD_FAILED')
-          ? 'PERSISTENCE_LOAD_FAILED' : 'POSITION_ADOPTION_FAILED';
+        const persistenceCode = message.match(/^PERSISTENCE_[A-Z_]+/)?.[0];
+        const code = persistenceCode ?? 'POSITION_ADOPTION_FAILED';
         this.discovery = { ...this.discovery, issues: [...this.discovery.issues, {
           symbol: found.snapshot.symbol, code, detail: DurableStateStore.safeReason(error),
         }] };

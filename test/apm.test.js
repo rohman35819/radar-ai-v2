@@ -308,6 +308,70 @@ test('APM-25: SQL store treats an absent checkpoint as a genuinely new position'
   assert.equal(await store.load('BTCUSDT|LONG|one-way'), null);
 });
 
+/** In-process model of the additive SQL checkpoint/lease RPCs; no network or credentials. */
+function sqlExecutor() {
+  const rows = new Map();
+  const intents = new Map();
+  return {
+    rows,
+    async query(text, params) {
+      if (text.includes('load_checkpoint')) {
+        const row = rows.get(params[0]);
+        return [{ checkpoint: row ? { state: row.json, revision: row.revision } : null }];
+      }
+      if (text.includes('initialize_state')) {
+        const [key, json] = params;
+        if (rows.has(key)) return [{ ok: false }];
+        rows.set(key, { json: String(json), revision: 0, owner: null, expires: 0, token: 0 });
+        return [{ ok: true }];
+      }
+      if (text.includes('save_state')) {
+        const [key, json, expected] = params;
+        const row = rows.get(key);
+        if (!row || row.revision !== Number(expected)) return [{ revision: null }];
+        row.json = String(json);
+        row.revision += 1;
+        return [{ revision: row.revision }];
+      }
+      if (text.includes('claim_position')) {
+        const [key, worker, seconds] = params;
+        const row = rows.get(key);
+        if (!row) return [{ fencing_token: null }];
+        if (row.owner && row.expires > fx.NOW_MS && row.owner !== worker) return [{ fencing_token: null }];
+        row.owner = worker;
+        row.expires = fx.NOW_MS + Number(seconds) * 1000;
+        row.token += 1;
+        return [{ fencing_token: row.token }];
+      }
+      if (text.includes('heartbeat_position')) {
+        const [key, worker, token, seconds] = params;
+        const row = rows.get(key);
+        if (!row || row.owner !== worker || row.token !== Number(token) || row.expires <= fx.NOW_MS) {
+          return [{ ok: false }];
+        }
+        row.expires = fx.NOW_MS + Number(seconds) * 1000;
+        return [{ ok: true }];
+      }
+      if (text.includes('release_position')) {
+        const [key, worker, token] = params;
+        const row = rows.get(key);
+        if (!row || row.owner !== worker || row.token !== Number(token)) return [{ ok: false }];
+        row.owner = null;
+        row.expires = 0;
+        return [{ ok: true }];
+      }
+      if (text.includes('mark_idempotency')) {
+        const id = params[1];
+        if (intents.has(id)) return [{ ok: false }];
+        intents.set(id, true);
+        return [{ ok: true }];
+      }
+      if (text.includes('append_audit') || text.includes('dead_letter')) return [{ ok: true }];
+      throw new Error(`UNSUPPORTED_RPC: ${text}`);
+    },
+  };
+}
+
 test('APM-26: SQL-capable store bootstraps a new checkpoint before claiming its lease', async () => {
   class InitializingStore extends fx.MemoryLeaseStore {
     initialized = new Set();
@@ -326,4 +390,37 @@ test('APM-26: SQL-capable store bootstraps a new checkpoint before claiming its 
   assert.equal(env.adopted.length, 1);
   assert.equal(env.manager.status()[0].leased, true);
   assert.equal(env.manager.status()[0].protected, true);
+});
+
+test('APM-27: SQL checkpoint initialize failure keeps its persistence reason code', async () => {
+  class FailingInitStore extends fx.MemoryLeaseStore {
+    async initialize() { throw new Error('DURABLE_STATE_INVALID'); }
+  }
+  const store = new FailingInitStore(() => fx.NOW_MS);
+  const env = await fx.setup({ store });
+  await env.manager.discover();
+  assert.equal((await env.manager.adopt()).length, 0);
+  assert.ok(env.manager['discovery'].issues.some((issue) => issue.code === 'PERSISTENCE_INITIALIZE_FAILED'),
+    JSON.stringify(env.manager['discovery'].issues));
+  assert.equal(env.adapter.submitCount(), 0, 'failed persistence must not mutate exchange orders');
+});
+
+test('APM-28: SQL-backed restart restores the checkpoint and rejects a stale fencing token', async () => {
+  const { SqlProtectionStore } = await import('../src/protection/sql-protection-store.mts');
+  const executor = sqlExecutor();
+  const key = 'BTCUSDT|LONG|one-way';
+  const first = await boot({ store: new SqlProtectionStore(executor), worker_id: 'apm-restart' });
+  assert.equal(first.adopted.length, 1);
+  assert.equal(first.manager.status()[0].protected, true);
+  const before = await new SqlProtectionStore(executor).load(key);
+  assert.ok(before && before.position_key === key);
+
+  const restarted = await boot({ store: new SqlProtectionStore(executor), worker_id: 'apm-restart' });
+  assert.equal(restarted.adopted.length, 1);
+  const restored = restarted.manager.status()[0];
+  assert.equal(restored.protected, true);
+  assert.equal(restored.protected_quantity, before.protected_for_quantity);
+  assert.equal(executor.rows.size, 1, 'restart must not create a second checkpoint');
+  assert.equal(await new SqlProtectionStore(executor).claim(key, 'stale-worker', 60, fx.NOW_MS), null,
+    'a different worker must not inherit the live fencing token');
 });
