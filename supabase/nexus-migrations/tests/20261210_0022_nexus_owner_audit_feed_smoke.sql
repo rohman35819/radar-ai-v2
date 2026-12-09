@@ -78,7 +78,10 @@ begin
     raise exception 'worker invocation IDs and raw detail must not be exposed';
   end if;
   if jsonb_array_length(v_empty->'events') <> 0 or jsonb_array_length(v_empty->'tasks') <> 0 then
-    raise exception 'unknown owner must receive an empty audit feed';
+    raise exception 'unknown owner must receive no owner-scoped events or tasks';
+  end if;
+  if v_empty->'worker_activity'->>'scope' <> 'GLOBAL_SANITIZED_WORKER_HEALTH' then
+    raise exception 'global worker summary must remain explicitly separated from owner data';
   end if;
   if (select count(*) from jsonb_array_elements(v_b->'tasks')) <> 1 then
     raise exception 'owner-B task feed should contain only owner-B task';
