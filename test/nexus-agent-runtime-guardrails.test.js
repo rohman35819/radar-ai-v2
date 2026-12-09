@@ -11,7 +11,7 @@ test('NEXUS worker cannot approve knowledge or execute unknown task types',()=>{
  assert.match(source,/if\s*\(!PAPER_WORKER_ENABLED\)\s*throw new Error\("paper_worker_disabled"\)/);
  assert.match(source,/if\s*\(!ALLOWED_WORKER_TASKS\.has\(taskType\)\)\s*return response\(\{ error: "task_type_not_allowed" \}, 400\)/);
  assert.match(source,/nexus_commit_paper_cycle/);
- assert.match(source,/paperEnqueueReady\s*=\s*PAPER_WORKER_ENABLED\s*&&\s*snapshot\.signal_state\s*===\s*"SIGNAL_CONFIRMED"/);
+ assert.match(source,/paperEnqueueReady\s*=\s*ictResultId\s*===\s*null\s*&&\s*PAPER_WORKER_ENABLED\s*&&\s*snapshot\.signal_state\s*===\s*"SIGNAL_CONFIRMED"/);
  assert.match(source,/snapshot\.direction\s*===\s*"LONG".*snapshot\.direction\s*===\s*"SHORT".*snapshot\.direction\s*===\s*"NEUTRAL"/s);
  assert.match(source,/if\s*\(succeeded\s*&&\s*task\.task_type\s*===\s*"quant\.analyze"\s*&&\s*paperEnqueueReady\)/);
  assert.match(source,/nexus_enqueue_paper_cycle_from_quant/);

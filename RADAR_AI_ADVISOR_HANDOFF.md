@@ -526,3 +526,15 @@ Do not report offline autonomy until scheduler, durable queue/state, worker runt
 - Do not seed an owner identity from a mutable user_metadata claim. If a stronger step-up factor is later required, add a separately reviewed enrollment ceremony (e.g. trusted external identity or passkey) with an out-of-band bootstrap; do not let the anonymous session enroll its own stronger factor.
 - Tooling boundary: Supabase CLI is not installed in the current execution environment and npm installation timed out. The required `supabase migration new` workflow therefore has not been run. No SQL was applied to production and no Edge Function was deployed.
 - Next engineering action: restore/obtain the official Supabase CLI in a controlled workspace, generate the migration through the required CLI command, implement the owner-subject registry + single-agent RPC + audit, wire a narrowly scoped NEXUS action, then run exact-head PostgreSQL/Edge/Node/security tests. Production migration/deploy and agent promotion still require separate BOS approval.
+
+
+## 10 December 2026 — PR #393 ICT → Quant → Proposal Ledger handoff
+
+- Canonical implementation remains PR #393 on `pr377-cycle-proof`; no duplicate PR/branch. Code-bearing head `f4879db4249434755c51fc54263176282b7518e4`.
+- Cross-scan duplicate risk fixed by stable symbol/timeframe/closed-candle/engine idempotency in both scheduler and proposal ledger, plus a unique ledger index. SQL smoke now checks same-candle rediscovery and stale M5 rejection.
+- Exact-head code CI: PR tests #48410960483 SUCCESS (717/717 npm; 9/9 direct Quant/proposal tests; TypeScript, Deno, Python and disposable PostgreSQL migration/smoke pass); security #48410960660 SUCCESS (Gitleaks + Trivy).
+- Production read-only check: migration 0021/table/RPCs absent; deployed Edge versions worker v15/runtime v21/Quant Agent v3 do not contain the bridge. Quant Agent v3 still lacks tick-size handoff and uses the old 250-candle fetch. Production controls remain stage 1, kill switch unchanged, daily budget $0; Quant permissions remain proposal-only and all paper/execute/withdraw flags false.
+- Production ICT scanner rows: 4,025 total (2,902 NO_SIGNAL, 1,123 SIGNAL_READY); latest per symbol/timeframe 195 ready, 16 fresh at query time. This is scanner evidence only, not proof of Quant routing or proposal storage.
+- No production migration/deploy, no trading or withdrawals, no paid resources. Division 01/05 reviews have not been recorded yet.
+- NEXT: verify exact-head CI/security for the documentation follow-up, then complete PR #393's develop integration decision. Production migration/deployment requires separate BOS approval.
+
