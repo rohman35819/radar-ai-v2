@@ -59,10 +59,15 @@ export class SqlProtectionStore implements StorageAdapter {
     }
     const raw = (checkpoint as Record<string, unknown>).state;
     const text = canonicalRecord(raw);
+    if (text === null) {
+      // A present-but-invalid checkpoint is corruption, not a new position.
+      // Never let the engine replace it with a fresh empty protection record.
+      throw new Error('DURABLE_STATE_INVALID');
+    }
     const revision = Number((checkpoint as Record<string, unknown>).revision ?? 0);
+    if (!Number.isFinite(revision) || revision < 0) throw new Error('DURABLE_REVISION_INVALID');
     this.cache.set(key, text);
-    this.revisions.set(key, Number.isFinite(revision) && revision >= 0 ? revision : 0);
-    if (text === null) return null;
+    this.revisions.set(key, revision);
     return JSON.parse(text) as ProtectionRecord;
   }
 
