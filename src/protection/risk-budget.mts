@@ -27,6 +27,7 @@ export interface EntryRiskInput {
   readonly quote_volume_24h: number;
   readonly max_volume_participation: number;
   readonly quantity_step: number;
+  readonly price_tick: number;
   readonly min_quantity: number;
   readonly min_notional: number;
   readonly observed_at: string;
@@ -62,7 +63,7 @@ export function evaluateEntryRisk(input: EntryRiskInput): EntryRiskResult {
     'take_profit_1','take_profit_2','take_profit_3','fee_bps_per_side',
     'expected_slippage_bps_per_side','max_slippage_bps_per_side','spread_bps',
     'max_spread_bps','quote_volume_24h','max_volume_participation','quantity_step',
-    'min_quantity','min_notional','now_ms','max_data_age_ms',
+    'min_quantity','min_notional','price_tick','now_ms','max_data_age_ms',
   ];
   for (const key of requiredNumbers) if (!finite(input[key])) reasons.push(`RISK_INPUT_INVALID_${String(key).toUpperCase()}`);
   if (input.side !== 'LONG' && input.side !== 'SHORT') reasons.push('RISK_SIDE_INVALID');
@@ -96,8 +97,13 @@ export function evaluateEntryRisk(input: EntryRiskInput): EntryRiskResult {
   if (!positive(input.quote_volume_24h) || !(input.max_volume_participation > 0 && input.max_volume_participation <= 0.05)) {
     reasons.push('LIQUIDITY_INPUT_INVALID');
   }
-  if (!positive(input.quantity_step) || !positive(input.min_quantity) || !positive(input.min_notional)) {
+  if (!positive(input.quantity_step) || !positive(input.price_tick) || !positive(input.min_quantity) || !positive(input.min_notional)) {
     reasons.push('EXCHANGE_FILTERS_INVALID');
+  }
+  if (positive(input.price_tick)) {
+    for (const [name, price] of [['ENTRY', input.entry_price], ['STOP', input.stop_loss], ['TP1', input.take_profit_1], ['TP2', input.take_profit_2], ['TP3', input.take_profit_3]] as const) {
+      if (positive(price) && Math.abs(price / input.price_tick - Math.round(price / input.price_tick)) > 1e-7) reasons.push(`PRICE_TICK_ALIGNMENT_${name}`);
+    }
   }
   const age = input.now_ms - Date.parse(input.observed_at);
   if (!Number.isFinite(age) || age < -1000 || age > input.max_data_age_ms || input.max_data_age_ms <= 0) {
