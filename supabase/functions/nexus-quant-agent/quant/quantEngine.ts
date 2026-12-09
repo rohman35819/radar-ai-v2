@@ -63,7 +63,7 @@ export type FormulaCategory =
  */
 export type FormulaRole = 'SIGNAL' | 'RISK_FILTER' | 'RET' | 'SIZING';
 
-export type TimeframeId = 'M5' | 'M15' | 'M30' | 'H1' | 'H4' | 'D1';
+export type TimeframeId = 'M5' | 'M15' | 'M30' | 'H1' | 'H4' | 'D1' | 'W1';
 
 export interface TimeframeMeta {
   readonly binanceInterval: string;
@@ -71,7 +71,7 @@ export interface TimeframeMeta {
   readonly label: string;
 }
 
-export const TIMEFRAMES: readonly TimeframeId[] = ['M5', 'M15', 'M30', 'H1', 'H4', 'D1'];
+export const TIMEFRAMES: readonly TimeframeId[] = ['M5', 'M15', 'M30', 'H1', 'H4', 'D1', 'W1'];
 
 export const TIMEFRAME_META: Readonly<Record<TimeframeId, TimeframeMeta>> = {
   M5: { binanceInterval: '5m', periodsPerYear: 365 * 24 * 12, label: '5 Menit' },
@@ -80,6 +80,7 @@ export const TIMEFRAME_META: Readonly<Record<TimeframeId, TimeframeMeta>> = {
   H1: { binanceInterval: '1h', periodsPerYear: 365 * 24, label: '1 Jam' },
   H4: { binanceInterval: '4h', periodsPerYear: 365 * 6, label: '4 Jam' },
   D1: { binanceInterval: '1d', periodsPerYear: 365, label: 'Harian' },
+  W1: { binanceInterval: '1w', periodsPerYear: 52, label: 'Mingguan' },
 };
 
 export const CATEGORY_LABELS: Readonly<Record<FormulaCategory, string>> = {
@@ -4517,7 +4518,7 @@ function alignedPortfolioReturns(ctx: FormulaContext): number[][] | null {
     .slice(-121);
   const intervalMs: Readonly<Record<TimeframeId, number>> = {
     M5: 300_000, M15: 900_000, M30: 1_800_000,
-    H1: 3_600_000, H4: 14_400_000, D1: 86_400_000,
+    H1: 3_600_000, H4: 14_400_000, D1: 86_400_000, W1: 604_800_000,
   };
   if (commonTimes.length < 61 ||
       commonTimes.some((time, index) => index > 0 && time - (commonTimes[index - 1] ?? time) !== intervalMs[ctx.timeframe])) {
