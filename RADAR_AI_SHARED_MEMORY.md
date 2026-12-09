@@ -99,3 +99,7 @@
 - Issue #238: combined conflicting #333 DTW pair SIGNAL and #337 Johansen basket SIZING into one canonical `quantFormulaBatch46.ts`; source + NEXUS Edge engines register both. Registry 194, exact coverage 170/228, 58 remain.
 - Evidence: batch46 tests 9/9, npm 698/698, bundle 205,550 bytes cache `20261209-b46`, public BTC/ETH report 194 registered /143 active (DTW active, Johansen correctly null with only two assets). No deploy/order/withdrawal/paid action.
 - Next: exact-head CI, BOS merge decision to develop, supersede #333/#337, then Batch47.
+
+## 9 Dec 2026 — Batch46 merged to develop (code only)
+- PR #386 MERGED to `develop` as `66deb9f27ae7853631fa8e5c2ba3dc0b392b7e0a`; exact-head CI 698/698 + TS/Deno/Python/PG/scientific/security/bundle all PASS. Superseded #333/#337 closed with disposition comments; both formulas preserved.
+- Registry 194, coverage 170/228, 58 remain, Stage 1 active. NEXT: Batch47 audit; no deploy/order/withdrawal/paid/main merge.

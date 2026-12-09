@@ -5227,3 +5227,12 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Local evidence: `node --test test/quant-formula-batch46.test.js` **9/9 PASS**; full `npm test` **698/698 PASS**; `git diff --check` clean; bundle regenerated to **205,550 bytes** with cache key `20261209-b46`; checksum-verified BTC/ETH M5 report **194 registered /143 active**, Batch46 1/2 active (DTW 0.1612213696590575; Johansen null on the two-asset fixture by design).
 - Safety: no live order, withdrawal, paper/Testnet activation, permission change, secret or paid resource. Production `main`, Hostless and LIVE remain separate/unverified gates. Rollback: revert the PR merge; generated artifacts and docs are reversible.
 - NEXT: exact-head CI on this branch, BOS decision on merge to `develop` and on closing superseded #333/#337, then Batch47 audit with only contract-backed distinct estimators. Stage 2–7 remain gated.
+
+## 262. BATCH46 MERGED TO DEVELOP — ISSUE #238 CONTINUATION (9 DECEMBER 2026)
+
+- PR #386 merged to `develop` at `2026-12-09T06:37:57Z` as `66deb9f27ae7853631fa8e5c2ba3dc0b392b7e0a` from exact head `161f7a5d26841379579a16d293f709751df26871` (after the CI-generated artifact sync commit `161f7a5d`). No merge to `main`; no production migration, Edge/Hostless deployment, order, withdrawal, secret or paid action.
+- Exact-head PR CI all SUCCESS: `npm test` 698/698, strict TypeScript, NEXUS Edge Deno, Python offline, disposable PostgreSQL chain, Quant Scientific `scientific-stack`, Gitleaks, Trivy, browser bundle and branch policy. Post-merge `develop` security run `48245279328` SUCCESS; test run `48245279329` was triggered on the merge commit.
+- Superseded PRs #333 and #337 were closed with explicit disposition comments pointing to #386. Their unique DTW and Johansen implementations were preserved in the unified Batch46 file and both engines; no work was discarded.
+- Earlier wording in §261 saying "BOS decision on merge to `develop`" is superseded by this section for repository integration. Deployment/LIVE verification remains outside this merge.
+- Rollback: revert merge commit `66deb9f2` on `develop`; registry/generated artifacts and docs revert with it. No data migration or permission change to reverse.
+- Current catalogue state: registry 194, exact coverage **170/228**, **58 remain**, Stage 1 remains active. NEXT: Batch47 audit of only contract-backed distinct estimators; issue #238 stays open until all 228 rows are resolved and LIVE verification is separately approved.
