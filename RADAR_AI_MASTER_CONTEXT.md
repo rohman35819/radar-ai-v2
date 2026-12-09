@@ -5263,3 +5263,12 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Evidence: batch48 tests **7/7 PASS**; `npm test` **712/712 PASS**; bundle 215,846 bytes, cache key `20261209-b48`; BTC/ETH M5 report **200 registered /144 active**, Batch48 1/3 active (VWAP -0.3579960312; trace needs 3 assets and sizing needs aggTrades, both correctly null).
 - Safety: research-only. No live order, withdrawal, paper/Testnet activation, permission change, secret, paid resource, production migration or deploy. Rollback: revert this PR and regenerate artifacts.
 - NEXT: exact-head CI, direct merge to `develop` under BOS authorization, then Batch49 audit. Issue #238 remains open until all 228 rows are resolved and LIVE verification is separately approved.
+
+## 266. BATCH48 MERGED TO DEVELOP — ISSUE #238 CONTINUATION (9 DECEMBER 2026)
+
+- PR #390 MERGED to `develop` at `2026-12-09T07:22:38Z` as `c103077f19a9a54d3c188572c0b17516d464d042` from exact head `c26a2d8a254975d18c4aeba34b2ed341bd92b693` (including CI-generated artifact sync). BOS authorized direct merge; no merge to `main`, no production/deploy/secret/order/withdrawal/paid action.
+- Exact-head CI all SUCCESS: `npm test` 712/712, strict TypeScript, NEXUS Edge Deno, Python, disposable PostgreSQL, Quant Scientific `scientific-stack`, Gitleaks, Trivy, browser bundle and branch policy. The matrix-helper validation fix was included before merge.
+- Registry **200** (20 core +180 batch), four helpers outside catalogue; exact coverage **176/228**, **52 remain**. Bundle 215,846 bytes, cache `20261209-b48`; BTC/ETH M5 report 200 registered /144 active, Batch48 1/3 active.
+- Earlier wording in §265 describing the pending merge is now a completed action.
+- Rollback: revert merge commit `c103077f` on `develop`; generated artifacts and docs revert with it. No data migration or permission change to reverse.
+- NEXT: Batch49 audit of only contract-backed distinct estimators; issue #238 remains open until all 228 rows are resolved and LIVE verification is separately approved.
