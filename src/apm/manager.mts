@@ -7,7 +7,7 @@
  * action fails closed when discovery, read-back, lease or validation is not
  * healthy. Live execution remains OFF at the adapter boundary.
  */
-import type { AuditEvent, ExitPolicyV1, PositionSnapshot } from '../protection/contracts.mts';
+import type { AuditEvent, ExitPolicyV1, PositionSnapshot, ProtectionRecord } from '../protection/contracts.mts';
 import { DurableStateStore } from '../protection/durable-store.mts';
 import type { ExchangeAdapter } from '../protection/exchange-adapter.mts';
 import { ProtectionEngine } from '../protection/protection-engine.mts';
@@ -295,13 +295,29 @@ export class AutonomousPositionManager {
     const policy = policyFromPlan(plan);
     // Hydrate the authoritative checkpoint before the engine can create or
     // mutate a record. A database read failure must block adoption.
-    try { await this.store.load(found.position_key); }
+    let loaded: ProtectionRecord | null;
+    try { loaded = await this.store.load(found.position_key); }
     catch (error) {
       throw new Error(`PERSISTENCE_LOAD_FAILED:${DurableStateStore.safeReason(error)}`);
     }
     const filters = await this.config.adapter.readFilters(found.snapshot.symbol);
     const store = new DurableStateStore(this.store);
     const engine = new ProtectionEngine({ adapter: this.config.adapter, store, filters, now: this.now });
+    if (loaded === null && this.store.initialize) {
+      // SQL lease rows are keyed by positions, so bootstrap the validated
+      // checkpoint before claim_position can succeed for a genuinely new key.
+      const initial = engine.boot(policy);
+      let initialized: boolean;
+      try { initialized = await this.store.initialize(found.position_key, initial); }
+      catch (error) {
+        throw new Error(`PERSISTENCE_INITIALIZE_FAILED:${DurableStateStore.safeReason(error)}`);
+      }
+      if (!initialized) {
+        const raced = await this.store.load(found.position_key);
+        if (!raced) throw new Error('PERSISTENCE_INITIALIZE_CONFLICT');
+        engine.restore(found.position_key);
+      }
+    }
     const watchdog = new Watchdog({ engine, adapter: this.config.adapter, policy, key: found.position_key,
       now: this.now, ...(this.config.sleep ? { sleep: this.config.sleep } : {}) });
     watchdog.start();
