@@ -24,7 +24,7 @@ test('Quant agent emits tick-size rounded proposal-only SL/TP from the fail-clos
 });
 
 
-test('ICT SIGNAL_READY tasks are scheduled, evaluated by Quant and durably recorded under the worker lease', () => {
+test('ICT SIGNAL_READY tasks are scheduled, evaluated by Quant, kept proposal-only and durably recorded under the worker lease', () => {
   const runtime = read('supabase/functions/nexus-agent-runtime/index.ts');
   const scheduler = read('supabase/functions/nexus-scheduled-worker/index.ts');
   const migration = read('supabase/nexus-migrations/20261209_0021_nexus_ict_quant_proposal_ledger.sql');
@@ -34,6 +34,7 @@ test('ICT SIGNAL_READY tasks are scheduled, evaluated by Quant and durably recor
   assert.match(runtime, /p_fencing_token: task\.fencing_token/);
   assert.match(runtime, /p_quant_result: result/);
   assert.match(runtime, /paperEnqueueReady = ictResultId === null && PAPER_WORKER_ENABLED/);
+  assert.doesNotMatch(runtime, /paperEnqueueReady = PAPER_WORKER_ENABLED/);
   assert.match(runtime, /quant_ict_decision_persist_failed/);
   assert.match(migration, /create table nexus\.quant_ict_quant_decisions/);
   assert.match(migration, /unique \(ict_result_id,engine_version\)/);
