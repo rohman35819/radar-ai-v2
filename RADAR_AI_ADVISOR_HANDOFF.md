@@ -314,3 +314,15 @@ Snapshot yang diverifikasi pada 22 November 2026:
 - Database now has five current shared docs and six current project-memory records. Old 28 Nov project memories and stale D06/D07 charters/status docs are superseded.
 - Remaining: authenticated BOS fresh-chat/browser E2E. No post-deploy NEXUS chat invocation was seen in edge logs yet. Do not claim user-visible closure until BOS opens a brand-new chat and confirms it knows the project from a generic opener. If it fails, inspect v32 logs and provider response.
 - Safety: Rp0; no secrets or paid services; only Division 04 approved in live registry; D06/D07 are not registered agents; live orders OFF, withdrawals prohibited; stage 1 is not full offline autonomy.
+
+
+## 10 December 2026 — Hambatan 6 Binance Order Engine checkpoint
+
+- Current main at audit: `951435c9f7f37c1467ca64231ac317524915b6a2`. Existing Testnet-only adapter merged via PR #302 (`b6d3cee0299d8e1d2a7b4d62b22cd0aaf05a987c`).
+- Existing source and tests are present; the adapter only supports MARKET orders, requires both Testnet flags + dedicated Testnet credentials, and pins requests to Futures Testnet. Production Binance adapter remains read-only.
+- Unit tests use mocked fetch; no real Testnet request, private-account access, live order, or withdrawal was performed.
+- Audit gaps tracked in Issue #397: exact decimal quantity/step validation; fail-closed malformed/missing filter handling; MARKET_LOT_SIZE/LOT_SIZE and MIN_NOTIONAL/NOTIONAL coverage; PRICE_FILTER/tickSize/price precision not applicable to current MARKET-only contract and must be designed before any LIMIT support; no durable ledger, NEXUS dispatch, risk/SL-TP or fill reconciliation.
+- CI evidence on main: tests 47943202185 success; Trivy/Gitleaks 47943202332 success. Hostless monitor 47943202263 failed to read deployment metadata; public readiness/snapshot probes passed but LIVE adapter presence remains unverified.
+- Issue: https://github.com/rohman35819/radar-ai-v2/issues/397.
+- Safety unchanged: `paper_trade=false`, `execute_trade=false`, `withdraw=false`; no private Binance account access, no Testnet/Live order, no Kill Switch/autonomy-stage change, no production deployment, Rp0 only.
+- NEXT: exact-decimal/filter validator + mocked tests in isolated PR; independent Divisi 01 security and Divisi 05 QA; only then seek separate approval for any real Testnet order drill.
