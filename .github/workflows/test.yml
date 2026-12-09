@@ -1,6 +1,7 @@
 name: RADAR AI tests
 
 # Isolated PR377 cycle-proof branch runs explicit Quant and disposable SQL proof.
+# Exact-head validation mirror after the proposal ledger SQL fix.
 
 on:
   pull_request:
