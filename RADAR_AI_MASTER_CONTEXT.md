@@ -5155,3 +5155,6 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Main dan develop materially diverged (main 192 commits ahead, develop 52 commits ahead pada pemeriksaan 9 Desember). Jangan bulk-merge develop; lakukan selective forward-port setelah review.
 - Tidak ada production migration/deployment, Edge Function activation, worker flag, capability manifest, exchange call, Testnet/live order, withdrawal, secret baru, atau biaya. paper_trade=false, execute_trade=false, withdraw=false tetap.
 - NEXT: exact-head CI seluruh suite + security; independent D01/D05 review; kemudian rencanakan narrow forward-port ke main hanya setelah gate lolos dan persetujuan BOS untuk setiap tindakan produksi.
+
+
+- Follow-up 9 Dec: isolated audit persistence failures from task lifecycle control so audit errors cannot trigger a second finalization after a durable commit. `audit()` attempts remote/local writes independently and surfaces `AUDIT_WRITE_FAILED`. Added tests for audit failure after commit and thrown finish RPC followed by replay. Commits 3add8629f07e2af39c53de8a012f580c5f5cfd70 / fe01c35792c82fbd03e1af11de59407943b702e0; CI pending.
