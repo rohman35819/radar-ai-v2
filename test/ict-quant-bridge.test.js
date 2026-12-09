@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildIctQuantIdempotencyKey, evaluateIctQuantProposal } from "../supabase/functions/nexus-agent-runtime/ict-quant-bridge.mjs";
+const ict={id:42,symbol:"BTCUSDT",timeframe:"M5",status:"SIGNAL_READY",bias:"BULLISH",confluence_score:75,setup_types:["BULLISH_FVG"],closed_candle_at:"2026-12-09T18:25:00.000Z"};
+const plan={reference_entry:100,stop_loss:98,tp1:102,tp2:104,tp3:106,risk_reward:{tp1:1,tp2:2,tp3:3}};
+const quant={status:"analysis_complete",signal:{signal_state:"SIGNAL_READY",direction:"LONG",trade_plan:plan},safety:{orders_created:false,live_trading:false,withdrawal:false}};
+test("stable idempotency key",()=>assert.equal(buildIctQuantIdempotencyKey(ict),buildIctQuantIdempotencyKey({...ict})));
+test("accepts aligned proposal only",()=>{const r=evaluateIctQuantProposal({ictSignal:ict,quantResult:quant,now:Date.parse("2026-12-09T18:26:00Z")});assert.equal(r.status,"ACCEPTED");assert.equal(r.proposal.tp3,106);});
+test("rejects direction mismatch",()=>{const r=evaluateIctQuantProposal({ictSignal:ict,quantResult:{...quant,signal:{...quant.signal,direction:"SHORT"}},now:Date.parse("2026-12-09T18:26:00Z")});assert.ok(r.reason_codes.includes("ICT_QUANT_DIRECTION_MISMATCH"));});
+test("rejects missing plan without synthesizing levels",()=>{const r=evaluateIctQuantProposal({ictSignal:ict,quantResult:{...quant,signal:{...quant.signal,trade_plan:null}},now:Date.parse("2026-12-09T18:26:00Z")});assert.ok(r.reason_codes.includes("QUANT_TRADE_PLAN_MISSING"));assert.equal(r.proposal,null);});
+test("rejects bad geometry",()=>{const r=evaluateIctQuantProposal({ictSignal:ict,quantResult:{...quant,signal:{...quant.signal,trade_plan:{...plan,stop_loss:101}}},now:Date.parse("2026-12-09T18:26:00Z")});assert.ok(r.reason_codes.includes("TRADE_PLAN_GEOMETRY_INVALID"));});
+test("rejects stale candle",()=>{const r=evaluateIctQuantProposal({ictSignal:ict,quantResult:quant,now:Date.parse("2026-12-09T18:40:00Z")});assert.ok(r.reason_codes.includes("ICT_CANDLE_STALE_OR_NOT_CLOSED"));});
