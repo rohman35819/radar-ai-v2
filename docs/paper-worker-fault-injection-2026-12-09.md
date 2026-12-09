@@ -36,3 +36,6 @@ Continuation of P0 issue #315 only. This change is a test/code-hardening slice o
 - `PaperTaskRunner.audit()` now attempts both remote and local audit writes independently, returns a health boolean, and does not throw into transaction control flow. Completed/replayed/no-action/denied/failure results surface `AUDIT_WRITE_FAILED` without reversing an already committed/finalized cycle.
 - Added fault tests for audit RPC failure after commit and a thrown task-finalization RPC followed by replay recovery.
 - Follow-up code/test commits: 3add8629f07e2af39c53de8a012f580c5f5cfd70 / fe01c35792c82fbd03e1af11de59407943b702e0. Exact-head CI pending.
+
+
+- Final review follow-up: all task finalization call sites (task-type denial, expired lease, prior risk denial, partial-commit detection, malformed signal, heartbeat rejection, replay, no-op, execution success/failure) now route through the exception-safe `finalize()` wrapper and expose `TASK_FINALIZE_REJECTED` when rejected. Added preflight rejection tests for malformed signal, expired lease and disallowed task type. Commits 8bf1597ce740e84709e320c40c2e45497fcd6a09 / 013525d314cac13ecf8154be400de32959d38f87; CI pending.
