@@ -36,6 +36,10 @@ values
   '{"reason":"risk_filter_rejected","status":"dead_letter","attempt_count":3,"raw_payload":"must_not_leak"}'),
  ('worker','worker-b','task.finish','task','00000000-0000-4000-8000-000000000302','failure','audit-feed-corr-b',
   '{"reason":"private_owner_b_failure"}'),
+ ('worker','nexus-edge-worker','worker.tick','worker_invocation','audit-feed-invocation-a','failure','audit-feed-invocation-a',
+  '{"outcome":"failed","task_id":"00000000-0000-4000-8000-000000000301","detail":"quant_agent_execution_failed"}'),
+ ('worker','nexus-edge-worker','worker.tick','worker_invocation','audit-feed-invocation-idle','success','audit-feed-invocation-idle',
+  '{"outcome":"idle","task_id":null,"detail":"queue_empty_or_runtime_controls_denied"}'),
  ('user','owner-A','audit.view','task','00000000-0000-4000-8000-000000000303','success','audit-feed-view-a','{}');
 
 do $scope$
@@ -62,6 +66,15 @@ begin
   end if;
   if v_text not like '%EXECUTION_FAILED_DETAILS_REDACTED%' then
     raise exception 'non-code failure details must be redacted';
+  end if;
+  if v_text not like '%worker_detail_code%' and v_text not like '%quant_agent_execution_failed%' then
+    raise exception 'task-linked worker tick evidence must be visible';
+  end if;
+  if v_text not like '%GLOBAL_SANITIZED_WORKER_HEALTH%' or v_text not like '%idle%' then
+    raise exception 'sanitized global worker health must be visible';
+  end if;
+  if v_text like '%audit-feed-invocation-idle%' or v_text like '%queue_empty_or_runtime_controls_denied%' then
+    raise exception 'worker invocation IDs and raw detail must not be exposed';
   end if;
   if jsonb_array_length(v_empty->'events') <> 0 or jsonb_array_length(v_empty->'tasks') <> 0 then
     raise exception 'unknown owner must receive an empty audit feed';
