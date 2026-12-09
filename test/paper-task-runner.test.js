@@ -26,7 +26,7 @@ async function setup(options = {}) {
     now: () => new Date(NOW).toISOString(),
   });
   await store.initialize();
-  if (options.killSwitch !== true) await store.setControl({ paused: false, kill_switch: false }, 'bos', 'paper cycle test');
+  if (options.killSwitch !== true) await store.setControl({ paused: options.durablePaused === true, kill_switch: false }, 'bos', 'paper cycle test');
 
   const calls = { claim: 0, start: 0, heartbeat: 0, finish: [], audit: [], effects: [] };
   let executorCalls = 0;
@@ -40,16 +40,16 @@ async function setup(options = {}) {
     calls,
     async controls() {
       return {
-        worker_enabled: true, paused: false, kill_switch: false,
+        worker_enabled: true, paused: options.paused === true, kill_switch: options.controlKillSwitch === true,
         autonomy_stage: 0, daily_budget_usd: 0, max_concurrency: 1,
       };
     },
     async claim() { calls.claim += 1; return options.noTask ? null : { ...task }; },
-    async start(t, w, token) { calls.start += 1; return token === t.fencing_token; },
-    async heartbeat(t, w, token) { calls.heartbeat += 1; return token === t.fencing_token; },
+    async start(t, w, token) { calls.start += 1; return options.startRejected !== true && token === t.fencing_token; },
+    async heartbeat(t, w, token) { calls.heartbeat += 1; return options.heartbeatRejected !== true && token === t.fencing_token; },
     async finish(t, w, token, success, outputRef, error) {
       calls.finish.push({ success, outputRef, error });
-      return token === t.fencing_token;
+      return options.finishRejected !== true && token === t.fencing_token;
     },
     async hasEffect() { return false; },
     async recordEffect() { return true; },
@@ -80,6 +80,11 @@ async function setup(options = {}) {
       },
     };
   };
+  const originalCommitCycle = store.commitCycle.bind(store);
+  store.commitCycle = async (commit) => {
+    if (options.failCommit === true) throw new Error('INJECTED_ATOMIC_COMMIT_FAILURE');
+    return originalCommitCycle(commit);
+  };
   const runner = new PaperTaskRunner({
     rpc, store, executor, now: () => NOW, max_exposure: 0.1, max_age_ms: 90_000,
   });
@@ -90,7 +95,7 @@ async function setup(options = {}) {
     provenance_ref: 'https://github.com/rohman35819/radar-ai-v2/issues/287',
     valid: options.invalidSignal ? false : true,
   };
-  return { runner, store, rpc, calls, executor, getExecutorCalls: () => executorCalls, signal, PaperTaskRunner };
+  return { runner, store, rpc, calls, executor, getExecutorCalls: () => executorCalls, signal, PaperTaskRunner, options };
 }
 
 test('paper cycle runs through admission, lease, risk gate and durable ledger', async () => {
@@ -184,4 +189,81 @@ test('legacy split intent fill and state are not accepted as an atomic replay', 
   assert.equal(ctx.getExecutorCalls(), 1);
   assert.equal(ctx.calls.finish.at(-1).success, false);
   assert.equal(await ctx.store.getCommittedCycle(TASK_ID + ':paper-cycle'), null);
+});
+
+
+test('pause and kill switch controls block claim before paper execution', async () => {
+  for (const options of [{ paused: true }, { durablePaused: true }, { controlKillSwitch: true }, { killSwitch: true }]) {
+    const ctx = await setup(options);
+    const result = await ctx.runner.run(ctx.signal);
+    assert.equal(result.status, 'denied');
+    assert.equal(ctx.calls.claim, 0);
+    assert.equal(ctx.getExecutorCalls(), 0);
+    assert.equal(await ctx.store.load(), null);
+  }
+});
+
+test('stale fencing token at start and heartbeat loss fail closed before execution', async () => {
+  const staleStart = await setup({ startRejected: true });
+  const startResult = await staleStart.runner.run(staleStart.signal);
+  assert.equal(startResult.status, 'denied');
+  assert.ok(startResult.reasons.includes('LEASE_FENCING_REJECTED'));
+  assert.equal(staleStart.getExecutorCalls(), 0);
+
+  const lostHeartbeat = await setup({ heartbeatRejected: true });
+  const heartbeatResult = await lostHeartbeat.runner.run(lostHeartbeat.signal);
+  assert.equal(heartbeatResult.status, 'denied');
+  assert.ok(heartbeatResult.reasons.includes('HEARTBEAT_REJECTED'));
+  assert.equal(lostHeartbeat.getExecutorCalls(), 0);
+  assert.equal(await lostHeartbeat.store.load(), null);
+});
+
+test('atomic commit failure leaves no partial paper effects and a retry can complete', async () => {
+  const ctx = await setup({ failCommit: true });
+  const failed = await ctx.runner.run(ctx.signal);
+  assert.equal(failed.status, 'failure');
+  assert.ok(failed.reasons.includes('INJECTED_ATOMIC_COMMIT_FAILURE'));
+  assert.equal(await ctx.store.load(), null);
+  assert.equal((await ctx.store.listIntents()).length, 0);
+  assert.equal((await ctx.store.listFills()).length, 0);
+
+  ctx.options.failCommit = false;
+  const recovered = await ctx.runner.run(ctx.signal);
+  assert.equal(recovered.status, 'completed');
+  assert.equal((await ctx.store.listIntents()).length, 1);
+  assert.equal((await ctx.store.listFills()).length, 1);
+  assert.equal((await ctx.store.load()).revision, 1);
+});
+
+test('commit survives lost finalization; replay reconciles without duplicate fill or balance drift', async () => {
+  const ctx = await setup({ finishRejected: true });
+  const first = await ctx.runner.run(ctx.signal);
+  assert.equal(first.status, 'failure');
+  assert.ok(first.reasons.includes('TASK_FINALIZE_REJECTED_AFTER_COMMIT'));
+  const committed = await ctx.store.getCommittedCycle(TASK_ID + ':paper-cycle');
+  assert.ok(committed);
+  assert.equal(committed.revision, 1);
+  assert.equal((await ctx.store.listFills()).length, 1);
+  const firstState = await ctx.store.load();
+
+  ctx.options.finishRejected = false;
+  const replay = await ctx.runner.run(ctx.signal);
+  assert.equal(replay.status, 'replayed');
+  assert.equal(ctx.getExecutorCalls(), 1);
+  assert.equal((await ctx.store.listFills()).length, 1);
+  assert.equal((await ctx.store.load()).revision, firstState.revision);
+  assert.deepEqual((await ctx.store.load()).state, firstState.state);
+});
+
+test('concurrent duplicate ticks commit one durable fill and one state revision', async () => {
+  const ctx = await setup();
+  const results = await Promise.all([
+    ctx.runner.run(ctx.signal),
+    ctx.runner.run(ctx.signal),
+  ]);
+  assert.ok(results.every((result) => ['completed', 'replayed', 'failure'].includes(result.status)));
+  assert.equal((await ctx.store.listIntents()).length, 1);
+  assert.equal((await ctx.store.listFills()).length, 1);
+  assert.equal((await ctx.store.getCommittedCycle(TASK_ID + ':paper-cycle')).revision, 1);
+  assert.equal((await ctx.store.load()).revision, 1);
 });
