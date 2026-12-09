@@ -252,3 +252,58 @@ test('APM-20: restart recovery reconciles unknown orders and never duplicates pr
   assert.equal(first.adapter.submitCount(), submitted);
   assert.equal(restarted.status()[0].protected, true);
 });
+
+test('APM-21: authoritative position checkpoint is loaded before adoption', async () => {
+  class TrackingStore extends fx.MemoryLeaseStore {
+    loadCalls = 0;
+    async load(key) { this.loadCalls += 1; return super.load(key); }
+  }
+  const store = new TrackingStore(() => fx.NOW_MS);
+  const env = await boot({ store });
+  assert.equal(store.loadCalls, 1, 'load must precede engine boot/install');
+  assert.equal(env.adopted.length, 1);
+  assert.equal(env.manager.status()[0].protected, true);
+});
+
+test('APM-22: every early-return position cycle flushes durable state', async () => {
+  class TrackingStore extends fx.MemoryLeaseStore {
+    flushCalls = 0;
+    async flush() { this.flushCalls += 1; return super.flush(); }
+  }
+  const store = new TrackingStore(() => fx.NOW_MS);
+  const env = await boot({ store });
+  const before = store.flushCalls;
+  env.adapter.setOffline(true);
+  const report = await env.manager.cycle();
+  assert.ok(report.reasons.some((reason) => reason.startsWith('EXCHANGE_UNAVAILABLE')));
+  assert.equal(store.flushCalls, before + 1, 'exchange outage path must still flush');
+});
+
+test('APM-23: persistence load failure blocks adoption and all order mutations', async () => {
+  class CorruptStore extends fx.MemoryLeaseStore {
+    async load() { throw new Error('DURABLE_STATE_INVALID'); }
+  }
+  const store = new CorruptStore(() => fx.NOW_MS);
+  const env = await fx.setup({ store });
+  await env.manager.discover();
+  assert.equal((await env.manager.adopt()).length, 0);
+  assert.ok(env.manager.status().length === 0);
+  assert.ok(env.manager['discovery'].issues.some((issue) => issue.code === 'PERSISTENCE_LOAD_FAILED'));
+  assert.equal(env.adapter.submitCount(), 0);
+});
+
+test('APM-24: SQL store rejects present-but-corrupt checkpoints instead of treating them as new', async () => {
+  const { SqlProtectionStore } = await import('../src/protection/sql-protection-store.mts');
+  const store = new SqlProtectionStore({
+    async query() { return [{ checkpoint: { state: { schema_version: 999 }, revision: 4 } }]; },
+  });
+  await assert.rejects(store.load('BTCUSDT|LONG|one-way'), /DURABLE_STATE_INVALID/);
+});
+
+test('APM-25: SQL store treats an absent checkpoint as a genuinely new position', async () => {
+  const { SqlProtectionStore } = await import('../src/protection/sql-protection-store.mts');
+  const store = new SqlProtectionStore({
+    async query() { return [{ checkpoint: null }]; },
+  });
+  assert.equal(await store.load('BTCUSDT|LONG|one-way'), null);
+});
