@@ -5245,3 +5245,12 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Local evidence: `node --test test/quant-formula-batch47.test.js` **7/7 PASS**; full `npm test` expected **705/705 PASS**; bundle regenerated to **209,721 bytes**, cache key `20261209-b47`; checksum-verified BTC/ETH M5 report **197 registered /143 active**, Batch47 0/3 active because that fixture has no aligned peer set or timestamped aggTrades (correct fail-closed behavior, not an error).
 - Safety: research-only. No live order, withdrawal, paper/Testnet activation, permission change, secret, paid resource, production migration or deploy. Rollback: revert this PR and regenerate artifacts.
 - NEXT: exact-head CI, direct merge to `develop` per BOS authorization, then Batch48 audit. Issue #238 remains open until all 228 rows are resolved and LIVE verification is separately approved.
+
+## 264. BATCH47 MERGED TO DEVELOP — ISSUE #238 CONTINUATION (9 DECEMBER 2026)
+
+- PR #388 MERGED to `develop` at `2026-12-09T06:57:11Z` as `0493ee5e29d5efc0cf43ea50943cd48717cc879b` from exact head `fe000dd2d901239aa9e7dfc608278acefea0979f`. BOS authorized direct merge of routine PRs; no merge to `main` and no production/deploy/secret/order/withdrawal/paid action.
+- Exact-head CI SUCCESS: `npm test` 705/705, strict TypeScript, canonical NEXUS Edge Deno, Python offline, disposable PostgreSQL, Quant Scientific `scientific-stack`, Gitleaks, Trivy, browser bundle and branch policy. An initial type error on `FormulaCategory` was fixed in commit `fe000dd2` before merge; stale failing runs on the old head are superseded.
+- Registry **197** (20 core +177 batch), four helpers outside catalogue; exact coverage **173/228**, **55 remain**. Bundle 209,721 bytes, cache key `20261209-b47`; public BTC/ETH M5 report 197 registered /143 active, Batch47 0/3 active because that fixture has no aligned peer set or timestamped trades (correct fail-closed behavior).
+- Earlier wording in §263 saying "direct merge to develop per BOS authorization" is now a completed action, not a pending next step.
+- Rollback: revert merge commit `0493ee5e` on `develop`; generated artifacts and docs revert with it. No data migration or permission change to reverse.
+- NEXT: Batch48 audit of only contract-backed distinct estimators; issue #238 remains open until all 228 rows are resolved and LIVE verification is separately approved.

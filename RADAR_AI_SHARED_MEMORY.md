@@ -108,3 +108,7 @@
 - Issue #238: added Kalman dynamic hedge ratio SIZING, distance-method pair selection SIGNAL, square-root market-impact SIZING; both engines register them. Registry 197, coverage 173/228, 55 remain.
 - Evidence: batch47 tests 7/7, npm expected 705/705, bundle 209,721 bytes cache `20261209-b47`, public report 197 registered /143 active; Batch47 null on fixture without peers/aggTrades (correct fail-closed).
 - Next: exact-head CI then merge to develop under BOS direct-merge authorization; no deploy/order/withdrawal/paid action.
+
+## 9 Dec 2026 — Batch47 merged to develop (code only)
+- PR #388 MERGED as `0493ee5e29d5efc0cf43ea50943cd48717cc879b`; exact-head CI 705/705 + TS/Deno/Python/PG/scientific/security/bundle all PASS. Registry 197, coverage 173/228, 55 remain.
+- Batch48 next; no deploy/order/withdrawal/paid/main merge.
