@@ -5283,3 +5283,5 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Safety unchanged: `paper_trade=false`, `execute_trade=false`, `withdraw=false`; Kill Switch/autonomy stage untouched; Rp0 only.
 - Remaining Hambatan 12: historical order lookup for ambiguous outcomes (open-orders absence is not proof of rejection), entry-order duplicate protection, rejected/partial-fill state reconciliation, SL/TP1/TP2/TP3 leg coverage, Binance↔DB position reconciliation, and canonical global Kill Switch end-to-end proof.
 - NEXT: run exact-head CI; if green, add authoritative order-history lookup and fault tests before any execution integration. No production activation.
+
+- CI iteration: first test run #5251 failed at S16 (712/713) because the regression incorrectly assumed `desired[0]` was populated before first install. Test corrected to derive the uncertain ID from the durable idempotency map; correction commit `c11cb926cfb2181cdcbf8a4b3d660629dc2c064f`, doc follow-up `e53ae57b597f405be1c766510f2bb6b1bfc2c352`. Re-run exact-head workflow is pending; do not treat the first failure as a pass.
