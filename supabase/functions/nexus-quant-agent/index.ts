@@ -1,10 +1,11 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createDefaultEngine, TIMEFRAME_META, type Candle, type TimeframeId, type BookTicker, type OrderBook } from "./quant/quantEngine.ts";
 import { buildQuantSignal } from "./signal.js";
+import { assertActiveUsdtPerpetual, parseClosedCandles, parseBookTicker, parseOrderBook as parseValidatedOrderBook } from "./market-data-quality.js";
 
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const SYMBOL_PATTERN = /^[A-Z0-9]{2,15}USDT$/;
-const ALLOWED_TIMEFRAMES = new Set(["M5", "M15", "M30", "H1", "H4", "D1"]);
+const ALLOWED_TIMEFRAMES = new Set(["M5", "M15", "M30", "H1", "H4", "D1", "W1"]);
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 async function fetchJson(url: string): Promise<unknown> {
@@ -14,46 +15,15 @@ async function fetchJson(url: string): Promise<unknown> {
 }
 
 function parseCandles(payload: unknown, intervalMs: number, now: number): Candle[] {
-  if (!Array.isArray(payload)) throw new Error("KLINE_SCHEMA_INVALID");
-  const result: Candle[] = [];
-  for (const row of payload) {
-    if (!Array.isArray(row) || row.length < 7) throw new Error("KLINE_SCHEMA_INVALID");
-    const openTime = Number(row[0]), open = Number(row[1]), high = Number(row[2]);
-    const low = Number(row[3]), close = Number(row[4]), volume = Number(row[5]), closeTime = Number(row[6]);
-    if (![openTime, open, high, low, close, volume, closeTime].every(Number.isFinite)
-      || openTime <= 0 || open <= 0 || high <= 0 || low <= 0 || close <= 0 || volume < 0
-      || high < Math.max(open, close, low) || low > Math.min(open, close, high)) throw new Error("KLINE_VALUE_INVALID");
-    if (closeTime < now && closeTime >= openTime + intervalMs - 1) result.push({ openTime, open, high, low, close, volume });
-  }
-  if (result.length < 120) throw new Error("INSUFFICIENT_CLOSED_CANDLES");
-  for (let i = 1; i < result.length; i += 1) {
-    if (result[i]!.openTime - result[i - 1]!.openTime !== intervalMs) throw new Error("KLINE_INTERVAL_GAP");
-  }
-  return result.slice(-250);
+  return parseClosedCandles(payload, intervalMs, now);
 }
 
 function parseTicker(payload: unknown, symbol: string): BookTicker {
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("BOOK_TICKER_INVALID");
-  const row = payload as Record<string, unknown>;
-  const bidPrice = Number(row.bidPrice), bidQty = Number(row.bidQty), askPrice = Number(row.askPrice), askQty = Number(row.askQty);
-  if (![bidPrice, bidQty, askPrice, askQty].every(Number.isFinite) || bidPrice <= 0 || askPrice <= 0
-    || bidQty < 0 || askQty < 0 || askPrice < bidPrice) throw new Error("BOOK_TICKER_INVALID");
-  return { symbol, bidPrice, bidQty, askPrice, askQty };
+  return parseBookTicker(payload, symbol);
 }
 
 function parseOrderBook(payload: unknown): OrderBook {
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("ORDER_BOOK_INVALID");
-  const row = payload as Record<string, unknown>;
-  const parseSide = (side: unknown) => {
-    if (!Array.isArray(side) || side.length < 5) throw new Error("ORDER_BOOK_INVALID");
-    return side.slice(0, 100).map((level) => {
-      if (!Array.isArray(level) || level.length < 2) throw new Error("ORDER_BOOK_INVALID");
-      const price = Number(level[0]), qty = Number(level[1]);
-      if (!Number.isFinite(price) || !Number.isFinite(qty) || price <= 0 || qty < 0) throw new Error("ORDER_BOOK_INVALID");
-      return { price, qty };
-    });
-  };
-  return { bids: parseSide(row.bids), asks: parseSide(row.asks) };
+  return parseValidatedOrderBook(payload);
 }
 
 Deno.serve(async (req: Request) => {
@@ -73,18 +43,20 @@ Deno.serve(async (req: Request) => {
 
   try {
     const interval = TIMEFRAME_META[timeframe as TimeframeId].binanceInterval;
-    const intervalMs = ({ "5m": 300000, "15m": 900000, "30m": 1800000, "1h": 3600000, "4h": 14400000, "1d": 86400000 } as Record<string, number>)[interval];
+    const intervalMs = ({ "5m": 300000, "15m": 900000, "30m": 1800000, "1h": 3600000, "4h": 14400000, "1d": 86400000, "1w": 604800000 } as Record<string, number>)[interval];
     if (!intervalMs) return reply({ error: "TIMEFRAME_NOT_SUPPORTED" }, 400);
     const now = Date.now(), base = "https://fapi.binance.com/fapi/v1";
+    const exchangeInfoRequest = fetchJson("https://fapi.binance.com/fapi/v1/exchangeInfo");
     const btcRequest = fetchJson(base + "/klines?symbol=BTCUSDT&interval=" + interval + "&limit=250");
     const ethRequest = fetchJson(base + "/klines?symbol=ETHUSDT&interval=" + interval + "&limit=250");
     const targetRequest = symbol === "BTCUSDT" ? btcRequest : symbol === "ETHUSDT" ? ethRequest
       : fetchJson(base + "/klines?symbol=" + symbol + "&interval=" + interval + "&limit=250");
-    const [btcRaw, ethRaw, targetRaw, tickerRaw, depthRaw] = await Promise.all([
-      btcRequest, ethRequest, targetRequest,
+    const [exchangeInfoRaw, btcRaw, ethRaw, targetRaw, tickerRaw, depthRaw] = await Promise.all([
+      exchangeInfoRequest, btcRequest, ethRequest, targetRequest,
       fetchJson(base + "/ticker/bookTicker?symbol=" + symbol),
       fetchJson(base + "/depth?symbol=" + symbol + "&limit=100"),
     ]);
+    assertActiveUsdtPerpetual(exchangeInfoRaw, symbol);
     const btc = parseCandles(btcRaw, intervalMs, now), eth = parseCandles(ethRaw, intervalMs, now);
     const candles = parseCandles(targetRaw, intervalMs, now);
     const ticker = parseTicker(tickerRaw, symbol);
@@ -150,7 +122,7 @@ Deno.serve(async (req: Request) => {
     });
   } catch (error) {
     const code = error instanceof Error ? error.message : "QUANT_ANALYSIS_FAILED";
-    const known = new Set(["PUBLIC_MARKET_DATA_UNAVAILABLE","KLINE_SCHEMA_INVALID","KLINE_VALUE_INVALID","INSUFFICIENT_CLOSED_CANDLES","KLINE_INTERVAL_GAP","BOOK_TICKER_INVALID","ORDER_BOOK_INVALID"]);
+    const known = new Set(["PUBLIC_MARKET_DATA_UNAVAILABLE","KLINE_SCHEMA_INVALID","KLINE_VALUE_INVALID","INSUFFICIENT_CLOSED_CANDLES","KLINE_INTERVAL_GAP","BOOK_TICKER_INVALID","ORDER_BOOK_INVALID","EXCHANGE_INFO_INVALID","SYMBOL_NOT_ALLOWED","SYMBOL_NOT_LISTED","SYMBOL_METADATA_DUPLICATE","SYMBOL_NOT_ACTIVE_USDT_PERPETUAL","KLINE_DUPLICATE","KLINE_OUT_OF_ORDER","KLINE_FUTURE_CANDLE","KLINE_UNCLOSED_INTERNAL","KLINE_DATA_LATE","KLINE_INTERVAL_INVALID","ORDER_BOOK_UNSORTED","ORDER_BOOK_CROSSED"]);
     return reply({ error: known.has(code) ? code : "QUANT_ANALYSIS_FAILED" }, 503);
   }
 });
