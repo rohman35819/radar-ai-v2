@@ -307,3 +307,23 @@ test('APM-25: SQL store treats an absent checkpoint as a genuinely new position'
   });
   assert.equal(await store.load('BTCUSDT|LONG|one-way'), null);
 });
+
+test('APM-26: SQL-capable store bootstraps a new checkpoint before claiming its lease', async () => {
+  class InitializingStore extends fx.MemoryLeaseStore {
+    initialized = new Set();
+    async initialize(key, record) {
+      this.write(key, JSON.stringify(record));
+      this.initialized.add(key);
+      return true;
+    }
+    async claim(key, worker, leaseSeconds, nowMs) {
+      if (!this.initialized.has(key)) return null;
+      return super.claim(key, worker, leaseSeconds, nowMs);
+    }
+  }
+  const store = new InitializingStore(() => fx.NOW_MS);
+  const env = await boot({ store });
+  assert.equal(env.adopted.length, 1);
+  assert.equal(env.manager.status()[0].leased, true);
+  assert.equal(env.manager.status()[0].protected, true);
+});
