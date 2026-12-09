@@ -32,7 +32,7 @@ async function setup(options = {}) {
   });
   await store.initialize();
   if (options.killSwitch !== true) {
-    await store.setControl({ paused: false, kill_switch: false }, 'bos', 'fault injection test');
+    await store.setControl({ paused: options.durablePaused === true, kill_switch: false }, 'bos', 'fault injection test');
   }
 
   const calls = { claim: 0, start: 0, heartbeat: 0, finish: [], audit: 0 };
@@ -49,7 +49,8 @@ async function setup(options = {}) {
         return { worker_enabled: false, paused: true, kill_switch: true,
           autonomy_stage: 0, daily_budget_usd: 0, max_concurrency: 1 };
       }
-      return { worker_enabled: true, paused: false, kill_switch: false,
+      return { worker_enabled: true, paused: options.paused === true,
+        kill_switch: options.controlKillSwitch === true,
         autonomy_stage: 0, daily_budget_usd: 0, max_concurrency: 1 };
     },
     async claim() { calls.claim += 1; return { ...task }; },
@@ -69,6 +70,7 @@ async function setup(options = {}) {
         options.finishThrowsTimes -= 1;
         throw new Error('NEXUS_RPC_ERROR');
       }
+      if (options.finishRejected === true) return false;
       if (options.finishFalseOnce) {
         options.finishFalseOnce = false;
         return false;
@@ -111,6 +113,12 @@ async function setup(options = {}) {
     };
   };
 
+  const originalCommitCycle = store.commitCycle.bind(store);
+  store.commitCycle = async (commit) => {
+    if (options.failCommit === true) throw new Error('INJECTED_ATOMIC_COMMIT_FAILURE');
+    return originalCommitCycle(commit);
+  };
+
   const runner = new PaperTaskRunner({
     rpc, store, executor, now: () => NOW, max_exposure: 0.1, max_age_ms: 90_000,
   });
@@ -119,7 +127,7 @@ async function setup(options = {}) {
     reference_price: 100, as_of: new Date(NOW - 1_000).toISOString(),
     provenance_ref: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', valid: true,
   };
-  return { runner, store, rpc, calls, executorCalls, executor, signal, task, PaperTaskRunner };
+  return { runner, store, rpc, calls, executorCalls, executor, signal, task, options, PaperTaskRunner };
 }
 
 test('stale fencing token at start denies before execution and ledger writes', async () => {
@@ -195,6 +203,65 @@ test('audit outage after commit does not flip a committed cycle to failure', asy
   assert.ok(result.reasons.includes('AUDIT_DEGRADED'));
   assert.deepEqual(ctx.calls.finish.map((c) => c.success), [true]);
   assert.equal((await ctx.store.load()).revision, 1);
+});
+
+test('runtime and durable pause/kill switch block claim before paper execution', async () => {
+  for (const options of [{ paused: true }, { durablePaused: true }, { controlKillSwitch: true }, { killSwitch: true }]) {
+    const ctx = await setup(options);
+    const result = await ctx.runner.run(ctx.signal);
+    assert.equal(result.status, 'denied');
+    assert.equal(ctx.calls.claim, 0);
+    assert.equal(ctx.executorCalls.count, 0);
+    assert.equal(await ctx.store.load(), null);
+  }
+});
+
+test('injected atomic commit failure leaves no effects and a retry completes', async () => {
+  const ctx = await setup({ failCommit: true });
+  const failed = await ctx.runner.run(ctx.signal);
+  assert.equal(failed.status, 'failure');
+  assert.ok(failed.reasons.includes('INJECTED_ATOMIC_COMMIT_FAILURE'));
+  assert.equal(await ctx.store.load(), null);
+  assert.equal((await ctx.store.listIntents()).length, 0);
+  assert.equal((await ctx.store.listFills()).length, 0);
+  ctx.options.failCommit = false;
+  const recovered = await ctx.runner.run(ctx.signal);
+  assert.equal(recovered.status, 'completed');
+  assert.equal((await ctx.store.listIntents()).length, 1);
+  assert.equal((await ctx.store.listFills()).length, 1);
+  assert.equal((await ctx.store.load()).revision, 1);
+});
+
+test('committed cycle with rejected finalization replays without state drift', async () => {
+  const ctx = await setup({ finishRejected: true });
+  const first = await ctx.runner.run(ctx.signal);
+  assert.equal(first.status, 'finalize_pending');
+  assert.ok(first.reasons.includes('FINALIZE_FENCE_REJECTED'));
+  const committed = await ctx.store.getCommittedCycle(TASK_ID + ':paper-cycle');
+  assert.ok(committed);
+  assert.equal(committed.revision, 1);
+  const firstState = await ctx.store.load();
+  ctx.options.finishRejected = false;
+  const replay = await ctx.runner.run(ctx.signal);
+  assert.equal(replay.status, 'replayed');
+  assert.equal(ctx.executorCalls.count, 1);
+  assert.equal((await ctx.store.listFills()).length, 1);
+  assert.deepEqual(await ctx.store.load(), firstState);
+});
+
+test('concurrent duplicate ticks commit one durable fill and one revision', async () => {
+  const ctx = await setup();
+  const results = await Promise.all([
+    ctx.runner.run(ctx.signal),
+    ctx.runner.run(ctx.signal),
+  ]);
+  assert.ok(results.every((r) => ['completed', 'replayed', 'failure', 'finalize_pending'].includes(r.status)));
+  assert.ok(results.some((r) => r.status === 'completed'));
+  assert.equal((await ctx.store.listIntents()).length, 1);
+  assert.equal((await ctx.store.listFills()).length, 1);
+  assert.equal((await ctx.store.getCommittedCycle(TASK_ID + ':paper-cycle')).revision, 1);
+  assert.equal((await ctx.store.load()).revision, 1);
+  assert.ok(ctx.executorCalls.count <= 2);
 });
 
 test('duplicate re-entrant tick with rotated fencing token replays once', async () => {
