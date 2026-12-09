@@ -24,13 +24,15 @@ test('long-running worker renews only its current fenced lease at a bounded inte
 
 test('worker stops and awaits periodic renewal before final fenced task completion', () => {
   const stop = source.indexOf('const stopLeaseHeartbeat');
+  const stopCheck = source.indexOf('if (!await stopLeaseHeartbeat())', stop);
   const finalRenewal = source.indexOf('// Final renewal closes the gap');
   const finish = source.indexOf('nexus_finish_task', finalRenewal);
-  assert.ok(stop >= 0 && finalRenewal > stop && finish > finalRenewal);
-  assert.match(source.slice(stop, finalRenewal), /clearInterval\(leaseHeartbeatTimer\)/);
-  assert.match(source.slice(stop, finalRenewal), /await leaseHeartbeatPromise/);
-  assert.match(source.slice(finalRenewal, finish), /if \(!await stopLeaseHeartbeat\(\)\)/);
-  assert.match(source.slice(finalRenewal, finish), /task_lease_lost_during_execution/);
+  assert.ok(stop >= 0 && stopCheck > stop && finalRenewal > stopCheck && finish > finalRenewal);
+  const stopSection = source.slice(stop, finalRenewal);
+  assert.match(stopSection, /clearInterval\\(leaseHeartbeatTimer\\)/);
+  assert.match(stopSection, /await leaseHeartbeatPromise/);
+  assert.match(stopSection, /if \\(!await stopLeaseHeartbeat\\(\\)\\)/);
+  assert.match(stopSection, /task_lease_lost_during_execution/);
 });
 
 test('paper-cycle early return also stops heartbeat and rejects a lost lease', () => {
