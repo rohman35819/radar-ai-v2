@@ -49,7 +49,9 @@ begin
           'attempt_count', case when e.metadata->>'attempt_count' ~ '^[0-9]{1,3}$' then e.metadata->>'attempt_count' end,
           'max_attempts', case when e.metadata->>'max_attempts' ~ '^[0-9]{1,3}$' then e.metadata->>'max_attempts' end,
           'blocker_code', case when e.metadata->>'blocker_code' ~ '^[A-Za-z0-9_.:-]{1,96}$' then e.metadata->>'blocker_code' end,
-          'decision', case when e.metadata->>'decision' ~ '^[A-Za-z0-9_.:-]{1,48}
+          'decision', case when e.metadata->>'decision' ~ '^[A-Za-z0-9_.:-]{1,48}$' then e.metadata->>'decision' end,
+          'worker_outcome', case when e.metadata->>'outcome' in ('idle','succeeded','failed','lease_lost','disabled') then e.metadata->>'outcome' end,
+          'worker_detail_code', case when e.metadata->>'detail' ~ '^[A-Za-z0-9_.:-]{1,96}$' then e.metadata->>'detail' end
       ) as item
     from nexus.audit_events e
     where e.actor_id = p_owner_subject
