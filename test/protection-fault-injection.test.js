@@ -195,7 +195,8 @@ test('S16: lost acknowledgement after exchange acceptance stays pending and reco
   assert.ok(first.reasons.includes('EXCHANGE_READBACK_REQUIRED'));
   const key = `${pol.symbol}|${pol.side}|${pol.position_mode}`;
   const checkpoint = JSON.parse(storage.read(key));
-  const uncertainId = checkpoint.desired[0].client_order_id;
+  const uncertainId = Object.keys(checkpoint.idempotency)[0];
+  assert.ok(uncertainId, 'failed submit must retain an idempotency key');
   assert.equal(checkpoint.idempotency[uncertainId].status, 'pending');
   const acceptedBeforeRecovery = adapter.getAllOrders().filter((o) => o.client_order_id === uncertainId);
   assert.equal(acceptedBeforeRecovery.length, 1, 'exchange accepted exactly one order');
