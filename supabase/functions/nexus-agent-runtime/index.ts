@@ -497,7 +497,7 @@ Deno.serve(async (req: Request) => {
           } : null,
         });
         if (detail.length > 1900) throw new Error("quant_result_too_large");
-        paperEnqueueReady = PAPER_WORKER_ENABLED && snapshot.signal_state === "SIGNAL_CONFIRMED"
+        paperEnqueueReady = ictResultId === null && PAPER_WORKER_ENABLED && snapshot.signal_state === "SIGNAL_CONFIRMED"
           && (snapshot.direction === "LONG" || snapshot.direction === "SHORT" || snapshot.direction === "NEUTRAL");
         succeeded = true;
       }

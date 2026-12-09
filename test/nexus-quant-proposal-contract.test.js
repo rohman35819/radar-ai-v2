@@ -33,6 +33,7 @@ test('ICT SIGNAL_READY tasks are scheduled, evaluated by Quant and durably recor
   assert.match(runtime, /p_ict_result_id: ictResultId/);
   assert.match(runtime, /p_fencing_token: task\.fencing_token/);
   assert.match(runtime, /p_quant_result: result/);
+  assert.match(runtime, /paperEnqueueReady = ictResultId === null && PAPER_WORKER_ENABLED/);
   assert.match(runtime, /quant_ict_decision_persist_failed/);
   assert.match(migration, /create table nexus\.quant_ict_quant_decisions/);
   assert.match(migration, /unique \(ict_result_id,engine_version\)/);
