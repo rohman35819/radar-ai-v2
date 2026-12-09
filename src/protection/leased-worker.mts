@@ -20,6 +20,8 @@ import type { LeaseGrant } from './sql-protection-store.mts';
 
 export interface LeaseCapableStore extends StorageAdapter {
   load(key: string): Promise<ProtectionRecord | null>;
+  /** Optional atomic bootstrap for stores whose lease rows require a checkpoint first. */
+  initialize?(key: string, record: ProtectionRecord): Promise<boolean>;
   claim(key: string, worker: string, leaseSeconds: number, nowMs: number): Promise<LeaseGrant | null>;
   heartbeat(key: string, worker: string, token: number, leaseSeconds: number): Promise<boolean>;
   release(key: string, worker: string, token: number): Promise<boolean>;
