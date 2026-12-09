@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The current branch after Batch45 registers **192 evaluators**: 20 pre-existing core evaluators plus 172 batch evaluators across Batches 1–45. The registry is a dynamic Map, has unique-ID validation, and no fixed formula-count cap. Exact catalogue coverage is **168/228**; **60 rows remain**. Four research helpers remain outside the catalogue. The NEXUS Edge runtime mirror now registers Batch42–44 as well; a dedicated parity test guards this path.
+The current branch after Batch46 registers **194 evaluators**: 20 pre-existing core evaluators plus 174 batch evaluators across Batches 1–46. The registry is a dynamic Map, has unique-ID validation, and no fixed formula-count cap. Exact catalogue coverage is **170/228**; **58 rows remain**. Four research helpers remain outside the catalogue. The NEXUS Edge runtime mirror now registers Batch42–44 as well; a dedicated parity test guards this path.
 
 ### 20 pre-existing core evaluators
 
@@ -733,3 +733,13 @@ The generated Batch 22 bundle is committed separately as `880104f486ffeb1c919600
 - Post-merge CI: 586 Node tests passed /0 failed; Python offline 60 tests with 8 optional-dependency skips; Gitleaks and Trivy passed. Exact-head strict TypeScript, NEXUS Edge, disposable PostgreSQL and browser bundle/report passed.
 - Public BTC/ETH fixture: 192 registered /142 active; Batch45 active 1/1 with risk-approval score 0.1056787635 (higher conditional correlation reduces the score).
 - Generated bundle 195,329 bytes, cache key 20261205-b45. Exact catalogue coverage 168/228; 60 remain. NEXT Batch46.
+
+
+## Batch 46 — DTW pair signal and Johansen basket sizing — 9 December 2026
+
+- Unified the two competing old Batch46 branches (#333 DTW, #337 Johansen) into one canonical `src/quant/quantFormulaBatch46.ts`, preserving both distinct methods. PRs #333/#337 are superseded by this branch; their branch history is intact.
+- `dynamic_time_warping_pair_signal` (SIGNAL): exact timestamp-aligned closed candles, 80–250 bars, z-normalized log prices, Sakoe–Chiba constrained DTW, terminal residual z-score damped by path similarity; bounded [-1,1], fail-closed on short/flat/misaligned/duplicate/future/irregular or unclosed data.
+- `johansen_basket_weights_sizing` (SIZING): 3–5 exactly aligned assets, 100–250 closed returns, rank-one generalized eigenproblem for VECM beta, L1-normalized absolute weights; returns current symbol's weight only. Not cointegration proof, p-value, capital allocation or directional alpha.
+- Both source and NEXUS Edge engines register Batch46; registry **194** (20 core +174 batch), four helpers outside catalogue. Exact catalogue coverage **170/228**, **58 remain**.
+- Local evidence: `node --test test/quant-formula-batch46.test.js` **9/9 PASS**; `npm test` **698/698 PASS**; generated bundle 205,550 bytes, cache key `20261209-b46`; checksum-verified BTC/ETH M5 report 194 registered /143 active, Batch46 1/2 active (DTW 0.1612213697; Johansen correctly null because the two-asset fixture cannot identify the 3-asset VECM system).
+- Live orders, withdrawals, paid resources and production deployment remain OFF/unverified.
