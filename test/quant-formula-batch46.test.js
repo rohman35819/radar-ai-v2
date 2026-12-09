@@ -62,8 +62,8 @@ test('Batch46 registers DTW as a distinct bounded SIGNAL formula', async () => {
   assert.equal(isolated.listFormulas().length, 1);
   assert.equal(isolated.listFormulas()[0].role, 'SIGNAL');
   const ids = engine.createDefaultEngine().listFormulas().map((item) => item.id);
-  assert.equal(ids.length, 194);
-  assert.equal(new Set(ids).size, 194);
+  assert.equal(ids.length, 197);
+  assert.equal(new Set(ids).size, 197);
   assert.ok(ids.includes('dynamic_time_warping_pair_signal'));
 });
 
@@ -154,8 +154,8 @@ test('Batch46 registers Johansen basket sizing as a distinct SIZING formula', as
   assert.equal(isolated.listFormulas().length, 1);
   assert.equal(isolated.listFormulas()[0].role, 'SIZING');
   const ids = engine.createDefaultEngine().listFormulas().map((item) => item.id);
-  assert.equal(ids.length, 194);
-  assert.equal(new Set(ids).size, 194);
+  assert.equal(ids.length, 197);
+  assert.equal(new Set(ids).size, 197);
   assert.ok(ids.includes('johansen_basket_weights_sizing'));
 });
 

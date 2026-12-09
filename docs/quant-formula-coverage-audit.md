@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The current branch after Batch46 registers **194 evaluators**: 20 pre-existing core evaluators plus 174 batch evaluators across Batches 1–46. The registry is a dynamic Map, has unique-ID validation, and no fixed formula-count cap. Exact catalogue coverage is **170/228**; **58 rows remain**. Four research helpers remain outside the catalogue. The NEXUS Edge runtime mirror now registers Batch42–44 as well; a dedicated parity test guards this path.
+The current branch after Batch47 registers **197 evaluators**: 20 pre-existing core evaluators plus 177 batch evaluators across Batches 1–47. The registry is a dynamic Map, has unique-ID validation, and no fixed formula-count cap. Exact catalogue coverage is **173/228**; **55 rows remain**. Four research helpers remain outside the catalogue. The NEXUS Edge runtime mirror now registers Batch42–44 as well; a dedicated parity test guards this path.
 
 ### 20 pre-existing core evaluators
 
@@ -742,4 +742,15 @@ The generated Batch 22 bundle is committed separately as `880104f486ffeb1c919600
 - `johansen_basket_weights_sizing` (SIZING): 3–5 exactly aligned assets, 100–250 closed returns, rank-one generalized eigenproblem for VECM beta, L1-normalized absolute weights; returns current symbol's weight only. Not cointegration proof, p-value, capital allocation or directional alpha.
 - Both source and NEXUS Edge engines register Batch46; registry **194** (20 core +174 batch), four helpers outside catalogue. Exact catalogue coverage **170/228**, **58 remain**.
 - Local evidence: `node --test test/quant-formula-batch46.test.js` **9/9 PASS**; `npm test` **698/698 PASS**; generated bundle 205,550 bytes, cache key `20261209-b46`; checksum-verified BTC/ETH M5 report 194 registered /143 active, Batch46 1/2 active (DTW 0.1612213697; Johansen correctly null because the two-asset fixture cannot identify the 3-asset VECM system).
+- Live orders, withdrawals, paid resources and production deployment remain OFF/unverified.
+
+
+## Batch 47 — Kalman hedge, distance pair selection and square-root impact — 9 December 2026
+
+- Added three distinct, contract-backed evaluators without adding a data provider: `kalman_filter_dynamic_hedge_ratio_sizing` (SIZING), `distance_method_pair_selection_signal` (SIGNAL) and `square_root_impact_law_sizing` (SIZING).
+- Kalman hedge ratio is a scalar state-space beta on exactly aligned closed pair returns, bounded to an absolute hedge share; distinct from OLS/TLS hedge ratios and from the Kalman pair-spread SIGNAL.
+- Distance-method selection ranks z-normalized cumulative-return SSD paths across peers and requires the nearest path to beat the runner-up by at least 20%; ambiguous or flat inputs fail closed.
+- Square-root impact uses timestamped aggregate trades over 12 closed bars against closed-candle ADV and realized volatility; higher expected impact lowers the bounded research sizing suggestion. Missing/stale/duplicate/negative trade data fails closed.
+- Registry **197** (20 core +177 batch), four helpers outside catalogue. Exact coverage **173/228**, **55 remain**. Source and NEXUS Edge engines both register Batch47.
+- Local evidence: batch47 tests **7/7 PASS**; `npm test` **705/705 PASS**; bundle 209,721 bytes, cache key `20261209-b47`; checksum-verified BTC/ETH M5 report 197 registered /143 active and Batch47 0/3 active (pair peers and aggTrades are not populated in that fixture, so fail-closed null is correct).
 - Live orders, withdrawals, paid resources and production deployment remain OFF/unverified.

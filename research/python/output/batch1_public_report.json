@@ -16,7 +16,7 @@
     "peer_checksum_sha256": "8fe9f87d2ac61492ed78069c24a37c6bedff4d0225b3f7ead348837886ecaccc"
   },
   "engine": {
-    "registered": 194,
+    "registered": 197,
     "batch1": 33,
     "batch2": 15,
     "batch3": 3,
@@ -63,6 +63,7 @@
     "batch44": 2,
     "batch45": 1,
     "batch46": 2,
+    "batch47": 3,
     "active": 143,
     "active_batch1": 33,
     "active_batch2": 15,
@@ -110,6 +111,7 @@
     "active_batch44": 2,
     "active_batch45": 1,
     "active_batch46": 1,
+    "active_batch47": 0,
     "composite_alpha_score": 0,
     "role_scores": {
       "SIGNAL": 0,
@@ -430,11 +432,31 @@
     {
       "id": "dynamic_time_warping_pair_signal",
       "role": "SIGNAL",
-      "raw": 0.16122136965905656,
+      "raw": 0.1612213696590575,
       "normalized": 0
     },
     {
       "id": "johansen_basket_weights_sizing",
+      "role": "SIZING",
+      "raw": null,
+      "normalized": 0
+    }
+  ],
+  "batch47_formulas": [
+    {
+      "id": "kalman_filter_dynamic_hedge_ratio_sizing",
+      "role": "SIZING",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "distance_method_pair_selection_signal",
+      "role": "SIGNAL",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "square_root_impact_law_sizing",
       "role": "SIZING",
       "raw": null,
       "normalized": 0
@@ -624,7 +646,7 @@
     {
       "id": "kalman_pair_spread_signal",
       "role": "SIGNAL",
-      "raw": -0.38113410431195327,
+      "raw": -0.3811341043346051,
       "normalized": 0
     },
     {
