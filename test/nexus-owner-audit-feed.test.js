@@ -34,7 +34,7 @@ test('audit feed smoke verifies owner isolation, least privilege and failure-rea
 test('NEXUS loads owner-scoped audit history into each fresh chat context and exposes a read-only audit action', () => {
   const source = fs.readFileSync(path.join(__dirname, chatPath), 'utf8');
   assert.match(source, /nexus_owner_audit_feed/);
-  assert.match(source, /action === "audit_history"/);
+  assert.match(source, /action==="audit_history"/);
   assert.match(source, /OWNER_ONLY/);
   assert.match(source, /AUDIT HISTORY/);
   assert.match(source, /No audit history is not evidence that no task was run/);
