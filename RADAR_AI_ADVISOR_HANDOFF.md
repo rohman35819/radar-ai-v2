@@ -526,3 +526,14 @@ Do not report offline autonomy until scheduler, durable queue/state, worker runt
 - Do not seed an owner identity from a mutable user_metadata claim. If a stronger step-up factor is later required, add a separately reviewed enrollment ceremony (e.g. trusted external identity or passkey) with an out-of-band bootstrap; do not let the anonymous session enroll its own stronger factor.
 - Tooling boundary: Supabase CLI is not installed in the current execution environment and npm installation timed out. The required `supabase migration new` workflow therefore has not been run. No SQL was applied to production and no Edge Function was deployed.
 - Next engineering action: restore/obtain the official Supabase CLI in a controlled workspace, generate the migration through the required CLI command, implement the owner-subject registry + single-agent RPC + audit, wire a narrowly scoped NEXUS action, then run exact-head PostgreSQL/Edge/Node/security tests. Production migration/deploy and agent promotion still require separate BOS approval.
+
+
+## 10. P0 PAPER WORKER FAULT-INJECTION HANDOFF — 9 DESEMBER 2026
+
+- Scope is issue #315 only. PR #343 is the canonical Paper ledger implementation and merged to develop; do not duplicate it.
+- Follow-up branch: feat/paper-worker-fault-matrix-20261209.
+- Found and fixed a runner correctness gap: task finalization RPC result/exception was ignored, allowing a durable commit to be reported completed despite lease/fencing rejection. The runner now returns failure after rejected finalization; the committed atomic cycle is recoverable by replay.
+- Added tests for pause/kill switch, stale start fence, heartbeat rejection, pre-commit failure with no partial ledger effects, post-commit finalize loss and replay recovery, and concurrent duplicate ticks.
+- Docs: docs/paper-worker-fault-injection-2026-12-09.md. Code/test/docs commits: 554224b0a006edbf43712823e724da7b97145c11 / c4498ad06305bfedd80c3b37673634f1623ea241 / 0cd2e1dc2d0ee63b274d5adee81a4a0b3dd739df.
+- CI/security and independent D01/D05 reviews pending. Main/develop are materially diverged; do not bulk merge. No production activation, order, withdrawal, secret or paid resource.
+- NEXT: exact-head test/security gates; independent security and QA review; selective forward-port only after approval.
