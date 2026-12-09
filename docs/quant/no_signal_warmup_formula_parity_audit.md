@@ -34,7 +34,7 @@ The six-formula delta is a **deployment drift**, not a missing implementation: a
 
 `supabase/functions/nexus-quant-agent/index.ts` fetched `limit=250` and truncated parsed candles with `slice(-250)`, while `quantFormulaBatch42.ts:21,32` requires `MIN_RETURNS=256` → at least 257 candles. Fix: a single `CANDLE_FETCH_LIMIT = 300` drives all three kline requests and the parser cap. The formula's own threshold was **not** changed; more data is supplied instead. Regression test: `test/quant-runtime-parity.test.js` asserts `limit >= MIN_RETURNS + 1`, that no `limit=250` remains, and that the parser cap shares the constant.
 
-Also added: an engine-parity regression test that dynamically loads both `src/quant/quantEngine.ts` and the Edge engine and asserts identical 200-ID catalogues — this catches future "registered in source, missing at runtime" drift. A ledger observability/replay contract test asserts `ict_decision` reporting, `on conflict(idempotency_key) do nothing`, `existing` replay status, lease/fencing checks, reason codes and forced RLS.
+Also added: an engine-parity regression test that dynamically loads both `src/quant/quantEngine.ts` and the Edge engine and asserts identical 200-ID catalogues — this catches future "registered in source, missing at runtime" drift. A ledger observability/replay contract test asserts `ict_decision` reporting, the closed-candle unique index and idempotency key, `on conflict do nothing`, `existing` replay status, lease/fencing checks, reason codes and forced RLS.
 
 
 ## 3A. Cross-scan duplicate protection

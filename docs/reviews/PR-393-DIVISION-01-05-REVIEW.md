@@ -78,7 +78,7 @@ No decision is fabricated or inferred from passing CI. The lead self-review belo
 | Entry/SL/TP1/TP2/TP3 geometry | `:269-277` strict ordering per side; `TRADE_PLAN_PRICE_INVALID` and `TRADE_PLAN_GEOMETRY_INVALID` fail closed | PASS |
 | 1R/2R/3R reward-risk | `:278-283` requires `tp1>=1`, `tp2>=2`, `tp3>=3` | PASS, with residual risk noted in PO-4 (payload values are trusted rather than recomputed) |
 | Reject reason codes | `:228-259`, `:291-293` explicit deduplicated codes; table check `:22-28` forces `trade_plan is null` on REJECT | PASS |
-| Replay cannot duplicate a proposal | `:219-225`, `:302-310` deterministic key `ict-quant:<result_id>:<engine_version>`, `on conflict do nothing`, `unique(ict_result_id,engine_version)`; replay returns `existing` | PASS |
+| Replay cannot duplicate a proposal | deterministic key `ict-quant:<symbol>:<timeframe>:<closed-candle-ms>:<engine_version>`, `quant_ict_quant_decisions_candle_uidx`, `on conflict do nothing`, `unique(ict_result_id,engine_version)`; replay returns `existing` | PASS |
 | Lease and fencing token | `:199-214` requires `running`, matching `lease_owner`, valid `fencing_token`, unexpired lease, matching `input_ref.ict_result_id`, and approved proposal-only Division 04 agent | PASS |
 | No proposal becomes an order automatically | `:285-289` verifies `orders_created=false`, `live_trading=false`, `withdrawal=false`; Quant Agent response `supabase/functions/nexus-quant-agent/index.ts:200` repeats those flags; no order/withdrawal path in the migration or workers | PASS |
 | Synthetic-evidence limitation | smoke uses synthetic accepted/rejected fixtures only; no live-market validation is claimed | ACCEPTED LIMITATION |
