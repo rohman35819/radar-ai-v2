@@ -42,7 +42,6 @@ as $fn$
 declare
   v_now timestamptz := coalesce(p_now,clock_timestamp());
   v_controls nexus.runtime_controls%rowtype;
-  v_agent nexus.agents%rowtype;
   v_signal record;
   v_key text;
   v_input text;
@@ -196,7 +195,7 @@ begin
     raise exception 'ICT Quant decision input invalid' using errcode='22023';
   end if;
 
-  select t,a into v_task,v_agent
+  select t.* into v_task
   from nexus.tasks t join nexus.agents a on a.id=t.assigned_agent_id
   where t.id=p_task_id and t.task_type='quant.analyze' and t.autonomy_stage='propose'
     and t.status='running' and t.lease_owner=p_worker
