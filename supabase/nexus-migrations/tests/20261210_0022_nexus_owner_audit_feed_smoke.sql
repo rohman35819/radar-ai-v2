@@ -27,7 +27,8 @@ insert into nexus.tasks(id,task_type,requested_by,status,output_ref,idempotency_
 values
  ('00000000-0000-4000-8000-000000000301','quant.analyze','owner-A','dead_letter','quant_agent_execution_failed','audit-feed-a-1',3,3),
  ('00000000-0000-4000-8000-000000000302','quant.analyze','owner-B','dead_letter','private_owner_b_failure','audit-feed-b-1',3,3),
- ('00000000-0000-4000-8000-000000000303','quant.analyze','owner-A','succeeded','{"raw":"must_not_leak"}','audit-feed-a-2',1,3)
+ ('00000000-0000-4000-8000-000000000303','quant.analyze','owner-A','succeeded','{"raw":"must_not_leak"}','audit-feed-a-2',1,3),
+ ('00000000-0000-4000-8000-000000000304','quant.analyze','owner-A','failed','{"raw":"must_not_leak"}','audit-feed-a-3',1,3)
 on conflict(id) do nothing;
 
 insert into nexus.audit_events(actor_type,actor_id,action,entity_type,entity_id,outcome,correlation_id,metadata)
