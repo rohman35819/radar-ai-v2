@@ -103,18 +103,28 @@ export class PaperTaskRunner {
     this.allowed = config.allowed_task_types ?? [PAPER_TASK_TYPE];
   }
 
-  private async audit(taskId: string, action: string, outcome: WorkerAudit['outcome'], detail: string): Promise<void> {
-    await this.config.rpc.audit({
-      action, task_id: taskId, outcome,
-      detail: detail.slice(0, 512),
-    });
-    await this.config.store.appendAudit({
-      id: `${taskId}:${action}`.slice(0, 96),
-      timestamp: new Date(this.now()).toISOString(),
-      event: action.slice(0, 64),
-      actor: this.worker.slice(0, 96),
-      detail: detail.slice(0, 512),
-    });
+  private async audit(taskId: string, action: string, outcome: WorkerAudit['outcome'], detail: string): Promise<boolean> {
+    let persisted = true;
+    try {
+      await this.config.rpc.audit({
+        action, task_id: taskId, outcome,
+        detail: detail.slice(0, 512),
+      });
+    } catch {
+      persisted = false;
+    }
+    try {
+      await this.config.store.appendAudit({
+        id: `${taskId}:${action}`.slice(0, 96),
+        timestamp: new Date(this.now()).toISOString(),
+        event: action.slice(0, 64),
+        actor: this.worker.slice(0, 96),
+        detail: detail.slice(0, 512),
+      });
+    } catch {
+      persisted = false;
+    }
+    return persisted;
   }
 
   private async finalize(task: WorkerTask, success: boolean, outputRef: string, error: string | null, nowMs: number): Promise<boolean> {
@@ -168,8 +178,8 @@ export class PaperTaskRunner {
         && priorState.revision >= committed.revision) {
         const finalized = await this.finalize(task, true, existing.intent_id, null, nowMs);
         if (!finalized) return { status: 'failure', reasons: ['TASK_FINALIZE_REJECTED_ON_REPLAY'], task_id: taskId, revision: committed.revision };
-        await this.audit(taskId, 'paper.replayed', 'success', existing.idempotency_key);
-        return { status: 'replayed', reasons: [], task_id: taskId, revision: committed.revision };
+        const audited = await this.audit(taskId, 'paper.replayed', 'success', existing.idempotency_key);
+        return { status: 'replayed', reasons: audited ? [] : ['AUDIT_WRITE_FAILED'], task_id: taskId, revision: committed.revision };
       }
       if (existing.status === 'rejected') {
         await this.config.rpc.finish(task, this.worker, task.fencing_token, false, 'PRIOR_RISK_DENIAL', null, nowMs);
@@ -212,8 +222,10 @@ export class PaperTaskRunner {
       };
       await this.config.store.recordIntent(rejected);
       const finalized = await this.finalize(task, false, `RISK_DENIED:${decision.reasons.join(',')}`, null, nowMs);
-      await this.audit(taskId, 'paper.risk_denied', 'denied', decision.reasons.join(','));
-      return { status: 'denied', reasons: finalized ? decision.reasons : [...decision.reasons, 'TASK_FINALIZE_REJECTED'], task_id: taskId, revision: null };
+      const audited = await this.audit(taskId, 'paper.risk_denied', 'denied', decision.reasons.join(','));
+      const reasons = finalized ? [...decision.reasons] : [...decision.reasons, 'TASK_FINALIZE_REJECTED'];
+      if (!audited) reasons.push('AUDIT_WRITE_FAILED');
+      return { status: 'denied', reasons, task_id: taskId, revision: null };
     }
 
     try {
@@ -226,8 +238,8 @@ export class PaperTaskRunner {
         // Finalize as a no-op; never invent an intent or synthetic fill.
         const finalized = await this.finalize(task, true, 'paper.no_action', null, nowMs);
         if (!finalized) return { status: 'failure', reasons: ['TASK_FINALIZE_REJECTED'], task_id: taskId, revision: null };
-        await this.audit(taskId, 'paper.no_action', 'success', 'NO_ENGINE_FILL_EVENT');
-        return { status: 'no_action', reasons: ['NO_ENGINE_FILL_EVENT'], task_id: taskId, revision: null };
+        const audited = await this.audit(taskId, 'paper.no_action', 'success', 'NO_ENGINE_FILL_EVENT');
+        return { status: 'no_action', reasons: audited ? ['NO_ENGINE_FILL_EVENT'] : ['NO_ENGINE_FILL_EVENT', 'AUDIT_WRITE_FAILED'], task_id: taskId, revision: null };
       }
       const { state, fill } = execution;
       if (fill.intent_id !== taskId || fill.fill_id !== `${taskId}:paper-fill`
@@ -248,13 +260,15 @@ export class PaperTaskRunner {
         await this.audit(taskId, 'paper.finalize_rejected', 'failure', `revision:${revision}`);
         return { status: 'failure', reasons: ['TASK_FINALIZE_REJECTED_AFTER_COMMIT'], task_id: taskId, revision };
       }
-      await this.audit(taskId, 'paper.cycle_completed', 'success', `revision:${revision};side=${fill.side};qty=${fill.quantity};fee=${fill.fee_usd};slippage=${fill.slippage_usd}`);
-      return { status: 'completed', reasons: [], task_id: taskId, revision };
+      const audited = await this.audit(taskId, 'paper.cycle_completed', 'success', `revision:${revision};side=${fill.side};qty=${fill.quantity};fee=${fill.fee_usd};slippage=${fill.slippage_usd}`);
+      return { status: 'completed', reasons: audited ? [] : ['AUDIT_WRITE_FAILED'], task_id: taskId, revision };
     } catch (error) {
       const reason = error instanceof Error ? error.message.slice(0, 120) : 'UNKNOWN_ERROR';
       const finalized = await this.finalize(task, false, reason, null, nowMs);
-      await this.audit(taskId, 'paper.execution_failed', 'failure', finalized ? reason : `${reason};TASK_FINALIZE_REJECTED`);
-      return { status: 'failure', reasons: finalized ? [reason] : [reason, 'TASK_FINALIZE_REJECTED'], task_id: taskId, revision: null };
+      const audited = await this.audit(taskId, 'paper.execution_failed', 'failure', finalized ? reason : `${reason};TASK_FINALIZE_REJECTED`);
+      const reasons = finalized ? [reason] : [reason, 'TASK_FINALIZE_REJECTED'];
+      if (!audited) reasons.push('AUDIT_WRITE_FAILED');
+      return { status: 'failure', reasons, task_id: taskId, revision: null };
     }
   }
 }
