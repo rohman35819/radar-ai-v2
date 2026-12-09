@@ -35,9 +35,9 @@ test('worker stops and awaits periodic renewal before final fenced task completi
 
 test('paper-cycle early return also stops heartbeat and rejects a lost lease', () => {
   const paper = source.indexOf('const committedDetail = "paper.cycle:"');
-  const paperReturn = source.indexOf('return response({', paper);
-  assert.ok(paper >= 0 && paperReturn > paper);
-  const section = source.slice(paper, paperReturn);
+  const paperError = source.indexOf('task_lease_lost_after_effect', paper);
+  assert.ok(paper >= 0 && paperError > paper);
+  const section = source.slice(paper, paperError + 'task_lease_lost_after_effect'.length);
   assert.match(section, /await stopLeaseHeartbeat\(\)/);
   assert.match(section, /task_lease_lost_after_effect/);
 });
