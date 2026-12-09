@@ -40,6 +40,8 @@ test('ICT card reports timeframe, structure, stale/failed reason and provenance'
   assert.match(ui, /structure\.dealingRange\?\.location/);
   assert.match(ui, /'Alasan data: ' \+ String\(details\.reason\)/);
   assert.match(ui, /' siklus tersimpan · jendela '/);
+  assert.match(ui, /QUEUED:'ANTRIAN'/);
+  assert.match(ui, /LABELS\.QUEUED \+ ' · Belum ada hasil tersimpan/);
   assert.match(edge, /action==="quant_ict_scanner"/);
   assert.match(migration, /'symbol',latest\.symbol,'timeframe',p_timeframe/);
 });

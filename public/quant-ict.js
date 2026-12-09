@@ -13,7 +13,7 @@
     BULLISH_FVG:'Bullish FVG', BEARISH_FVG:'Bearish FVG',
     BULLISH_ORDER_BLOCK:'Bullish order block', BEARISH_ORDER_BLOCK:'Bearish order block',
     DISCOUNT:'Discount', PREMIUM:'Premium', OTE_BULLISH:'OTE bullish', OTE_BEARISH:'OTE bearish',
-    SIGNAL_READY:'SETUP ICT', NO_SIGNAL:'NO SIGNAL', BLOCKED:'DATA KURANG', STALE:'STALE', FAILED:'GAGAL'
+    SIGNAL_READY:'SETUP ICT', NO_SIGNAL:'NO SIGNAL', BLOCKED:'DATA KURANG', STALE:'STALE', FAILED:'GAGAL', QUEUED:'ANTRIAN'
   };
   const $ = (selector) => document.querySelector(selector);
   let session = null;
@@ -176,8 +176,8 @@
     if (!host) return;
     host.replaceChildren();
     if (!scanner || !scanner.scan_id) {
-      $('#ict-scan-meta').textContent = 'Belum ada hasil tersimpan. Scheduler dan migrasi database perlu aktif terlebih dahulu.';
-      host.append(node('div', 'ict-empty', 'Menunggu siklus scan ICT pertama.'));
+      $('#ict-scan-meta').textContent = LABELS.QUEUED + ' · Belum ada hasil tersimpan. Scheduler dan migrasi database perlu aktif terlebih dahulu.';
+      host.append(node('div', 'ict-empty', LABELS.QUEUED + ' — menunggu siklus scan ICT pertama.'));
       return;
     }
     const results = Array.isArray(scanner.results) ? scanner.results : [];
