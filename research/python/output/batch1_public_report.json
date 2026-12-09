@@ -430,7 +430,7 @@
     {
       "id": "dynamic_time_warping_pair_signal",
       "role": "SIGNAL",
-      "raw": 0.1612213696590575,
+      "raw": 0.16122136965905656,
       "normalized": 0
     },
     {
@@ -624,7 +624,7 @@
     {
       "id": "kalman_pair_spread_signal",
       "role": "SIGNAL",
-      "raw": -0.3811341043346051,
+      "raw": -0.38113410431195327,
       "normalized": 0
     },
     {
