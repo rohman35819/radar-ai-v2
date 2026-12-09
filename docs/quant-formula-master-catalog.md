@@ -54,7 +54,7 @@ This is the official handoff checklist for all AI/developer agents. Catalogue na
 - Batch 42: 2 SIZING evaluators from exact-time-aligned pair data (Total Least Squares hedge ratio on log prices; rolling 60-return OLS beta). Non-directional, dimensionless magnitudes; no capital recommendation.
 - Batch 16: 4 explicit SIZING evaluators (Continuous Kelly/Thorp, Fractional Kelly using strategy EQ, Volatility Targeting and ATR-Based Position Sizing).
 - The engine also contains 20 legacy core evaluators. They are not automatically added to this count because several are combined features, diagnostics or approximate equivalents. Do not claim an exact catalogue row is complete based on name similarity alone.
-- Current develop baseline after Batch45: **168/228** exact catalogue evaluators, **60 remain**, and **192** registered evaluators (20 core +172 batch); four research helpers remain outside the 228-row catalogue. The checksum-verified public BTC/ETH M5 fixture reports 192 registered /142 active; Batch45 DCC-GARCH is active with risk-approval score 0.1056787635 (higher correlation reduces approval strength). Registration/fixture availability is not evidence of OOS profitability or permission to trade. Batch45 is research-only and fail-closed; production main, Hostless and LIVE remain separate release gates.
+- Current branch baseline after Batch46: **170/228** exact catalogue evaluators, **58 remain**, and **194** registered evaluators (20 core +174 batch); four research helpers remain outside the 228-row catalogue. The checksum-verified public BTC/ETH M5 fixture reports 194 registered /143 active; Batch46 DTW is active (0.1612213697) and Johansen basket sizing is correctly null on the two-asset fixture (requires 3–5 aligned assets). Registration/fixture availability is not evidence of OOS profitability or permission to trade. Batch46 is research-only and fail-closed; production main, Hostless and LIVE remain separate release gates.
 
 ## Already registered (168 exact catalogue entries)
 
@@ -649,3 +649,9 @@ Exact catalogue coverage after Batch 20: 125/228; 103 remain pending. Default re
 - Bundle 174,866 bytes, cache quant-live.js?v=20261204-b40. Public BTC/ETH M5 fixture: 185 registered /137 active; Batch39 raw 0.2543125513 and Batch40 raw 0.6060726666 on this sample only.
 - Exact catalogue coverage 161/228; 67 remain. Registry 185 (20 core +165 batch), four helpers outside catalogue. Sobol remains pending; do not count this batch as Sobol coverage.
 - Live trading/orders/withdrawals and paid resources OFF; production main/Hostless unchanged/unverified.
+
+
+### Batch 46 — DTW pair signal and Johansen basket sizing (9 December 2026)
+- `dynamic_time_warping_pair_signal` (SIGNAL, PAIR): 80–250 exact timestamp-aligned closed candles, z-normalized log prices, Sakoe–Chiba constrained DTW, bounded terminal-residual z-score damped by path similarity; fail-closed on flat/short/duplicate/future/misaligned/partial data.
+- `johansen_basket_weights_sizing` (SIZING, PAIR multi-asset): 3–5 aligned assets, 100–250 closed returns, rank-one generalized eigenproblem, L1-normalized absolute weights; not cointegration proof, p-value, capital allocation or directional alpha.
+- Old competing branches #333 and #337 used the same Batch46 filename; this unified implementation preserves both distinct formulas. Coverage 170/228, 58 remain.

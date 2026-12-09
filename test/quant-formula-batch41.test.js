@@ -75,8 +75,8 @@ test('Batch 41 registers Sobol QMC as a distinct 24-dimensional RISK_FILTER', as
   assert.equal(isolated.listFormulas()[0].role, 'RISK_FILTER');
   const ids = engine.createDefaultEngine().listFormulas().map((item) => item.id);
   assert.ok(ids.includes('sobol_qmc_expected_drawdown_risk_filter'));
-  assert.equal(ids.length, 192);
-  assert.equal(new Set(ids).size, 192);
+  assert.equal(ids.length, 194);
+  assert.equal(new Set(ids).size, 194);
 });
 
 test('Joe-Kuo Sobol prefix matches the published 2D reference points', async () => {

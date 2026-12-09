@@ -94,3 +94,8 @@
 - Final exact head after merging current `develop`: `4a98fc04`, `mergeable=true`, npm 689/689, Gitleaks/Trivy/bundle/branch policy all PASS. PR #377 remains ready/unmerged.
 - BOS approved merge: PR #377 MERGED to `develop` at `2026-12-09T06:15:51Z`, merge commit `cf60972ae3d30f36b247205c00ca10327649c7cf` from exact head `50e0dfd6` with all checks green. Earlier "ready/unmerged" and "no merge" wording is superseded for repository integration only.
 - Still BLOCKED: duplicate PR #378 disposition, production migration/apply and Edge deployment, Hostless DATA_DIR/EROFS restart proof, real browser E2E desktop/mobile, and issue #373 final closure. No deploy/secret/order/withdrawal/paid action; `main` untouched.
+
+## 9 Dec 2026 — Batch46 unified on branch (code only)
+- Issue #238: combined conflicting #333 DTW pair SIGNAL and #337 Johansen basket SIZING into one canonical `quantFormulaBatch46.ts`; source + NEXUS Edge engines register both. Registry 194, exact coverage 170/228, 58 remain.
+- Evidence: batch46 tests 9/9, npm 698/698, bundle 205,550 bytes cache `20261209-b46`, public BTC/ETH report 194 registered /143 active (DTW active, Johansen correctly null with only two assets). No deploy/order/withdrawal/paid action.
+- Next: exact-head CI, BOS merge decision to develop, supersede #333/#337, then Batch47.

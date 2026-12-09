@@ -16,7 +16,7 @@
     "peer_checksum_sha256": "8fe9f87d2ac61492ed78069c24a37c6bedff4d0225b3f7ead348837886ecaccc"
   },
   "engine": {
-    "registered": 192,
+    "registered": 194,
     "batch1": 33,
     "batch2": 15,
     "batch3": 3,
@@ -62,7 +62,8 @@
     "batch43": 1,
     "batch44": 2,
     "batch45": 1,
-    "active": 142,
+    "batch46": 2,
+    "active": 143,
     "active_batch1": 33,
     "active_batch2": 15,
     "active_batch3": 3,
@@ -108,6 +109,7 @@
     "active_batch43": 1,
     "active_batch44": 2,
     "active_batch45": 1,
+    "active_batch46": 1,
     "composite_alpha_score": 0,
     "role_scores": {
       "SIGNAL": 0,
@@ -424,6 +426,20 @@
       "normalized": 0.10567876350876493
     }
   ],
+  "batch46_formulas": [
+    {
+      "id": "dynamic_time_warping_pair_signal",
+      "role": "SIGNAL",
+      "raw": 0.1612213696590575,
+      "normalized": 0
+    },
+    {
+      "id": "johansen_basket_weights_sizing",
+      "role": "SIZING",
+      "raw": null,
+      "normalized": 0
+    }
+  ],
   "batch20_formulas": [
     {
       "id": "funding_rate_raw_signal",
@@ -608,7 +624,7 @@
     {
       "id": "kalman_pair_spread_signal",
       "role": "SIGNAL",
-      "raw": -0.38113410431195327,
+      "raw": -0.3811341043346051,
       "normalized": 0
     },
     {
