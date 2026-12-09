@@ -1,6 +1,6 @@
 # Review Request — PR #393: ICT → Quant Proposal Ledger
 
-**Status:** Awaiting independent review by Division 01 and Division 05  
+**Status:** Exact-head CI passed on code head `f4879db4249434755c51fc54263176282b7518e4`; independent Division 01/05 reviews not yet recorded. Production migration/deployment remain unauthorized.  
 **Canonical implementation:** `pr377-cycle-proof` / PR #393  
 **Review boundary:** code and disposable-database evidence only. No production migration or deployment is authorized by this document.
 
@@ -18,20 +18,20 @@ PR #393 is the sole canonical implementation for this work. Do not continue impl
 
 ## Exact-head CI evidence
 
-Canonical PR head under review: `865195f7940843c809ec259e0c80fa8f6d9c1b49` (code head `0f1227303b4ab6f44d38b7f26e8e6f1f761a21a6` + review-request documentation commit).
+Canonical code head under review: `f4879db4249434755c51fc54263176282b7518e4` (PR #393 branch `pr377-cycle-proof`, base `develop`).
 
-- Test workflow: [#48405302474](https://github.com/rohman35819/radar-ai-v2/actions/runs/48405302474) — `success` at head SHA `865195f`. Every required step is `success`: `Run npm test` **713 tests / 713 pass / 0 fail**, `Verify Quant signal and proposal contract directly` **8 tests / 8 pass / 0 fail**, `Strict TypeScript type check`, `Type-check canonical NEXUS Edge worker functions` (Deno, including `nexus-agent-runtime` and `nexus-scheduled-worker`), `Apply ICT Quant proposal ledger (disposable PostgreSQL only)`, and `Verify ICT scheduling, proposal persistence, rejection reasons and idempotency` (migration 0021 smoke). All earlier migration/smoke steps in the same job are also `success`.
-- Security workflow: [#48405302433](https://github.com/rohman35819/radar-ai-v2/actions/runs/48405302433) — `success` at the same SHA; Gitleaks and Trivy `success`.
-- Additional test workflow at the same SHA: [#48405289814](https://github.com/rohman35819/radar-ai-v2/actions/runs/48405289814) — `success` (its `Branch source policy` step was `skipped` because that run was not the PR-event run; the PR-event branch policy in #48405302474 is `success`).
-- Historical only: `0f122730` run [#48391837192](https://github.com/rohman35819/radar-ai-v2/actions/runs/48391837192) and security run [#48391836657](https://github.com/rohman35819/radar-ai-v2/actions/runs/48391836657). These are superseded by the exact-head runs above.
-- Rerun note: `gh run rerun` on the above runs was attempted and refused with `Resource not accessible by personal access token` (the available token lacks Actions write scope). A rerun was therefore triggered by pushing this documentation update; the new SHA and its workflow outcomes must be checked before any later claim.
+- PR test workflow: [#48410960483](https://github.com/rohman35819/radar-ai-v2/actions/runs/48410960483) — `success` at code head `f4879db`. `npm test` **717/717 passed**, direct Quant/proposal contract **9/9 passed**, strict TypeScript, canonical Deno Edge checks, Python offline tests, disposable PostgreSQL migration 0021 and ICT→Quant ledger smoke all passed; branch source policy passed.
+- Security workflow: [#48410960660](https://github.com/rohman35819/radar-ai-v2/actions/runs/48410960660) — `success` at the same SHA; Gitleaks and Trivy passed.
+- Push test workflow: [#48410948070](https://github.com/rohman35819/radar-ai-v2/actions/runs/48410948070) — `success`; its branch-policy job was skipped as expected for a push, while the PR-event branch-policy job above passed.
+- Intermediate run [#48410647781](https://github.com/rohman35819/radar-ai-v2/actions/runs/48410647781) failed because `test/quant-runtime-parity.test.js` still asserted the old `ON CONFLICT(idempotency_key)` clause. The assertion was corrected to match the broader conflict target required by cross-scan uniqueness; the current code-head test/security runs above are green.
+- Historical runs for earlier code heads are superseded by the exact-head evidence above. This file is part of a documentation-only follow-up commit; its own new SHA must receive fresh exact-head CI before the PR is finalized.
 
 ## Division 01 review — architecture, data integrity, operations
 
 Please independently verify:
 1. Scheduler eligibility, closed/fresh ICT signal selection, timeframe support, backpressure, duplicate prevention, and behavior when runtime controls pause/kill the worker.
 2. Task lease/fencing-token validation and retry semantics in the runtime-to-ledger bridge.
-3. Idempotency key and uniqueness strategy, symbol/timeframe/engine-version semantics, and replay behavior.
+3. Idempotency key and uniqueness strategy across symbol/timeframe/closed-candle/engine-version (including separate ICT result IDs), plus replay behavior.
 4. RLS, schema exposure, RPC grants, service-role-only access, and audit-event correctness.
 5. Whether the migration is additive and safe to apply later, including rollback/recovery considerations and operational observability.
 
