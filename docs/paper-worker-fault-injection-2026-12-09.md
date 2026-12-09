@@ -29,3 +29,10 @@ Continuation of P0 issue #315 only. This change is a test/code-hardening slice o
 1. Run exact-head Node, strict TypeScript, Deno Edge, Python, disposable PostgreSQL, Gitleaks, Trivy and branch-source checks.
 2. Obtain independent Security and QA review.
 3. Only after review, decide whether to forward-port a narrow release patch to main. Production activation requires separate explicit BOS approval.
+
+
+## Audit failure isolation follow-up — 9 Dec 2026
+- Additional finding: audit persistence could throw after task finalization and enter the execution catch path, incorrectly attempting a second `finish(false)` against an already finalized task.
+- `PaperTaskRunner.audit()` now attempts both remote and local audit writes independently, returns a health boolean, and does not throw into transaction control flow. Completed/replayed/no-action/denied/failure results surface `AUDIT_WRITE_FAILED` without reversing an already committed/finalized cycle.
+- Added fault tests for audit RPC failure after commit and a thrown task-finalization RPC followed by replay recovery.
+- Follow-up code/test commits: 3add8629f07e2af39c53de8a012f580c5f5cfd70 / fe01c35792c82fbd03e1af11de59407943b702e0. Exact-head CI pending.
