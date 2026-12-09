@@ -231,6 +231,35 @@ Deno.serve(async (req: Request) => {
     return response({ error: "task_lease_lost_before_start", task_id: task.id }, 409);
   }
 
+  // Keep long-running tasks alive only while this worker still owns the current
+  // lease. Every effect RPC independently validates the same fencing token.
+  let leaseHeartbeatLost = false;
+  let leaseHeartbeatInFlight = false;
+  let leaseHeartbeatPromise: Promise<void> = Promise.resolve();
+  const leaseHeartbeatTimer = setInterval(() => {
+    if (leaseHeartbeatInFlight || leaseHeartbeatLost) return;
+    leaseHeartbeatInFlight = true;
+    leaseHeartbeatPromise = (async () => {
+      const { data, error } = await db.rpc("nexus_heartbeat_task", {
+        p_id: task.id,
+        p_worker: worker,
+        p_fencing_token: task.fencing_token,
+        p_lease_seconds: 90,
+      });
+      if (error || data !== true) leaseHeartbeatLost = true;
+    })().catch(() => {
+      leaseHeartbeatLost = true;
+    }).finally(() => {
+      leaseHeartbeatInFlight = false;
+    });
+  }, 30_000);
+
+  const stopLeaseHeartbeat = async (): Promise<boolean> => {
+    clearInterval(leaseHeartbeatTimer);
+    await leaseHeartbeatPromise;
+    return !leaseHeartbeatLost;
+  };
+
   let succeeded = false;
   let detail = "";
   let paperEnqueueReady = false;
@@ -322,6 +351,14 @@ Deno.serve(async (req: Request) => {
         }
         const revision = (committed as Record<string, unknown>).revision;
         const committedDetail = "paper.cycle:" + String(revision ?? "replayed");
+        if (!await stopLeaseHeartbeat()) {
+          try {
+            await recordTick(worker, invocation, "lease_lost", task.id, "lease_lost_after_paper_commit");
+          } catch {
+            // The committed paper effect remains durable; never finalize a stale lease.
+          }
+          return response({ error: "task_lease_lost_after_effect", task_id: task.id }, 409);
+        }
         try {
           await recordTick(worker, invocation, "succeeded", task.id, committedDetail);
         } catch {
@@ -613,7 +650,17 @@ Deno.serve(async (req: Request) => {
     detail = error instanceof Error ? error.message : "worker_error";
   }
 
-  // Renewal immediately before finalization proves the worker still owns a live lease.
+  // Stop periodic renewal and await any in-flight heartbeat before the final fenced renewal.
+  if (!await stopLeaseHeartbeat()) {
+    try {
+      await recordTick(worker, invocation, "lease_lost", task.id, "lease_lost_during_execution");
+    } catch {
+      // A missing audit write must never convert lease loss into success.
+    }
+    return response({ error: "task_lease_lost_during_execution", task_id: task.id }, 409);
+  }
+
+  // Final renewal closes the gap between the last periodic heartbeat and commit.
   const { data: heartbeat, error: heartbeatError } = await db.rpc("nexus_heartbeat_task", {
     p_id: task.id,
     p_worker: worker,
