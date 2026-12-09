@@ -294,3 +294,18 @@ test('thrown task finalization RPC is reported as failure and committed cycle re
   assert.equal(ctx.getExecutorCalls(), 1);
   assert.equal((await ctx.store.listFills()).length, 1);
 });
+
+
+test('preflight denials report rejected finalization instead of silently dropping it', async () => {
+  for (const options of [
+    { invalidSignal: true, finishRejected: true },
+    { leaseExpired: true, finishRejected: true },
+    { taskType: 'unexpected.task', finishRejected: true },
+  ]) {
+    const ctx = await setup(options);
+    const result = await ctx.runner.run(ctx.signal);
+    assert.equal(result.status, 'denied');
+    assert.ok(result.reasons.includes('TASK_FINALIZE_REJECTED'));
+    assert.equal(ctx.getExecutorCalls(), 0);
+  }
+});
