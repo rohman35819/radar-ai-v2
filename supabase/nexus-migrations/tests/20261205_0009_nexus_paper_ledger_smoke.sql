@@ -9,6 +9,8 @@ declare
   v_bad_task uuid := 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
   v_expired_task uuid := 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
   v_kill_task uuid := 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+  v_no_signal uuid := '99999999-9999-4999-8999-999999999999';
+  v_stale_fence uuid := '12121212-1212-4212-8212-121212121212';
   v_result jsonb;
   v_qty numeric := 999::numeric / 100.01;
   v_exit_execution numeric;
@@ -53,6 +55,31 @@ begin
   end;
   if exists(select 1 from nexus.tasks where idempotency_key='paper-cycle:' || v_source::text) then
     raise exception 'warmup-required Quant output created a paper task';
+  end if;
+
+  -- NO_SIGNAL / NEUTRAL output with otherwise valid market data must not enqueue.
+  insert into nexus.tasks(id,task_type,requested_by,assigned_agent_id,status,autonomy_stage,input_ref,
+    idempotency_key,attempt_count,max_attempts,output_ref)
+  values(v_no_signal,'quant.analyze','paper-ledger-smoke',v_agent,'succeeded','propose',
+    '{"symbol":"BTCUSDT","timeframe":"H1"}','paper-no-signal-smoke',1,3,
+    'quant.analyze:' || jsonb_build_object(
+      'symbol','BTCUSDT','timeframe','H1','signal_state','NO_SIGNAL','direction','NEUTRAL',
+      'composite_alpha_score',0.09939,'reference_price',100,'generated_at',clock_timestamp(),
+      'risk_filter_strength',0.9,'diagnostics',jsonb_build_object('atr',0.2),
+      'market',jsonb_build_object('symbol','BTCUSDT','lastPrice',100,
+        'updatedAt',(extract(epoch from clock_timestamp())*1000)::bigint,
+        'ticker',jsonb_build_object('bidPrice',99.99,'askPrice',100.01),
+        'orderBook',jsonb_build_object('bids',jsonb_build_array(1,2,3,4,5),
+          'asks',jsonb_build_array(1,2,3,4,5))))::text);
+  begin
+    perform public.nexus_enqueue_paper_cycle_from_quant(v_no_signal,4,1);
+    raise exception 'NO_SIGNAL Quant output unexpectedly enqueued paper cycle';
+  exception when others then
+    if sqlerrm = 'NO_SIGNAL Quant output unexpectedly enqueued paper cycle' then raise; end if;
+    if sqlerrm <> 'paper_cycle_enqueue_signal_or_market_not_ready' then raise; end if;
+  end;
+  if exists(select 1 from nexus.tasks where idempotency_key='paper-cycle:' || v_no_signal::text) then
+    raise exception 'NO_SIGNAL Quant output created a paper task';
   end if;
 
   update nexus.tasks set output_ref = 'quant.analyze:' || jsonb_build_object(
@@ -229,6 +256,25 @@ begin
      or exists(select 1 from nexus.paper_fills where task_id=v_expired_task)
      or exists(select 1 from nexus.paper_ledger where task_id=v_expired_task) then
     raise exception 'expired paper lease left partial effects';
+  end if;
+
+  -- A valid, unexpired lease with a stale fencing token must not write any effect.
+  insert into nexus.tasks(id,task_type,requested_by,assigned_agent_id,status,autonomy_stage,input_ref,
+    idempotency_key,attempt_count,max_attempts,lease_owner,lease_expires_at,fencing_token,deadline_at)
+  values(v_stale_fence,'paper.cycle','paper-ledger-smoke',v_agent,'running','propose','{}',
+    'paper-stale-fence',1,3,'paper-smoke-worker',clock_timestamp()+interval '90 seconds',21,
+    clock_timestamp()+interval '10 minutes');
+  begin
+    perform public.nexus_commit_paper_cycle(v_stale_fence,'paper-smoke-worker',22,'{}','{}','{}');
+    raise exception 'stale fencing token unexpectedly committed';
+  exception when others then
+    if sqlerrm = 'stale fencing token unexpectedly committed' then raise; end if;
+    if sqlerrm <> 'paper_cycle_lease_or_fence_invalid' then raise; end if;
+  end;
+  if exists(select 1 from nexus.paper_intents where task_id=v_stale_fence)
+     or exists(select 1 from nexus.paper_fills where task_id=v_stale_fence)
+     or exists(select 1 from nexus.paper_ledger where task_id=v_stale_fence) then
+    raise exception 'stale fencing token left partial effects';
   end if;
 
   -- The global kill switch blocks commit even when the task has a valid lease.
