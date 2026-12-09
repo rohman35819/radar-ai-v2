@@ -98,3 +98,5 @@ Full reconciliation, the six-formula 186→192 catalogue delta, `NO_SIGNAL`/`WAR
 9. **PO-3 / LOW.** Hostless `DATA_DIR`/EROFS restart proof and real Chromium E2E on desktop/mobile.
 
 A ledger acceptance proves only a proposal contract — not profitability, execution readiness, or completed trading automation. Live trading, Testnet, production Paper Trading, withdrawals, paid services, capability changes, kill switch and autonomy stage remain OFF.
+
+- This review request was refreshed after the 10 December production read-only check. The current PR head's Checks tab, not the earlier code-head run IDs above, is authoritative for final exact-head CI.
