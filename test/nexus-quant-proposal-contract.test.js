@@ -49,8 +49,8 @@ test('ICT proposal idempotency spans separate scan result IDs for one closed can
   const migration = read('supabase/nexus-migrations/20261209_0021_nexus_ict_quant_proposal_ledger.sql');
   const smoke = read('supabase/nexus-migrations/tests/20261209_0021_nexus_ict_quant_proposal_ledger_smoke.sql');
   assert.match(migration, /quant_ict_quant_decisions_candle_uidx/);
-  assert.match(migration, /select distinct on \\(r\\.symbol,r\\.timeframe\\)/);
-  assert.match(migration, /v_now-latest\\.closed_candle_at <=/);
+  assert.ok(migration.includes("select distinct on (r.symbol,r.timeframe)"));
+  assert.ok(migration.includes("v_now-latest.closed_candle_at <="));
   assert.match(migration, /ICT_CANDLE_STALE_OR_NOT_CLOSED/);
   assert.match(migration, /ICT_QUANT_DIRECTION_MISMATCH/);
   assert.match(migration, /TRADE_PLAN_GEOMETRY_INVALID/);
