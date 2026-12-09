@@ -5141,3 +5141,17 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Every job (including gate) uses the `production-activation` environment, and the gate fails closed unless that environment has a `required_reviewers` protection rule. Rollback now also drops `nexus.owner_bootstrap_grant` and never deletes audit, task result, message or conversation rows.
 - Verification evidence: `npm test` **642/642**; full CI-style SQL chain on disposable PostgreSQL **48/48 files PASS**; actionlint clean; all 13 checksums PASS; local scenario script PASS for: initial-state preflight, post-apply-only verify, double-apply refusal, second-anonymous-owner refusal, and rollback preservation of audit/task results. No dispatch, production migration, Edge deploy, owner bootstrap or agent promotion was performed.
 - NEXT: create/merge this PR; BOS configures environment reviewers and secrets, then dispatches `preflight` → `apply` → `deploy`, bootstraps/promotes from NEXUS chat, and dispatches `verify`. Trading, orders and withdrawals remain OFF.
+
+
+## 252. P0 PAPER WORKER FAULT-INJECTION CONTINUATION — 9 DESEMBER 2026
+
+- PR #343 adalah implementasi Paper ledger kanonis dan sudah merged ke develop sebagai 4dbc4d57a16f18709d2de431c8ed7be38a192d92. Jangan membuat ulang ledger atau PR paralel.
+- Audit lanjutan menemukan defect pada src/paper/task-runner.mts: hasil RPC finish/finalize tidak diperiksa. Runner berpotensi melaporkan completed meskipun lease/fencing menolak finalisasi setelah commit ledger.
+- Branch continuation: feat/paper-worker-fault-matrix-20261209. Perbaikan memeriksa hasil finalisasi dan memperlakukan RPC error/rejection sebagai failure; commit ledger yang sudah atomik tetap dipertahankan untuk dipulihkan pada delivery/replay berikutnya.
+- Fault-injection tests ditambahkan untuk pause/kill switch, stale start fencing, heartbeat loss, atomic commit failure sebelum write, lost finalization setelah commit, replay recovery, dan concurrent duplicate tick.
+- Dokumentasi: docs/paper-worker-fault-injection-2026-12-09.md.
+- Commit kode: 554224b0a006edbf43712823e724da7b97145c11; test: c4498ad06305bfedd80c3b37673634f1623ea241; docs: 0cd2e1dc2d0ee63b274d5adee81a4a0b3dd739df.
+- CI/security exact-head masih pending pada saat catatan ini ditulis. Divisi 01 Security dan Divisi 05 QA independent review juga pending.
+- Main dan develop materially diverged (main 192 commits ahead, develop 52 commits ahead pada pemeriksaan 9 Desember). Jangan bulk-merge develop; lakukan selective forward-port setelah review.
+- Tidak ada production migration/deployment, Edge Function activation, worker flag, capability manifest, exchange call, Testnet/live order, withdrawal, secret baru, atau biaya. paper_trade=false, execute_trade=false, withdraw=false tetap.
+- NEXT: exact-head CI seluruh suite + security; independent D01/D05 review; kemudian rencanakan narrow forward-port ke main hanya setelah gate lolos dan persetujuan BOS untuk setiap tindakan produksi.
