@@ -56,14 +56,11 @@ begin
       ) as item
     from nexus.audit_events e
     where e.actor_id = p_owner_subject
-       or (e.entity_type = 'task' and exists (
+       or exists (
          select 1 from nexus.tasks t
-         where t.id::text = e.entity_id and t.requested_by = p_owner_subject
-       ))
-       or (e.entity_type = 'worker_invocation' and exists (
-         select 1 from nexus.tasks t
-         where t.id::text = e.metadata->>'task_id' and t.requested_by = p_owner_subject
-       ))
+         where t.requested_by = p_owner_subject
+           and (t.id::text = e.entity_id or t.id::text = e.metadata->>'task_id')
+       )
     order by e.created_at desc
     limit p_limit
   ) recent;
