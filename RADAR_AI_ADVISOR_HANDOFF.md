@@ -537,3 +537,5 @@ Do not report offline autonomy until scheduler, durable queue/state, worker runt
 - Docs: docs/paper-worker-fault-injection-2026-12-09.md. Code/test/docs commits: 554224b0a006edbf43712823e724da7b97145c11 / c4498ad06305bfedd80c3b37673634f1623ea241 / 0cd2e1dc2d0ee63b274d5adee81a4a0b3dd739df.
 - CI/security and independent D01/D05 reviews pending. Main/develop are materially diverged; do not bulk merge. No production activation, order, withdrawal, secret or paid resource.
 - NEXT: exact-head test/security gates; independent security and QA review; selective forward-port only after approval.
+
+- 9 Dec follow-up: audit persistence exceptions are isolated from task finalization to prevent a second `finish(false)` after a cycle was already committed/finalized. New tests cover audit RPC failure and thrown finish RPC replay recovery. Exact-head CI pending.
