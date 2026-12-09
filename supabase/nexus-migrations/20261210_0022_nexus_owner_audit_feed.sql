@@ -49,7 +49,422 @@ begin
           'attempt_count', case when e.metadata->>'attempt_count' ~ '^[0-9]{1,3}$' then e.metadata->>'attempt_count' end,
           'max_attempts', case when e.metadata->>'max_attempts' ~ '^[0-9]{1,3}$' then e.metadata->>'max_attempts' end,
           'blocker_code', case when e.metadata->>'blocker_code' ~ '^[A-Za-z0-9_.:-]{1,96}$' then e.metadata->>'blocker_code' end,
-          'decision', case when e.metadata->>'decision' ~ '^[A-Za-z0-9_.:-]{1,48}        ))
+          'decision', case when e.metadata->>'decision' ~ '^[A-Za-z0-9_.:-]{1,48}
+      ) as item
+    from nexus.audit_events e
+    where e.actor_id = p_owner_subject
+       or (e.entity_type = 'task' and exists (
+         select 1 from nexus.tasks t
+         where t.id::text = e.entity_id and t.requested_by = p_owner_subject
+       ))
+       or (e.entity_type = 'worker_invocation' and exists (
+         select 1 from nexus.tasks t
+         where t.id::text = e.metadata->>'task_id' and t.requested_by = p_owner_subject
+       ))
+    order by e.created_at desc
+    limit p_limit
+  ) recent;
+
+  select coalesce(jsonb_agg(item order by created_at desc), '[]'::jsonb)
+    into v_tasks
+  from (
+    select
+      t.created_at,
+      jsonb_build_object(
+        'task_id', t.id,
+        'task_type', t.task_type,
+        'status', t.status,
+        'attempt_count', t.attempt_count,
+        'max_attempts', t.max_attempts,
+        'created_at', t.created_at,
+        'updated_at', t.updated_at,
+        'failure_reason', case
+          when t.status in ('failed','dead_letter')
+            or (t.status = 'queued' and t.attempt_count > 0)
+          then case
+            when t.output_ref ~ '^[A-Za-z0-9_.:-]{1,96}$' then t.output_ref
+            else 'EXECUTION_FAILED_DETAILS_REDACTED'
+          end
+          else null
+        end
+      ) as item
+    from nexus.tasks t
+    where t.requested_by = p_owner_subject
+    order by t.created_at desc
+    limit 50
+  ) recent;
+
+  select jsonb_build_object(
+    'scope', 'GLOBAL_SANITIZED_WORKER_HEALTH',
+    'last_tick_at', (select max(created_at) from nexus.audit_events where action = 'worker.tick'),
+    'outcomes', coalesce((
+      select jsonb_object_agg(outcome, total)
+      from (
+        select metadata->>'outcome' as outcome, count(*) as total
+        from nexus.audit_events
+        where action = 'worker.tick'
+          and metadata->>'outcome' in ('idle','succeeded','failed','lease_lost','disabled')
+        group by metadata->>'outcome'
+      ) counts
+    ), '{}'::jsonb),
+    'latest', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'worker', actor_id,
+        'outcome', metadata->>'outcome',
+        'created_at', created_at
+      ) order by created_at desc)
+      from (
+        select actor_id, metadata, created_at
+        from nexus.audit_events
+        where action = 'worker.tick'
+          and metadata->>'outcome' in ('idle','succeeded','failed','lease_lost','disabled')
+        order by created_at desc
+        limit 10
+      ) recent_ticks
+    ), '[]'::jsonb)
+  ) into v_worker_activity;
+
+  return jsonb_build_object(
+    'ok', true,
+    'scope', 'OWNER_ONLY',
+    'data_boundary', 'CURRENT_OWNER_TASKS_AND_EVENTS_ONLY',
+    'generated_at', clock_timestamp(),
+    'events', v_events,
+    'tasks', v_tasks,
+    'worker_activity', v_worker_activity
+  );
+end;
+$fn$;
+
+revoke all on function public.nexus_owner_audit_feed(text, integer) from public, anon, authenticated;
+grant execute on function public.nexus_owner_audit_feed(text, integer) to service_role;
+
+commit;
+ then e.metadata->>'decision' end,
+          'worker_outcome', case when e.metadata->>'outcome' in ('idle','succeeded','failed','lease_lost','disabled') then e.metadata->>'outcome' end,
+          'worker_detail_code', case when e.metadata->>'detail' ~ '^[A-Za-z0-9_.:-]{1,96}        ))
+      ) as item
+    from nexus.audit_events e
+    where e.actor_id = p_owner_subject
+       or (e.entity_type = 'task' and exists (
+         select 1 from nexus.tasks t
+         where t.id::text = e.entity_id and t.requested_by = p_owner_subject
+       ))
+    order by e.created_at desc
+    limit p_limit
+  ) recent;
+
+  select coalesce(jsonb_agg(item order by created_at desc), '[]'::jsonb)
+    into v_tasks
+  from (
+    select
+      t.created_at,
+      jsonb_build_object(
+        'task_id', t.id,
+        'task_type', t.task_type,
+        'status', t.status,
+        'attempt_count', t.attempt_count,
+        'max_attempts', t.max_attempts,
+        'created_at', t.created_at,
+        'updated_at', t.updated_at,
+        'failure_reason', case
+          when t.status in ('failed','dead_letter')
+            or (t.status = 'queued' and t.attempt_count > 0)
+          then case
+            when t.output_ref ~ '^[A-Za-z0-9_.:-]{1,96}$' then t.output_ref
+            else 'EXECUTION_FAILED_DETAILS_REDACTED'
+          end
+          else null
+        end
+      ) as item
+    from nexus.tasks t
+    where t.requested_by = p_owner_subject
+    order by t.created_at desc
+    limit 50
+  ) recent;
+
+  return jsonb_build_object(
+    'ok', true,
+    'scope', 'OWNER_ONLY',
+    'data_boundary', 'CURRENT_OWNER_TASKS_AND_EVENTS_ONLY',
+    'generated_at', clock_timestamp(),
+    'events', v_events,
+    'tasks', v_tasks
+  );
+end;
+$fn$;
+
+revoke all on function public.nexus_owner_audit_feed(text, integer) from public, anon, authenticated;
+grant execute on function public.nexus_owner_audit_feed(text, integer) to service_role;
+
+commit;
+ then e.metadata->>'detail' end
+        ))
+      ) as item
+    from nexus.audit_events e
+    where e.actor_id = p_owner_subject
+       or (e.entity_type = 'task' and exists (
+         select 1 from nexus.tasks t
+         where t.id::text = e.entity_id and t.requested_by = p_owner_subject
+       ))
+    order by e.created_at desc
+    limit p_limit
+  ) recent;
+
+  select coalesce(jsonb_agg(item order by created_at desc), '[]'::jsonb)
+    into v_tasks
+  from (
+    select
+      t.created_at,
+      jsonb_build_object(
+        'task_id', t.id,
+        'task_type', t.task_type,
+        'status', t.status,
+        'attempt_count', t.attempt_count,
+        'max_attempts', t.max_attempts,
+        'created_at', t.created_at,
+        'updated_at', t.updated_at,
+        'failure_reason', case
+          when t.status in ('failed','dead_letter')
+            or (t.status = 'queued' and t.attempt_count > 0)
+          then case
+            when t.output_ref ~ '^[A-Za-z0-9_.:-]{1,96}$' then t.output_ref
+            else 'EXECUTION_FAILED_DETAILS_REDACTED'
+          end
+          else null
+        end
+      ) as item
+    from nexus.tasks t
+    where t.requested_by = p_owner_subject
+    order by t.created_at desc
+    limit 50
+  ) recent;
+
+  return jsonb_build_object(
+    'ok', true,
+    'scope', 'OWNER_ONLY',
+    'data_boundary', 'CURRENT_OWNER_TASKS_AND_EVENTS_ONLY',
+    'generated_at', clock_timestamp(),
+    'events', v_events,
+    'tasks', v_tasks
+  );
+end;
+$fn$;
+
+revoke all on function public.nexus_owner_audit_feed(text, integer) from public, anon, authenticated;
+grant execute on function public.nexus_owner_audit_feed(text, integer) to service_role;
+
+commit;
+ then e.metadata->>'decision' end,
+          'worker_outcome', case when e.metadata->>'outcome' in ('idle','succeeded','failed','lease_lost','disabled') then e.metadata->>'outcome' end,
+          'worker_detail_code', case when e.metadata->>'detail' ~ '^[A-Za-z0-9_.:-]{1,96}
+      ) as item
+    from nexus.audit_events e
+    where e.actor_id = p_owner_subject
+       or (e.entity_type = 'task' and exists (
+         select 1 from nexus.tasks t
+         where t.id::text = e.entity_id and t.requested_by = p_owner_subject
+       ))
+       or (e.entity_type = 'worker_invocation' and exists (
+         select 1 from nexus.tasks t
+         where t.id::text = e.metadata->>'task_id' and t.requested_by = p_owner_subject
+       ))
+    order by e.created_at desc
+    limit p_limit
+  ) recent;
+
+  select coalesce(jsonb_agg(item order by created_at desc), '[]'::jsonb)
+    into v_tasks
+  from (
+    select
+      t.created_at,
+      jsonb_build_object(
+        'task_id', t.id,
+        'task_type', t.task_type,
+        'status', t.status,
+        'attempt_count', t.attempt_count,
+        'max_attempts', t.max_attempts,
+        'created_at', t.created_at,
+        'updated_at', t.updated_at,
+        'failure_reason', case
+          when t.status in ('failed','dead_letter')
+            or (t.status = 'queued' and t.attempt_count > 0)
+          then case
+            when t.output_ref ~ '^[A-Za-z0-9_.:-]{1,96}$' then t.output_ref
+            else 'EXECUTION_FAILED_DETAILS_REDACTED'
+          end
+          else null
+        end
+      ) as item
+    from nexus.tasks t
+    where t.requested_by = p_owner_subject
+    order by t.created_at desc
+    limit 50
+  ) recent;
+
+  select jsonb_build_object(
+    'scope', 'GLOBAL_SANITIZED_WORKER_HEALTH',
+    'last_tick_at', (select max(created_at) from nexus.audit_events where action = 'worker.tick'),
+    'outcomes', coalesce((
+      select jsonb_object_agg(outcome, total)
+      from (
+        select metadata->>'outcome' as outcome, count(*) as total
+        from nexus.audit_events
+        where action = 'worker.tick'
+          and metadata->>'outcome' in ('idle','succeeded','failed','lease_lost','disabled')
+        group by metadata->>'outcome'
+      ) counts
+    ), '{}'::jsonb),
+    'latest', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'worker', actor_id,
+        'outcome', metadata->>'outcome',
+        'created_at', created_at
+      ) order by created_at desc)
+      from (
+        select actor_id, metadata, created_at
+        from nexus.audit_events
+        where action = 'worker.tick'
+          and metadata->>'outcome' in ('idle','succeeded','failed','lease_lost','disabled')
+        order by created_at desc
+        limit 10
+      ) recent_ticks
+    ), '[]'::jsonb)
+  ) into v_worker_activity;
+
+  return jsonb_build_object(
+    'ok', true,
+    'scope', 'OWNER_ONLY',
+    'data_boundary', 'CURRENT_OWNER_TASKS_AND_EVENTS_ONLY',
+    'generated_at', clock_timestamp(),
+    'events', v_events,
+    'tasks', v_tasks,
+    'worker_activity', v_worker_activity
+  );
+end;
+$fn$;
+
+revoke all on function public.nexus_owner_audit_feed(text, integer) from public, anon, authenticated;
+grant execute on function public.nexus_owner_audit_feed(text, integer) to service_role;
+
+commit;
+ then e.metadata->>'decision' end,
+          'worker_outcome', case when e.metadata->>'outcome' in ('idle','succeeded','failed','lease_lost','disabled') then e.metadata->>'outcome' end,
+          'worker_detail_code', case when e.metadata->>'detail' ~ '^[A-Za-z0-9_.:-]{1,96}        ))
+      ) as item
+    from nexus.audit_events e
+    where e.actor_id = p_owner_subject
+       or (e.entity_type = 'task' and exists (
+         select 1 from nexus.tasks t
+         where t.id::text = e.entity_id and t.requested_by = p_owner_subject
+       ))
+    order by e.created_at desc
+    limit p_limit
+  ) recent;
+
+  select coalesce(jsonb_agg(item order by created_at desc), '[]'::jsonb)
+    into v_tasks
+  from (
+    select
+      t.created_at,
+      jsonb_build_object(
+        'task_id', t.id,
+        'task_type', t.task_type,
+        'status', t.status,
+        'attempt_count', t.attempt_count,
+        'max_attempts', t.max_attempts,
+        'created_at', t.created_at,
+        'updated_at', t.updated_at,
+        'failure_reason', case
+          when t.status in ('failed','dead_letter')
+            or (t.status = 'queued' and t.attempt_count > 0)
+          then case
+            when t.output_ref ~ '^[A-Za-z0-9_.:-]{1,96}$' then t.output_ref
+            else 'EXECUTION_FAILED_DETAILS_REDACTED'
+          end
+          else null
+        end
+      ) as item
+    from nexus.tasks t
+    where t.requested_by = p_owner_subject
+    order by t.created_at desc
+    limit 50
+  ) recent;
+
+  return jsonb_build_object(
+    'ok', true,
+    'scope', 'OWNER_ONLY',
+    'data_boundary', 'CURRENT_OWNER_TASKS_AND_EVENTS_ONLY',
+    'generated_at', clock_timestamp(),
+    'events', v_events,
+    'tasks', v_tasks
+  );
+end;
+$fn$;
+
+revoke all on function public.nexus_owner_audit_feed(text, integer) from public, anon, authenticated;
+grant execute on function public.nexus_owner_audit_feed(text, integer) to service_role;
+
+commit;
+ then e.metadata->>'detail' end
+        ))
+      ) as item
+    from nexus.audit_events e
+    where e.actor_id = p_owner_subject
+       or (e.entity_type = 'task' and exists (
+         select 1 from nexus.tasks t
+         where t.id::text = e.entity_id and t.requested_by = p_owner_subject
+       ))
+    order by e.created_at desc
+    limit p_limit
+  ) recent;
+
+  select coalesce(jsonb_agg(item order by created_at desc), '[]'::jsonb)
+    into v_tasks
+  from (
+    select
+      t.created_at,
+      jsonb_build_object(
+        'task_id', t.id,
+        'task_type', t.task_type,
+        'status', t.status,
+        'attempt_count', t.attempt_count,
+        'max_attempts', t.max_attempts,
+        'created_at', t.created_at,
+        'updated_at', t.updated_at,
+        'failure_reason', case
+          when t.status in ('failed','dead_letter')
+            or (t.status = 'queued' and t.attempt_count > 0)
+          then case
+            when t.output_ref ~ '^[A-Za-z0-9_.:-]{1,96}$' then t.output_ref
+            else 'EXECUTION_FAILED_DETAILS_REDACTED'
+          end
+          else null
+        end
+      ) as item
+    from nexus.tasks t
+    where t.requested_by = p_owner_subject
+    order by t.created_at desc
+    limit 50
+  ) recent;
+
+  return jsonb_build_object(
+    'ok', true,
+    'scope', 'OWNER_ONLY',
+    'data_boundary', 'CURRENT_OWNER_TASKS_AND_EVENTS_ONLY',
+    'generated_at', clock_timestamp(),
+    'events', v_events,
+    'tasks', v_tasks
+  );
+end;
+$fn$;
+
+revoke all on function public.nexus_owner_audit_feed(text, integer) from public, anon, authenticated;
+grant execute on function public.nexus_owner_audit_feed(text, integer) to service_role;
+
+commit;
+ then e.metadata->>'detail' end
+        ))
       ) as item
     from nexus.audit_events e
     where e.actor_id = p_owner_subject
