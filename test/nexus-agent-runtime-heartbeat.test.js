@@ -29,9 +29,9 @@ test('worker stops and awaits periodic renewal before final fenced task completi
   const finish = source.indexOf('nexus_finish_task', finalRenewal);
   assert.ok(stop >= 0 && stopCheck > stop && finalRenewal > stopCheck && finish > finalRenewal);
   const stopSection = source.slice(stop, finalRenewal);
-  assert.match(stopSection, /clearInterval\\(leaseHeartbeatTimer\\)/);
+  assert.match(stopSection, /clearInterval\(leaseHeartbeatTimer\)/);
   assert.match(stopSection, /await leaseHeartbeatPromise/);
-  assert.match(stopSection, /if \\(!await stopLeaseHeartbeat\\(\\)\\)/);
+  assert.match(stopSection, /if \(!await stopLeaseHeartbeat\(\)\)/);
   assert.match(stopSection, /task_lease_lost_during_execution/);
 });
 
