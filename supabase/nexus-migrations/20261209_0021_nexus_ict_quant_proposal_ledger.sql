@@ -42,6 +42,7 @@ as $fn$
 declare
   v_now timestamptz := coalesce(p_now,clock_timestamp());
   v_controls nexus.runtime_controls%rowtype;
+  v_agent nexus.agents%rowtype;
   v_signal record;
   v_key text;
   v_input text;
