@@ -60,7 +60,7 @@ begin
     raise exception 'other-owner or raw payload data leaked';
   end if;
   if v_text not like '%risk_filter_rejected%' then
-    raise exception 'task audit reason was not surfaced: %', v_a;
+    raise exception 'task audit reason was not surfaced';
   end if;
   if v_text not like '%quant_agent_execution_failed%' then
     raise exception 'task failure reason was not surfaced';

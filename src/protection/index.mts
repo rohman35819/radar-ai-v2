@@ -4,6 +4,7 @@ export * from './capability-matrix.mts';
 export * from './filters.mts';
 export * from './exit-policy.mts';
 export * from './risk-validator.mts';
+export * from './risk-budget.mts';
 export * from './exchange-adapter.mts';
 export * from './durable-store.mts';
 export * from './sql-protection-store.mts';
