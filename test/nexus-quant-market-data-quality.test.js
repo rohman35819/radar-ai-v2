@@ -39,7 +39,7 @@ test("rejects duplicate, out-of-order, missing, malformed and late candles", () 
   const invalid = rows(); invalid[50][4] = "NaN";
   assert.throws(() => parseClosedCandles(invalid, interval, now), /KLINE_VALUE_INVALID/);
   const late = rows(); late[late.length - 1][0] -= interval * 3; late[late.length - 1][6] -= interval * 3;
-  assert.throws(() => parseClosedCandles(late, interval, now), /KLINE_INTERVAL_GAP|KLINE_DATA_LATE/);
+  assert.throws(() => parseClosedCandles(rows(), interval, now + interval * 3), /KLINE_DATA_LATE/);
 });
 
 test("drops only a final still-open candle and rejects an internal open candle", () => {
