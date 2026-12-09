@@ -173,3 +173,41 @@ test('S3c: AI recovery requires reconciliation before any new proposal', async (
   const allowed = await engine.proposeAiUpdate(fx.proposal({ proposal_id: 'AI-2', stop_price: 95 }));
   assert.equal(allowed.ok, true, allowed.reasons.join(','));
 });
+
+
+test('S16: lost acknowledgement after exchange acceptance stays pending and recovers without duplicate submit', async () => {
+  const fx = await import('./protection-fixtures.mjs');
+  const lib = await fx.load();
+  const { adapter, storage, engine, policy: pol, filters } = await fx.setup();
+  const originalSubmit = adapter.submit.bind(adapter);
+  let loseFirstAck = true;
+  adapter.submit = async (intent) => {
+    const ack = await originalSubmit(intent);
+    if (loseFirstAck) {
+      loseFirstAck = false;
+      throw new Error('SIMULATED_CONNECTION_LOST_AFTER_ACCEPT');
+    }
+    return ack;
+  };
+
+  const first = await engine.install(pol);
+  assert.equal(first.ok, false);
+  assert.ok(first.reasons.includes('EXCHANGE_READBACK_REQUIRED'));
+  const key = `${pol.symbol}|${pol.side}|${pol.position_mode}`;
+  const checkpoint = JSON.parse(storage.read(key));
+  const uncertainId = checkpoint.desired[0].client_order_id;
+  assert.equal(checkpoint.idempotency[uncertainId].status, 'pending');
+  const acceptedBeforeRecovery = adapter.getAllOrders().filter((o) => o.client_order_id === uncertainId);
+  assert.equal(acceptedBeforeRecovery.length, 1, 'exchange accepted exactly one order');
+
+  adapter.submit = originalSubmit;
+  const recovered = new lib.ProtectionEngine({
+    adapter, store: new lib.DurableStateStore(storage), filters, now: () => fx.NOW_MS + 120000,
+  });
+  recovered.restore(key);
+  const result = await recovered.install(pol);
+  assert.equal(result.ok, true, result.reasons.join(','));
+  assert.equal(result.protected, true);
+  const acceptedAfterRecovery = adapter.getAllOrders().filter((o) => o.client_order_id === uncertainId);
+  assert.equal(acceptedAfterRecovery.length, 1, 'recovery must read exchange state, not resubmit');
+});
