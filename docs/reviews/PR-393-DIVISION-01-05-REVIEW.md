@@ -85,13 +85,15 @@ No decision is fabricated or inferred from passing CI. The lead self-review belo
 
 ## Remaining PO work — ordered by dependency and risk
 
+Full reconciliation, the six-formula 186→192 catalogue delta, `NO_SIGNAL`/`WARMUP_REQUIRED` causes and warmup requirements are recorded in `docs/quant/no_signal_warmup_formula_parity_audit.md`. The proven Batch42 250-vs-257-candle bug was fixed with `test/quant-runtime-parity.test.js` regression coverage; no formula threshold or validation was weakened.
+
 1. **PO-0 / HIGH — blocks every operational step.** Obtain real Division 01 and Division 05 decisions (`APPROVE` / `REQUEST CHANGES` / `BLOCK`). Current status: no response received; nothing recorded.
 2. **PO-0 / HIGH.** Verify exact-head CI on the current branch tip after this documentation push. Match SHA and workflow conclusions before claiming exact-head green.
 3. **PO-1 / HIGH — requires BOS approval.** Staged application of migration 0021 and deployment of the Edge worker/scheduler. Production does not yet contain migration 0021 or its RPCs (read-only evidence recorded in PR #393).
 4. **PO-1 / HIGH — depends on PO-3.** Deployed Quant Agent drift: PR #392 records that the live Edge source does not pass Binance `PRICE_FILTER.tickSize` into the signal builder. Until an approved deploy fixes it, real signals can be rejected by `TICK_SIZE_UNAVAILABLE`/geometry gates. Do not lower thresholds to compensate.
 5. **PO-2 / MEDIUM.** Defense in depth: recompute 1R/2R/3R from persisted prices in the SQL RPC; also validate `tick_size`, proposal expiry and decision-time freshness instead of trusting payload `risk_reward`.
 6. **PO-2 / MEDIUM.** Edge-level crash/restart and duplicate-tick fault injection. The SQL smoke validates fencing and replay, but no real worker crash/restart drill exists.
-7. **PO-2 / MEDIUM.** Signal readiness research: production output is still frequently `NO_SIGNAL`/`WARMUP_REQUIRED`. Investigate history readiness and deployed-vs-source formula parity (deployed 186 vs source 192) through approved deploy/validation, not by weakening gates.
+7. **PO-2 / MEDIUM.** Signal readiness research: production output is still frequently `NO_SIGNAL`/`WARMUP_REQUIRED`. Investigate history readiness and deployed-vs-source formula parity (deployed 186 vs current source 200; the six-formula 186→192 delta is documented in the parity audit) through approved deploy/validation, not by weakening gates.
 8. **PO-3 / LOW.** Read-only observability surface for ledger decisions and reason codes (bounded NEXUS action or UI panel).
 9. **PO-3 / LOW.** Hostless `DATA_DIR`/EROFS restart proof and real Chromium E2E on desktop/mobile.
 
