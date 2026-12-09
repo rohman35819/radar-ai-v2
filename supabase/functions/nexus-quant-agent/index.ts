@@ -45,7 +45,7 @@ Deno.serve(async (req: Request) => {
     const interval = TIMEFRAME_META[timeframe as TimeframeId].binanceInterval;
     const intervalMs = ({ "5m": 300000, "15m": 900000, "30m": 1800000, "1h": 3600000, "4h": 14400000, "1d": 86400000, "1w": 604800000 } as Record<string, number>)[interval];
     if (!intervalMs) return reply({ error: "TIMEFRAME_NOT_SUPPORTED" }, 400);
-    const now = Date.now(), base = "https://fapi.binance.com/fapi/v1";
+    const base = "https://fapi.binance.com/fapi/v1";
     const exchangeInfoRequest = fetchJson("https://fapi.binance.com/fapi/v1/exchangeInfo");
     const btcRequest = fetchJson(base + "/klines?symbol=BTCUSDT&interval=" + interval + "&limit=250");
     const ethRequest = fetchJson(base + "/klines?symbol=ETHUSDT&interval=" + interval + "&limit=250");
@@ -56,7 +56,10 @@ Deno.serve(async (req: Request) => {
       fetchJson(base + "/ticker/bookTicker?symbol=" + symbol),
       fetchJson(base + "/depth?symbol=" + symbol + "&limit=100"),
     ]);
+    const now = Date.now();
     assertActiveUsdtPerpetual(exchangeInfoRaw, symbol);
+    assertActiveUsdtPerpetual(exchangeInfoRaw, "BTCUSDT");
+    assertActiveUsdtPerpetual(exchangeInfoRaw, "ETHUSDT");
     const btc = parseCandles(btcRaw, intervalMs, now), eth = parseCandles(ethRaw, intervalMs, now);
     const candles = parseCandles(targetRaw, intervalMs, now);
     const ticker = parseTicker(tickerRaw, symbol);
