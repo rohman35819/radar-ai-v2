@@ -22,3 +22,24 @@ test('Quant agent emits tick-size rounded proposal-only SL/TP from the fail-clos
   assert.match(signal, /orders_created: false/);
   assert.doesNotMatch(signal, /placeOrder|createOrder|withdraw\s*\(/i);
 });
+
+
+test('ICT SIGNAL_READY tasks are scheduled, evaluated by Quant and durably recorded under the worker lease', () => {
+  const runtime = read('supabase/functions/nexus-agent-runtime/index.ts');
+  const scheduler = read('supabase/functions/nexus-scheduled-worker/index.ts');
+  const migration = read('supabase/nexus-migrations/20261209_0021_nexus_ict_quant_proposal_ledger.sql');
+  assert.match(scheduler, /nexus_enqueue_due_ict_quant_tasks/);
+  assert.match(runtime, /nexus_record_ict_quant_decision/);
+  assert.match(runtime, /p_ict_result_id: ictResultId/);
+  assert.match(runtime, /p_fencing_token: task\.fencing_token/);
+  assert.match(runtime, /p_quant_result: result/);
+  assert.match(runtime, /quant_ict_decision_persist_failed/);
+  assert.match(migration, /create table nexus\.quant_ict_quant_decisions/);
+  assert.match(migration, /unique \(ict_result_id,engine_version\)/);
+  assert.match(migration, /decision_status in \('ACCEPTED','REJECTED'\)/);
+  assert.match(migration, /nexus_enqueue_due_ict_quant_tasks/);
+  assert.match(migration, /nexus_record_ict_quant_decision/);
+  assert.match(migration, /force row level security/);
+  assert.match(migration, /grant execute .* to service_role/s);
+  assert.doesNotMatch(migration, /placeOrder|createOrder|withdraw\s*\(/i);
+});
