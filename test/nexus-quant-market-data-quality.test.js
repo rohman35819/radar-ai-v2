@@ -41,7 +41,7 @@ test("rejects duplicate, out-of-order, missing, malformed and late candles", () 
   assert.throws(() => parseClosedCandles(rows(), interval, now + interval * 3), /KLINE_DATA_LATE/);
 });
 
-test("drops only a final still-open candle and rejects an internal open candle", () => {
+test("drops a final still-open candle while retaining only closed history", () => {
   const input = rows();
   const openTime = input.at(-1)[0] + interval;
   input.push([openTime, "100", "102", "99", "101", "12", openTime + interval - 1]);
