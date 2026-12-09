@@ -25,23 +25,23 @@ $privileges$;
 
 insert into nexus.tasks(id,task_type,requested_by,status,output_ref,idempotency_key,attempt_count,max_attempts)
 values
- ('00000000-0000-4000-8000-000000000301','quant.analyze','audit-feed-owner-A','dead_letter','quant_agent_execution_failed','audit-feed-a-1',3,3),
- ('00000000-0000-4000-8000-000000000302','quant.analyze','audit-feed-owner-B','dead_letter','private_owner_b_failure','audit-feed-b-1',3,3),
- ('00000000-0000-4000-8000-000000000303','quant.analyze','audit-feed-owner-A','succeeded','{"raw":"must_not_leak"}','audit-feed-a-2',1,3),
- ('00000000-0000-4000-8000-000000000304','quant.analyze','audit-feed-owner-A','failed','{"raw":"must_not_leak"}','audit-feed-a-3',1,3)
+ ('00000000-0000-4000-8000-000000009301','quant.analyze','audit-feed-owner-A','dead_letter','quant_agent_execution_failed','audit-feed-a-1',3,3),
+ ('00000000-0000-4000-8000-000000009302','quant.analyze','audit-feed-owner-B','dead_letter','private_owner_b_failure','audit-feed-b-1',3,3),
+ ('00000000-0000-4000-8000-000000009303','quant.analyze','audit-feed-owner-A','succeeded','{"raw":"must_not_leak"}','audit-feed-a-2',1,3),
+ ('00000000-0000-4000-8000-000000009304','quant.analyze','audit-feed-owner-A','failed','{"raw":"must_not_leak"}','audit-feed-a-3',1,3)
 on conflict(id) do nothing;
 
 insert into nexus.audit_events(actor_type,actor_id,action,entity_type,entity_id,outcome,correlation_id,metadata)
 values
- ('worker','worker-a','task.finish','task','00000000-0000-4000-8000-000000000301','failure','audit-feed-corr-a',
+ ('worker','worker-a','task.finish','task','00000000-0000-4000-8000-000000009301','failure','audit-feed-corr-a',
   '{"reason":"risk_filter_rejected","status":"dead_letter","attempt_count":3,"raw_payload":"must_not_leak"}'),
- ('worker','worker-b','task.finish','task','00000000-0000-4000-8000-000000000302','failure','audit-feed-corr-b',
+ ('worker','worker-b','task.finish','task','00000000-0000-4000-8000-000000009302','failure','audit-feed-corr-b',
   '{"reason":"private_owner_b_failure"}'),
  ('worker','nexus-edge-worker','worker.tick','worker_invocation','audit-feed-invocation-a','failure','audit-feed-invocation-a',
-  '{"outcome":"failed","task_id":"00000000-0000-4000-8000-000000000301","detail":"quant_agent_execution_failed"}'),
+  '{"outcome":"failed","task_id":"00000000-0000-4000-8000-000000009301","detail":"quant_agent_execution_failed"}'),
  ('worker','nexus-edge-worker','worker.tick','worker_invocation','audit-feed-invocation-idle','success','audit-feed-invocation-idle',
   '{"outcome":"idle","task_id":null,"detail":"queue_empty_or_runtime_controls_denied"}'),
- ('user','audit-feed-owner-A','audit.view','task','00000000-0000-4000-8000-000000000303','success','audit-feed-view-a','{}');
+ ('user','audit-feed-owner-A','audit.view','task','00000000-0000-4000-8000-000000009303','success','audit-feed-view-a','{}');
 
 do $scope$
 declare v_a jsonb; v_b jsonb; v_empty jsonb; v_text text;
