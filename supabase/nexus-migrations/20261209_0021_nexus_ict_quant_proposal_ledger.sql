@@ -310,7 +310,8 @@ begin
 
   insert into nexus.audit_events(actor_type,actor_id,action,entity_type,entity_id,outcome,correlation_id,metadata)
   values('worker',left(p_worker,128),'quant.ict_quant_decision.recorded',
-    'quant_ict_quant_decision',v_id::text,lower(v_status),gen_random_uuid()::text,
+    'quant_ict_quant_decision',v_id::text,
+    case when v_status='ACCEPTED' then 'success' else 'denied' end,gen_random_uuid()::text,
     jsonb_build_object('ict_result_id',p_ict_result_id,'quant_task_id',p_task_id,
       'symbol',v_ict.symbol,'timeframe',v_ict.timeframe,'decision_status',v_status,
       'reason_codes',to_jsonb(v_reasons),'engine_version',p_engine_version,
