@@ -42,7 +42,8 @@ export interface PaperCycleExecution {
 export type PaperCycleExecutor = (request: PaperCycleRequest) => Promise<PaperCycleExecution | null>;
 
 export interface PaperTaskRunResult {
-  readonly status: 'idle' | 'completed' | 'no_action' | 'replayed' | 'retried' | 'dead_letter' | 'denied' | 'failure';
+  /** finalize_pending = ledger committed but task finalization must be retried. */
+  readonly status: 'idle' | 'completed' | 'no_action' | 'replayed' | 'retried' | 'dead_letter' | 'denied' | 'failure' | 'finalize_pending';
   readonly reasons: readonly string[];
   readonly task_id: string | null;
   readonly revision: number | null;
@@ -117,9 +118,18 @@ export class PaperTaskRunner {
     });
   }
 
+  private auditDegraded = false;
+
+  /** Audit must never change the outcome of an already-committed cycle. */
+  private async auditSafe(taskId: string, action: string, outcome: WorkerAudit['outcome'], detail: string): Promise<void> {
+    try { await this.audit(taskId, action, outcome, detail); } catch { this.auditDegraded = true; }
+  }
+
+  private auditNotes(): readonly string[] { return this.auditDegraded ? ['AUDIT_DEGRADED'] : []; }
+
   private async deny(taskId: string, action: string, reasons: readonly string[]): Promise<PaperTaskRunResult> {
-    await this.audit(taskId || 'no-task', action, 'denied', reasons.join(','));
-    return { status: 'denied', reasons, task_id: taskId || null, revision: null };
+    await this.auditSafe(taskId || 'no-task', action, 'denied', reasons.join(','));
+    return { status: 'denied', reasons: [...reasons, ...this.auditNotes()], task_id: taskId || null, revision: null };
   }
 
   public async run(signal: unknown): Promise<PaperTaskRunResult> {
@@ -203,10 +213,14 @@ export class PaperTaskRunner {
       };
       await this.config.store.recordIntent(rejected);
       await this.config.rpc.finish(task, this.worker, task.fencing_token, false, `RISK_DENIED:${decision.reasons.join(',')}`, null, nowMs);
-      await this.audit(taskId, 'paper.risk_denied', 'denied', decision.reasons.join(','));
-      return { status: 'denied', reasons: decision.reasons, task_id: taskId, revision: null };
+      await this.auditSafe(taskId, 'paper.risk_denied', 'denied', decision.reasons.join(','));
+      return { status: 'denied', reasons: [...decision.reasons, ...this.auditNotes()], task_id: taskId, revision: null };
     }
 
+    // Once the ledger commits, finalization is a separate retryable phase.
+    // A finish/audit fault must never be reported as an execution failure,
+    // otherwise a committed cycle could be finalized as failed.
+    let committedRevision: number | null = null;
     try {
       const execution = await this.config.executor({
         signal, nowMs, max_exposure: maxExposure,
@@ -216,8 +230,8 @@ export class PaperTaskRunner {
         // A valid signal may produce no transition (position cap/cooldown/filters).
         // Finalize as a no-op; never invent an intent or synthetic fill.
         await this.config.rpc.finish(task, this.worker, task.fencing_token, true, 'paper.no_action', null, nowMs);
-        await this.audit(taskId, 'paper.no_action', 'success', 'NO_ENGINE_FILL_EVENT');
-        return { status: 'no_action', reasons: ['NO_ENGINE_FILL_EVENT'], task_id: taskId, revision: null };
+        await this.auditSafe(taskId, 'paper.no_action', 'success', 'NO_ENGINE_FILL_EVENT');
+        return { status: 'no_action', reasons: ['NO_ENGINE_FILL_EVENT', ...this.auditNotes()], task_id: taskId, revision: null };
       }
       const { state, fill } = execution;
       if (fill.intent_id !== taskId || fill.fill_id !== `${taskId}:paper-fill`
@@ -233,14 +247,26 @@ export class PaperTaskRunner {
       };
       const committed = await this.config.store.commitCycle({ intent, fill, state });
       const revision = committed.revision;
-      await this.config.rpc.finish(task, this.worker, task.fencing_token, true, `revision:${revision}`, null, nowMs);
-      await this.audit(taskId, 'paper.cycle_completed', 'success', `revision:${revision};side=${fill.side};qty=${fill.quantity};fee=${fill.fee_usd};slippage=${fill.slippage_usd}`);
-      return { status: 'completed', reasons: [], task_id: taskId, revision };
+      committedRevision = revision;
+      const finalized = await this.config.rpc.finish(task, this.worker, task.fencing_token, true, `revision:${revision}`, null, nowMs);
+      if (finalized !== true) {
+        await this.auditSafe(taskId, 'paper.finalize_pending', 'failure', 'FINALIZE_FENCE_REJECTED');
+        return { status: 'finalize_pending', reasons: ['FINALIZE_FENCE_REJECTED', ...this.auditNotes()], task_id: taskId, revision };
+      }
+      await this.auditSafe(taskId, 'paper.cycle_completed', 'success', `revision:${revision};side=${fill.side};qty=${fill.quantity};fee=${fill.fee_usd};slippage=${fill.slippage_usd}`);
+      return { status: 'completed', reasons: [...this.auditNotes()], task_id: taskId, revision };
     } catch (error) {
       const reason = error instanceof Error ? error.message.slice(0, 120) : 'UNKNOWN_ERROR';
-      await this.config.rpc.finish(task, this.worker, task.fencing_token, false, reason, null, nowMs);
-      await this.audit(taskId, 'paper.execution_failed', 'failure', reason);
-      return { status: 'failure', reasons: [reason], task_id: taskId, revision: null };
+      if (committedRevision !== null) {
+        // Ledger is already durable. Return replayable state instead of double finalizing.
+        await this.auditSafe(taskId, 'paper.finalize_pending', 'failure', reason);
+        return { status: 'finalize_pending', reasons: [`FINALIZE_PENDING:${reason}`, ...this.auditNotes()], task_id: taskId, revision: committedRevision };
+      }
+      try {
+        await this.config.rpc.finish(task, this.worker, task.fencing_token, false, reason, null, nowMs);
+      } catch { /* never mask the original execution failure */ }
+      await this.auditSafe(taskId, 'paper.execution_failed', 'failure', reason);
+      return { status: 'failure', reasons: [reason, ...this.auditNotes()], task_id: taskId, revision: null };
     }
   }
 }
