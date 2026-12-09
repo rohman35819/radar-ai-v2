@@ -140,9 +140,11 @@ export class AutonomousPositionManager {
       try {
         state = await this.createManaged(found, plan);
       } catch (error) {
+        const message = error instanceof Error ? error.message : '';
+        const code = message.startsWith('PERSISTENCE_LOAD_FAILED')
+          ? 'PERSISTENCE_LOAD_FAILED' : 'POSITION_ADOPTION_FAILED';
         this.discovery = { ...this.discovery, issues: [...this.discovery.issues, {
-          symbol: found.snapshot.symbol, code: 'PERSISTENCE_LOAD_FAILED',
-          detail: DurableStateStore.safeReason(error),
+          symbol: found.snapshot.symbol, code, detail: DurableStateStore.safeReason(error),
         }] };
         continue;
       }
@@ -293,7 +295,10 @@ export class AutonomousPositionManager {
     const policy = policyFromPlan(plan);
     // Hydrate the authoritative checkpoint before the engine can create or
     // mutate a record. A database read failure must block adoption.
-    await this.store.load(found.position_key);
+    try { await this.store.load(found.position_key); }
+    catch (error) {
+      throw new Error(`PERSISTENCE_LOAD_FAILED:${DurableStateStore.safeReason(error)}`);
+    }
     const filters = await this.config.adapter.readFilters(found.snapshot.symbol);
     const store = new DurableStateStore(this.store);
     const engine = new ProtectionEngine({ adapter: this.config.adapter, store, filters, now: this.now });
