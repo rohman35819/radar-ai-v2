@@ -37,3 +37,7 @@ The new regression is committed but has not yet been executed in this session. E
 
 ## Next task
 Run exact-head CI and inspect failures. Then extend ambiguous-submit resolution to use authoritative order-query history (not only open orders) before deciding whether any retry is safe. Keep the adapter Testnet-only/mock-only and all execution flags OFF.
+
+
+## CI iteration note
+- First push test run #5251 failed: 712/713 passed; S16 test setup incorrectly assumed the engine checkpoint had a populated `desired[0]` before the first install. This was a test-fixture assertion error, not evidence of a production failure. The test now derives the uncertain client ID from the durable idempotency map and asserts the key exists. Re-run on the new exact head is pending.
