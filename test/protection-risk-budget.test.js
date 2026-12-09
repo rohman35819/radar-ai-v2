@@ -10,7 +10,7 @@ const base = () => ({
   fee_bps_per_side: 4, expected_slippage_bps_per_side: 3,
   max_slippage_bps_per_side: 10, spread_bps: 2, max_spread_bps: 8,
   quote_volume_24h: 1000000, max_volume_participation: 0.001,
-  quantity_step: 0.001, min_quantity: 0.001, min_notional: 5,
+  quantity_step: 0.001, price_tick: 0.1, min_quantity: 0.001, min_notional: 5,
   observed_at: '2026-12-10T00:00:00.000Z', now_ms: Date.parse('2026-12-10T00:00:10.000Z'),
   max_data_age_ms: 60000,
 });
@@ -58,5 +58,6 @@ test('Missing capital, invalid stop geometry and non-finite parameters reject', 
   const { evaluateEntryRisk } = await import('../src/protection/risk-budget.mts');
   assert.equal(evaluateEntryRisk({ ...base(), equity: Number.NaN }).ok, false);
   assert.equal(evaluateEntryRisk({ ...base(), stop_loss: 100 }).ok, false);
+  assert.ok(evaluateEntryRisk({ ...base(), take_profit_2: 110.05 }).reasons.includes('PRICE_TICK_ALIGNMENT_TP2'));
   assert.equal(evaluateEntryRisk({ ...base(), risk_fraction: 0.2 }).ok, false);
 });
