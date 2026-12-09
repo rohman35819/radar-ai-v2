@@ -31,7 +31,7 @@ Status: patch terisolasi di branch; belum PR, belum merge, belum production.
 - Lima test case baru ditambahkan. CI pertama #5233 menemukan satu fixture out-of-order yang ambigu (291/292); fixture diperbaiki agar benar-benar terbalik urutannya.
 - CI push #5242 pada commit `134f4e18e5f8908c3ff1bb7794b0a48625f4cd92`: **292/292 tests PASS**; seluruh langkah PostgreSQL disposable smoke pada workflow juga PASS. Tidak ada perubahan DB production.
 - Deno/TypeScript Edge Function typecheck dan security scan exact-head belum tersedia; workflow push hanya menjalankan npm test + disposable DB checks.
-- Code-validation commit: `134f4e18e5f8908c3ff1bb7794b0a48625f4cd92` (`test(data): clarify closed-candle fixture scope`). Setelah itu hanya dokumentasi diperbarui; branch HEAD saat ini `358626e387f7d9c457dffdfb0f15befdc5679b21`, 15 commits ahead of main and 0 behind.
+- Code-validation commit: `134f4e18e5f8908c3ff1bb7794b0a48625f4cd92` (`test(data): clarify closed-candle fixture scope`). Semua commit setelahnya hanya memperbarui dokumentasi/handoff; branch `feat/market-data-quality-guards` tetap terisolasi dan 0 commit behind main.
 - Tidak ada deployment Hostless atau Supabase Edge Function yang dilakukan.
 
 ## Safety
