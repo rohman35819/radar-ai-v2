@@ -4,6 +4,8 @@ import { executePaperWorkerCycle, type PaperWorkerSignal } from "../../../src/pa
 import type { PaperState, SymbolMarketData } from "../../../src/quant/quantFeeder.ts";
 import { executeDivisionTask } from "./division-executors.mjs";
 import { buildTaskEvaluation } from "./task-evaluation.mjs";
+import { selectUsdmPerpetualUniverse } from "../nexus-quant-agent/universe.js";
+import { detectIctSetup, ICT_TIMEFRAMES, parseBinanceKlines } from "../nexus-quant-agent/ict.js";
 
 const url = Deno.env.get("SUPABASE_URL") ?? "";
 const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -18,6 +20,7 @@ const ALLOWED_WORKER_TASKS = new Set([
   "system.healthcheck",
   "knowledge.ingest",
   "quant.analyze",
+  "quant.universe_scan",
   "division.audit",
   "division.research",
   "orchestration.handoff",
@@ -47,6 +50,22 @@ async function fetchBounded(url: string, timeoutMs: number, asJson: boolean): Pr
   } catch {
     return null;
   }
+}
+
+async function mapBounded<T, R>(items: readonly T[], concurrency: number, mapper: (item: T) => Promise<R>): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let cursor = 0;
+  const workers = Array.from({ length: Math.max(1, Math.min(concurrency, items.length)) }, async () => {
+    while (true) {
+      const index = cursor++;
+      if (index >= items.length) return;
+      const item = items[index];
+      if (item === undefined) return;
+      results[index] = await mapper(item);
+    }
+  });
+  await Promise.all(workers);
+  return results;
 }
 
 async function collectDivisionContext(
@@ -313,44 +332,148 @@ Deno.serve(async (req: Request) => {
           succeeded: true, finalized: true, detail: committedDetail, invocation_id: invocation,
         });
       }
-    } else if (task.task_type === "quant.analyze") {
+    } else if (task.task_type === "quant.analyze" || task.task_type === "quant.universe_scan") {
       if (!task.assigned_agent_id) throw new Error("quant_agent_not_assigned");
       const parsed = JSON.parse(task.input_ref ?? "{}") as Record<string, unknown>;
-      const symbol = typeof parsed.symbol === "string" ? parsed.symbol.toUpperCase() : "";
-      const timeframe = typeof parsed.timeframe === "string" ? parsed.timeframe.toUpperCase() : "";
-      if (!/^[A-Z0-9]{2,15}USDT$/.test(symbol)) throw new Error("quant_symbol_missing_or_invalid");
-      if (!new Set(["M5", "M15", "M30", "H1", "H4", "D1"]).has(timeframe)) {
-        throw new Error("quant_timeframe_missing_or_invalid");
+      const isUniverseScanTask = task.task_type === "quant.universe_scan";
+      if (isUniverseScanTask !== (parsed.schema_version === "ict-universe-scan.v1")) {
+        throw new Error("universe_scan_task_contract_mismatch");
       }
-      const upstream = await fetch(url + "/functions/v1/nexus-quant-agent", {
-        method: "POST",
-        headers: { "Authorization": "Bearer " + service, "apikey": service, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          symbol, timeframe, task_id: task.id, worker, fencing_token: task.fencing_token,
-        }),
-        signal: AbortSignal.timeout(25000),
-      });
-      const result = await upstream.json().catch(() => ({})) as Record<string, unknown>;
-      if (!upstream.ok || result.status !== "analysis_complete") throw new Error("quant_agent_execution_failed");
-      const engine = result.engine && typeof result.engine === "object" ? result.engine as Record<string, unknown> : {};
-      const snapshot = result.snapshot && typeof result.snapshot === "object" ? result.snapshot as Record<string, unknown> : {};
-      const diagnostics = snapshot.diagnostics && typeof snapshot.diagnostics === "object"
-        ? snapshot.diagnostics as Record<string, unknown> : {};
-      const marketResult = result.market && typeof result.market === "object"
-        ? result.market as Record<string, unknown> : null;
-      detail = "quant.analyze:" + JSON.stringify({
-        symbol: result.symbol, timeframe: result.timeframe, as_of: result.as_of,
-        generated_at: result.generated_at, source_bar_as_of: result.source_bar_as_of,
-        direction: snapshot.direction, composite_alpha_score: snapshot.composite_alpha_score,
-        reference_price: result.reference_price,
-        formula_count: engine.formula_count, evaluated_count: engine.evaluated_count,
-        risk_filter_strength: snapshot.risk_filter_strength, signal_state: snapshot.signal_state,
-        diagnostics, market: marketResult,
-      });
-      if (detail.length > 1900) throw new Error("quant_result_too_large");
-      paperEnqueueReady = PAPER_WORKER_ENABLED && snapshot.signal_state === "SIGNAL_CONFIRMED"
-        && (snapshot.direction === "LONG" || snapshot.direction === "SHORT" || snapshot.direction === "NEUTRAL");
-      succeeded = true;
+      if (parsed.schema_version === "ict-universe-scan.v1") {
+        const timeframe = typeof parsed.timeframe === "string" ? parsed.timeframe : "";
+        const timeframeMeta = ICT_TIMEFRAMES[timeframe as keyof typeof ICT_TIMEFRAMES];
+        const closedBarOpenMs = typeof parsed.closed_bar_open === "string" ? Date.parse(parsed.closed_bar_open) : Number.NaN;
+        if (!timeframeMeta || parsed.max_symbols !== 5 || !Number.isFinite(closedBarOpenMs)) {
+          throw new Error("ict_scan_contract_invalid");
+        }
+        const [exchangeResponse, tickerResponse] = await Promise.all([
+          fetch("https://fapi.binance.com/fapi/v1/exchangeInfo", {
+            headers: { accept: "application/json", "cache-control": "no-cache" },
+            signal: AbortSignal.timeout(12000),
+          }),
+          fetch("https://fapi.binance.com/fapi/v1/ticker/24hr", {
+            headers: { accept: "application/json", "cache-control": "no-cache" },
+            signal: AbortSignal.timeout(12000),
+          }),
+        ]);
+        if (!exchangeResponse.ok || !tickerResponse.ok) throw new Error("binance_public_market_unavailable");
+        const [exchangeInfo, tickers] = await Promise.all([exchangeResponse.json(), tickerResponse.json()]);
+        const candidates = selectUsdmPerpetualUniverse({
+          exchangeInfo, tickers, maxSymbols: 5,
+          offset: Number.isInteger(parsed.universe_offset) ? Number(parsed.universe_offset) : 0,
+          minQuoteVolumeUsd: 5000000,
+        }).map((candidate, index) => ({ ...candidate, rank: index + 1 }));
+        const scannedAtMs = Date.now();
+        const scannedAt = new Date(scannedAtMs).toISOString();
+        let binanceRateLimited = false;
+        const ictResults = await mapBounded(candidates, 10, async (candidate) => {
+          if (binanceRateLimited) {
+            return {
+              symbol: candidate.symbol, status: "FAILED", bias: "NEUTRAL",
+              confluenceScore: 0, setupTypes: [], lastPrice: null, closedCandleAt: null,
+              details: { reason: "BINANCE_RATE_LIMITED_COOLDOWN" },
+            };
+          }
+          try {
+            const endpoint = new URL("https://fapi.binance.com/fapi/v1/klines");
+            endpoint.searchParams.set("symbol", candidate.symbol);
+            endpoint.searchParams.set("interval", timeframeMeta.interval);
+            endpoint.searchParams.set("limit", "120");
+            const marketResponse = await fetch(endpoint, {
+              headers: { accept: "application/json", "cache-control": "no-cache" },
+              signal: AbortSignal.timeout(8000),
+            });
+            if (!marketResponse.ok) {
+              if (marketResponse.status === 418 || marketResponse.status === 429) binanceRateLimited = true;
+              return {
+                symbol: candidate.symbol, status: "FAILED", bias: "NEUTRAL",
+                confluenceScore: 0, setupTypes: [], lastPrice: null, closedCandleAt: null,
+                details: { reason: marketResponse.status === 429 || marketResponse.status === 418
+                  ? "BINANCE_RATE_LIMITED" : "BINANCE_KLINES_HTTP_ERROR" },
+              };
+            }
+            const candles = parseBinanceKlines(await marketResponse.json());
+            const targetCandle = candles.find((candle) => candle.openTime === closedBarOpenMs);
+            if (!targetCandle || targetCandle.closeTime >= scannedAtMs) {
+              return {
+                symbol: candidate.symbol, status: "STALE", bias: "NEUTRAL",
+                confluenceScore: 0, setupTypes: [], lastPrice: null, closedCandleAt: null,
+                details: { reason: targetCandle ? "SCHEDULED_CANDLE_NOT_CLOSED" : "SCHEDULED_CANDLE_NOT_FOUND" },
+              };
+            }
+            const targetCandles = candles.filter((candle) => candle.openTime <= closedBarOpenMs);
+            const result = detectIctSetup({ candles: targetCandles, timeframe, now: scannedAtMs });
+            return {
+              symbol: candidate.symbol, status: result.status, bias: result.bias,
+              confluenceScore: result.confluenceScore, setupTypes: result.setupTypes,
+              lastPrice: result.lastPrice ?? null, closedCandleAt: result.closedCandleAt ?? null,
+              details: result,
+            };
+          } catch {
+            return {
+              symbol: candidate.symbol, status: "FAILED", bias: "NEUTRAL",
+              confluenceScore: 0, setupTypes: [], lastPrice: null, closedCandleAt: null,
+              details: { reason: "BINANCE_KLINES_FETCH_FAILED" },
+            };
+          }
+        });
+        const { data: scanId, error: persistError } = await db.rpc("nexus_store_ict_universe_scan", {
+          p_task_id: task.id, p_worker: worker, p_fencing_token: task.fencing_token,
+          p_timeframe: timeframe, p_candidates: candidates, p_results: ictResults,
+          p_scanned_at: scannedAt,
+          p_exchange_metadata: {
+            exchange: "binance_usdm", source: "public_rest", volume_window: "24h",
+            min_quote_volume_usd: 5000000, universe_limit: 5,
+            timeframe, interval: timeframeMeta.interval, kline_limit: 120,
+            universe_offset: Number.isInteger(parsed.universe_offset) ? Number(parsed.universe_offset) : 0,
+          },
+        });
+        if (persistError || typeof scanId !== "string") throw new Error("ict_universe_scan_persist_failed");
+        const signalCount = ictResults.filter((item) => item.status === "SIGNAL_READY").length;
+        const failedCount = ictResults.filter((item) => item.status === "FAILED" || item.status === "STALE").length;
+        detail = "quant.universe_scan:" + JSON.stringify({
+          scan_id: scanId, scanned_at: scannedAt, timeframe,
+          candidate_count: candidates.length, signal_count: signalCount, failed_count: failedCount,
+        });
+        succeeded = true;
+      } else {
+        if (!task.assigned_agent_id) throw new Error("quant_agent_not_assigned");
+        const symbol = typeof parsed.symbol === "string" ? parsed.symbol.toUpperCase() : "";
+        const timeframe = typeof parsed.timeframe === "string" ? parsed.timeframe.toUpperCase() : "";
+        if (!/^[A-Z0-9]{2,15}USDT$/.test(symbol)) throw new Error("quant_symbol_missing_or_invalid");
+        if (!new Set(["M5", "M15", "M30", "H1", "H4", "D1"]).has(timeframe)) {
+          throw new Error("quant_timeframe_missing_or_invalid");
+        }
+        const upstream = await fetch(url + "/functions/v1/nexus-quant-agent", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + service, "apikey": service, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            symbol, timeframe, task_id: task.id, worker, fencing_token: task.fencing_token,
+          }),
+          signal: AbortSignal.timeout(25000),
+        });
+        const result = await upstream.json().catch(() => ({})) as Record<string, unknown>;
+        if (!upstream.ok || result.status !== "analysis_complete") throw new Error("quant_agent_execution_failed");
+        const engine = result.engine && typeof result.engine === "object" ? result.engine as Record<string, unknown> : {};
+        const snapshot = result.snapshot && typeof result.snapshot === "object" ? result.snapshot as Record<string, unknown> : {};
+        const diagnostics = snapshot.diagnostics && typeof snapshot.diagnostics === "object"
+          ? snapshot.diagnostics as Record<string, unknown> : {};
+        const marketResult = result.market && typeof result.market === "object"
+          ? result.market as Record<string, unknown> : null;
+        detail = "quant.analyze:" + JSON.stringify({
+          symbol: result.symbol, timeframe: result.timeframe, as_of: result.as_of,
+          generated_at: result.generated_at, source_bar_as_of: result.source_bar_as_of,
+          direction: snapshot.direction, composite_alpha_score: snapshot.composite_alpha_score,
+          reference_price: result.reference_price,
+          formula_count: engine.formula_count, evaluated_count: engine.evaluated_count,
+          risk_filter_strength: snapshot.risk_filter_strength, signal_state: snapshot.signal_state,
+          diagnostics, market: marketResult,
+        });
+        if (detail.length > 1900) throw new Error("quant_result_too_large");
+        paperEnqueueReady = PAPER_WORKER_ENABLED && snapshot.signal_state === "SIGNAL_CONFIRMED"
+          && (snapshot.direction === "LONG" || snapshot.direction === "SHORT" || snapshot.direction === "NEUTRAL");
+        succeeded = true;
+      }
     } else if (
       task.task_type === "division.audit" ||
       task.task_type === "division.research" ||

@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { createDefaultEngine, TIMEFRAME_META, type Candle, type TimeframeId, type BookTicker, type OrderBook } from "./quant/quantEngine.ts";
+import { buildQuantSignal } from "./signal.js";
 
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
@@ -93,10 +94,11 @@ Deno.serve(async (req: Request) => {
     const ethRequest = fetchJson(base + "/klines?symbol=ETHUSDT&interval=" + interval + "&limit=250");
     const targetRequest = symbol === "BTCUSDT" ? btcRequest : symbol === "ETHUSDT" ? ethRequest
       : fetchJson(base + "/klines?symbol=" + symbol + "&interval=" + interval + "&limit=250");
-    const [btcRaw, ethRaw, targetRaw, tickerRaw, depthRaw] = await Promise.all([
+    const [btcRaw, ethRaw, targetRaw, tickerRaw, depthRaw, exchangeRaw] = await Promise.all([
       btcRequest, ethRequest, targetRequest,
       fetchJson(base + "/ticker/bookTicker?symbol=" + symbol),
       fetchJson(base + "/depth?symbol=" + symbol + "&limit=100"),
+      fetchJson(base + "/exchangeInfo?symbol=" + encodeURIComponent(symbol)),
     ]);
     const btc = parseCandles(btcRaw, intervalMs, now), eth = parseCandles(ethRaw, intervalMs, now);
     const candles = parseCandles(targetRaw, intervalMs, now);
@@ -134,6 +136,18 @@ Deno.serve(async (req: Request) => {
       });
       if (historySaveError) throw new Error("QUANT_HISTORY_SAVE_FAILED");
     }
+    const exchangeSymbols = (exchangeRaw as { symbols?: unknown[] })?.symbols;
+    const symbolMeta = Array.isArray(exchangeSymbols)
+      ? exchangeSymbols.find((item) => item && typeof item === "object"
+        && (item as { symbol?: unknown }).symbol === symbol) as { filters?: unknown[] } | undefined
+      : undefined;
+    const priceFilter = Array.isArray(symbolMeta?.filters)
+      ? symbolMeta.filters.find((item) => item && typeof item === "object"
+        && (item as { filterType?: unknown }).filterType === "PRICE_FILTER") as { tickSize?: unknown } | undefined
+      : undefined;
+    const tickSize = typeof priceFilter?.tickSize === "string" ? priceFilter.tickSize : null;
+    const signal = buildQuantSignal({ snapshot, candles, ticker, now, intervalMs, tickSize });
+
     const evaluated = snapshot.formulas.filter((formula) => formula.raw !== null).length;
     const directionalFormulas = snapshot.formulas.filter((formula) => formula.role === "SIGNAL" || formula.role === "RET");
     const readyFormulas = directionalFormulas.filter((formula) => formula.raw !== null
@@ -159,6 +173,9 @@ Deno.serve(async (req: Request) => {
       as_of: asOf, generated_at: asOf, source_bar_as_of: sourceBarAsOf, reference_price: referencePrice,
       market,
       source: "binance-usdm-public-rest",
+      tick_size: tickSize,
+      signal,
+      proposal: signal.trade_plan,
       engine: { formula_count: snapshot.formulas.length, evaluated_count: evaluated, unavailable_count: snapshot.formulas.length - evaluated },
       snapshot: {
         signal_state: signalState,

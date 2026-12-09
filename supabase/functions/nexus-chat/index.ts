@@ -33,6 +33,22 @@ Deno.serve(async(req:Request)=>{
  }
  const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
  const goalFrom=(value:unknown)=>typeof value==="string"?value.trim():"";
+ if(action==="quant_ict_scanner"){
+  const timeframe=typeof body.timeframe==="string"?body.timeframe:"M5";
+  if(!["M5","M15","H1","H4","D1","W1"].includes(timeframe))return reply({error:"invalid_ict_timeframe"},400);
+  const limit=typeof body.limit==="number"?Math.max(1,Math.min(500,Math.floor(body.limit))):500;
+  const {data,error}=await db.rpc("nexus_get_quant_ict_scanner",{p_timeframe:timeframe,p_limit:limit});
+  if(error)return reply({error:"quant_ict_scanner_unavailable"},503);
+  return reply({scanner:data??null});
+ }
+ if(action==="quant_ict_scan_history"){
+  const timeframe=typeof body.timeframe==="string"?body.timeframe:"M5";
+  if(!["M5","M15","H1","H4","D1","W1"].includes(timeframe))return reply({error:"invalid_ict_timeframe"},400);
+  const limit=typeof body.limit==="number"?Math.max(1,Math.min(50,Math.floor(body.limit))):20;
+  const {data,error}=await db.rpc("nexus_list_quant_ict_scans",{p_timeframe:timeframe,p_limit:limit});
+  if(error)return reply({error:"quant_ict_scan_history_unavailable"},503);
+  return reply({history:data??null});
+ }
  if(action==="orchestration_plan"){
   const goal=goalFrom(body.goal??body.message);
   if(goal.length<3||goal.length>4000)return reply({error:"goal_required_or_too_long"},400);

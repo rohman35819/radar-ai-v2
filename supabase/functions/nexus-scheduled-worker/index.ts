@@ -21,6 +21,26 @@ Deno.serve(async (req: Request) => {
   if (validationError || valid !== true) return reply({ error: "unauthorized" }, 401);
 
   try {
+    // Produce only bounded, proposal-only Quant tasks for fully closed candles.
+    // The RPC is service-role-only and enforces runtime controls, agent capability,
+    // idempotency and queue backpressure in one database transaction.
+    let schedulerResult: unknown = null;
+    let ictSchedulerResult: unknown = null;
+    let schedulerFailed = false;
+    try {
+      const { data, error } = await db.rpc("nexus_enqueue_due_ict_scan_tasks");
+      ictSchedulerResult = data;
+      schedulerFailed = Boolean(error);
+    } catch {
+      schedulerFailed = true;
+    }
+    try {
+      const { data, error } = await db.rpc("nexus_enqueue_due_quant_tasks");
+      schedulerResult = data;
+      schedulerFailed = schedulerFailed || Boolean(error);
+    } catch {
+      schedulerFailed = true;
+    }
     const upstream = await fetch(supabaseUrl + "/functions/v1/nexus-agent-runtime", {
       method: "POST",
       headers: {
@@ -29,13 +49,23 @@ Deno.serve(async (req: Request) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ action: "worker_tick", worker_id: "nexus-cron-worker", allow_routine: true }),
-      signal: AbortSignal.timeout(30_000),
+      signal: AbortSignal.timeout(90_000),
     });
     const body = await upstream.text();
-    return new Response(body, {
-      status: upstream.status,
-      headers: { "content-type": upstream.headers.get("content-type") ?? "application/json" },
+    if (schedulerFailed || !schedulerResult || typeof schedulerResult !== "object"
+      || !ictSchedulerResult || typeof ictSchedulerResult !== "object") {
+      // Still drain the pre-existing queue, but fail the cron invocation visibly
+      // so a missing/failed scheduler migration cannot be mistaken for success.
+      return reply({ error: "quant_scheduler_unavailable", worker_status: upstream.status }, 503);
+    }
+    const headers = new Headers({
+      "content-type": upstream.headers.get("content-type") ?? "application/json",
+      "x-nexus-quant-scheduler-status": String((schedulerResult as Record<string, unknown>).status ?? "unknown"),
+      "x-nexus-quant-scheduler-enqueued": String((schedulerResult as Record<string, unknown>).enqueued ?? 0),
+      "x-nexus-ict-scheduler-status": String((ictSchedulerResult as Record<string, unknown>).status ?? "unknown"),
+      "x-nexus-ict-scheduler-enqueued": String((ictSchedulerResult as Record<string, unknown>).enqueued ?? 0),
     });
+    return new Response(body, { status: upstream.status, headers });
   } catch {
     return reply({ error: "worker_upstream_unavailable" }, 502);
   }

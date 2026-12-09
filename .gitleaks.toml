@@ -11,4 +11,4 @@ description = "Supabase publishable client key is intentionally public and is no
 condition = "AND"
 regexTarget = "secret"
 regexes = ['''sb_publishable_-5cPA89hiblo_l4M15-j5A_crDNuBXK''']
-paths = ['''public/nexus\.js''']
+paths = ['''public/(nexus|quant-ict)\.js''']
