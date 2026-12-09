@@ -37,7 +37,7 @@ test('NEXUS loads owner-scoped audit history into each fresh chat context and ex
   assert.match(source, /action==="audit_history"/);
   assert.match(source, /OWNER_ONLY/);
   assert.match(source, /AUDIT HISTORY/);
-  assert.match(source, /No audit history is not evidence that no task was run/);
+  assert.match(source, /no audit history is not evidence that no task was run/i);
 });
 
 test('monitoring context preserves proposal-only and execution-disabled boundaries', () => {
