@@ -14,7 +14,7 @@
 
 ## Verified TypeScript engine inventory
 
-The current branch after Batch47 registers **197 evaluators**: 20 pre-existing core evaluators plus 177 batch evaluators across Batches 1–47. The registry is a dynamic Map, has unique-ID validation, and no fixed formula-count cap. Exact catalogue coverage is **173/228**; **55 rows remain**. Four research helpers remain outside the catalogue. The NEXUS Edge runtime mirror now registers Batch42–44 as well; a dedicated parity test guards this path.
+The current branch after Batch48 registers **200 evaluators**: 20 pre-existing core evaluators plus 180 batch evaluators across Batches 1–48. The registry is a dynamic Map, has unique-ID validation, and no fixed formula-count cap. Exact catalogue coverage is **176/228**; **52 rows remain**. Four research helpers remain outside the catalogue. The NEXUS Edge runtime mirror now registers Batch42–44 as well; a dedicated parity test guards this path.
 
 ### 20 pre-existing core evaluators
 
@@ -753,4 +753,13 @@ The generated Batch 22 bundle is committed separately as `880104f486ffeb1c919600
 - Square-root impact uses timestamped aggregate trades over 12 closed bars against closed-candle ADV and realized volatility; higher expected impact lowers the bounded research sizing suggestion. Missing/stale/duplicate/negative trade data fails closed.
 - Registry **197** (20 core +177 batch), four helpers outside catalogue. Exact coverage **173/228**, **55 remain**. Source and NEXUS Edge engines both register Batch47.
 - Local evidence: batch47 tests **7/7 PASS**; `npm test` **705/705 PASS**; bundle 209,721 bytes, cache key `20261209-b47`; checksum-verified BTC/ETH M5 report 197 registered /143 active and Batch47 0/3 active (pair peers and aggTrades are not populated in that fixture, so fail-closed null is correct).
+- Live orders, withdrawals, paid resources and production deployment remain OFF/unverified.
+
+
+## Batch 48 — VWAP, Johansen trace and Almgren–Chriss sizing — 9 December 2026
+
+- Added three distinct contract-backed evaluators: `vwap_signal` (SIGNAL, closed-candle typical-price VWAP deviation), `johansen_trace_test_risk_filter` (RISK_FILTER, ridge-regularized rank-zero trace statistic on 3–5 aligned assets) and `almgren_chriss_market_impact_sizing` (SIZING, temporary impact plus risk-aversion horizon term from fresh aggTrades).
+- The trace evaluator is deliberately a bounded research diagnostic, not an exact Johansen MLE, p-value or critical-value test. The sizing evaluator never enters directional alpha.
+- Source and NEXUS Edge engines both register Batch48. Registry **200** (20 core +180 batch), four helpers outside catalogue. Exact coverage **176/228**, **52 remain**.
+- Local evidence: batch48 tests **7/7 PASS**; `npm test` **712/712 PASS**; bundle 215,846 bytes, cache key `20261209-b48`; checksum-verified BTC/ETH M5 report 200 registered /144 active, Batch48 1/3 active (VWAP -0.3579960312; trace requires three aligned assets and sizing requires aggTrades, so both are correctly null on that fixture).
 - Live orders, withdrawals, paid resources and production deployment remain OFF/unverified.

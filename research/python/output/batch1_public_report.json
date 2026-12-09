@@ -16,7 +16,7 @@
     "peer_checksum_sha256": "8fe9f87d2ac61492ed78069c24a37c6bedff4d0225b3f7ead348837886ecaccc"
   },
   "engine": {
-    "registered": 197,
+    "registered": 200,
     "batch1": 33,
     "batch2": 15,
     "batch3": 3,
@@ -64,7 +64,8 @@
     "batch45": 1,
     "batch46": 2,
     "batch47": 3,
-    "active": 143,
+    "batch48": 3,
+    "active": 144,
     "active_batch1": 33,
     "active_batch2": 15,
     "active_batch3": 3,
@@ -112,6 +113,7 @@
     "active_batch45": 1,
     "active_batch46": 1,
     "active_batch47": 0,
+    "active_batch48": 1,
     "composite_alpha_score": 0,
     "role_scores": {
       "SIGNAL": 0,
@@ -457,6 +459,26 @@
     },
     {
       "id": "square_root_impact_law_sizing",
+      "role": "SIZING",
+      "raw": null,
+      "normalized": 0
+    }
+  ],
+  "batch48_formulas": [
+    {
+      "id": "vwap_signal",
+      "role": "SIGNAL",
+      "raw": -0.3579960311819898,
+      "normalized": 0
+    },
+    {
+      "id": "johansen_trace_test_risk_filter",
+      "role": "RISK_FILTER",
+      "raw": null,
+      "normalized": 0
+    },
+    {
+      "id": "almgren_chriss_market_impact_sizing",
       "role": "SIZING",
       "raw": null,
       "normalized": 0
