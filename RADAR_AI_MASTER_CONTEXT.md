@@ -5272,3 +5272,16 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Earlier wording in §265 describing the pending merge is now a completed action.
 - Rollback: revert merge commit `c103077f` on `develop`; generated artifacts and docs revert with it. No data migration or permission change to reverse.
 - NEXT: Batch49 audit of only contract-backed distinct estimators; issue #238 remains open until all 228 rows are resolved and LIVE verification is separately approved.
+
+
+## 268. HAMBATAN 14 — MONITORING DAN AUDIT (10 DESEMBER 2026)
+
+- Lead: Divisi 01 Security & Reliability; pendukung Divisi 05 QA dan Divisi 06 Agent Platform. Branch: `feat/nexus-owner-audit-monitoring-20261210`, dibuat dari `develop` HEAD `2290818d0b09ff43dc147598928fb5146bfd80b7`.
+- Temuan: ledger `nexus.audit_events` dan event lifecycle worker/task sudah ada, tetapi owner-scoped platform overview hanya mengembalikan hitungan audit. NEXUS belum menerima daftar event dan alasan task gagal/retry secara konsisten pada setiap sesi.
+- Implementasi branch: migration additive `20261210_0022_nexus_owner_audit_feed.sql` menyediakan RPC service_role-only untuk event dan task owner-scoped; metadata di-whitelist; input/output mentah tidak dikembalikan; failure reason hanya dikembalikan bila aman sebagai kode; worker tick global diringkas tanpa invocation ID, task ID atau detail bebas.
+- NEXUS `index.ts` menambahkan action read-only `audit_history` dan memasukkan feed owner-scoped terbaru ke system context setiap chat. Instruksi membedakan queued/running/succeeded/failed/dead_letter/rejected/NOT_VERIFIED, menjelaskan reason code yang ada, dan melarang inferensi order/fill dari proposal atau task.
+- File: `supabase/nexus-migrations/20261210_0022_nexus_owner_audit_feed.sql`, smoke SQL pasangannya, `supabase/functions/nexus-chat/index.ts`, `test/nexus-owner-audit-feed.test.js`, `.github/workflows/test.yml`, `docs/hambatan14-monitoring-audit-20261210.md`.
+- Commit kode terakhir sebelum dokumentasi master: `9ecfa7ed57f36900c75462a796e3453cab9c28de`. GitHub Actions test untuk SHA tersebut masih berjalan pada checkpoint ini; Quant browser bundle SUCCESS. Tes lokal tidak dijalankan karena tidak tersedia checkout repository pada sesi ini.
+- Tidak ada production migration, Edge Function deployment, Hostless build/LIVE, transaksi, private Binance access, paid service, perubahan Kill Switch/autonomy stage, atau perubahan capability. `paper_trade=false`, `execute_trade=false`, `withdraw=false` dipertahankan.
+- Status: IN_PROGRESS; jangan klaim selesai sampai exact-head test + SQL smoke + security checks dan review independen selesai.
+- NEXT: selesaikan exact-head CI, perbaiki kegagalan bila ada, lakukan diff/security review, minta review Divisi 01/05. Integrasi ke develop dan penerapan production migration/Edge Function memerlukan gate terpisah; deployment production tetap memerlukan persetujuan BOS.
