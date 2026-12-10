@@ -105,6 +105,8 @@ export class AutonomousPositionManager {
   private cycleNumber = 0;
   private halted = false;
   private stopped = false;
+  /** Adoption failures must reach ApmCycleReport.reasons, not only discovery. */
+  private pendingAdoptionFailures: string[] = [];
 
   constructor(config: ApmConfig) {
     for (const plan of config.plans) if (!isApmPlan(plan)) throw new Error('INVALID_APM_PLAN');
@@ -143,6 +145,7 @@ export class AutonomousPositionManager {
         const message = error instanceof Error ? error.message : '';
         const persistenceCode = message.match(/^PERSISTENCE_[A-Z_]+/)?.[0];
         const code = persistenceCode ?? 'POSITION_ADOPTION_FAILED';
+        this.pendingAdoptionFailures.push(code);
         this.discovery = { ...this.discovery, issues: [...this.discovery.issues, {
           symbol: found.snapshot.symbol, code, detail: DurableStateStore.safeReason(error),
         }] };
@@ -177,8 +180,15 @@ export class AutonomousPositionManager {
       catch (error) {
         const summary = `FLUSH_FAILED:${DurableStateStore.safeReason(error)}`;
         for (const key of adopted) {
-          await this.store.deadLetter(key, 'FLUSH_FAILED', summary, JSON.stringify(this.managed.get(key)?.engine.getState() ?? null));
-          this.managed.get(key)?.engine.killSwitch(true);
+          const managed = this.managed.get(key);
+          // Engage the per-position kill switch before any best-effort write.
+          managed?.engine.killSwitch(true);
+          try {
+            await this.store.deadLetter(key, 'FLUSH_FAILED', summary,
+              JSON.stringify(managed?.engine.getState() ?? null));
+          } catch {
+            this.pendingAdoptionFailures.push('DEAD_LETTER_FAILED');
+          }
         }
       }
     }
@@ -187,12 +197,15 @@ export class AutonomousPositionManager {
 
   /** One deterministic cycle for every managed position. */
   async cycle(): Promise<ApmCycleReport> {
+    const adoptionFailures = this.pendingAdoptionFailures;
+    this.pendingAdoptionFailures = [];
     if (this.halted || this.stopped) {
-      return { ok: false, cycle: this.cycleNumber, processed: [], reasons: ['MANAGER_HALTED'] };
+      return { ok: false, cycle: this.cycleNumber, processed: [],
+        reasons: [...adoptionFailures, 'MANAGER_HALTED'] };
     }
     this.cycleNumber += 1;
     const processed: string[] = [];
-    const reasons: string[] = [];
+    const reasons: string[] = [...adoptionFailures];
     for (const [key, state] of this.managed) {
       const taskKey = `${key}|${this.cycleNumber}`;
       if (this.processed.has(taskKey)) { reasons.push('DUPLICATE_TASK'); continue; }
@@ -214,9 +227,14 @@ export class AutonomousPositionManager {
   async run(): Promise<void> {
     this.stopped = false;
     while (!this.stopped && !this.halted) {
-      await this.runOnce();
-      if (this.config.sleep) await this.config.sleep(this.config.interval_ms ?? 1000);
-      else await new Promise<void>((resolve) => setTimeout(resolve, this.config.interval_ms ?? 1000));
+      const report = await this.runOnce();
+      const interval = this.config.interval_ms ?? 1000;
+      const persistenceFailure = report.reasons.some((reason) =>
+        /^PERSISTENCE_[A-Z_]+/.test(reason) || reason.startsWith('FLUSH_FAILED')
+        || reason === 'DEAD_LETTER_FAILED');
+      const wait = persistenceFailure ? Math.min(60000, interval * 2) : interval;
+      if (this.config.sleep) await this.config.sleep(wait);
+      else await new Promise<void>((resolve) => setTimeout(resolve, wait));
     }
   }
 
@@ -288,7 +306,13 @@ export class AutonomousPositionManager {
       if (state.lease) await this.store.release(key, this.workerId, state.lease.token);
       state.lease = null;
     }
-    await this.store.flush();
+    try {
+      await this.store.flush();
+    } catch (error) {
+      this.halted = true;
+      for (const state of this.managed.values()) state.engine.killSwitch(true);
+      this.pendingAdoptionFailures.push(`FLUSH_FAILED:${DurableStateStore.safeReason(error)}`);
+    }
   }
 
   private async createManaged(found: DiscoveredPosition, plan: ApmPlan): Promise<ManagedPosition> {
@@ -349,11 +373,15 @@ export class AutonomousPositionManager {
       await this.store.flush();
     } catch (error) {
       const summary = `FLUSH_FAILED:${DurableStateStore.safeReason(error)}`;
+      // Fail closed first: dead-letter is best-effort and may itself fail.
+      state.engine.killSwitch(true);
       try {
         await this.store.deadLetter(key, 'FLUSH_FAILED', summary,
           JSON.stringify(state.engine.getState()));
-      } catch { /* preserve the fail-closed state even if dead-letter storage is down */ }
-      state.engine.killSwitch(true);
+      } catch {
+        state.reasons.push('DEAD_LETTER_FAILED');
+        reasons.push('DEAD_LETTER_FAILED');
+      }
       state.reasons = [...state.reasons, summary];
       reasons = [...reasons, summary];
     }

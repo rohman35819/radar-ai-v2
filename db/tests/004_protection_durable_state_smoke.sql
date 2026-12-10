@@ -25,6 +25,10 @@ BEGIN
   tok_b := radar_protection.claim_position(k, 'worker-b', 60);
   IF tok_b IS NULL OR tok_b <= tok_a THEN RAISE EXCEPTION 'fencing token not rotated'; END IF;
   IF radar_protection.heartbeat_position(k, 'worker-a', tok_a, 60) THEN RAISE EXCEPTION 'old token after takeover'; END IF;
+  IF radar_protection.save_state(k, s, 1, 'worker-a', tok_a) IS NOT NULL THEN RAISE EXCEPTION 'stale worker wrote state'; END IF;
+  IF radar_protection.save_state(k, s, 1, 'worker-b', tok_b + 1) IS NOT NULL THEN RAISE EXCEPTION 'stale fencing token wrote state'; END IF;
+  rev := radar_protection.save_state(k, s, 1, 'worker-b', tok_b);
+  IF rev <> 2 THEN RAISE EXCEPTION 'valid fenced save failed'; END IF;
 
   IF NOT radar_protection.mark_idempotency(k, 'RDRTEST', 1, 'stop_loss', 'completed', '{"status":"accepted"}'::jsonb) THEN RAISE EXCEPTION 'idempotency insert failed'; END IF;
   IF radar_protection.mark_idempotency(k, 'RDRTEST', 2, 'stop_loss', 'failed', '{"status":"rejected"}'::jsonb) THEN RAISE EXCEPTION 'duplicate idempotency accepted'; END IF;

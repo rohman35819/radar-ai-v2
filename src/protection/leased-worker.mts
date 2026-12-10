@@ -90,7 +90,17 @@ export class LeasedProtectionWorker {
   /** Claim the position lease and load authoritative state before any tick. */
   async start(): Promise<LeaseGrant> {
     if (this.running) throw new Error('WORKER_ALREADY_RUNNING');
-    await this.config.store.load(this.config.key);
+    const loaded = await this.config.store.load(this.config.key);
+    if (loaded === null && this.config.store.initialize && this.config.policy) {
+      // SQL lease rows require a checkpoint before claim_position can succeed.
+      const initial = this.engine.boot(this.config.policy);
+      const initialized = await this.config.store.initialize(this.config.key, initial);
+      if (!initialized) {
+        const raced = await this.config.store.load(this.config.key);
+        if (!raced) throw new Error('PERSISTENCE_INITIALIZE_CONFLICT');
+        this.engine.restore(this.config.key);
+      }
+    }
     const grant = await this.config.store.claim(this.config.key, this.config.worker_id,
       this.leaseSeconds, this.now());
     if (!grant) throw new Error('LEASE_CLAIM_FAILED');

@@ -424,3 +424,21 @@ test('APM-28: SQL-backed restart restores the checkpoint and rejects a stale fen
   assert.equal(await new SqlProtectionStore(executor).claim(key, 'stale-worker', 60, fx.NOW_MS), null,
     'a different worker must not inherit the live fencing token');
 });
+
+test('APM-29: flush and dead-letter failures stay fail-closed and are reported', async () => {
+  class FailingStore extends fx.MemoryLeaseStore {
+    async flush() { throw new Error('DB_UNAVAILABLE'); }
+    async deadLetter() { throw new Error('DEAD_LETTER_UNAVAILABLE'); }
+  }
+  const store = new FailingStore(() => fx.NOW_MS);
+  const env = await fx.setup({ store });
+  await env.manager.discover();
+  await env.manager.adopt();
+  const report = await env.manager.cycle();
+  assert.ok(report.reasons.some((reason) => reason.startsWith('FLUSH_FAILED')),
+    JSON.stringify(report.reasons));
+  assert.ok(report.reasons.includes('DEAD_LETTER_FAILED'), JSON.stringify(report.reasons));
+  assert.equal(env.manager.status()[0].health, 'halted', 'storage failure must not look safely managed');
+  await env.manager.stop();
+  assert.equal(env.manager.status()[0].health, 'halted');
+});
