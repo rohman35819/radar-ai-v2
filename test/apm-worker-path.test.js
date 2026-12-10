@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fx = require('./apm-fixtures.mjs');
 
 async function harness(options = {}) {
-  const env = await fx.setup();
+  const env = await fx.setup(options.setup ?? {});
   let clock = fx.NOW_MS;
   const rpc = new fx.MemoryWorkerRpc(options.rpc ?? { claimTypes: ['apm.cycle'], controls: { autonomy_stage: 1 } });
   const runner = new fx.ApmTaskRunner({ apm: env.manager, rpc, now: () => clock,
@@ -116,4 +116,18 @@ test('WP-08: canonical Stage 1 observe task still cannot run APM without explici
   assert.equal(result.status, 'denied');
   assert.ok(result.reasons[0].startsWith('TASK_TYPE_NOT_ALLOWED'));
   assert.equal(env.manager.status().length, 0, 'no APM position was touched');
+});
+
+test('WP-09: hydration failure fails the task and records no effect', async () => {
+  class BrokenStore extends fx.MemoryLeaseStore {
+    async load() { throw new Error('DURABLE_STATE_INVALID'); }
+  }
+  const env = await harness({ setup: { store: new BrokenStore(() => fx.NOW_MS) } });
+  enqueue(env.rpc);
+  const result = await env.runner.runOne();
+  assert.notEqual(result.status, 'completed', result.reasons.join(';'));
+  assert.ok(result.reasons.some((reason) => reason.includes('PERSISTENCE_LOAD_FAILED')),
+    JSON.stringify(result.reasons));
+  assert.notEqual(env.rpc.getTask('task-1').status, 'succeeded');
+  assert.deepEqual(env.rpc.effectsSeen, [], 'a failed hydration must never commit an effect');
 });

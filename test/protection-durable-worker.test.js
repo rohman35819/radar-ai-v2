@@ -29,8 +29,12 @@ function fakeExecutor(options = {}) {
       }
       if (text.includes('save_state')) {
         if (exec.failSave) throw new Error('DB_UNAVAILABLE');
-        const [key, json, expected] = params;
+        const [key, json, expected, worker, token] = params;
         const row = rows.get(key);
+        if (worker !== undefined || token !== undefined) {
+          if (worker === undefined || token === undefined || !row || row.owner !== worker
+            || row.token !== Number(token) || row.expires <= clock) return [{ revision: null }];
+        }
         if (!row || row.revision !== Number(expected)) return [{ revision: null }];
         row.json = String(json);
         row.revision += 1;
@@ -208,4 +212,92 @@ test('DUR-06: native trailing guards and venue semantics remain fail-closed', as
   assert.equal(lib.BINANCE_FUTURES_TESTNET.amend_in_place, 'limit_only');
   assert.throws(() => new lib.LeasedProtectionWorker({ store: {}, adapter: {}, filters: {},
     policy: null, key: 'x', worker_id: 'w', lease_seconds: 14 }), /LEASE_SECONDS_OUT_OF_RANGE/);
+});
+
+test('DUR-07: stale worker and rotated fencing token cannot write state', async () => {
+  const lib = await fx.load();
+  const key = 'BTCUSDT|LONG|one-way';
+  const record = (await fx.setup()).engine.getState();
+  const executor = fakeExecutor();
+  await executor.query('SELECT radar_protection.initialize_state($1,$2::jsonb)',
+    [key, JSON.stringify(record)]);
+  const stale = new lib.SqlProtectionStore(executor);
+  const next = new lib.SqlProtectionStore(executor);
+  await stale.load(key);
+  assert.ok(await stale.claim(key, 'worker-a', 60, fx.NOW_MS));
+
+  const protectedState = { ...record, kill_switch: true };
+  stale.write(key, JSON.stringify(protectedState));
+  await stale.flush();
+  assert.equal(executor.rows.get(key).revision, 1);
+
+  executor.advance(61000);
+  assert.ok(await next.claim(key, 'worker-b', 60, executor.clock()));
+  stale.write(key, JSON.stringify({ ...record, kill_switch: false }));
+  await assert.rejects(stale.flush(), /CAS_REVISION_CONFLICT/);
+  const authoritative = (await executor.query(
+    'SELECT radar_protection.load_checkpoint($1) AS checkpoint', [key]))[0].checkpoint;
+  assert.equal(JSON.parse(authoritative.state).kill_switch, true, 'new owner state must remain intact');
+  assert.equal(executor.rows.get(key).revision, 1);
+});
+
+test('DUR-08: revision-0 checkpoint survives a crash before the first flush', async () => {
+  const lib = await fx.load();
+  const key = 'BTCUSDT|LONG|one-way';
+  const record = (await fx.setup()).engine.getState();
+  const executor = fakeExecutor();
+  const before = new lib.SqlProtectionStore(executor);
+  assert.equal(await before.initialize(key, record), true);
+  before.write(key, JSON.stringify({ ...record, consecutive_failures: 1 }));
+  // No flush: simulate a process crash with one queued, unpersisted write.
+
+  const restarted = new lib.SqlProtectionStore(executor);
+  const loaded = await restarted.load(key);
+  assert.equal(loaded.position_key, key);
+  assert.equal(executor.rows.get(key).revision, 0, 'initialize must not be repeated after restart');
+  restarted.write(key, JSON.stringify({ ...loaded, consecutive_failures: 2 }));
+  await restarted.flush();
+  assert.equal(executor.rows.get(key).revision, 1, 'first write after restart must persist');
+  const checkpoint = (await executor.query(
+    'SELECT radar_protection.load_checkpoint($1) AS checkpoint', [key]))[0].checkpoint;
+  assert.equal(JSON.parse(checkpoint.state).consecutive_failures, 2);
+});
+
+test('DUR-09: leased worker bootstraps an SQL checkpoint before claiming its lease', async () => {
+  const lib = await fx.load();
+  const base = await fx.setup();
+  const key = 'BTCUSDT|LONG|one-way';
+  const executor = fakeExecutor();
+  const store = new lib.SqlProtectionStore(executor);
+  const worker = new lib.LeasedProtectionWorker({ store, adapter: base.adapter, filters: base.filters,
+    policy: base.policy, key, worker_id: 'worker-a', lease_seconds: 60,
+    now: () => fx.NOW_MS, sleep: async () => {} });
+  const grant = await worker.start();
+  assert.ok(grant && grant.token >= 1);
+  assert.ok(executor.rows.has(key), 'checkpoint must exist before claim');
+  assert.equal(executor.rows.get(key).revision, 0);
+});
+
+
+test('DUR-10: queued write from an expired lease cannot downgrade to unfenced CAS', async () => {
+  const lib = await fx.load();
+  const key = 'BTCUSDT|LONG|one-way';
+  const record = (await fx.setup()).engine.getState();
+  const executor = fakeExecutor();
+  await executor.query('SELECT radar_protection.initialize_state($1,$2::jsonb)',
+    [key, JSON.stringify(record)]);
+  const stale = new lib.SqlProtectionStore(executor);
+  await stale.load(key);
+  const grant = await stale.claim(key, 'worker-a', 60, fx.NOW_MS);
+  assert.ok(grant);
+
+  stale.write(key, JSON.stringify({ ...record, kill_switch: true }));
+  executor.advance(61000);
+  assert.equal(await stale.heartbeat(key, 'worker-a', grant.token, 60), false);
+  await assert.rejects(stale.flush(), /LEASE_FENCE_REQUIRED/);
+
+  assert.equal(executor.rows.get(key).revision, 0,
+    'expired worker must not persist through the legacy CAS-only path');
+  assert.equal(JSON.parse(executor.rows.get(key).json).kill_switch, record.kill_switch,
+    'authoritative checkpoint must remain unchanged');
 });
