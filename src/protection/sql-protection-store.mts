@@ -47,6 +47,8 @@ export class SqlProtectionStore implements StorageAdapter {
   private readonly initializedKeys = new Set<string>();
   /** Lease identity learned from claim/heartbeat; every queued write is fenced. */
   private readonly lease = new Map<string, { worker: string; token: number }>();
+  /** Once a key has been leased, it must never fall back to unfenced CAS writes. */
+  private readonly leaseRequired = new Set<string>();
   private pending: Array<() => Promise<void>> = [];
 
   constructor(executor: SqlExecutor) { this.executor = executor; }
@@ -121,6 +123,10 @@ export class SqlProtectionStore implements StorageAdapter {
         this.initializedKeys.add(key);
       }
       const held = this.lease.get(key);
+      // A failed heartbeat/release removes the live grant. Do not silently
+      // downgrade this key to the legacy three-argument CAS-only RPC: queued
+      // writes from a former lease holder must fail closed.
+      if (this.leaseRequired.has(key) && !held) throw new Error('LEASE_FENCE_REQUIRED');
       const rows = await this.executor.query(
         'SELECT radar_protection.save_state($1, $2::jsonb, $3, $4, $5) AS revision',
         held ? [key, value, expected, held.worker, held.token] : [key, value, expected]);
@@ -159,6 +165,7 @@ export class SqlProtectionStore implements StorageAdapter {
     const token = rows[0]?.fencing_token;
     if (token === null || token === undefined) return null;
     this.lease.set(key, { worker, token: Number(token) });
+    this.leaseRequired.add(key);
     return { token: Number(token), worker, key, expires_at_ms: nowMs + leaseSeconds * 1000 };
   }
 
