@@ -277,3 +277,27 @@ test('DUR-09: leased worker bootstraps an SQL checkpoint before claiming its lea
   assert.ok(executor.rows.has(key), 'checkpoint must exist before claim');
   assert.equal(executor.rows.get(key).revision, 0);
 });
+
+
+test('DUR-10: queued write from an expired lease cannot downgrade to unfenced CAS', async () => {
+  const lib = await fx.load();
+  const key = 'BTCUSDT|LONG|one-way';
+  const record = (await fx.setup()).engine.getState();
+  const executor = fakeExecutor();
+  await executor.query('SELECT radar_protection.initialize_state($1,$2::jsonb)',
+    [key, JSON.stringify(record)]);
+  const stale = new lib.SqlProtectionStore(executor);
+  await stale.load(key);
+  const grant = await stale.claim(key, 'worker-a', 60, fx.NOW_MS);
+  assert.ok(grant);
+
+  stale.write(key, JSON.stringify({ ...record, kill_switch: true }));
+  executor.advance(61000);
+  assert.equal(await stale.heartbeat(key, 'worker-a', grant.token, 60), false);
+  await assert.rejects(stale.flush(), /LEASE_FENCE_REQUIRED/);
+
+  assert.equal(executor.rows.get(key).revision, 0,
+    'expired worker must not persist through the legacy CAS-only path');
+  assert.equal(JSON.parse(executor.rows.get(key).json).kill_switch, record.kill_switch,
+    'authoritative checkpoint must remain unchanged');
+});
