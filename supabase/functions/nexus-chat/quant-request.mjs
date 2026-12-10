@@ -1,8 +1,9 @@
 const SYMBOL_PATTERN = /\b([A-Z0-9]{2,15})\s*(?:\/|-)?\s*USDT\b/i;
 const TIMEFRAME_PATTERNS = [
-  [/\b(M5|M15|M30|H1|H4|D1)\b/i, "token"],
+  [/\b(M5|M15|M30|H1|H4|D1|W1)\b/i, "token"],
   [/\b(5|15|30)\s*(?:m|min|mins|minute|minutes|menit)\b/i, "minutes"],
   [/\btime\s*(?:frame|prime)\s*(5|15|30)\b/i, "minutes"],
+  [/\b(1\s*(?:w|week|weeks|minggu)|weekly|mingguan)\b/i, "weekly"],
 ];
 function extractSymbol(value) {
   const match = value.match(SYMBOL_PATTERN);
@@ -13,6 +14,7 @@ function extractTimeframe(value) {
     const match = value.match(pattern);
     if (!match) continue;
     if (kind === "token") return match[1].toUpperCase();
+    if (kind === "weekly") return "W1";
     return "M" + match[1];
   }
   return null;

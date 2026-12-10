@@ -1,11 +1,19 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createDefaultEngine, TIMEFRAME_META, type Candle, type TimeframeId, type BookTicker, type OrderBook } from "./quant/quantEngine.ts";
 import { buildQuantSignal } from "./signal.js";
-import { assertActiveUsdtPerpetual, parseClosedCandles, parseBookTicker, parseOrderBook as parseValidatedOrderBook } from "./market-data-quality.js";
+import {
+  assertActiveUsdtPerpetual, checkCrossTimeframeConsistency, parseClosedCandles,
+  parseBookTicker, parseOrderBook as parseValidatedOrderBook,
+  KNOWN_QUALITY_REASONS, QUALITY_TIMEFRAMES, QUALITY_TIMEFRAME_MS,
+} from "./market-data-quality.js";
 
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const SYMBOL_PATTERN = /^[A-Z0-9]{2,15}USDT$/;
 const ALLOWED_TIMEFRAMES = new Set(["M5", "M15", "M30", "H1", "H4", "D1", "W1"]);
+const BINANCE_INTERVAL_BY_MS: Record<number, string> = {
+  300000: "5m", 900000: "15m", 1800000: "30m", 3600000: "1h",
+  14400000: "4h", 86400000: "1d", 604800000: "1w",
+};
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 async function fetchJson(url: string): Promise<unknown> {
@@ -14,8 +22,8 @@ async function fetchJson(url: string): Promise<unknown> {
   return await response.json();
 }
 
-function parseCandles(payload: unknown, intervalMs: number, now: number): Candle[] {
-  return parseClosedCandles(payload, intervalMs, now);
+function parseCandles(payload: unknown, intervalMs: number, now: number, options: Record<string, unknown> = {}): Candle[] {
+  return parseClosedCandles(payload, intervalMs, now, options) as Candle[];
 }
 
 function parseTicker(payload: unknown, symbol: string): BookTicker {
@@ -64,6 +72,24 @@ Deno.serve(async (req: Request) => {
     const candles = parseCandles(targetRaw, intervalMs, now);
     const ticker = parseTicker(tickerRaw, symbol);
     const orderBook = parseOrderBook(depthRaw);
+
+    // HAMBATAN 9: konsistensi enam timeframe untuk simbol target harus lolos
+    // sebelum candle/ticker/depth dipakai engine. Fail-closed, public REST Rp0.
+    const crossSeries: Record<string, Candle[]> = { [timeframe]: candles };
+    const extraTimeframes = QUALITY_TIMEFRAMES.filter((tf: string) => tf !== timeframe);
+    const extraRaw = await Promise.all(extraTimeframes.map((tf: string) => {
+      const ms = QUALITY_TIMEFRAME_MS[tf] as number;
+      const binance = BINANCE_INTERVAL_BY_MS[ms];
+      return fetchJson(base + `/klines?symbol=${symbol}&interval=${binance}&limit=3`);
+    }));
+    extraTimeframes.forEach((tf: string, index: number) => {
+      crossSeries[tf] = parseCandles(extraRaw[index], QUALITY_TIMEFRAME_MS[tf] as number, now, {
+        minimum: 1, limit: 2,
+      });
+    });
+    const crossQuality = checkCrossTimeframeConsistency(crossSeries, now);
+    if (!crossQuality.ok) throw new Error(crossQuality.reasons[0] ?? "CROSS_TIMEFRAME_MISSING");
+
     const engine = createDefaultEngine();
     const warmupBars = 20;
     // Rebuild the engine's rolling formula history from closed historical bars.
@@ -105,7 +131,16 @@ Deno.serve(async (req: Request) => {
         composite_alpha_score: signal.composite_alpha_score,
         risk_filter_strength: signal.risk_filter_strength,
         trade_plan: signal.trade_plan, blockers: signal.blockers,
-        formula_quality: signal.formula_quality, market_quality: signal.market_quality,
+        formula_quality: signal.formula_quality,
+        market_quality: {
+          ...signal.market_quality,
+          cross_timeframe: {
+            ok: crossQuality.ok,
+            dispersion: crossQuality.dispersion,
+            closes: crossQuality.closes,
+            timeframes: QUALITY_TIMEFRAMES,
+          },
+        },
         diagnostics: {
           realised_volatility: snapshot.diagnostics.realisedVolatility,
           annualised_volatility: snapshot.diagnostics.annualisedVolatility,
@@ -125,7 +160,7 @@ Deno.serve(async (req: Request) => {
     });
   } catch (error) {
     const code = error instanceof Error ? error.message : "QUANT_ANALYSIS_FAILED";
-    const known = new Set(["PUBLIC_MARKET_DATA_UNAVAILABLE","KLINE_SCHEMA_INVALID","KLINE_VALUE_INVALID","INSUFFICIENT_CLOSED_CANDLES","KLINE_INTERVAL_GAP","BOOK_TICKER_INVALID","ORDER_BOOK_INVALID","EXCHANGE_INFO_INVALID","SYMBOL_NOT_ALLOWED","SYMBOL_NOT_LISTED","SYMBOL_METADATA_DUPLICATE","SYMBOL_NOT_ACTIVE_USDT_PERPETUAL","KLINE_DUPLICATE","KLINE_OUT_OF_ORDER","KLINE_FUTURE_CANDLE","KLINE_UNCLOSED_INTERNAL","KLINE_DATA_LATE","KLINE_INTERVAL_INVALID","ORDER_BOOK_UNSORTED","ORDER_BOOK_CROSSED"]);
-    return reply({ error: known.has(code) ? code : "QUANT_ANALYSIS_FAILED" }, 503);
+    const known = KNOWN_QUALITY_REASONS;
+    return reply({ error: known.has(code) || code === "PUBLIC_MARKET_DATA_UNAVAILABLE" ? code : "QUANT_ANALYSIS_FAILED" }, 503);
   }
 });

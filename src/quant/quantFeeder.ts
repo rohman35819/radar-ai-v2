@@ -18,10 +18,20 @@ import {
   type Candle,
   type MicrostructureConfig,
   type OrderBook,
-  type OrderBookLevel,
   type QuantSnapshot,
   type TimeframeId,
 } from './quantEngine.ts';
+import {
+  QUALITY_TIMEFRAME_MS,
+  applyQualityGate,
+  parseBookTicker as parseValidatedBookTicker,
+  parseClosedCandles as parseValidatedClosedCandles,
+  parseOrderBook as parseValidatedOrderBook,
+  validateSpreadAndDepth,
+  type GatedSnapshot,
+  type SymbolQualityReport,
+  type UniverseQualityReport,
+} from './marketDataQuality.ts';
 
 // ---------------------------------------------------------------------------
 // Feeder types
@@ -64,6 +74,7 @@ export interface SymbolMarketData {
   readonly candlesByTimeframe: Readonly<Record<TimeframeId, readonly Candle[]>>;
   readonly lastPrice: number;
   readonly updatedAt: number;
+  readonly quality?: SymbolQualityReport;
 }
 
 export interface MarketSnapshot {
@@ -71,6 +82,7 @@ export interface MarketSnapshot {
   readonly symbols: Readonly<Record<string, SymbolMarketData>>;
   readonly errors: readonly string[];
   readonly lastUpdated: number;
+  readonly quality?: UniverseQualityReport;
 }
 
 export type MarketListener = (snapshot: MarketSnapshot) => void;
@@ -79,70 +91,29 @@ export type MarketListener = (snapshot: MarketSnapshot) => void;
 // Parsing / safety helpers
 // ---------------------------------------------------------------------------
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-}
-
-function numeric(value: unknown): number | null {
-  const parsed = typeof value === 'number'
-    ? value
-    : typeof value === 'string' && value.trim() !== ''
-      ? Number(value)
-      : Number.NaN;
-  return Number.isFinite(parsed) ? parsed : null;
-}
-
 function safeError(error: unknown): string {
   if (error instanceof Error) return error.message.slice(0, 160);
   return String(error).slice(0, 160);
 }
 
-function parseCandles(payload: unknown): Candle[] {
-  if (!Array.isArray(payload)) return [];
-  const candles: Candle[] = [];
-  for (const row of payload) {
-    if (!Array.isArray(row) || row.length < 6) continue;
-    const openTime = numeric(row[0]);
-    const open = numeric(row[1]);
-    const high = numeric(row[2]);
-    const low = numeric(row[3]);
-    const close = numeric(row[4]);
-    const volume = numeric(row[5]);
-    if (openTime === null || open === null || high === null || low === null ||
-        close === null || volume === null || close <= 0) continue;
-    candles.push({ openTime, open, high, low, close, volume });
-  }
-  return candles;
+/** HAMBATAN 9: parser lama yang membuang baris buruk diganti guard fail-closed. */
+function parseCandles(payload: unknown, intervalMs: number, now: number, limit: number): Candle[] {
+  return parseValidatedClosedCandles(payload, intervalMs, now, {
+    candleLimit: limit,
+    minimumCandles: limit,
+  }).candles;
 }
 
-function parseBookTicker(payload: unknown, fallbackSymbol: string): BookTicker | null {
-  if (!isRecord(payload)) return null;
-  const bidPrice = numeric(payload.bidPrice);
-  const bidQty = numeric(payload.bidQty);
-  const askPrice = numeric(payload.askPrice);
-  const askQty = numeric(payload.askQty);
-  if (bidPrice === null || bidQty === null || askPrice === null || askQty === null ||
-      bidPrice <= 0 || askPrice <= 0) return null;
-  const symbol = typeof payload.symbol === 'string' ? payload.symbol : fallbackSymbol;
-  return { symbol, bidPrice, bidQty, askPrice, askQty };
+function parseBookTicker(payload: unknown, symbol: string): BookTicker {
+  return parseValidatedBookTicker(payload, symbol);
 }
 
-function parseOrderBook(payload: unknown): OrderBook | null {
-  if (!isRecord(payload) || !Array.isArray(payload.bids) || !Array.isArray(payload.asks)) return null;
-  const toLevel = (row: unknown): OrderBookLevel | null => {
-    if (!Array.isArray(row)) return null;
-    const price = numeric(row[0]);
-    const qty = numeric(row[1]);
-    if (price === null || qty === null || price <= 0 || qty < 0) return null;
-    return { price, qty };
-  };
-  const bids = payload.bids.map(toLevel).filter((level): level is OrderBookLevel => level !== null);
-  const asks = payload.asks.map(toLevel).filter((level): level is OrderBookLevel => level !== null);
-  return bids.length > 0 && asks.length > 0 ? { bids, asks } : null;
+function parseOrderBook(payload: unknown): OrderBook {
+  return parseValidatedOrderBook(payload);
 }
 
 function emptyCandles(): Record<TimeframeId, readonly Candle[]> {
-  return { M5: [], M15: [], M30: [], H1: [], H4: [], D1: [] };
+  return { M5: [], M15: [], M30: [], H1: [], H4: [], D1: [], W1: [] };
 }
 
 function emptySymbol(symbol: string): SymbolMarketData {
@@ -203,6 +174,7 @@ export class BinanceFuturesFeeder {
   private klineRefreshing = false;
   private tickerRefreshing = false;
   private lastUpdated = 0;
+  private gatedSnapshot: GatedSnapshot | null = null;
 
   public constructor(config: Partial<FeederConfig> = {}) {
     this.config = { ...DEFAULT_FEEDER_CONFIG, ...config };
@@ -225,12 +197,23 @@ export class BinanceFuturesFeeder {
       symbols: record,
       errors: [...this.errors],
       lastUpdated: this.lastUpdated,
+      quality: this.gatedSnapshot?.quality,
     };
+  }
+
+  /** Snapshot yang sudah lolos/fail-closed quality gate sebelum masuk ke Quant. */
+  public getGatedSnapshot(): GatedSnapshot {
+    const raw = this.getSnapshot() as unknown as Parameters<typeof applyQualityGate>[0];
+    this.gatedSnapshot = applyQualityGate(raw, {
+      minimumCandles: this.config.klineLimit,
+      candleLimit: this.config.klineLimit,
+    });
+    return this.gatedSnapshot;
   }
 
   public subscribe(listener: MarketListener): () => void {
     this.listeners.add(listener);
-    listener(this.getSnapshot());
+    listener(this.getGatedSnapshot());
     return () => { this.listeners.delete(listener); };
   }
 
@@ -322,9 +305,12 @@ export class BinanceFuturesFeeder {
     }
     await this.mapWithConcurrency(jobs, this.config.maxConcurrency, async (job) => {
       const interval = TIMEFRAME_META[job.timeframe].binanceInterval;
-      const path = `/fapi/v1/klines?symbol=${encodeURIComponent(job.symbol)}&interval=${interval}&limit=${Math.floor(this.config.klineLimit)}`;
+      const intervalMs = QUALITY_TIMEFRAME_MS[job.timeframe];
+      // Minta satu bar ekstra: bar terakhir bisa masih terbuka dan dibuang guard.
+      const requestLimit = Math.floor(this.config.klineLimit) + 1;
+      const path = `/fapi/v1/klines?symbol=${encodeURIComponent(job.symbol)}&interval=${interval}&limit=${requestLimit}`;
       try {
-        const candles = parseCandles(await this.fetchJson(path));
+        const candles = parseCandles(await this.fetchJson(path), intervalMs, Date.now(), this.config.klineLimit);
         if (candles.length === 0) throw new Error('EMPTY_KLINES');
         const previous = this.symbols.get(job.symbol) ?? emptySymbol(job.symbol);
         const candlesByTimeframe: Record<TimeframeId, readonly Candle[]> = {
@@ -360,7 +346,6 @@ export class BinanceFuturesFeeder {
           await this.fetchJson(`/fapi/v1/ticker/bookTicker?symbol=${encodeURIComponent(symbol)}`),
           symbol,
         );
-        if (!ticker) throw new Error('INVALID_BOOK_TICKER');
         successes += 1;
       } catch (error) {
         failures += 1;
@@ -370,11 +355,18 @@ export class BinanceFuturesFeeder {
         orderBook = parseOrderBook(
           await this.fetchJson(`/fapi/v1/depth?symbol=${encodeURIComponent(symbol)}&limit=10`),
         );
-        if (!orderBook) throw new Error('INVALID_DEPTH');
         successes += 1;
       } catch (error) {
         failures += 1;
         this.pushError(`depth:${symbol}`, error);
+      }
+      // Spread/kedalaman memakai ambang engine (10 bps / 250k USD), tidak dilonggarkan.
+      const spreadDepth = validateSpreadAndDepth(ticker, orderBook);
+      if (!spreadDepth.ok) {
+        failures += 1;
+        this.pushError(`spreadDepth:${symbol}`, new Error(spreadDepth.reason ?? 'SPREAD_DEPTH_INVALID'));
+        ticker = null;
+        orderBook = null;
       }
       const previous = this.symbols.get(symbol) ?? emptySymbol(symbol);
       this.symbols.set(symbol, {
@@ -400,7 +392,15 @@ export class BinanceFuturesFeeder {
   }
 
   private publish(): void {
-    const snapshot = this.getSnapshot();
+    // HAMBATAN 9: listener/Quant hanya menerima snapshot yang lolos quality gate.
+    const gated = this.getGatedSnapshot();
+    const snapshot: MarketSnapshot = {
+      status: gated.quality.ok ? this.status : 'degraded',
+      symbols: gated.symbols as unknown as Record<string, SymbolMarketData>,
+      errors: [...this.errors, ...gated.errors],
+      lastUpdated: gated.lastUpdated,
+      quality: gated.quality,
+    };
     for (const listener of this.listeners) {
       try { listener(snapshot); } catch { /* listener rusak tidak boleh mematikan feeder */ }
     }

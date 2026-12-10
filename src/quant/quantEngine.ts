@@ -20,7 +20,7 @@ export type FormulaCategory =
   | 'mean_reversion_statarb'
   | 'simulation_greeks_risk';
 
-export type TimeframeId = 'M5' | 'M15' | 'M30' | 'H1' | 'H4' | 'D1';
+export type TimeframeId = 'M5' | 'M15' | 'M30' | 'H1' | 'H4' | 'D1' | 'W1';
 
 export interface TimeframeMeta {
   readonly binanceInterval: string;
@@ -28,7 +28,7 @@ export interface TimeframeMeta {
   readonly label: string;
 }
 
-export const TIMEFRAMES: readonly TimeframeId[] = ['M5', 'M15', 'M30', 'H1', 'H4', 'D1'];
+export const TIMEFRAMES: readonly TimeframeId[] = ['M5', 'M15', 'M30', 'H1', 'H4', 'D1', 'W1'];
 
 export const TIMEFRAME_META: Readonly<Record<TimeframeId, TimeframeMeta>> = {
   M5: { binanceInterval: '5m', periodsPerYear: 365 * 24 * 12, label: '5 Menit' },
@@ -37,6 +37,7 @@ export const TIMEFRAME_META: Readonly<Record<TimeframeId, TimeframeMeta>> = {
   H1: { binanceInterval: '1h', periodsPerYear: 365 * 24, label: '1 Jam' },
   H4: { binanceInterval: '4h', periodsPerYear: 365 * 6, label: '4 Jam' },
   D1: { binanceInterval: '1d', periodsPerYear: 365, label: 'Harian' },
+  W1: { binanceInterval: '1w', periodsPerYear: 52, label: 'Mingguan' },
 };
 
 export const CATEGORY_LABELS: Readonly<Record<FormulaCategory, string>> = {

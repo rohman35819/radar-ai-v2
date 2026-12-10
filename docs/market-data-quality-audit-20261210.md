@@ -1,6 +1,7 @@
 # Hambatan 9 — Audit & Guard Kualitas Data Pasar
 Tanggal: 10 Desember 2026 (Asia/Jakarta)
 Status: patch terisolasi di branch; belum PR, belum merge, belum production.
+Pembaruan 11 Desember 2026: validasi Hambatan 9 dilengkapi (lihat bagian "Penyelesaian 11 Desember 2026" di bawah).
 
 ## Temuan terverifikasi pada main
 - Quant Agent mengambil Binance USD-M klines, bookTicker, dan depth.
@@ -36,3 +37,34 @@ Status: patch terisolasi di branch; belum PR, belum merge, belum production.
 
 ## Safety
 Rp0/free-tier only. Tidak ada perubahan Kill Switch, autonomy stage, paper_trade, execute_trade, withdraw, private account read, migration production, live order, atau withdrawal.
+
+## Penyelesaian 11 Desember 2026
+Status: **siap di-review** di `feat/market-data-quality-guards`; belum PR, belum merge, belum deploy.
+
+### File baru / diubah
+- `src/quant/marketDataQuality.ts` (baru): guard terpusat untuk jalur Quant frontend/feeder. Reason code eksplisit, `parseClosedCandles`, `parseBookTicker`, `parseOrderBook`, `validateSpreadAndDepth`, `checkCrossTimeframeConsistency`, `applyQualityGate` (universe × 6 timeframe).
+- `src/quant/quantFeeder.ts`: parser lama yang membuang baris buruk diganti guard fail-closed; W1 masuk `emptyCandles`; request kline `limit+1` agar bar terbuka dibuang tanpa mengurangi jumlah histori tertutup; spread/depth divalidasi dengan ambang engine (10 bps / USD 250.000); `publish()` dan subscriber hanya menerima snapshot hasil `applyQualityGate`.
+- `src/quant/quantEngine.ts`: W1 (`1w`, 52 periode/tahun) ditambahkan ke `TimeframeId`, `TIMEFRAMES`, `TIMEFRAME_META` agar selaras dengan engine Edge Function.
+- `supabase/functions/nexus-quant-agent/market-data-quality.js`: reason code baru `KLINE_EMPTY`, `KLINE_VOLUME_INVALID`, `KLINE_PRICE_ANOMALY`, `KLINE_VOLUME_ANOMALY`, `SPREAD_TOO_WIDE`, `LIQUIDITY_TOO_LOW`, `CROSS_TIMEFRAME_*`; `validateSpreadAndDepth`; `checkCrossTimeframeConsistency`/`assertCrossTimeframeConsistency`.
+- `supabase/functions/nexus-quant-agent/index.ts`: sebelum engine dipanggil, agent menarik kline tertutup ringan (`limit=3`) untuk kelima timeframe lain dan menolak request bila konsistensi enam timeframe gagal. Hasil `market_quality.cross_timeframe` ikut dikembalikan.
+- `supabase/functions/nexus-agent-runtime/index.ts`, `supabase/functions/nexus-chat/index.ts`, `supabase/functions/nexus-chat/quant-request.mjs`: W1 diterima end-to-end (token `W1`, `1w`, `weekly`, `mingguan`).
+- `test/nexus-quant-market-data-quality.test.js`, `test/quant-market-data-quality-gate.test.js` (baru): 18 test untuk seluruh aturan dan skenario gagal.
+
+### Aturan yang aktif & teruji
+- Simbol: hanya active USDT perpetual dari exchangeInfo; duplikat metadata ditolak.
+- Candle: kosong, shape, OHLC/volume, duplikat, urutan, gap, timestamp masa depan, candle terbuka internal, bar terbuka terakhir dibuang, minimum histori, umur ≤ 2 interval, lonjakan close > 50%, volume > 50× median 20 bar. Diuji pada **M5, M15, H1, H4, D1, W1**.
+- Book: ticker symbol/bid-ask/qty; depth lastUpdateId, ≥5 level per sisi, terurut, tidak crossed; spread ≤ 10 bps; total depth ≥ USD 250.000.
+- Lintas timeframe: enam series harus ada, tertutup, segar, dan close terakhir dispersion ≤ 75% terhadap median; kegagalan → reject.
+- Universe: `applyQualityGate` memeriksa semua simbol × enam timeframe; data buruk di-DROP (`candlesByTimeframe` kosong, `ticker`/`orderBook` null, `lastPrice=0`) sebelum ke Quant/Paper.
+
+### Bukti pengujian & runtime
+- `npm test`: **305/305 PASS** (292 baseline + 13 test baru; 18 test pada dua file guard semuanya PASS bila dijalankan terpisah).
+- Simulasi runtime gate: universe bersih `ok=true`, 2 simbol × 6 timeframe = 12 series; universe dengan W1 duplikat + spread 13% + depth 3 level menghasilkan rejections `KLINE_DUPLICATE`, `CROSS_TIMEFRAME_MISSING`, `ORDER_BOOK_INVALID`, `SPREAD_TOO_WIDE` dan data yang diteruskan ke Quant = 0 candle, ticker null, order book null.
+- `node --check` untuk file JS/MJS yang diubah: PASS. TypeScript compiler/Deno tidak tersedia di environment ini; `node --test` (Node 24 type stripping) berhasil mengimpor dan menjalankan modul `.ts`.
+
+### Catatan sisa risiko
+- Deno/TypeScript strict typecheck dan security scan exact-head belum dapat dijalankan di environment offline; perlu dijalankan CI/Divisi 05 sebelum merge.
+- Snapshot REST depth + bookTicker masih belum direkonsiliasi dengan diff-depth WebSocket sequence; `lastUpdateId` hanya divalidasi keberadaannya.
+- Scheduler produksi enam timeframe belum diaktifkan/diverifikasi. Guard sudah menolak data yang tidak lengkap, tetapi tidak menjadwalkan pengambilan data.
+- `public/quant-live.js` (bundle visualizer paper-only) masih menggunakan daftar timeframe lama tanpa W1; tidak termasuk jalur pengiriman sinyal NEXUS ke Quant. Perlu regenerate bila W1 ingin tampil di Canvas.
+- Ambang anomali (50% close jump, 50× median volume, 75% lintas-timeframe dispersion) dapat dikalibrasi ulang setelah data produksi tersedia; tidak mengubah threshold spread/depth engine.

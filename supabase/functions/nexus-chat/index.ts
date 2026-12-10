@@ -30,7 +30,7 @@ if(action==="quant_task_status"){
  if(action==="quant_analyze"){
   const symbol=typeof body.symbol==="string"?body.symbol.toUpperCase():"";
   const timeframe=typeof body.timeframe==="string"?body.timeframe.toUpperCase():"";
-  const allowedTimeframes=new Set(["M5","M15","M30","H1","H4","D1"]);
+  const allowedTimeframes=new Set(["M5","M15","M30","H1","H4","D1","W1"]);
   if(!/^[A-Z0-9]{2,15}USDT$/.test(symbol))return reply({error:"symbol_not_allowed"},400);
   if(!allowedTimeframes.has(timeframe))return reply({error:"timeframe_not_allowed"},400);
   // One owner/symbol/timeframe dispatch per five-minute bucket prevents queue flooding.
@@ -291,7 +291,7 @@ if(action==="quant_task_status"){
  if(quantRunRequested){
   const symbol=quantRequest.symbol!;
   const timeframe=quantRequest.timeframe!;
-  const allowedTimeframes=new Set(["M5","M15","M30","H1","H4","D1"]);
+  const allowedTimeframes=new Set(["M5","M15","M30","H1","H4","D1","W1"]);
   if(!/^[A-Z0-9]{2,15}USDT$/.test(symbol)||!allowedTimeframes.has(timeframe)){
    quantDispatchEvidence="NOT DISPATCHED: symbol or timeframe is not supported.";
   }else{
