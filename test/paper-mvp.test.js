@@ -15,12 +15,13 @@ const ROOT = path.resolve(__dirname, '..');
 const NOW = 1_800_000_000_000;
 
 async function modules() {
-  const [config, staged, accounting] = await Promise.all([
+  const [config, staged, accounting, source] = await Promise.all([
     import('../src/paper/mvp-config.mts'),
     import('../src/paper/staged-exit.mts'),
     import('../src/paper/accounting.mts'),
+    import('../src/paper/proposal-source.mts'),
   ]);
-  return { config, staged, accounting };
+  return { config, staged, accounting, source };
 }
 
 async function tempDir() {
@@ -179,6 +180,37 @@ test('integration: runnable drill produces a balanced ledger and virtual balance
   assert.equal(report.safety.daily_budget_usd, 0);
   assert.equal(report.safety.exchange_orders_submitted, 0);
   assert.equal(report.safety.testnet_orders_submitted, 0);
+});
+
+test('ICT→Quant proposal adapter: only ACCEPTED decisions with valid plans pass', async () => {
+  const { source, config, staged } = await modules();
+  const decision = {
+    decision_status: 'ACCEPTED', reason_codes: [], ict_bias: 'SHORT', symbol: 'ETHUSDT',
+    timeframe: 'H1', ict_closed_candle_at: new Date(NOW).toISOString(),
+    idempotency_key: 'ict-quant-decision-1',
+    quant_result: { safety: { orders_created: false, live_trading: false, withdrawal: false },
+      snapshot: { composite_alpha_score: 0.8 } },
+    trade_plan: { side: 'SHORT', reference_entry: 100, stop_loss: 102,
+      tp1: 98, tp2: 96, tp3: 94, quantity: 10, notional_usd: 1000 },
+  };
+  const accepted = source.normaliseProposalFile(decision);
+  assert.equal(accepted.ok, true);
+  assert.equal(accepted.proposal.source_type, 'ICT_QUANT_ACCEPTED_DECISION');
+  assert.equal(accepted.proposal.side, 'SHORT');
+  assert.equal(accepted.proposal.provenance_ref, 'ict-quant-decision-1');
+  const checked = staged.validateProposalLevels(accepted.proposal, config.PAPER_MVP_CONFIG);
+  assert.equal(checked.ok, true);
+  const rejected = source.normaliseProposalFile({ ...decision, decision_status: 'REJECTED',
+    reason_codes: ['ICT_SIGNAL_NOT_READY'] });
+  assert.equal(rejected.ok, false);
+  assert.ok(rejected.reasons.includes('ICT_QUANT_DECISION_NOT_ACCEPTED'));
+  const badSafety = source.normaliseProposalFile({ ...decision,
+    quant_result: { ...decision.quant_result, safety: { orders_created: true, live_trading: false, withdrawal: false } } });
+  assert.equal(badSafety.ok, false);
+  const badGeometry = source.normaliseProposalFile({ ...decision,
+    trade_plan: { ...decision.trade_plan, tp1: 104 } });
+  assert.equal(badGeometry.ok, false);
+  assert.ok(badGeometry.reasons.includes('TRADE_PLAN_GEOMETRY_INVALID'));
 });
 
 test('regression: an invalid proposal never opens a virtual order', async () => {

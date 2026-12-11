@@ -55,6 +55,12 @@ Any deviation from the safety fields above aborts startup with `PAPER_MVP_UNSAFE
 PaperExecutionEngine virtual fill → staged SL/TP1/TP2/TP3 monitor → local durable ledger +
 PostgreSQL migration path → accounting (fee, slippage, realised/unrealised PnL, virtual cash/equity)`
 
+The driver can also consume the existing ICT → Quant → Proposal ledger directly: a JSON export of
+`nexus.quant_ict_quant_decisions` with `decision_status='ACCEPTED'`, empty `reason_codes`, a valid
+`trade_plan` (`reference_entry`, `stop_loss`, `tp1`, `tp2`, `tp3`) and the Quant safety contract is
+normalised by `src/paper/proposal-source.mts`. REJECTED decisions, invalid geometry or a safety
+contract with orders/live/withdrawal enabled are refused before any virtual order exists.
+
 A cycle with no validated proposal produces **no intent and no fill**; the runner reports
 `no_action` / `NO_VALIDATED_PROPOSAL` rather than inventing a signal.
 
@@ -124,9 +130,9 @@ regression/integration proof of the accounting path, never a trading claim.
 
 ## Tests
 
-- `test/paper-mvp.test.js`: 8/8 pass (security flags, SL/TP validation, partial TP, SL,
-  idempotency, restart recovery, runnable-drill integration, regression).
-- Full `npm test`: 622/622 pass.
+- `test/paper-mvp.test.js`: 9/9 pass (security flags, SL/TP validation, partial TP, SL,
+  idempotency, restart recovery, runnable-drill integration, ICT→Quant decision adapter, regression).
+- Full `npm test`: 617/617 pass on develop `1100371e`.
 - Strict TypeScript (`tsc --noEmit -p tsconfig.json`): clean.
 - PostgreSQL 18.7 full migration chain + `20261211_0011` smoke: 40/40 SQL files pass.
 

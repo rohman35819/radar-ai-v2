@@ -29,6 +29,7 @@ const { createEngineBackedPaperExecutor } = await imp('src/paper/paper-cycle-exe
 const { MemoryWorkerRpc } = await imp('src/apm/worker-path.mts');
 const { computePositionLedger, reconcileLedger } = await imp('src/paper/accounting.mts');
 const { validateProposalLevels, createStagedExitLedger } = await imp('src/paper/staged-exit.mts');
+const { normaliseProposalFile } = await imp('src/paper/proposal-source.mts');
 
 const CONFIG = requirePaperMvpConfig(PAPER_MVP_CONFIG);
 const TIMEFRAMES = { M15: '15m', M30: '30m', H1: '1h', H4: '4h' };
@@ -287,10 +288,19 @@ async function main() {
   }
   if (mode === 'run') {
     if (opts['proposal-file']) {
-      const proposal = JSON.parse(await readFile(path.resolve(String(opts['proposal-file'])), 'utf8'));
-      const marks = Array.isArray(proposal.marks) ? proposal.marks : [];
+      const parsed = JSON.parse(await readFile(path.resolve(String(opts['proposal-file'])), 'utf8'));
+      const normalised = normaliseProposalFile(parsed);
+      if (!normalised.ok) {
+        const report = { mode, status: 'PROPOSAL_REJECTED', reasons: normalised.reasons,
+          generated_at: new Date().toISOString(), trades: 0 };
+        await writeJson(dir, 'run-report.json', report);
+        console.log(JSON.stringify(report, null, 2));
+        return;
+      }
+      const proposal = normalised.proposal;
+      const marks = proposal.marks;
       const result = await executeCycle({ dir, proposal, marks,
-        sourceType: proposal.source_type ?? 'VALIDATED_PROPOSAL_FILE', realSignal: proposal.real_signal === true });
+        sourceType: proposal.source_type, realSignal: proposal.real_signal });
       await writeJson(dir, 'run-report.json', { mode, generated_at: new Date().toISOString(), config: CONFIG, ...result });
       console.log(JSON.stringify(result, null, 2));
       return;
