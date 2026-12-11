@@ -106,8 +106,8 @@ regression/integration proof of the accounting path, never a trading claim.
 
 - LONG entry: reference **100**, adverse execution **100.01**, quantity **9.99900009999**,
   notional **1,000**, margin **333.3333**, leverage 3, entry fee **0.40**, entry slippage **0.09999**.
-- Levels derived from the actual entry: SL **98.0098**, TP1 **102.0102**, TP2 **104.0204**,
-  TP3 **106.0306**.
+- Levels derived from the actual entry: SL **98.0098**, TP1 **102.0102**, TP2 **104.0104**,
+  TP3 **106.0106**.
 - Exits: TP1 @ **102.0999** fee 0.1225 slippage 0.03; TP2 @ **104.08959** fee 0.12489502
   slippage 0.03122688; TP3 @ **106.08939** fee 0.16972605 slippage 0.04243576.
 - Ledger: realised PnL **+41.97430429**, total fees **0.81711657**, total slippage **0.20427958**,
