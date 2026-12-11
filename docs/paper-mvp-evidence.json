@@ -1,0 +1,261 @@
+{
+  "generated_at": "2026-12-11T12:32:19.088Z",
+  "note": "Drill rows are explicit TECHNICAL_DRILL_FIXTURE regression evidence, not real quant signals or trades.",
+  "real_public_run": {
+    "status": "NO_VALIDATED_PROPOSAL",
+    "reason": "No real quant bar reached direction != NEUTRAL with |composite_alpha_score| >= threshold.",
+    "signal_threshold": 0.65,
+    "best_observed_score": 0.490121,
+    "trades": 0,
+    "observations": [
+      {
+        "symbol": "BTCUSDT",
+        "timeframe": "M15",
+        "bars": 249,
+        "interval": "15m",
+        "latest_as_of": "2026-12-11T13:00:00.000Z",
+        "latest_price": 46853.25,
+        "latest_direction": "NEUTRAL",
+        "latest_score": 0.216266,
+        "max_abs_score": 0.400792,
+        "max_score_at": "2026-12-10T14:15:00.000Z",
+        "candidate_count": 0
+      },
+      {
+        "symbol": "ETHUSDT",
+        "timeframe": "M15",
+        "bars": 249,
+        "interval": "15m",
+        "latest_as_of": "2026-12-11T13:00:00.000Z",
+        "latest_price": 1456.24,
+        "latest_direction": "NEUTRAL",
+        "latest_score": 0.200996,
+        "max_abs_score": 0.368129,
+        "max_score_at": "2026-12-11T08:45:00.000Z",
+        "candidate_count": 0
+      },
+      {
+        "symbol": "BTCUSDT",
+        "timeframe": "M30",
+        "bars": 249,
+        "interval": "30m",
+        "latest_as_of": "2026-12-11T12:30:00.000Z",
+        "latest_price": 46946.51,
+        "latest_direction": "NEUTRAL",
+        "latest_score": 0.061883,
+        "max_abs_score": 0.43953,
+        "max_score_at": "2026-12-09T13:30:00.000Z",
+        "candidate_count": 0
+      },
+      {
+        "symbol": "ETHUSDT",
+        "timeframe": "M30",
+        "bars": 249,
+        "interval": "30m",
+        "latest_as_of": "2026-12-11T12:30:00.000Z",
+        "latest_price": 1459.47,
+        "latest_direction": "NEUTRAL",
+        "latest_score": 0.167169,
+        "max_abs_score": 0.490121,
+        "max_score_at": "2026-12-09T15:30:00.000Z",
+        "candidate_count": 0
+      },
+      {
+        "symbol": "BTCUSDT",
+        "timeframe": "H1",
+        "bars": 249,
+        "interval": "1h",
+        "latest_as_of": "2026-12-11T12:00:00.000Z",
+        "latest_price": 46946.51,
+        "latest_direction": "NEUTRAL",
+        "latest_score": -0.082537,
+        "max_abs_score": 0.380039,
+        "max_score_at": "2026-12-09T13:00:00.000Z",
+        "candidate_count": 0
+      },
+      {
+        "symbol": "ETHUSDT",
+        "timeframe": "H1",
+        "bars": 249,
+        "interval": "1h",
+        "latest_as_of": "2026-12-11T12:00:00.000Z",
+        "latest_price": 1459.47,
+        "latest_direction": "NEUTRAL",
+        "latest_score": 0.015195,
+        "max_abs_score": 0.372963,
+        "max_score_at": "2026-12-08T15:00:00.000Z",
+        "candidate_count": 0
+      },
+      {
+        "symbol": "BTCUSDT",
+        "timeframe": "H4",
+        "bars": 249,
+        "interval": "4h",
+        "latest_as_of": "2026-12-11T09:00:00.000Z",
+        "latest_price": 46946.51,
+        "latest_direction": "NEUTRAL",
+        "latest_score": -0.052954,
+        "max_abs_score": 0.380038,
+        "max_score_at": "2026-11-23T13:00:00.000Z",
+        "candidate_count": 0
+      },
+      {
+        "symbol": "ETHUSDT",
+        "timeframe": "H4",
+        "bars": 249,
+        "interval": "4h",
+        "latest_as_of": "2026-12-11T09:00:00.000Z",
+        "latest_price": 1459.47,
+        "latest_direction": "NEUTRAL",
+        "latest_score": 0.129341,
+        "max_abs_score": 0.362489,
+        "max_score_at": "2026-12-09T13:00:00.000Z",
+        "candidate_count": 0
+      }
+    ]
+  },
+  "drill_tp": {
+    "status": "COMPLETED",
+    "source_type": "TECHNICAL_DRILL_FIXTURE",
+    "real_signal": false,
+    "task_id": "c3010065-ba7f-4f4f-880e-60f19b0161ac",
+    "entry": {
+      "reference_price": 100,
+      "execution_price": 100.01,
+      "quantity": 9.99900009999,
+      "fee_usd": 0.4,
+      "slippage_usd": 0.09999,
+      "notional_usd": 1000,
+      "margin_usd": 333.3333333333333,
+      "leverage": 3,
+      "timestamp": "2026-12-11T12:19:05.895Z"
+    },
+    "levels": {
+      "stop_loss_price": 98.0098,
+      "tp1_price": 102.0102,
+      "tp2_price": 104.0104,
+      "tp3_price": 106.0106,
+      "status": "CLOSED_TP"
+    },
+    "exits": [
+      {
+        "stage": "TP1",
+        "mark_price": 102.1,
+        "execution_price": 102.08979,
+        "quantity": 2.9997000299970003,
+        "fee_usd": 0.1224955,
+        "slippage_usd": 0.03062694,
+        "gross_pnl_usd": 6.23874613,
+        "net_pnl_usd": 5.99625063,
+        "closed_at": "2026-12-11T12:19:06.859Z"
+      },
+      {
+        "stage": "TP2",
+        "mark_price": 104.1,
+        "execution_price": 104.08959,
+        "quantity": 2.9997000299970003,
+        "fee_usd": 0.12489502,
+        "slippage_usd": 0.03122688,
+        "gross_pnl_usd": 12.23754625,
+        "net_pnl_usd": 11.99265123,
+        "closed_at": "2026-12-11T12:19:08.859Z"
+      },
+      {
+        "stage": "TP3",
+        "mark_price": 106.1,
+        "execution_price": 106.08939,
+        "quantity": 3.999600039996,
+        "fee_usd": 0.16972605,
+        "slippage_usd": 0.04243576,
+        "gross_pnl_usd": 24.31512849,
+        "net_pnl_usd": 23.98540244,
+        "closed_at": "2026-12-11T12:19:10.859Z"
+      }
+    ],
+    "ledger": {
+      "open_positions": [],
+      "unrealized_pnl_usd": 0,
+      "realised_pnl_usd": 41.974304287914116,
+      "fees_usd": 0.8171165699999999,
+      "slippage_usd": 0.20427957999999996,
+      "cash_usd": 10041.974304287913,
+      "equity_usd": 10041.974304287913
+    },
+    "reconciliation": {
+      "balanced": true,
+      "matched": 4
+    },
+    "safety": {
+      "paper_only": true,
+      "live_trading": false,
+      "execute_trade": false,
+      "withdraw": false,
+      "autonomy_stage": 1,
+      "daily_budget_usd": 0,
+      "exchange_orders_submitted": 0,
+      "testnet_orders_submitted": 0,
+      "production_controls_modified": false
+    }
+  },
+  "drill_sl": {
+    "status": "COMPLETED",
+    "source_type": "TECHNICAL_DRILL_FIXTURE",
+    "real_signal": false,
+    "task_id": "b8d75d1a-a36b-47dc-8cfc-8f451d8941a7",
+    "entry": {
+      "reference_price": 100,
+      "execution_price": 100.01,
+      "quantity": 9.99900009999,
+      "fee_usd": 0.4,
+      "slippage_usd": 0.09999,
+      "notional_usd": 1000,
+      "margin_usd": 333.3333333333333,
+      "leverage": 3,
+      "timestamp": "2026-12-11T12:19:16.940Z"
+    },
+    "levels": {
+      "stop_loss_price": 98.0098,
+      "tp1_price": 102.0102,
+      "tp2_price": 104.0104,
+      "tp3_price": 106.0106,
+      "status": "CLOSED_SL"
+    },
+    "exits": [
+      {
+        "stage": "SL",
+        "mark_price": 98,
+        "execution_price": 97.9902,
+        "quantity": 9.99900009999,
+        "fee_usd": 0.39192161,
+        "slippage_usd": 0.0979902,
+        "gross_pnl_usd": -20.1959804,
+        "net_pnl_usd": -20.98790201,
+        "closed_at": "2026-12-11T12:19:17.914Z"
+      }
+    ],
+    "ledger": {
+      "open_positions": [],
+      "unrealized_pnl_usd": 0,
+      "realised_pnl_usd": -20.98790201195984,
+      "fees_usd": 0.7919216099999999,
+      "slippage_usd": 0.1979802,
+      "cash_usd": 9979.01209798804,
+      "equity_usd": 9979.01209798804
+    },
+    "reconciliation": {
+      "balanced": true,
+      "matched": 2
+    },
+    "safety": {
+      "paper_only": true,
+      "live_trading": false,
+      "execute_trade": false,
+      "withdraw": false,
+      "autonomy_stage": 1,
+      "daily_budget_usd": 0,
+      "exchange_orders_submitted": 0,
+      "testnet_orders_submitted": 0,
+      "production_controls_modified": false
+    }
+  }
+}
