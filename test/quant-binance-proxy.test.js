@@ -33,8 +33,15 @@ test('klines request is built from allowlisted symbol, interval and bounded limi
   assert.throws(() => buildPublicFuturesRequest(params({ path: '/fapi/v1/klines', symbol: 'BTCUSDT', interval: '3s' })), /INVALID_QUANT_BINANCE_INTERVAL/);
   assert.throws(() => buildPublicFuturesRequest(params({ path: '/fapi/v1/klines', symbol: 'BTCUSDT', interval: '5m', limit: '5000' })), /INVALID_QUANT_BINANCE_LIMIT/);
   assert.throws(() => buildPublicFuturesRequest(params({ path: '/fapi/v1/klines', symbol: 'BTCUSDT', interval: '5m', limit: '1.5' })), /INVALID_QUANT_BINANCE_LIMIT/);
-  assert.equal(SYMBOLS.length, 5);
-  assert.equal(INTERVALS.length, 6);
+  assert.deepEqual([...SYMBOLS], [
+    'BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'XRPUSDT', 'BNBUSDT', 'ZECUSDT', 'ZETAUSDT',
+  ]);
+  assert.deepEqual([...INTERVALS], ['5m', '15m', '30m', '1h', '4h', '1d', '1w']);
+  const weekly = buildPublicFuturesRequest(params({
+    path: '/fapi/v1/klines', symbol: 'ZECUSDT', interval: '1w', limit: '52'
+  }));
+  assert.equal(weekly.url, `${BASE_URL}/fapi/v1/klines?symbol=ZECUSDT&interval=1w&limit=52`);
+  assert.throws(() => buildPublicFuturesRequest(params({ path: '/fapi/v1/klines', symbol: 'DOGEUSDT', interval: '5m' })), /INVALID_QUANT_BINANCE_SYMBOL/);
 });
 
 test('bookTicker and depth requests never forward credentials or extra parameters', () => {

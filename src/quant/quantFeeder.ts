@@ -32,6 +32,7 @@ import {
   type SymbolQualityReport,
   type UniverseQualityReport,
 } from './marketDataQuality.ts';
+import { QUANT_UNIVERSE } from './quantUniverse.ts';
 
 // ---------------------------------------------------------------------------
 // Feeder types
@@ -57,7 +58,7 @@ export interface FeederConfig {
 export const DEFAULT_FEEDER_CONFIG: FeederConfig = {
   baseUrls: ['https://fapi.binance.com'],
   proxyBase: '/api/quant/binance',
-  symbols: ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'XRPUSDT', 'BNBUSDT'],
+  symbols: QUANT_UNIVERSE,
   timeframes: TIMEFRAMES,
   klineLimit: 120,
   klineRefreshMs: 120_000,

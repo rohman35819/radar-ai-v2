@@ -97,6 +97,29 @@ export const DEFAULT_QUALITY_OPTIONS: QualityOptions = {
   maxCrossTimeframeDispersion: 0.75,
 };
 
+/**
+ * Ambang heuristik yang bisa dikalibrasi tanpa menyentuh kode. Spread/depth
+ * sengaja disamakan dengan engine (10 bps / USD 250.000) dan TIDAK boleh
+ * dilonggarkan lewat override mana pun.
+ */
+export const QUALITY_THRESHOLD_RATIONALE = Object.freeze({
+  maxCloseJumpPct: 'Gate anomali harga: penutupan bar >50% dari bar sebelumnya ditolak (crypto ekstrem lebih jarang daripada data rusak).',
+  maxVolumeSpikeRatio: 'Gate anomali volume: volume >50x median 20 bar terakhir ditolak.',
+  maxCrossTimeframeDispersion: 'Konsistensi lintas timeframe: close terakhir enam timeframe dibatasi 75% terhadap median.',
+  maxSpreadBps: 'Disamakan dengan Quant Engine; tidak boleh dilonggarkan.',
+  minBookLiquidityUsd: 'USD 250.000, disamakan dengan Quant Engine; tidak boleh dilonggarkan.',
+});
+
+/** Override aman: spread/depth dipaksa kembali ke nilai engine. */
+export function resolveQualityOptions(patch: Partial<QualityOptions> = {}): QualityOptions {
+  const resolved = optionsOf(patch);
+  return {
+    ...resolved,
+    maxSpreadBps: DEFAULT_QUALITY_OPTIONS.maxSpreadBps,
+    minBookLiquidityUsd: DEFAULT_QUALITY_OPTIONS.minBookLiquidityUsd,
+  };
+}
+
 const SYMBOL_PATTERN = /^[A-Z0-9]{2,15}USDT$/;
 
 function optionsOf(patch: Partial<QualityOptions> = {}): QualityOptions {
@@ -469,7 +492,8 @@ export function applyQualityGate(
   snapshot: GateSnapshotInput,
   patch: Partial<QualityOptions> = {},
 ): GatedSnapshot {
-  const options = optionsOf(patch);
+  // Gate universe selalu memakai ambang engine; override spread/depth ditolak.
+  const options = resolveQualityOptions(patch);
   const now = Number.isFinite(snapshot.now) ? (snapshot.now as number) : Date.now();
   const rejections: Rejection[] = [];
   const symbols: GatedSnapshot['symbols'] = {};
