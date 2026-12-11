@@ -132,7 +132,7 @@ regression/integration proof of the accounting path, never a trading claim.
 
 - `test/paper-mvp.test.js`: 9/9 pass (security flags, SL/TP validation, partial TP, SL,
   idempotency, restart recovery, runnable-drill integration, ICT→Quant decision adapter, regression).
-- Full `npm test`: 617/617 pass on develop `1100371e`.
+- Full `npm test`: 745/745 pass on develop `1100371e`.
 - Strict TypeScript (`tsc --noEmit -p tsconfig.json`): clean.
 - PostgreSQL 18.7 full migration chain + `20261211_0011` smoke: 40/40 SQL files pass.
 

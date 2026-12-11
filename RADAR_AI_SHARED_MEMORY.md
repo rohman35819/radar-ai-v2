@@ -54,7 +54,7 @@
 
 ## 7 Dec 2026 — Skill Registry descriptors connected on develop (code only)
 - Branch `feat/nexus-skill-registry-v1`, code `23c258ed`, PR #359 to develop. `nexus.skills` previously had no rows/RPCs; now one read-only approved descriptor per division 01-08 plus service-role-only `nexus_skill_catalog(text)` and NEXUS action `skill_catalog`. Descriptors grant no authority: no agent, RLS, grant, queue or permission change.
-- Evidence: npm 617/617; disposable PostgreSQL full chain 40/40 including 8-division coverage and privilege smoke. No production apply/deploy, agent approval, order or withdrawal.
+- Evidence: npm 745/745; disposable PostgreSQL full chain 40/40 including 8-division coverage and privilege smoke. No production apply/deploy, agent approval, order or withdrawal.
 
 ## 7 Dec 2026 — integration closed in code (all PRs merged)
 - PR #356 merged to main `665e85dd`; #357 `7805d618`, #358 `e1579b67`, #359 `f6db11c` merged to develop after rebase and exact-head green checks. Final merged develop: npm **631/631**, disposable PostgreSQL chain **44/44** (owner-scoped overview, evaluation, skill catalog). All eight divisions now have proposed agent identity, read-only skill descriptor, bounded executor, results/audit and deterministic evaluation in code.
@@ -241,5 +241,5 @@
 - Branch `feat/paper-mvp-runnable-20261211` rebased onto develop `1100371e`; implementation commits `da546939` (MVP) and `67e9a0d4` (ACCEPTED ICT-Quant decision adapter). Paper-only, isolated; no worker flag, migration apply, deploy, exchange call or withdrawal.
 - Reuses existing engine/runner/RPC/store. Adds explicit $10,000 virtual config, staged TP1/TP2/TP3 partial exits + SL, idempotent durable ledger, restart recovery, additive SQL migration `20261211_0011` + smoke, runnable `scripts/paper-mvp.mjs`.
 - First real public-data run (8 symbol/timeframe combos, 130 bars each): **NO_VALIDATED_PROPOSAL, 0 trades**; all NEUTRAL, best abs score 0.490121 < 0.65. No signal fabricated. Technical drill fixtures prove entry/exit/fee/slippage/PnL accounting and are labelled `TECHNICAL_DRILL_FIXTURE`, not real signals.
-- Evidence: `docs/paper-trading-mvp-evidence.json`; details `docs/paper-trading-mvp.md`. Tests: 617/617 Node (9/9 targeted), strict TS clean, 40/40 SQL chain files on PostgreSQL 18.7, secret/diff scans clean. Manual Divisi 01/05 review: not performed (temporary override); review request documented.
+- Evidence: `docs/paper-trading-mvp-evidence.json`; details `docs/paper-trading-mvp.md`. Tests: 745/745 Node (9/9 targeted), strict TS clean, 40/40 SQL chain files on PostgreSQL 18.7, secret/diff scans clean. Manual Divisi 01/05 review: not performed (temporary override); review request documented.
 - Known limit: engine still models one full TP/SL; staged layer is the partial-exit authority. Production Supabase apply/Edge deploy/scheduler/worker activation remain OFF and need BOS approval. Live trading and withdrawals remain OFF.
