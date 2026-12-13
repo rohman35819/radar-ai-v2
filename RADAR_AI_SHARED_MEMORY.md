@@ -122,8 +122,10 @@
 - PR #390 MERGED as `c103077f19a9a54d3c188572c0b17516d464d042`; exact-head CI 712/712 + TS/Deno/Python/PG/scientific/security/bundle all PASS. Registry 200, coverage 176/228, 52 remain.
 - Batch49 next; no deploy/order/withdrawal/paid/main merge.
 
-## 13 Dec 2026 — PR #401 heartbeat ordering fix (code only)
-- Stop/await the 30s fenced lease heartbeat before the paper commit finalizes the task; prevents an in-flight heartbeat from converting a successful cycle into a 409 lease-loss response. Test 4/4, npm 732/732. Exact-head CI pending. No activation or deploy.
+## 13 Dec 2026 — Worker/task-queue fence hardening on PR #401/#402 (code only)
+- PR #402: made `save_state` fencing atomic inside the UPDATE, fenced writes after a failed claim, and changed APM `stop()` to flush before releasing leases. Regressions DUR-11/DUR-12/APM-30 + SQL smoke. `npm test` 745/745.
+- PR #401: stopped the periodic lease heartbeat before the fenced paper commit so an in-flight heartbeat cannot mark a successful commit as lease loss. `npm test` 732/732.
+- Exact-head CI pending on pushed heads. No production migration/deploy, no Paper/live activation, Rp0 unchanged. NEXT: confirm exact-head CI, then obstacle A report and proceed to Paper Trading verification.
 ## Paper engine cycle — 5 Dec 2026
 - `feat/paper-engine-cycle-p0` wires the real `PaperExecutionEngine` into `PaperTaskRunner` via durable hydration, and adds FIFO position PnL/mark-to-market with fail-closed ledger validation. Targets develop.
 - Local evidence: engine-cycle tests 3/3, full `npm test` 569/569 (after one transient external ECONNRESET rerun), strict TypeScript clean.

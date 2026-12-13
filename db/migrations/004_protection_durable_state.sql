@@ -106,10 +106,28 @@ $$;
 
 -- Compare-and-swap: a stale revision can never overwrite newer state.
 CREATE OR REPLACE FUNCTION radar_protection.save_state(
-  p_key text, p_state jsonb, p_expected_revision bigint)
+  p_key text, p_state jsonb, p_expected_revision bigint,
+  p_worker text DEFAULT NULL, p_fencing_token bigint DEFAULT NULL)
 RETURNS bigint LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE v_revision bigint;
 BEGIN
+  -- When the caller supplies lease identity, a stale worker can never write
+  -- state owned by a newer lease. Legacy three-argument callers keep CAS-only
+  -- semantics for compatibility; production store callers always fence.
+  IF (p_worker IS NOT NULL OR p_fencing_token IS NOT NULL)
+     AND (p_worker IS NULL OR p_fencing_token IS NULL) THEN
+    RETURN NULL;
+  END IF;
+  IF p_worker IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM radar_protection.positions
+     WHERE position_key=p_key AND lease_owner=p_worker
+       AND fencing_token=p_fencing_token AND lease_expires_at>now()) THEN
+    RETURN NULL;
+  END IF;
+  -- The fence must be part of the UPDATE predicate, not only the pre-check
+  -- above. Under READ COMMITTED a concurrent claim can rotate the token and
+  -- owner between the pre-check and this statement; re-validating in the same
+  -- UPDATE makes a stale worker's compare-and-swap fail atomically.
   UPDATE radar_protection.positions
      SET state = p_state,
          revision = revision + 1,
@@ -121,6 +139,12 @@ BEGIN
            THEN (p_state->>'last_heartbeat_at')::timestamptz ELSE heartbeat_at END,
          updated_at = now()
    WHERE position_key = p_key AND revision = p_expected_revision
+     AND (
+       p_worker IS NULL
+       OR (lease_owner = p_worker
+           AND fencing_token = p_fencing_token
+           AND lease_expires_at > now())
+     )
   RETURNING revision INTO v_revision;
   RETURN v_revision;
 END;
