@@ -1,0 +1,89 @@
+/**
+ * Size an ACCEPTED ICT→Quant decision with the merged Risk Engine budget.
+ *
+ * The Quant trade plan carries geometry (entry/SL/TP1/TP2/TP3) but no position
+ * size. The paper adapter requires notional_usd and quantity, so without this
+ * bridge a real accepted decision can never enter the paper simulation. This
+ * module is pure, offline and fail-closed: it never creates an order and never
+ * weakens a validation threshold.
+ */
+import { evaluateRiskBudget } from '../quant/risk-budget.mts';
+import type { PaperMvpConfig } from './mvp-config.mts';
+
+export interface DecisionSizingOptions {
+  readonly current_exposure?: number;
+  readonly daily_loss_pct?: number;
+  readonly consecutive_losses?: number;
+  readonly max_consecutive_losses?: number;
+}
+
+export type DecisionSizingResult =
+  | { readonly ok: true; readonly decision: Record<string, unknown> }
+  | { readonly ok: false; readonly reasons: readonly string[] };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+function finite(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+/** Enrich a decision with a risk-approved virtual size, or fail closed. */
+export function sizeAcceptedDecision(
+  decision: unknown,
+  config: PaperMvpConfig,
+  options: DecisionSizingOptions = {},
+): DecisionSizingResult {
+  if (!isRecord(decision)) return { ok: false, reasons: ['DECISION_NOT_OBJECT'] };
+  if (decision.decision_status !== 'ACCEPTED') return { ok: false, reasons: ['DECISION_NOT_ACCEPTED'] };
+  if (Array.isArray(decision.reason_codes) && decision.reason_codes.length > 0) {
+    return { ok: false, reasons: ['DECISION_HAS_REJECTION_REASONS'] };
+  }
+  const plan = decision.trade_plan;
+  if (!isRecord(plan)) return { ok: false, reasons: ['TRADE_PLAN_MISSING'] };
+  const direction = String(decision.ict_bias ?? plan.direction ?? '').toUpperCase();
+  if (direction !== 'LONG' && direction !== 'SHORT') return { ok: false, reasons: ['DIRECTION_INVALID'] };
+  const entry = plan.reference_entry;
+  const stop = plan.stop_loss;
+  const targets = [plan.tp1, plan.tp2, plan.tp3];
+  if (!finite(entry) || entry <= 0 || !finite(stop) || stop <= 0 || !targets.every((v) => finite(v) && (v as number) > 0)) {
+    return { ok: false, reasons: ['TRADE_PLAN_PRICE_INVALID'] };
+  }
+  const geometryValid = direction === 'LONG'
+    ? (stop as number) < entry && entry < (targets[0] as number)
+      && (targets[0] as number) < (targets[1] as number) && (targets[1] as number) < (targets[2] as number)
+    : (stop as number) > entry && entry > (targets[0] as number)
+      && (targets[0] as number) > (targets[1] as number) && (targets[1] as number) > (targets[2] as number);
+  if (!geometryValid) return { ok: false, reasons: ['TRADE_PLAN_GEOMETRY_INVALID'] };
+
+  const riskDistance = direction === 'LONG' ? entry - (stop as number) : (stop as number) - entry;
+  const stopLossPct = riskDistance / entry;
+  const budget = evaluateRiskBudget({
+    equity: config.starting_equity_usd,
+    risk_fraction_per_trade: config.max_risk_per_trade_pct / 100,
+    stop_loss_pct: stopLossPct,
+    entry_price: entry,
+    max_exposure: config.max_exposure,
+    current_exposure: options.current_exposure ?? 0,
+    kill_switch: false,
+    daily_loss_pct: options.daily_loss_pct ?? 0,
+    max_daily_loss_pct: config.max_risk_per_trade_pct,
+    consecutive_losses: options.consecutive_losses ?? 0,
+    max_consecutive_losses: options.max_consecutive_losses ?? 3,
+  });
+  if (!budget.allow) return { ok: false, reasons: [...budget.reasons, 'RISK_BUDGET_DENIED'] };
+
+  const notional = Math.floor(config.starting_equity_usd * budget.size_fraction * 100) / 100;
+  const quantity = Math.floor((notional / entry) * 1e8) / 1e8;
+  if (!finite(notional) || notional <= 0 || !finite(quantity) || quantity <= 0) {
+    return { ok: false, reasons: ['RISK_BUDGET_SIZE_INVALID'] };
+  }
+  if (notional / entry > config.max_exposure * config.starting_equity_usd + 1e-6) {
+    return { ok: false, reasons: ['NOTIONAL_EXPOSURE_EXCEEDED'] };
+  }
+  return { ok: true, decision: {
+    ...decision,
+    trade_plan: { ...plan, notional_usd: notional, quantity, stop_loss_pct: stopLossPct },
+    risk_budget: { ...budget, engine: 'risk-budget-v1' },
+  } };
+}
