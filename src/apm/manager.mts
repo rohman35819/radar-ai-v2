@@ -7,7 +7,7 @@
  * action fails closed when discovery, read-back, lease or validation is not
  * healthy. Live execution remains OFF at the adapter boundary.
  */
-import type { AuditEvent, ExitPolicyV1, PositionSnapshot } from '../protection/contracts.mts';
+import type { AuditEvent, ExitPolicyV1, PositionSnapshot, ProtectionRecord } from '../protection/contracts.mts';
 import { DurableStateStore } from '../protection/durable-store.mts';
 import type { ExchangeAdapter } from '../protection/exchange-adapter.mts';
 import { ProtectionEngine } from '../protection/protection-engine.mts';
@@ -136,7 +136,18 @@ export class AutonomousPositionManager {
       if (this.managed.has(found.position_key)) continue;
       const plan = this.config.plans.find((p) => p.plan_id === found.plan_id);
       if (!plan) continue;
-      const state = await this.createManaged(found, plan);
+      let state: ManagedPosition;
+      try {
+        state = await this.createManaged(found, plan);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : '';
+        const persistenceCode = message.match(/^PERSISTENCE_[A-Z_]+/)?.[0];
+        const code = persistenceCode ?? 'POSITION_ADOPTION_FAILED';
+        this.discovery = { ...this.discovery, issues: [...this.discovery.issues, {
+          symbol: found.snapshot.symbol, code, detail: DurableStateStore.safeReason(error),
+        }] };
+        continue;
+      }
       this.managed.set(found.position_key, state);
       adopted.push(found.position_key);
       const result = await state.engine.install(state.policy, found.snapshot);
@@ -282,9 +293,31 @@ export class AutonomousPositionManager {
 
   private async createManaged(found: DiscoveredPosition, plan: ApmPlan): Promise<ManagedPosition> {
     const policy = policyFromPlan(plan);
+    // Hydrate the authoritative checkpoint before the engine can create or
+    // mutate a record. A database read failure must block adoption.
+    let loaded: ProtectionRecord | null;
+    try { loaded = await this.store.load(found.position_key); }
+    catch (error) {
+      throw new Error(`PERSISTENCE_LOAD_FAILED:${DurableStateStore.safeReason(error)}`);
+    }
     const filters = await this.config.adapter.readFilters(found.snapshot.symbol);
     const store = new DurableStateStore(this.store);
     const engine = new ProtectionEngine({ adapter: this.config.adapter, store, filters, now: this.now });
+    if (loaded === null && this.store.initialize) {
+      // SQL lease rows are keyed by positions, so bootstrap the validated
+      // checkpoint before claim_position can succeed for a genuinely new key.
+      const initial = engine.boot(policy);
+      let initialized: boolean;
+      try { initialized = await this.store.initialize(found.position_key, initial); }
+      catch (error) {
+        throw new Error(`PERSISTENCE_INITIALIZE_FAILED:${DurableStateStore.safeReason(error)}`);
+      }
+      if (!initialized) {
+        const raced = await this.store.load(found.position_key);
+        if (!raced) throw new Error('PERSISTENCE_INITIALIZE_CONFLICT');
+        engine.restore(found.position_key);
+      }
+    }
     const watchdog = new Watchdog({ engine, adapter: this.config.adapter, policy, key: found.position_key,
       now: this.now, ...(this.config.sleep ? { sleep: this.config.sleep } : {}) });
     watchdog.start();
@@ -301,6 +334,33 @@ export class AutonomousPositionManager {
   }
 
   private async tickPosition(key: string, state: ManagedPosition): Promise<string[]> {
+    let reasons: string[];
+    try {
+      reasons = await this.tickPositionUnsafe(key, state);
+    } catch (error) {
+      const summary = `TICK_FAILED:${DurableStateStore.safeReason(error)}`;
+      state.engine.enterSafeMode('TICK_FAILED');
+      state.reasons = [summary];
+      reasons = [summary];
+    }
+    // Persist every path, including stale data, exchange outages, lost leases,
+    // closed positions and blocked reconciliation. A return is never a skipped flush.
+    try {
+      await this.store.flush();
+    } catch (error) {
+      const summary = `FLUSH_FAILED:${DurableStateStore.safeReason(error)}`;
+      try {
+        await this.store.deadLetter(key, 'FLUSH_FAILED', summary,
+          JSON.stringify(state.engine.getState()));
+      } catch { /* preserve the fail-closed state even if dead-letter storage is down */ }
+      state.engine.killSwitch(true);
+      state.reasons = [...state.reasons, summary];
+      reasons = [...reasons, summary];
+    }
+    return reasons;
+  }
+
+  private async tickPositionUnsafe(key: string, state: ManagedPosition): Promise<string[]> {
     const reasons: string[] = [];
     state.reasons = [];
     state.lastTickAt = new Date(this.now()).toISOString();
@@ -372,13 +432,6 @@ export class AutonomousPositionManager {
       }
     }
 
-    try { await this.store.flush(); }
-    catch (error) {
-      const summary = `FLUSH_FAILED:${DurableStateStore.safeReason(error)}`;
-      await this.store.deadLetter(key, 'FLUSH_FAILED', summary, JSON.stringify(state.engine.getState()));
-      state.engine.killSwitch(true);
-      state.reasons.push(summary);
-    }
     return state.reasons;
   }
 
