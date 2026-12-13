@@ -264,3 +264,6 @@
 
 ## 14 Dec 2026 — APM → Trade Ledger bridge (code only)
 - `src/position-manager/apm-bridge.mts` memetakan ApmPlan → proposal ledger bernamespace `apm:` dengan TP1/TP2/TP3 + fraksi, trailing hanya via opt-in strategi eksplisit; `exitFromApmLeg` dan `apmStateReason` melengkapi kontrak dashboard. Test 5/5 PMB-01…05; 788/788 full Node tests; exact-head CI PASS pada `183aaa1d`; PR #413 MERGED ke develop `c654f26a`. Tidak mengubah src/apm atau src/protection. Production/Rust tetap BOS-gated.
+
+## 14 Dec 2026 — ICT→Quant→Risk→Paper chain on disposable DB (code only)
+- Added risk-budget sizing for ACCEPTED decisions and a disposable-only driver linking Quant engine + decision RPC + sizing + paper adapter. Real-data run failed closed (NO_SIGNAL → REJECTED, no proposal); thresholds unchanged. paper tests 14/14, driver guards 4/4. No activation/order/deploy; Rp0 unchanged. NEXT: real ACCEPTED decision → paper entry + staged exits, then strategy metrics.
