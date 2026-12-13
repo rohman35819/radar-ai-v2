@@ -2,5 +2,6 @@
 export * from './contracts.mts';
 export * from './exit-plan.mts';
 export * from './price-source.mts';
+export * from './provenance-price-source.mts';
 export * from './sql-ledger.mts';
 export * from './manager.mts';
