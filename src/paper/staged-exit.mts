@@ -45,7 +45,7 @@ export interface StagedExitEvent {
   readonly provenance_ref: string;
 }
 
-interface StagedState {
+export interface StagedState {
   readonly plan: StagedPlan;
   readonly remaining_quantity: number;
   readonly closed_stages: readonly ExitStage[];
