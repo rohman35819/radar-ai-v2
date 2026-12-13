@@ -258,4 +258,4 @@
 
 ## 14 Dec 2026 — PM price provenance bridge (code only)
 - Lanjutan PR #407: `ProvenancePriceSource` menandatangani tick publik Binance sebagai `market-observation.v1`, menulis ke `radar_market.market_observations` via additive migration `006_...` + smoke sebelum tick dipakai Position Manager. Checksum/freshness/DB failure → tick dibuang.
-- Evidence: 5/5 targeted (PM-17…PM-21), PostgreSQL 006 smoke PASS, strict TS clean. CI SQL steps ditambahkan; exact-head/PR disposition menyusul. Production apply/deploy/worker flag/live/withdraw tetap OFF; port Rust masih butuh keputusan arsitektur BOS.
+- Evidence: 5/5 targeted (PM-17…PM-21), 782/782 full Node tests, PostgreSQL 006 smoke PASS, strict TS clean. Exact-head CI PASS pada `dce854f8`; PR #410 MERGED ke develop `29ce190e`. Production apply/deploy/worker flag/live/withdraw tetap OFF; port Rust masih butuh keputusan arsitektur BOS.
