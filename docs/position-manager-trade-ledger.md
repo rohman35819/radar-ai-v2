@@ -84,6 +84,7 @@ dari `events` dan tabel `positions` melalui RPC `radar_pm.position(plan_id)`.
   proposal + alasan, claim/fence, entry, TP1, replay, TP2+SL, akun = jumlah ledger,
   trailing opt-in, append-only, restart read, dashboard, renewal/takeover, privilege anon.
 - `node --test test/position-manager-provenance.test.js` → **5/5** (PM-17…PM-21).
+- `node --test test/position-manager-apm-bridge.test.js` → **5/5** (PMB-01…PMB-05).
 - PostgreSQL 18.x lokal: migrasi 003 + 006 + `db/tests/006_position_manager_price_provenance_smoke.sql` → PASS.
 - `tsc --noEmit -p tsconfig.json` → clean.
 
@@ -101,6 +102,20 @@ dari `events` dan tabel `positions` melalui RPC `radar_pm.position(plan_id)`.
   `(source, entity_type, entity_id, observed_at, payload_hash)`.
 - Test: `test/position-manager-provenance.test.js` 5/5 (PM-17…PM-21) + smoke PostgreSQL
   006 (record, replay duplicate, payload/hash awet, checksum tamper ditolak, anon ditolak).
+
+## Jembatan APM → ledger (lanjutan, 14 Desember 2026)
+
+- `src/position-manager/apm-bridge.mts`: `proposalFromApmPlan()` mengubah `ApmPlan` yang
+  valid menjadi proposal ledger dengan `plan_id = apm:<plan_id>` (namespace terpisah dari
+  `task:*` / effect key APM), tangga TP1/TP2/TP3 dari `r_multiple × initial_risk`, dan
+  fraction dari `fraction_of_original`. Trailing stop **tidak** diwariskan dari policy APM;
+  harus diberikan `trailing_stop_enabled: true` secara eksplisit oleh strategi bernama.
+- `exitFromApmLeg()` menghasilkan event TP dengan fraksi kuantitas awal dan alasan
+  `TPn_HIT_FROM_APM`; `apmStateReason()` memetakan status Protection menjadi reason dashboard
+  yang eksplisit (tidak pernah `OK` untuk state yang tidak dikenal).
+- Test: `test/position-manager-apm-bridge.test.js` 5/5 (PMB-01…PMB-05): konversi plan,
+  penolakan plan cacat, partial exit APM dengan idempotency key namespaced, trailing opt-in,
+  dan pemetaan reason.
 
 ## Batas / blocker yang tersisa
 
