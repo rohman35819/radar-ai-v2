@@ -83,7 +83,24 @@ dari `events` dan tabel `positions` melalui RPC `radar_pm.position(plan_id)`.
 - `psql … -f db/tests/005_position_manager_ledger_smoke.sql` → PASS pada PostgreSQL lokal:
   proposal + alasan, claim/fence, entry, TP1, replay, TP2+SL, akun = jumlah ledger,
   trailing opt-in, append-only, restart read, dashboard, renewal/takeover, privilege anon.
+- `node --test test/position-manager-provenance.test.js` → **5/5** (PM-17…PM-21).
+- PostgreSQL 18.x lokal: migrasi 003 + 006 + `db/tests/006_position_manager_price_provenance_smoke.sql` → PASS.
 - `tsc --noEmit -p tsconfig.json` → clean.
+
+## Provenance harga publik (lanjutan, 14 Desember 2026)
+
+- `src/position-manager/provenance-price-source.mts`: `ProvenancePriceSource` membungkus
+  `BinancePublicPriceSource`, membangun `market-observation.v1` dengan payload hanya
+  `{ observed_at, price }`, menandatangani canonical JSON via `observationChecksum`,
+  memvalidasi `isMarketObservationV1` + `hasValidObservationChecksum`, lalu menulis ke
+  `radar_market.market_observations` melalui `SqlObservationSink` sebelum tick dipakai.
+  Kegagalan tanda tangan, freshness, atau penulisan → tick dibuang (fail closed).
+- `db/migrations/006_position_manager_price_provenance.sql` (additive, disposable DB):
+  `radar_market.record_pm_observation(jsonb)` dengan kontrak source `binance:ticker`,
+  digest hex64, `checksum = provenance_ref = payload_hash`, dan idempotensi
+  `(source, entity_type, entity_id, observed_at, payload_hash)`.
+- Test: `test/position-manager-provenance.test.js` 5/5 (PM-17…PM-21) + smoke PostgreSQL
+  006 (record, replay duplicate, payload/hash awet, checksum tamper ditolak, anon ditolak).
 
 ## Batas / blocker yang tersisa
 
