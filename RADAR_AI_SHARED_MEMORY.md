@@ -248,3 +248,6 @@
 - First real public-data run (8 symbol/timeframe combos, 130 bars each): **NO_VALIDATED_PROPOSAL, 0 trades**; all NEUTRAL, best abs score 0.490121 < 0.65. No signal fabricated. Technical drill fixtures prove entry/exit/fee/slippage/PnL accounting and are labelled `TECHNICAL_DRILL_FIXTURE`, not real signals.
 - Evidence: `docs/paper-trading-mvp-evidence.json`; details `docs/paper-trading-mvp.md`. Tests: 745/745 Node (9/9 targeted), strict TS clean, 40/40 SQL chain files on PostgreSQL 18.7, secret/diff scans clean. Manual Divisi 01/05 review: not performed (temporary override); review request documented.
 - Known limit: engine still models one full TP/SL; staged layer is the partial-exit authority. Production Supabase apply/Edge deploy/scheduler/worker activation remain OFF and need BOS approval. Live trading and withdrawals remain OFF.
+
+## 14 Dec 2026 — paper staged state reconciliation (code only)
+- Added `src/paper/staged-reconcile.mts`: staged TP/SL exits now update and persist the durable paper account (equity, realised PnL, closed position, trade log). Drill TP equity 10041.9743, SL equity 9979.0121, both balanced and 0 stale open positions. `test/paper-mvp.test.js` 12/12. Real Binance scan found no valid signal; no threshold change. No activation/deploy; Rp0 unchanged.

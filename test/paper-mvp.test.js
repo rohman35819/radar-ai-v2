@@ -15,13 +15,14 @@ const ROOT = path.resolve(__dirname, '..');
 const NOW = 1_800_000_000_000;
 
 async function modules() {
-  const [config, staged, accounting, source] = await Promise.all([
+  const [config, staged, accounting, source, reconcile] = await Promise.all([
     import('../src/paper/mvp-config.mts'),
     import('../src/paper/staged-exit.mts'),
     import('../src/paper/accounting.mts'),
     import('../src/paper/proposal-source.mts'),
+    import('../src/paper/staged-reconcile.mts'),
   ]);
-  return { config, staged, accounting, source };
+  return { config, staged, accounting, source, reconcile };
 }
 
 async function tempDir() {
@@ -157,6 +158,101 @@ test('restart recovery: a fresh ledger resumes the same plan without new fills',
   const next = await restarted.applyMark(104.1, NOW + 1000);
   assert.deepEqual(next.map((e) => e.stage), ['TP2']);
   assert.equal(restarted.getEvents().length, 2);
+});
+
+function engineStateForStaged() {
+  return {
+    status: 'SIGNAL_CONFIRMED',
+    equityUsd: 9999.000099988,
+    realisedPnlUsd: 0,
+    openPositions: [{
+      id: 'engine-position-1', symbol: 'BTCUSDT', timeframe: 'M5', side: 'LONG',
+      entryPrice: 100.01, marginUsd: 333.3333333333333, notionalUsd: 1000,
+      quantity: 9.99900009999, takeProfitPrice: 150.015, stopLossPrice: 50.005,
+      openedAt: NOW, score: 0.9, kellyFraction: 0.05, marginMode: 'ISOLATED',
+      leverage: 3, referenceEntryPrice: 100, entryFeeUsd: 0.4, entrySlippageUsd: 0.09999,
+    }],
+    log: [],
+    equityCurve: [],
+    lastEvaluatedAt: NOW,
+    paperOnly: true,
+    liveTrading: false,
+  };
+}
+
+test('staged reconciliation persists closed equity and trades instead of a stale open position', async () => {
+  const { staged, reconcile } = await modules();
+  const plan = longPlan({ id: 'reconcile-plan', entry_price: 100.01, entry_quantity: 9.99900009999 });
+  const fx = {
+    readFile: (p) => realFs.readFile(p, 'utf8'),
+    writeFile: (p, d) => realFs.writeFile(p, d, 'utf8'),
+    rename: (p, t) => realFs.rename(p, t),
+    mkdir: (p) => realFs.mkdir(p, { recursive: true }),
+  };
+  const dir = await tempDir();
+  const ledger = staged.createStagedExitLedger({ dir, config: (await modules()).config.PAPER_MVP_CONFIG, fs: fx });
+  await ledger.open(plan);
+  const events = [];
+  for (const mark of [102.1, 104.1, 106.1]) events.push(...await ledger.applyMark(mark, NOW + events.length * 1000));
+  assert.equal(events.length, 3);
+
+  const next = reconcile.reconcileStagedPaperState({
+    state: engineStateForStaged(), staged: ledger.getState(), events,
+    equityUsd: 10041.974304287913, realisedPnlUsd: 41.974304287914116, lastEvaluatedAt: NOW + 5000,
+  });
+
+  assert.equal(next.openPositions.length, 0, 'a fully closed ladder must not leave a virtual open position');
+  assert.equal(next.equityUsd, 10041.974304287913);
+  assert.equal(next.realisedPnlUsd, 41.974304287914116);
+  assert.equal(next.status, 'SCANNING');
+  assert.equal(next.log.length, 3);
+  assert.deepEqual(next.log.map((entry) => entry.reason), ['TAKE_PROFIT', 'TAKE_PROFIT', 'TAKE_PROFIT']);
+  assert.equal(next.equityCurve.at(-1).equity, next.equityUsd);
+  assert.equal(next.paperOnly, true);
+  assert.equal(next.liveTrading, false);
+});
+
+test('staged reconciliation keeps a partial position with reduced quantity', async () => {
+  const { staged, reconcile, config } = await modules();
+  const plan = longPlan({ id: 'reconcile-partial', entry_price: 100.01, entry_quantity: 9.99900009999 });
+  const fx = {
+    readFile: (p) => realFs.readFile(p, 'utf8'),
+    writeFile: (p, d) => realFs.writeFile(p, d, 'utf8'),
+    rename: (p, t) => realFs.rename(p, t),
+    mkdir: (p) => realFs.mkdir(p, { recursive: true }),
+  };
+  const dir = await tempDir();
+  const ledger = staged.createStagedExitLedger({ dir, config: config.PAPER_MVP_CONFIG, fs: fx });
+  await ledger.open(plan);
+  const events = await ledger.applyMark(102.1, NOW);
+  assert.equal(events.length, 1);
+
+  const next = reconcile.reconcileStagedPaperState({
+    state: engineStateForStaged(), staged: ledger.getState(), events,
+    equityUsd: 10005, realisedPnlUsd: 5.99625063, lastEvaluatedAt: NOW + 1000,
+  });
+  assert.equal(next.openPositions.length, 1);
+  assert.ok(next.openPositions[0].quantity < engineStateForStaged().openPositions[0].quantity);
+  assert.equal(next.log.length, 1);
+});
+
+test('staged reconciliation fails closed when the position cannot be matched', async () => {
+  const { staged, reconcile, config } = await modules();
+  const plan = longPlan({ id: 'reconcile-missing', symbol: 'ETHUSDT' });
+  const fx = {
+    readFile: (p) => realFs.readFile(p, 'utf8'),
+    writeFile: (p, d) => realFs.writeFile(p, d, 'utf8'),
+    rename: (p, t) => realFs.rename(p, t),
+    mkdir: (p) => realFs.mkdir(p, { recursive: true }),
+  };
+  const dir = await tempDir();
+  const ledger = staged.createStagedExitLedger({ dir, config: config.PAPER_MVP_CONFIG, fs: fx });
+  await ledger.open(plan);
+  const events = await ledger.applyMark(102.1, NOW);
+  assert.throws(() => reconcile.reconcileStagedPaperState({
+    state: engineStateForStaged(), staged: ledger.getState(), events,
+    equityUsd: 10005, realisedPnlUsd: 5.99, lastEvaluatedAt: NOW + 1000,
+  }), /STAGED_POSITION_NOT_UNIQUE/);
 });
 
 test('integration: runnable drill produces a balanced ledger and virtual balance only', () => {
