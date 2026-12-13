@@ -149,6 +149,14 @@ function makeExit(
   };
 }
 
+/** Explicitly build one ledger exit for a stage (used by the APM bridge). */
+export function buildExitForStage(
+  plan: PmPosition, stage: PmExitStage, markPrice: number, quantity: number,
+  config: PmConfig, nowMs: number, reason: string,
+): PmExit {
+  return makeExit(plan, stage, markPrice, quantity, config, nowMs, reason);
+}
+
 /** Deterministic decision for one public price tick. Never mutates the plan. */
 export function evaluatePlan(
   plan: PmPosition, tick: PmTick, config: PmConfig, nowMs: number,
