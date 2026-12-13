@@ -29,6 +29,7 @@ const { createEngineBackedPaperExecutor } = await imp('src/paper/paper-cycle-exe
 const { MemoryWorkerRpc } = await imp('src/apm/worker-path.mts');
 const { computePositionLedger, reconcileLedger } = await imp('src/paper/accounting.mts');
 const { validateProposalLevels, createStagedExitLedger } = await imp('src/paper/staged-exit.mts');
+const { reconcileStagedPaperState } = await imp('src/paper/staged-reconcile.mts');
 const { normaliseProposalFile } = await imp('src/paper/proposal-source.mts');
 
 const CONFIG = requirePaperMvpConfig(PAPER_MVP_CONFIG);
@@ -257,12 +258,41 @@ async function executeCycle({ dir, proposal, marks, sourceType, realSignal }) {
   const marksBySymbol = { [proposal.symbol]: marks.at(-1)?.price ?? proposal.reference_price };
   const ledger = computePositionLedger(fills, marksBySymbol, CONFIG.starting_equity_usd);
   const reconciliation = reconcileLedger(await store.listIntents(), fills);
+  const durable = await store.load();
+  let engineState = durable?.state ?? null;
+  if (stagedEvents.length > 0) {
+    if (!engineState) return { status: 'STAGED_STATE_MISSING', task_id: taskId };
+    try {
+      engineState = reconcileStagedPaperState({
+        state: engineState,
+        staged: staged.getState(),
+        events: stagedEvents,
+        equityUsd: ledger.equity_usd,
+        realisedPnlUsd: ledger.realised_pnl_usd,
+        lastEvaluatedAt: (() => {
+          const raw = marks.at(-1)?.at;
+          return typeof raw === 'number' ? raw : Date.parse(String(raw ?? new Date().toISOString()));
+        })(),
+      });
+      await store.save(engineState);
+      await store.appendAudit({
+        id: `${taskId}:staged:reconciled`,
+        timestamp: new Date().toISOString(),
+        event: 'paper.staged.reconciled',
+        actor: 'paper-mvp-local',
+        detail: `equity:${ledger.equity_usd};realised:${ledger.realised_pnl_usd};legs:${stagedEvents.length}`,
+      });
+    } catch (error) {
+      return { status: 'STAGED_RECONCILE_FAILED',
+        reason: error instanceof Error ? error.message : String(error), task_id: taskId };
+    }
+  }
   return {
     status: 'COMPLETED', task_id: taskId, source_type: sourceType, real_signal: realSignal,
     proposal, entry_result: entryResult, entry_fill: entryFill,
     staged_plan: staged.getState(), staged_events: stagedEvents,
     ledger, reconciliation,
-    engine_state: (await store.load())?.state ?? null,
+    engine_state: engineState,
     audit: await store.listAudit(), worker_audits: rpc.audits,
     safety: {
       paper_only: true, live_trading: false, execute_trade: false, withdraw: false,
