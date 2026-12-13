@@ -29,6 +29,16 @@ BEGIN
   IF radar_protection.save_state(k, s, 1, 'worker-b', tok_b + 1) IS NOT NULL THEN RAISE EXCEPTION 'stale fencing token wrote state'; END IF;
   rev := radar_protection.save_state(k, s, 1, 'worker-b', tok_b);
   IF rev <> 2 THEN RAISE EXCEPTION 'valid fenced save failed'; END IF;
+  IF radar_protection.save_state(k, s, 2, 'worker-b') IS NOT NULL THEN RAISE EXCEPTION 'partial fence identity accepted'; END IF;
+  IF radar_protection.save_state(k, s, 2, NULL, tok_b) IS NOT NULL THEN RAISE EXCEPTION 'partial fence token accepted'; END IF;
+
+  -- A lease that expired after the pre-check must still be rejected by the
+  -- atomic UPDATE predicate, not only by the early NOT EXISTS guard.
+  UPDATE radar_protection.positions
+     SET lease_expires_at = now() - interval '1 second'
+   WHERE position_key = k;
+  IF radar_protection.save_state(k, s, 2, 'worker-b', tok_b) IS NOT NULL THEN RAISE EXCEPTION 'expired lease wrote state'; END IF;
+  IF (SELECT revision FROM radar_protection.positions WHERE position_key = k) <> 2 THEN RAISE EXCEPTION 'expired lease mutated state'; END IF;
 
   IF NOT radar_protection.mark_idempotency(k, 'RDRTEST', 1, 'stop_loss', 'completed', '{"status":"accepted"}'::jsonb) THEN RAISE EXCEPTION 'idempotency insert failed'; END IF;
   IF radar_protection.mark_idempotency(k, 'RDRTEST', 2, 'stop_loss', 'failed', '{"status":"rejected"}'::jsonb) THEN RAISE EXCEPTION 'duplicate idempotency accepted'; END IF;

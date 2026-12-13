@@ -301,17 +301,20 @@ export class AutonomousPositionManager {
 
   async stop(): Promise<void> {
     this.stopped = true;
-    for (const [key, state] of this.managed) {
-      state.watchdog.stop();
-      if (state.lease) await this.store.release(key, this.workerId, state.lease.token);
-      state.lease = null;
-    }
+    // Flush before releasing the lease. After release the store still requires
+    // a fence (leaseRequired) but has no live grant, so a post-release flush
+    // would reject every queued write and lose state on restart.
     try {
       await this.store.flush();
     } catch (error) {
       this.halted = true;
       for (const state of this.managed.values()) state.engine.killSwitch(true);
       this.pendingAdoptionFailures.push(`FLUSH_FAILED:${DurableStateStore.safeReason(error)}`);
+    }
+    for (const [key, state] of this.managed) {
+      state.watchdog.stop();
+      if (state.lease) await this.store.release(key, this.workerId, state.lease.token);
+      state.lease = null;
     }
   }
 

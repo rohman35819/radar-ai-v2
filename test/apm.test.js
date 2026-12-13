@@ -442,3 +442,23 @@ test('APM-29: flush and dead-letter failures stay fail-closed and are reported',
   await env.manager.stop();
   assert.equal(env.manager.status()[0].health, 'halted');
 });
+
+test('APM-30: stop flushes fenced writes before releasing the lease', async () => {
+  const calls = [];
+  class OrderedStore extends fx.MemoryLeaseStore {
+    async flush() { calls.push('flush'); return super.flush(); }
+    async release(...args) { calls.push('release'); return super.release(...args); }
+  }
+  const store = new OrderedStore(() => fx.NOW_MS);
+  const env = await fx.setup({ store });
+  await env.manager.discover();
+  await env.manager.adopt();
+  await env.manager.cycle();
+  calls.length = 0;
+
+  await env.manager.stop();
+
+  assert.equal(calls[0], 'flush', 'pending state must be persisted while the lease is still fenced');
+  assert.ok(calls.includes('release'), 'the lease must still be released on a clean stop');
+  assert.equal(env.manager.status()[0].leased, false);
+});

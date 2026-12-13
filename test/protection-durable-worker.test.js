@@ -301,3 +301,44 @@ test('DUR-10: queued write from an expired lease cannot downgrade to unfenced CA
   assert.equal(JSON.parse(executor.rows.get(key).json).kill_switch, record.kill_switch,
     'authoritative checkpoint must remain unchanged');
 });
+
+test('DUR-11: a worker that failed to claim cannot downgrade to unfenced CAS', async () => {
+  const lib = await fx.load();
+  const key = 'BTCUSDT|LONG|one-way';
+  const record = (await fx.setup()).engine.getState();
+  const executor = fakeExecutor();
+  await executor.query('SELECT radar_protection.initialize_state($1,$2::jsonb)',
+    [key, JSON.stringify(record)]);
+
+  const owner = new lib.SqlProtectionStore(executor);
+  await owner.load(key);
+  assert.ok(await owner.claim(key, 'owner', 60, fx.NOW_MS));
+
+  const rival = new lib.SqlProtectionStore(executor);
+  await rival.load(key);
+  assert.equal(await rival.claim(key, 'rival', 60, fx.NOW_MS), null,
+    'a live lease must reject the rival claim');
+  rival.write(key, JSON.stringify({ ...record, kill_switch: false }));
+  await assert.rejects(rival.flush(), /LEASE_FENCE_REQUIRED/);
+  assert.equal(executor.rows.get(key).revision, 0,
+    'a non-owner must never persist through the legacy CAS-only path');
+  assert.equal(JSON.parse(executor.rows.get(key).json).kill_switch, record.kill_switch,
+    'the live owner checkpoint must remain intact');
+});
+
+test('DUR-12: save_state re-validates the fence inside the atomic UPDATE', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const sql = fs.readFileSync(path.join(__dirname, '..', 'db', 'migrations',
+    '004_protection_durable_state.sql'), 'utf8');
+  const start = sql.indexOf('CREATE OR REPLACE FUNCTION radar_protection.save_state(');
+  const end = sql.indexOf('CREATE OR REPLACE FUNCTION radar_protection.claim_position(', start);
+  assert.ok(start >= 0 && end > start, 'save_state function must be present');
+  const body = sql.slice(start, end);
+  const update = body.slice(body.indexOf('UPDATE radar_protection.positions'));
+  const where = update.slice(update.indexOf('WHERE position_key'));
+  assert.match(where, /lease_owner = p_worker/, 'owner must be re-checked in the UPDATE');
+  assert.match(where, /fencing_token = p_fencing_token/, 'token must be re-checked in the UPDATE');
+  assert.match(where, /lease_expires_at > now\(\)/, 'expiry must be re-checked in the UPDATE');
+  assert.match(where, /p_worker IS NULL/, 'legacy three-argument callers keep CAS-only semantics');
+});

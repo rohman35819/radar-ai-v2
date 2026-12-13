@@ -124,6 +124,10 @@ BEGIN
        AND fencing_token=p_fencing_token AND lease_expires_at>now()) THEN
     RETURN NULL;
   END IF;
+  -- The fence must be part of the UPDATE predicate, not only the pre-check
+  -- above. Under READ COMMITTED a concurrent claim can rotate the token and
+  -- owner between the pre-check and this statement; re-validating in the same
+  -- UPDATE makes a stale worker's compare-and-swap fail atomically.
   UPDATE radar_protection.positions
      SET state = p_state,
          revision = revision + 1,
@@ -135,6 +139,12 @@ BEGIN
            THEN (p_state->>'last_heartbeat_at')::timestamptz ELSE heartbeat_at END,
          updated_at = now()
    WHERE position_key = p_key AND revision = p_expected_revision
+     AND (
+       p_worker IS NULL
+       OR (lease_owner = p_worker
+           AND fencing_token = p_fencing_token
+           AND lease_expires_at > now())
+     )
   RETURNING revision INTO v_revision;
   RETURN v_revision;
 END;

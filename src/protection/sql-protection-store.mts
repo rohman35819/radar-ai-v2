@@ -160,12 +160,16 @@ export class SqlProtectionStore implements StorageAdapter {
   get pending_writes(): number { return this.pending.length; }
 
   async claim(key: string, worker: string, leaseSeconds: number, nowMs: number): Promise<LeaseGrant | null> {
+    // Mark the key as lease-required before the claim. If a live owner wins the
+    // race and claim_position returns NULL, this store must never downgrade a
+    // queued write to the unfenced three-argument CAS path: that would let a
+    // non-owner overwrite the live owner's state with a matching revision.
+    this.leaseRequired.add(key);
     const rows = await this.executor.query(
       'SELECT radar_protection.claim_position($1, $2, $3) AS fencing_token', [key, worker, leaseSeconds]);
     const token = rows[0]?.fencing_token;
     if (token === null || token === undefined) return null;
     this.lease.set(key, { worker, token: Number(token) });
-    this.leaseRequired.add(key);
     return { token: Number(token), worker, key, expires_at_ms: nowMs + leaseSeconds * 1000 };
   }
 
