@@ -5309,6 +5309,13 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Remaining gates: rerun exact-head CI after this documentation-only follow-up; record independent Division 01/05 review status honestly; only merge code to `develop` after current-head checks and mergeability are reconfirmed. Production migration/Edge deployment remains a separate BOS approval gate. The deployed Quant Agent tick-size/candle-history drift must be corrected by an approved deployment before live production ledger acceptance can be claimed.
 - NEXT: verify the documentation follow-up's exact-head test/security runs, then finalize PR #393 for the `develop` integration path. Keep production migration 0021 and Edge deployments untouched.
 
+
+## 274. PR #401 HEARTBEAT/COMMIT RACE FOLLOW-UP (13 DECEMBER 2026)
+
+- Existing PR #401 added a 30-second fenced lease heartbeat for long-running Edge worker tasks. Audit found a race: `nexus_commit_paper_cycle` atomically finalizes the task (`status='succeeded'`), so a heartbeat still in flight at that moment is rejected by `nexus_heartbeat_task` (which requires `status='running'`). The original code checked `stopLeaseHeartbeat()` after the commit, so a successful durable cycle could be reported as `task_lease_lost_after_effect` (409).
+- Fix: stop and await the heartbeat before the fenced commit. The last successful heartbeat leaves a full 90-second lease for the commit; no heartbeat can be in flight after finalization. The paper-cycle source test was updated to assert this ordering and to reject any heartbeat check after the commit.
+- Evidence: `nexus-agent-runtime-heartbeat` 4/4; full `npm test` 732/732. Exact-head CI to be attached after push. No runtime control, capability, Kill Switch, autonomy-stage, Paper/live trading, deployment, secret or paid-resource change. Rp0 unchanged. Review provenance: lead self-review; manual Divisi 01/05 review not performed (temporary override).
+- NEXT: exact-head CI for the updated PR #401 head, then close obstacle A and move to Paper Trading (PR #403) verification.
 ## 271. PR #396 ROOT-CAUSE REPORT AND MERGE BLOCKERS — 10 DECEMBER 2026
 
 - Delay root cause: the code was complete and green at earlier heads, but PR #396 was left as a Draft across several documentation-only commits (§267–269) without re-running exact-head CI after each head change. After PR #393 merged, the branch also became conflicted in `RADAR_AI_MASTER_CONTEXT.md` only; no source-code conflict existed. The delay was integration/documentation discipline, not a failed persistence algorithm.
