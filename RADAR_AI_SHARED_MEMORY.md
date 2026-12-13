@@ -256,6 +256,8 @@
 - Evidence: 16/16 targeted + 774/774 full Node tests, disposable PostgreSQL migration+smoke PASS, strict TS clean; exact-head CI PASS on `fb44faf4`, Gitleaks/Trivy/bundle/branch policy PASS. PR #407 MERGED to develop `e8a0ee46`; post-merge develop CI success. No production apply/deploy, worker flag, exchange order, live trading, withdrawal, Kill Switch or autonomy-stage change.
 - Blocker: no Rust/Cargo lane in repo; port from Node/TypeScript needs a separate BOS architecture decision. NEXT: exact-head CI + PR disposition; then optional `radar_market` provenance for public price ticks.
 
+## 14 Dec 2026 — ICT cycle evidence via public proxy (code only)
+- `scripts/quant-universe-cycle-evidence.mjs` accepts optional `RADAR_TEST_BINANCE_PROXY`: real futures klines via existing allowlisted proxy + real public spot 24h volume, explicitly labelled as mixed source; thresholds unchanged. Disposable PG chain 62/62, cycle PASS 1 scan/5 candidates/5 results, 2 SIGNAL_READY, 3 NO_SIGNAL; cycle-evidence tests 3/3. No activation/deploy/order; Rp0 unchanged. NEXT: Quant→Risk→Proposal→Paper on the same DB.
 ## 14 Dec 2026 — PM price provenance bridge (code only)
 - Lanjutan PR #407: `ProvenancePriceSource` menandatangani tick publik Binance sebagai `market-observation.v1`, menulis ke `radar_market.market_observations` via additive migration `006_...` + smoke sebelum tick dipakai Position Manager. Checksum/freshness/DB failure → tick dibuang.
 - Evidence: 5/5 targeted (PM-17…PM-21), 782/782 full Node tests, PostgreSQL 006 smoke PASS, strict TS clean. Exact-head CI PASS pada `dce854f8`; PR #410 MERGED ke develop `29ce190e`. Production apply/deploy/worker flag/live/withdraw tetap OFF; port Rust masih butuh keputusan arsitektur BOS.

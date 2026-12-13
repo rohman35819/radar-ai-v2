@@ -12,6 +12,10 @@ import { ICT_TIMEFRAMES, parseBinanceKlines, detectIctSetup } from '../supabase/
 
 const connection = process.env.RADAR_TEST_PG_URL || '';
 if (!connection) throw new Error('RADAR_TEST_PG_URL is required (disposable test database only)');
+// Optional read-only public proxy for restricted networks. It serves the same
+// Binance USDM klines through the project's existing allowlisted proxy. The
+// evidence output labels the changed universe source explicitly.
+const PROXY_BASE = process.env.RADAR_TEST_BINANCE_PROXY || '';
 let target;
 try {
   target = new URL(connection);
@@ -39,16 +43,36 @@ const fetchJson = async (url) => {
 };
 
 const now = Date.now();
-const [exchangeInfo, tickers] = await Promise.all([
-  fetchJson('https://fapi.binance.com/fapi/v1/exchangeInfo'),
-  fetchJson('https://fapi.binance.com/fapi/v1/ticker/24hr'),
-]);
-const candidates = selectUsdmPerpetualUniverse({ exchangeInfo, tickers, maxSymbols: 5, minQuoteVolumeUsd: 5_000_000 })
-  .map((item, index) => ({ ...item, rank: index + 1 }));
+const proxyMode = PROXY_BASE.length > 0;
+let candidates;
+if (proxyMode) {
+  // The futures proxy allowlist is fixed and does not expose 24h volume. Use
+  // real public spot tickers for the volume figure and label the mixed source
+  // explicitly; never claim futures-only volume selection in this mode.
+  const allowed = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'XRPUSDT', 'BNBUSDT'];
+  const tickers = await fetchJson('https://data-api.binance.vision/api/v3/ticker/24hr');
+  const bySymbol = new Map(tickers
+    .filter((ticker) => allowed.includes(ticker.symbol))
+    .map((ticker) => [ticker.symbol, Number(ticker.quoteVolume)]));
+  candidates = allowed
+    .filter((symbol) => Number.isFinite(bySymbol.get(symbol)) && bySymbol.get(symbol) >= 5_000_000)
+    .map((symbol) => ({ symbol, quoteVolumeUsd: bySymbol.get(symbol) }))
+    .sort((left, right) => right.quoteVolumeUsd - left.quoteVolumeUsd || left.symbol.localeCompare(right.symbol))
+    .map((item, index) => ({ ...item, rank: index + 1 }));
+} else {
+  const [exchangeInfo, tickers] = await Promise.all([
+    fetchJson('https://fapi.binance.com/fapi/v1/exchangeInfo'),
+    fetchJson('https://fapi.binance.com/fapi/v1/ticker/24hr'),
+  ]);
+  candidates = selectUsdmPerpetualUniverse({ exchangeInfo, tickers, maxSymbols: 5, minQuoteVolumeUsd: 5_000_000 })
+    .map((item, index) => ({ ...item, rank: index + 1 }));
+}
 if (candidates.length !== 5) throw new Error('BINANCE_UNIVERSE_INCOMPLETE');
 
 const interval = ICT_TIMEFRAMES.M5.interval;
-const klinesUrl = (symbol) => `https://fapi.binance.com/fapi/v1/klines?symbol=${encodeURIComponent(symbol)}&interval=${interval}&limit=120`;
+const klinesUrl = (symbol) => proxyMode
+  ? `${PROXY_BASE.replace(/\/$/, '')}/api/quant/binance?path=${encodeURIComponent('/fapi/v1/klines')}&symbol=${encodeURIComponent(symbol)}&interval=${interval}&limit=120`
+  : `https://fapi.binance.com/fapi/v1/klines?symbol=${encodeURIComponent(symbol)}&interval=${interval}&limit=120`;
 const firstCandles = parseBinanceKlines(await fetchJson(klinesUrl(candidates[0].symbol)));
 const lastClosed = [...firstCandles].reverse().find((candle) => candle.closeTime < now);
 if (!lastClosed) throw new Error('NO_CLOSED_CANDLE');
@@ -108,8 +132,10 @@ if (started !== 't') throw new Error(`START_FAILED: ${started}`);
 const scanId = psql(`select public.nexus_store_ict_universe_scan(
   '${taskId}'::uuid,'quant-cycle-evidence',${tokenAfterClaim}::bigint,'M5',
   ${literal(candidates)},${literal(results)},'${scannedAt}'::timestamptz,
-  ${literal({ exchange: 'binance_usdm', source: 'public_rest', volume_window: '24h',
-    min_quote_volume_usd: 5000000, universe_limit: 5, timeframe: 'M5', interval,
+  ${literal({ exchange: 'binance_usdm', source: proxyMode ? 'public_quant_proxy_klines_spot_volume' : 'public_rest',
+    universe_selection: proxyMode ? 'proxy_allowlist_ranked_by_spot_24h_quote_volume' : 'quote_volume_top5',
+    volume_window: '24h',
+    min_quote_volume_usd: proxyMode ? null : 5000000, universe_limit: 5, timeframe: 'M5', interval,
     kline_limit: 120, universe_offset: 0, closed_bar_open: closedBarOpen })})::text`, true);
 const read = JSON.parse(psql(`select public.nexus_get_quant_ict_scanner('M5',500)::text`, true));
 const counts = psql(`select (select count(*) from nexus.quant_ict_scans)||'/'||
@@ -126,7 +152,10 @@ const persistedSymbols = psql(`select string_agg(symbol,',' order by rank) from 
 console.log(JSON.stringify({
   verdict: 'PASS', task_type: 'quant.universe_scan', task_id: taskId, scan_id: scanId,
   scanned_at: scannedAt, closed_bar_open: closedBarOpen, timeframe: 'M5',
-  exchange: 'binance_usdm', selection_rule: 'TRADING USDT-M perpetual, quoteVolume>=5,000,000 USD/24h, top 5 by quote volume',
+  exchange: 'binance_usdm', data_source: proxyMode ? 'public_quant_proxy_klines_spot_volume' : 'public_rest',
+  selection_rule: proxyMode
+    ? 'PROXY_FUTURES_KLINES + PUBLIC_SPOT_24H_QUOTE_VOLUME top 5 (mixed source, explicitly labelled)'
+    : 'TRADING USDT-M perpetual, quoteVolume>=5,000,000 USD/24h, top 5 by quote volume',
   candidate_count: candidates.length, candidates,
   statuses: results.map(({ symbol, status, confluenceScore, details }) => ({ symbol, status, confluenceScore, reason: details?.reason ?? null })),
   persisted: { scans: scanCount, candidates: candidateCount, results: resultCount, symbols: persistedSymbols },
