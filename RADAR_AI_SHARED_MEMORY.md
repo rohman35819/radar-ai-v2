@@ -121,3 +121,6 @@
 ## 9 Dec 2026 — Batch48 merged to develop (code only)
 - PR #390 MERGED as `c103077f19a9a54d3c188572c0b17516d464d042`; exact-head CI 712/712 + TS/Deno/Python/PG/scientific/security/bundle all PASS. Registry 200, coverage 176/228, 52 remain.
 - Batch49 next; no deploy/order/withdrawal/paid/main merge.
+
+## 13 Dec 2026 — PR #401 heartbeat ordering fix (code only)
+- Stop/await the 30s fenced lease heartbeat before the paper commit finalizes the task; prevents an in-flight heartbeat from converting a successful cycle into a 409 lease-loss response. Test 4/4, npm 732/732. Exact-head CI pending. No activation or deploy.

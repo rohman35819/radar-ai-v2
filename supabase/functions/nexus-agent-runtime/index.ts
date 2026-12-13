@@ -336,6 +336,20 @@ Deno.serve(async (req: Request) => {
           provenance_ref: signal.source_task_id,
           status: "recorded",
         };
+        // Stop the periodic renewal before the fenced commit finalizes the
+        // task. nexus_commit_paper_cycle sets status='succeeded', so a heartbeat
+        // that is still in flight when the commit lands is guaranteed to be
+        // rejected; checking afterwards would report a successful commit as a
+        // lost lease. The last successful heartbeat still leaves a full lease
+        // window for the commit itself.
+        if (!await stopLeaseHeartbeat()) {
+          try {
+            await recordTick(worker, invocation, "lease_lost", task.id, "lease_lost_before_paper_commit");
+          } catch {
+            // A missing audit write must never allow a stale worker to commit.
+          }
+          return response({ error: "task_lease_lost_before_effect", task_id: task.id }, 409);
+        }
         const { data: committed, error: commitError } = await db.rpc("nexus_commit_paper_cycle", {
           p_task_id: task.id,
           p_worker: worker,
@@ -351,14 +365,6 @@ Deno.serve(async (req: Request) => {
         }
         const revision = (committed as Record<string, unknown>).revision;
         const committedDetail = "paper.cycle:" + String(revision ?? "replayed");
-        if (!await stopLeaseHeartbeat()) {
-          try {
-            await recordTick(worker, invocation, "lease_lost", task.id, "lease_lost_after_paper_commit");
-          } catch {
-            // The committed paper effect remains durable; never finalize a stale lease.
-          }
-          return response({ error: "task_lease_lost_after_effect", task_id: task.id }, 409);
-        }
         try {
           await recordTick(worker, invocation, "succeeded", task.id, committedDetail);
         } catch {

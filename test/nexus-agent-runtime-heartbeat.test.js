@@ -35,13 +35,18 @@ test('worker stops and awaits periodic renewal before final fenced task completi
   assert.match(stopSection, /task_lease_lost_during_execution/);
 });
 
-test('paper-cycle early return also stops heartbeat and rejects a lost lease', () => {
-  const paper = source.indexOf('const committedDetail = "paper.cycle:"');
-  const paperError = source.indexOf('task_lease_lost_after_effect', paper);
-  assert.ok(paper >= 0 && paperError > paper);
-  const section = source.slice(paper, paperError + 'task_lease_lost_after_effect'.length);
-  assert.match(section, /await stopLeaseHeartbeat\(\)/);
-  assert.match(section, /task_lease_lost_after_effect/);
+test('paper-cycle stops the heartbeat before the fenced commit finalizes the task', () => {
+  const paper = source.indexOf('if (result.status === "no_action" || !result.fill)');
+  const stop = source.indexOf('if (!await stopLeaseHeartbeat())', paper);
+  const commit = source.indexOf('db.rpc("nexus_commit_paper_cycle"', paper);
+  const committedDetail = source.indexOf('const committedDetail = "paper.cycle:"', paper);
+  assert.ok(paper >= 0 && stop > paper && commit > stop && committedDetail > commit,
+    'heartbeat must stop before the commit that finalizes the task');
+  const section = source.slice(stop, commit);
+  assert.match(section, /lease_lost_before_paper_commit/);
+  assert.match(section, /task_lease_lost_before_effect/);
+  assert.doesNotMatch(source.slice(commit, committedDetail), /stopLeaseHeartbeat\(\)/,
+    'a heartbeat check after finalization would reject a successful commit');
 });
 
 test('lease heartbeat does not broaden runtime controls or trading permissions', () => {
