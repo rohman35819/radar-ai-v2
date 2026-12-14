@@ -22,6 +22,7 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const imp = (rel) => import(new URL(rel, `file://${ROOT}/`).href);
 
 const { createDefaultEngine } = await imp('src/quant/quantEngine.ts');
+const { selectExternalBenchmark } = await imp('src/quant/benchmark-input.mts');
 const { PAPER_MVP_CONFIG, requirePaperMvpConfig } = await imp('src/paper/mvp-config.mts');
 const { createPaperDurableStore } = await imp('src/paper/durable-store.mts');
 const { PaperTaskRunner } = await imp('src/paper/task-runner.mts');
@@ -105,6 +106,8 @@ async function scanPublic() {
     const { btc, eth, interval } = data;
     for (const symbol of SYMBOLS) {
       if (btc.length < 120 || eth.length < 120) continue;
+      const benchmark = selectExternalBenchmark({ symbol, series: { BTCUSDT: btc, ETHUSDT: eth } });
+      if (!benchmark) continue;
       const engine = createDefaultEngine();
       const series = symbol === 'BTCUSDT' ? btc : eth;
       let maxAbsScore = 0;
@@ -116,11 +119,10 @@ async function scanPublic() {
         const slice = series.slice(0, i);
         const dirs = last?.formulas?.filter((f) => f.role === 'SIGNAL' || f.role === 'RET') ?? [];
         last = engine.evaluateAll({
-          symbol, timeframe: tf, candles: slice, benchmarkCandles: eth.slice(0, Math.min(i, eth.length)),
-          peerCandles: {
-            BTCUSDT: btc.slice(0, Math.min(i, btc.length)),
-            ETHUSDT: eth.slice(0, Math.min(i, eth.length)),
-          },
+          symbol, timeframe: tf, candles: slice,
+          benchmarkCandles: benchmark.benchmarkCandles.slice(0, Math.min(i, benchmark.benchmarkCandles.length)),
+          peerCandles: Object.fromEntries(Object.entries(benchmark.peerCandles)
+            .map(([peer, values]) => [peer, values.slice(0, Math.min(i, values.length))])),
           ticker: point.marketData.ticker, orderBook: point.marketData.orderBook,
           now: point.snapshot.evaluatedAt,
         });

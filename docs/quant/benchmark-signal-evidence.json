@@ -1,0 +1,120 @@
+{
+  "schema_version": "quant-benchmark-signal-evidence.v1",
+  "generated_at": "2026-12-14T09:07:39.641Z",
+  "data_kind": "public_api_ohlcv_fixtures_sha256_verified",
+  "thresholds": {
+    "signal_threshold": 0.65,
+    "minimum_risk_filter": 0.6,
+    "warmup_bars": 20
+  },
+  "limitations": [
+    "OHLCV fixture replay: no historical order book or exchangeInfo; ticker/depth are label-only fixtures",
+    "No live signal or order; simulated evaluation time is the fixture last closed bar",
+    "Win rate / profit factor / expectancy are undefined: zero real signals on these fixtures"
+  ],
+  "safety": {
+    "proposal_only": true,
+    "paper_only": true,
+    "live_trading": false,
+    "withdraw": false,
+    "orders_created": false
+  },
+  "results": [
+    {
+      "symbol": "BTCUSDT",
+      "fixture": "fixtures/btcusdt_5m_public.csv",
+      "simulated_now": "2026-11-30T16:10:00.000Z",
+      "ict": {
+        "status": "SIGNAL_READY",
+        "score": 55,
+        "bias": "BULLISH"
+      },
+      "before_self": {
+        "label": "before_self",
+        "benchmark_symbol": "BTCUSDT",
+        "composite_alpha_score": 0.107923,
+        "direction": "NEUTRAL",
+        "risk_filter_strength": 0.525746,
+        "evaluated_count": 148,
+        "formula_count": 200,
+        "zero_pinned_correlation_filters": [
+          "rolling_correlation_risk_filter",
+          "spearman_rank_correlation_risk_filter",
+          "kendall_tau_correlation_risk_filter",
+          "distance_correlation_risk_filter",
+          "mutual_information_risk_filter",
+          "lead_lag_correlation_risk_filter"
+        ],
+        "signal_state": "NO_SIGNAL",
+        "blockers": [
+          "DIRECTION_NOT_CONFIRMED",
+          "RISK_FILTER_REJECTED"
+        ]
+      },
+      "after_external": {
+        "label": "after_external",
+        "benchmark_symbol": "ETHUSDT",
+        "composite_alpha_score": 0.101903,
+        "direction": "NEUTRAL",
+        "risk_filter_strength": 0.524861,
+        "evaluated_count": 148,
+        "formula_count": 200,
+        "zero_pinned_correlation_filters": [],
+        "signal_state": "NO_SIGNAL",
+        "blockers": [
+          "DIRECTION_NOT_CONFIRMED",
+          "RISK_FILTER_REJECTED"
+        ]
+      }
+    },
+    {
+      "symbol": "ETHUSDT",
+      "fixture": "fixtures/ethusdt_5m_public.csv",
+      "simulated_now": "2026-11-30T16:10:00.000Z",
+      "ict": {
+        "status": "NO_SIGNAL",
+        "score": 0,
+        "bias": "NEUTRAL"
+      },
+      "before_self": {
+        "label": "before_self",
+        "benchmark_symbol": "ETHUSDT",
+        "composite_alpha_score": 0.076977,
+        "direction": "NEUTRAL",
+        "risk_filter_strength": 0.523073,
+        "evaluated_count": 144,
+        "formula_count": 200,
+        "zero_pinned_correlation_filters": [
+          "rolling_correlation_risk_filter",
+          "spearman_rank_correlation_risk_filter",
+          "kendall_tau_correlation_risk_filter",
+          "distance_correlation_risk_filter",
+          "mutual_information_risk_filter",
+          "lead_lag_correlation_risk_filter"
+        ],
+        "signal_state": "NO_SIGNAL",
+        "blockers": [
+          "DIRECTION_NOT_CONFIRMED",
+          "RISK_FILTER_REJECTED",
+          "ORDERBOOK_LIQUIDITY_REJECTED"
+        ]
+      },
+      "after_external": {
+        "label": "after_external",
+        "benchmark_symbol": "BTCUSDT",
+        "composite_alpha_score": 0.083762,
+        "direction": "NEUTRAL",
+        "risk_filter_strength": 0.517776,
+        "evaluated_count": 148,
+        "formula_count": 200,
+        "zero_pinned_correlation_filters": [],
+        "signal_state": "NO_SIGNAL",
+        "blockers": [
+          "DIRECTION_NOT_CONFIRMED",
+          "RISK_FILTER_REJECTED",
+          "ORDERBOOK_LIQUIDITY_REJECTED"
+        ]
+      }
+    }
+  ]
+}
