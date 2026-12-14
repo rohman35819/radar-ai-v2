@@ -55,7 +55,14 @@ W1. Akibatnya sinyal W1 tidak pernah bisa dinilai Quant.
   ditambahkan segera setelah smoke 0021.
 
 Verifikasi lokal: `npm test` 804/804, strict TypeScript 5.9.3 clean, `cargo test`
-4/4, parity Rust↔TS 2/2, W1 4/4.
+4/4, parity Rust↔TS 2/2, W1 4/4. Exact-head CI pada commit
+`13475c230a24020165920936811852132817070a`: [tests 49274522491](https://github.com/rohman35819/radar-ai-v2/actions/runs/49274522491),
+[security 49274522492](https://github.com/rohman35819/radar-ai-v2/actions/runs/49274522492),
+[Rust parity 49274522553](https://github.com/rohman35819/radar-ai-v2/actions/runs/49274522553),
+[bundle 49274522487](https://github.com/rohman35819/radar-ai-v2/actions/runs/49274522487) — semua SUCCESS.
+Bot CI sebelumnya menambah commit bundle `bb5f0929`; PR-event runs pada commit itu
+berstatus `action_required` (approval workflow), bukan kegagalan test, sehingga CI
+diulang pada head akhir.
 
 ## 3. Hambatan yang tetap
 
