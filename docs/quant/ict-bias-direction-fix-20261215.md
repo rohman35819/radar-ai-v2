@@ -69,6 +69,13 @@ adapter test now covers the database vocabulary.
 Local verification: targeted 6/6; full `npm test` 810/810; strict TypeScript
 (5.9.3) clean.
 
+Integration: PR #420 merged to `develop` as squash commit
+`6171c84528eb842624e5b86dae8bc975faac0324` from exact head `0eca2483e612e1e1a71090921d6c7ac1920cc0a8`.
+Exact-head CI: tests 49408207510 / 49408247277 SUCCESS, security 49408247442
+SUCCESS, branch-source policy SUCCESS. Post-merge develop: tests 49408729941 and
+security 49408730077 SUCCESS. No deployment, migration apply, Hostless/LIVE
+claim, order or withdrawal followed from the merge.
+
 ## 4. Market-data validation (unchanged gates)
 
 `node scripts/paper-mvp.mjs --mode=scan` on fresh public Binance spot klines
