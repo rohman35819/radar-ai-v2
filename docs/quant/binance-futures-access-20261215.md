@@ -80,6 +80,14 @@ Local: `cargo test --offline` 5/5; `node --test` proxy + access 10/10 pass,
 endpoints, 429-then-200 retry without fabricated data, and rejection of
 malformed / stale / duplicate payloads with explicit reason codes.
 
+Integration: PR #422 merged to `develop` as squash commit
+`a924610ccc5bf6dfea1e3fff8d1cc31f8fcfb9f8` from exact head
+`e028a5916391daa8def414702ec8c17a2245a1ca`. Exact-head CI: tests 49420146897
+(816/816), security 49420147530, Rust parity 49420147429, bundle 49420106012 —
+all SUCCESS. Post-merge develop runs 49420417111 / 49420417373 / 49420417077
+SUCCESS. No Hostless deploy, migration apply, Hostless/LIVE claim, order or
+withdrawal followed from the merge.
+
 Live from the deployed worker proxy with
 `RADAR_BINANCE_FUTURES_LIVE=1 RADAR_BINANCE_FUTURES_BASE=<configured base>`:
 BF-01…BF-05 all pass (5/5). The Rust client fetched real BTCUSDT klines,
