@@ -1,3 +1,5 @@
+import { ictBiasToDirection } from './ict-direction.mts';
+
 /**
  * Adapter from the existing ICT → Quant → Proposal ledger to the paper MVP.
  *
@@ -71,9 +73,9 @@ export function normaliseProposalFile(value: unknown): NormalisedProposal {
   }
   const plan = value.trade_plan;
   if (!isRecord(plan)) return { ok: false, reasons: ['TRADE_PLAN_MISSING'] };
-  const rawDirection = value.ict_bias ?? plan.side ?? plan.direction;
-  const direction = String(rawDirection).toUpperCase();
-  if (direction !== 'LONG' && direction !== 'SHORT') return { ok: false, reasons: ['TRADE_PLAN_DIRECTION_INVALID'] };
+  const direction = ictBiasToDirection(value.ict_bias) ?? ictBiasToDirection(plan.side)
+    ?? ictBiasToDirection(plan.direction);
+  if (!direction) return { ok: false, reasons: ['TRADE_PLAN_DIRECTION_INVALID'] };
   const symbol = String(value.symbol ?? plan.symbol ?? '').toUpperCase();
   if (!/^[A-Z0-9]{5,20}$/.test(symbol)) return { ok: false, reasons: ['TRADE_PLAN_SYMBOL_INVALID'] };
   const prices = [plan.reference_entry, plan.stop_loss, plan.tp1, plan.tp2, plan.tp3];

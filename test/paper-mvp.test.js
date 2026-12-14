@@ -281,7 +281,7 @@ test('integration: runnable drill produces a balanced ledger and virtual balance
 test('ICT→Quant proposal adapter: only ACCEPTED decisions with valid plans pass', async () => {
   const { source, config, staged } = await modules();
   const decision = {
-    decision_status: 'ACCEPTED', reason_codes: [], ict_bias: 'SHORT', symbol: 'ETHUSDT',
+    decision_status: 'ACCEPTED', reason_codes: [], ict_bias: 'BEARISH', symbol: 'ETHUSDT',
     timeframe: 'H1', ict_closed_candle_at: new Date(NOW).toISOString(),
     idempotency_key: 'ict-quant-decision-1',
     quant_result: { safety: { orders_created: false, live_trading: false, withdrawal: false },
