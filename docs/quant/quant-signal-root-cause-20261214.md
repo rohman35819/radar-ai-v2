@@ -96,7 +96,11 @@ Fresh-data ICT scan and paper drills (separate runtime checks):
   migration remains a BOS architecture decision. New helper parity is asserted
   between the browser and Edge selectors instead of silently deleting old code.
 
-## 5. Next actionable task
+## 5. CI evidence
+
+Exact-head CI at commit `a5f144387f6443e130a692cc628d19be238f55f7`: RADAR AI tests run [49251627749](https://github.com/rohman35819/radar-ai-v2/actions/runs/49251627749) SUCCESS, security scans [49251627859](https://github.com/rohman35819/radar-ai-v2/actions/runs/49251627859) SUCCESS, browser bundle [49251628103](https://github.com/rohman35819/radar-ai-v2/actions/runs/49251628103) SUCCESS, branch-source policy SUCCESS. Local `npm test` 798/798, strict TypeScript 5.9.3 clean. PR #416 is OPEN to `develop`; a documentation-only head change must be rechecked on its own exact SHA.
+
+## 6. Next actionable task
 
 With BOS approval, deploy the corrected Quant Agent + an approved migration
 0021/Edge worker and let a fresh ICT SIGNAL_READY produce a genuinely ACCEPTED
