@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { createDefaultEngine, TIMEFRAME_META, type Candle, type TimeframeId, type BookTicker, type OrderBook } from "./quant/quantEngine.ts";
+import { selectExternalBenchmark } from "./quant/benchmark-input.mts";
 import { buildQuantSignal } from "./signal.js";
 
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -110,6 +111,10 @@ Deno.serve(async (req: Request) => {
     const candles = parseCandles(targetRaw, intervalMs, now);
     const ticker = parseTicker(tickerRaw, symbol);
     const orderBook = parseOrderBook(depthRaw);
+    // Never compare a symbol with itself: self-correlation pins several RISK_FILTER
+    // formulas to zero and silently suppresses riskFilterStrength.
+    const benchmark = selectExternalBenchmark<Candle>({ symbol, series: { BTCUSDT: btc, ETHUSDT: eth } });
+    if (!benchmark) throw new Error("QUANT_EXTERNAL_BENCHMARK_UNAVAILABLE");
     const engine = createDefaultEngine();
     const { data: historyRow, error: historyLoadError } = await db.rpc("nexus_load_quant_formula_history", {
       p_symbol: symbol, p_timeframe: timeframe, p_engine_version: ENGINE_VERSION,
@@ -129,8 +134,9 @@ Deno.serve(async (req: Request) => {
     }
     const isNewSourceBar = !Number.isFinite(previousBarAsOf) || previousBarAsOf === 0 || sourceBarTime > previousBarAsOf;
     const snapshot = engine.evaluateAll({
-      symbol, timeframe: timeframe as TimeframeId, candles, benchmarkCandles: btc,
-      peerCandles: { BTCUSDT: btc, ETHUSDT: eth },
+      symbol, timeframe: timeframe as TimeframeId, candles,
+      benchmarkCandles: benchmark.benchmarkCandles,
+      peerCandles: benchmark.peerCandles,
       ticker, orderBook, now,
     }, { recordHistory: isNewSourceBar });
     if (isNewSourceBar) {
@@ -179,6 +185,7 @@ Deno.serve(async (req: Request) => {
       as_of: asOf, generated_at: asOf, source_bar_as_of: sourceBarAsOf, reference_price: referencePrice,
       market,
       source: "binance-usdm-public-rest",
+      benchmark: { symbol: benchmark.benchmarkSymbol, source: benchmark.source, self_excluded: benchmark.selfExcluded },
       tick_size: tickSize,
       signal,
       proposal: signal.trade_plan,
@@ -212,7 +219,7 @@ Deno.serve(async (req: Request) => {
     });
   } catch (error) {
     const code = error instanceof Error ? error.message : "QUANT_ANALYSIS_FAILED";
-    const known = new Set(["PUBLIC_MARKET_DATA_UNAVAILABLE","KLINE_SCHEMA_INVALID","KLINE_VALUE_INVALID","INSUFFICIENT_CLOSED_CANDLES","KLINE_INTERVAL_GAP","BOOK_TICKER_INVALID","ORDER_BOOK_INVALID","QUANT_HISTORY_LOAD_FAILED","QUANT_HISTORY_REVISION_INVALID","QUANT_HISTORY_SAVE_FAILED","QUANT_SOURCE_BAR_REGRESSION"]);
+    const known = new Set(["PUBLIC_MARKET_DATA_UNAVAILABLE","KLINE_SCHEMA_INVALID","KLINE_VALUE_INVALID","INSUFFICIENT_CLOSED_CANDLES","KLINE_INTERVAL_GAP","BOOK_TICKER_INVALID","ORDER_BOOK_INVALID","QUANT_EXTERNAL_BENCHMARK_UNAVAILABLE","QUANT_HISTORY_LOAD_FAILED","QUANT_HISTORY_REVISION_INVALID","QUANT_HISTORY_SAVE_FAILED","QUANT_SOURCE_BAR_REGRESSION"]);
     return reply({ error: known.has(code) ? code : "QUANT_ANALYSIS_FAILED" }, 503);
   }
 });

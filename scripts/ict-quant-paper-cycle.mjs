@@ -22,6 +22,10 @@ if (!['localhost', '127.0.0.1'].includes(target.hostname) || !/test/i.test(targe
   throw new Error('refusing non-disposable database');
 }
 
+// Keep in parity with the Edge Quant Agent CANDLE_FETCH_LIMIT (300). The old
+// 250-candle fetch made the two Batch42 SIZING formulas (257 raw returns)
+// structurally unavailable in this driver while registered in the engine.
+const CANDLE_FETCH_LIMIT = 300;
 const psql = (sql, tuplesOnly = false) => execFileSync('psql', [
   connection, '-X', '-q', '-v', 'ON_ERROR_STOP=1',
   ...(tuplesOnly ? ['-A', '-t'] : []), '-c', sql,
@@ -35,7 +39,7 @@ function fetchJson(url) {
     { encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 });
   try { return JSON.parse(text); } catch { throw new Error('PROXY_JSON_INVALID'); }
 }
-const klines = (symbol, interval, limit = 250) =>
+const klines = (symbol, interval, limit = CANDLE_FETCH_LIMIT) =>
   `${proxy}/api/quant/binance?path=${encodeURIComponent('/fapi/v1/klines')}&symbol=${symbol}&interval=${interval}&limit=${limit}`;
 const bookTicker = (symbol) =>
   `${proxy}/api/quant/binance?path=${encodeURIComponent('/fapi/v1/ticker/bookTicker')}&symbol=${symbol}`;
@@ -57,7 +61,7 @@ function parseCandles(payload, intervalMs, now) {
   for (let i = 1; i < result.length; i += 1) {
     if (result[i].openTime - result[i - 1].openTime !== intervalMs) throw new Error('KLINE_INTERVAL_GAP');
   }
-  return result.slice(-250);
+  return result.slice(-CANDLE_FETCH_LIMIT);
 }
 function parseTicker(payload, symbol) {
   if (!payload || typeof payload !== 'object') throw new Error('BOOK_TICKER_INVALID');
@@ -82,6 +86,7 @@ function parseOrderBook(payload) {
 }
 
 const { createDefaultEngine } = await import('../src/quant/quantEngine.ts');
+const { selectExternalBenchmark } = await import('../src/quant/benchmark-input.mts');
 const { buildQuantSignal } = await import('../supabase/functions/nexus-quant-agent/signal.js');
 const { PAPER_MVP_CONFIG, requirePaperMvpConfig } = await import('../src/paper/mvp-config.mts');
 const { sizeAcceptedDecision } = await import('../src/paper/decision-sizing.mts');
@@ -130,6 +135,8 @@ const eth = parseCandles(ethRaw, intervalMs, now);
 const candles = symbol === 'BTCUSDT' ? btc : symbol === 'ETHUSDT' ? eth : parseCandles(targetRaw, intervalMs, now);
 const ticker = parseTicker(tickerRaw, symbol);
 const orderBook = parseOrderBook(depthRaw);
+const benchmark = selectExternalBenchmark({ symbol, series: { BTCUSDT: btc, ETHUSDT: eth } });
+if (!benchmark) throw new Error('QUANT_EXTERNAL_BENCHMARK_UNAVAILABLE');
 
 const engine = createDefaultEngine();
 // Build rolling formula history from the real closed candles, exactly as the
@@ -137,13 +144,16 @@ const engine = createDefaultEngine();
 // The latest real book snapshot is reused for the warm-up bars (labelled below).
 for (let i = 120; i < candles.length; i += 1) {
   engine.evaluateAll({
-    symbol, timeframe: 'M5', candles: candles.slice(0, i + 1), benchmarkCandles: btc.slice(0, i + 1),
-    peerCandles: { BTCUSDT: btc.slice(0, i + 1), ETHUSDT: eth.slice(0, i + 1) }, ticker, orderBook, now,
+    symbol, timeframe: 'M5', candles: candles.slice(0, i + 1),
+    benchmarkCandles: benchmark.benchmarkCandles.slice(0, i + 1),
+    peerCandles: Object.fromEntries(Object.entries(benchmark.peerCandles)
+      .map(([peer, series]) => [peer, series.slice(0, i + 1)])),
+    ticker, orderBook, now,
   });
 }
 const snapshot = engine.evaluateAll({
-  symbol, timeframe: 'M5', candles, benchmarkCandles: btc,
-  peerCandles: { BTCUSDT: btc, ETHUSDT: eth }, ticker, orderBook, now,
+  symbol, timeframe: 'M5', candles, benchmarkCandles: benchmark.benchmarkCandles,
+  peerCandles: benchmark.peerCandles, ticker, orderBook, now,
 });
 // Binance USDM tick sizes for the two allowed proof symbols are fixed public
 // exchange metadata; the proxy does not expose exchangeInfo. Labelled as such.
@@ -185,6 +195,8 @@ if (proposal) await writeFile(path.join(dir, 'decision-proposal.json'), JSON.str
 await writeFile(path.join(dir, 'cycle-evidence.json'), JSON.stringify({
   task_id: taskId, symbol, ict_result_id: ictResultId, before_token: Number(beforeToken), claim_token: Number(token),
   data_source: 'public_quant_proxy', tick_size_source: 'binance_usdm_public_metadata_label',
+  benchmark: { symbol: benchmark.benchmarkSymbol, source: benchmark.source, self_excluded: benchmark.selfExcluded },
+  candle_fetch_limit: CANDLE_FETCH_LIMIT,
   signal_state: signal.signal_state, direction: signal.direction, blockers: signal.blockers,
   composite_alpha_score: snapshot.compositeAlphaScore, decision: decisionRow, proposal,
 }, null, 2));
