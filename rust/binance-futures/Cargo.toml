@@ -1,0 +1,13 @@
+[package]
+name = "binance-futures"
+version = "0.1.0"
+edition = "2021"
+description = "Std-only, fail-closed public Binance USD-M Futures data client for RADAR AI V2"
+
+[lib]
+name = "binance_futures"
+path = "src/lib.rs"
+
+[[bin]]
+name = "futures-probe"
+path = "src/main.rs"

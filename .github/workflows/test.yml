@@ -67,6 +67,18 @@ jobs:
       - run: npm test
       - name: Verify Quant signal and proposal contract directly
         run: node --test test/nexus-quant-signal.test.js test/nexus-quant-proposal-contract.test.js
+      - name: Rust Binance Futures client unit tests
+        run: cargo test --offline --manifest-path rust/binance-futures/Cargo.toml
+      - name: Binance Futures proxy contract and deterministic integration
+        run: node --test test/binance-futures-access.test.js test/quant-binance-proxy.test.js
+      - name: Binance Futures live worker-proxy probe (optional)
+        if: ${{ vars.RADAR_BINANCE_FUTURES_BASE != '' }}
+        env:
+          RADAR_BINANCE_FUTURES_BASE: ${{ vars.RADAR_BINANCE_FUTURES_BASE }}
+          RADAR_BINANCE_FUTURES_MODE: ${{ vars.RADAR_BINANCE_FUTURES_MODE }}
+          RADAR_BINANCE_FUTURES_LIVE: '1'
+          RADAR_BINANCE_TIMEOUT_SECS: '12'
+        run: node --test test/binance-futures-access.test.js
       - name: Set up Python for offline research tests
         uses: actions/setup-python@v6
         with:

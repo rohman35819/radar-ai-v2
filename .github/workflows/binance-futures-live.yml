@@ -1,0 +1,40 @@
+name: Binance Futures live probe
+
+# Opt-in live public-data probe. The proxy base URL is supplied at dispatch
+# time; no URL, token or secret is stored in this workflow or the repository.
+# Reads public USDM market data only. No order, withdrawal or deployment.
+
+on:
+  workflow_dispatch:
+    inputs:
+      proxy_base_url:
+        description: 'Allowlisted public Futures proxy base URL'
+        required: true
+        type: string
+      proxy_mode:
+        description: 'proxy or direct'
+        required: false
+        default: 'proxy'
+        type: choice
+        options:
+          - proxy
+          - direct
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Live public Futures fetch from this runner
+        env:
+          RADAR_BINANCE_FUTURES_BASE: ${{ inputs.proxy_base_url }}
+          RADAR_BINANCE_FUTURES_MODE: ${{ inputs.proxy_mode }}
+          RADAR_BINANCE_FUTURES_LIVE: '1'
+          RADAR_BINANCE_TIMEOUT_SECS: '12'
+        run: node --test test/binance-futures-access.test.js
