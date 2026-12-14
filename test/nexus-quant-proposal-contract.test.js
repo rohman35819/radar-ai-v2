@@ -10,7 +10,7 @@ test('Quant agent emits tick-size rounded proposal-only SL/TP from the fail-clos
   const agent = read('supabase/functions/nexus-quant-agent/index.ts');
   const signal = read('supabase/functions/nexus-quant-agent/signal.js');
   assert.match(agent, /import \{ buildQuantSignal \} from "\.\/signal\.js"/);
-  assert.match(agent, /\/exchangeInfo\?symbol=/);
+  assert.match(agent, /\/fapi\/v1\/exchangeInfo/);
   assert.match(agent, /const signal = buildQuantSignal\(\{[^\n]*tickSize/);
   assert.match(agent, /tick_size: tickSize/);
   assert.match(agent, /^\s+signal,$/m);

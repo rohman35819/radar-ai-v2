@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { createDefaultEngine, TIMEFRAME_META, type Candle, type TimeframeId, type BookTicker, type OrderBook } from "./quant/quantEngine.ts";
 import { selectExternalBenchmark } from "./quant/benchmark-input.mts";
+import { resolveFuturesSource, futuresUrl } from "./quant/futures-source.mts";
 import { buildQuantSignal } from "./signal.js";
 
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -19,10 +20,32 @@ const ALLOWED_TIMEFRAMES = new Set(["M5", "M15", "M30", "H1", "H4", "D1", "W1"])
 const CANDLE_FETCH_LIMIT = 300;
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
-async function fetchJson(url: string): Promise<unknown> {
-  const response = await fetch(url, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(12000) });
-  if (!response.ok) throw new Error("PUBLIC_MARKET_DATA_UNAVAILABLE");
-  return await response.json();
+const FUTURES_MAX_RETRIES = 2;
+
+/** Bounded retry with capped backoff; rate limits and server errors are logged by reason code. */
+async function fetchJson(url: string, endpoint: string): Promise<unknown> {
+  for (let attempt = 0; attempt <= FUTURES_MAX_RETRIES; attempt += 1) {
+    try {
+      const response = await fetch(url, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(12000) });
+      if (response.status === 429 || response.status >= 500) {
+        console.error("QUANT_FUTURES_FETCH_RETRY", endpoint, "HTTP_" + response.status, "attempt=" + attempt);
+        if (attempt === FUTURES_MAX_RETRIES) break;
+        await new Promise((resolve) => setTimeout(resolve, Math.min(2000, 250 * 2 ** attempt)));
+        continue;
+      }
+      if (!response.ok) throw new Error("PUBLIC_MARKET_DATA_HTTP_" + response.status);
+      const payload = await response.json();
+      if (payload === null || payload === undefined) throw new Error("PUBLIC_MARKET_DATA_EMPTY");
+      return payload;
+    } catch (error) {
+      if (attempt === FUTURES_MAX_RETRIES) {
+        console.error("QUANT_FUTURES_FETCH_FAIL", endpoint, String(error instanceof Error ? error.message : error));
+        throw error;
+      }
+      await new Promise((resolve) => setTimeout(resolve, Math.min(2000, 250 * 2 ** attempt)));
+    }
+  }
+  throw new Error("PUBLIC_MARKET_DATA_UNAVAILABLE");
 }
 
 function parseCandles(payload: unknown, intervalMs: number, now: number): Candle[] {
@@ -95,17 +118,21 @@ Deno.serve(async (req: Request) => {
     const interval = TIMEFRAME_META[timeframe as TimeframeId].binanceInterval;
     const intervalMs = ({ "5m": 300000, "15m": 900000, "30m": 1800000, "1h": 3600000, "4h": 14400000, "1d": 86400000, "1w": 604800000 } as Record<string, number>)[interval];
     if (!intervalMs) return reply({ error: "TIMEFRAME_NOT_SUPPORTED" }, 400);
-    const now = Date.now(), base = "https://fapi.binance.com/fapi/v1";
-    const klineLimit = "&limit=" + CANDLE_FETCH_LIMIT;
-    const btcRequest = fetchJson(base + "/klines?symbol=BTCUSDT&interval=" + interval + klineLimit);
-    const ethRequest = fetchJson(base + "/klines?symbol=ETHUSDT&interval=" + interval + klineLimit);
+    const now = Date.now();
+    const source = resolveFuturesSource({
+      RADAR_BINANCE_FUTURES_BASE: Deno.env.get("RADAR_BINANCE_FUTURES_BASE"),
+      RADAR_BINANCE_FUTURES_MODE: Deno.env.get("RADAR_BINANCE_FUTURES_MODE"),
+    });
+    const klineParams = { interval, limit: String(CANDLE_FETCH_LIMIT) };
+    const btcRequest = fetchJson(futuresUrl(source, "/fapi/v1/klines", { ...klineParams, symbol: "BTCUSDT" }), "/fapi/v1/klines");
+    const ethRequest = fetchJson(futuresUrl(source, "/fapi/v1/klines", { ...klineParams, symbol: "ETHUSDT" }), "/fapi/v1/klines");
     const targetRequest = symbol === "BTCUSDT" ? btcRequest : symbol === "ETHUSDT" ? ethRequest
-      : fetchJson(base + "/klines?symbol=" + symbol + "&interval=" + interval + klineLimit);
+      : fetchJson(futuresUrl(source, "/fapi/v1/klines", { ...klineParams, symbol }), "/fapi/v1/klines");
     const [btcRaw, ethRaw, targetRaw, tickerRaw, depthRaw, exchangeRaw] = await Promise.all([
       btcRequest, ethRequest, targetRequest,
-      fetchJson(base + "/ticker/bookTicker?symbol=" + symbol),
-      fetchJson(base + "/depth?symbol=" + symbol + "&limit=100"),
-      fetchJson(base + "/exchangeInfo?symbol=" + encodeURIComponent(symbol)),
+      fetchJson(futuresUrl(source, "/fapi/v1/ticker/bookTicker", { symbol }), "/fapi/v1/ticker/bookTicker"),
+      fetchJson(futuresUrl(source, "/fapi/v1/depth", { symbol, limit: "100" }), "/fapi/v1/depth"),
+      fetchJson(futuresUrl(source, "/fapi/v1/exchangeInfo", { symbol }), "/fapi/v1/exchangeInfo"),
     ]);
     const btc = parseCandles(btcRaw, intervalMs, now), eth = parseCandles(ethRaw, intervalMs, now);
     const candles = parseCandles(targetRaw, intervalMs, now);

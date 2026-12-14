@@ -22,7 +22,9 @@ test("canonical worker requires an assigned Quant agent and calls the server-sid
 test("Quant runner persists source-bar-deduplicated history and keeps signals research-only",()=>{
  const agent=read("supabase/functions/nexus-quant-agent/index.ts");
  assert.match(agent,/createDefaultEngine/);
- assert.match(agent,/binance\.com\/fapi\/v1/);
+ assert.doesNotMatch(agent,/binance\.com\/fapi\/v1/);
+ assert.match(agent,/resolveFuturesSource/);
+ assert.match(agent,/RADAR_BINANCE_FUTURES_BASE/);
  assert.match(agent,/nexus_load_quant_formula_history/);
  assert.match(agent,/nexus_save_quant_formula_history/);
  assert.match(agent,/recordHistory: isNewSourceBar/);

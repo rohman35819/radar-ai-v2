@@ -16,6 +16,10 @@ test('public futures proxy only allows the documented read-only endpoints', () =
   assert.deepEqual([...ENDPOINTS], [
     '/fapi/v1/klines',
     '/fapi/v1/ticker/bookTicker',
+    '/fapi/v1/ticker/price',
+    '/fapi/v1/ticker/24hr',
+    '/fapi/v1/premiumIndex',
+    '/fapi/v1/exchangeInfo',
     '/fapi/v1/depth',
     '/fapi/v1/aggTrades',
     '/fapi/v1/fundingRate',
@@ -77,5 +81,28 @@ test('aggregate trades, funding, open interest and long-short history stay read-
     path: '/futures/data/globalLongShortAccountRatio', symbol: 'BNBUSDT', period: '3s'
   })), /INVALID_QUANT_BINANCE_INTERVAL/);
   assert.doesNotMatch(trades.url + funding.url + oi.url + ratio.url, /DO_NOT_FORWARD|apiKey/i);
+});
+
+test('mark price, exchange filters and ticker endpoints stay public and bounded', () => {
+  const mark = buildPublicFuturesRequest(params({
+    path: '/fapi/v1/premiumIndex', symbol: 'BTCUSDT', apiKey: 'DO_NOT_FORWARD'
+  }));
+  assert.equal(mark.url, `${BASE_URL}/fapi/v1/premiumIndex?symbol=BTCUSDT`);
+  assert.equal(mark.cacheSeconds, 3);
+  const info = buildPublicFuturesRequest(params({ path: '/fapi/v1/exchangeInfo', symbol: 'SOLUSDT' }));
+  assert.equal(info.url, `${BASE_URL}/fapi/v1/exchangeInfo?symbol=SOLUSDT`);
+  assert.equal(info.cacheSeconds, 3600);
+  const ticker = buildPublicFuturesRequest(params({ path: '/fapi/v1/ticker/24hr', symbol: 'ETHUSDT' }));
+  assert.equal(ticker.url, `${BASE_URL}/fapi/v1/ticker/24hr?symbol=ETHUSDT`);
+  const price = buildPublicFuturesRequest(params({ path: '/fapi/v1/ticker/price', symbol: 'BNBUSDT' }));
+  assert.equal(price.url, `${BASE_URL}/fapi/v1/ticker/price?symbol=BNBUSDT`);
+  assert.throws(() => buildPublicFuturesRequest(params({
+    path: '/fapi/v1/premiumIndex', symbol: 'DOGEUSDT'
+  })), /INVALID_QUANT_BINANCE_SYMBOL/);
+  const noForward = buildPublicFuturesRequest(params({
+    path: '/fapi/v1/exchangeInfo', symbol: 'BTCUSDT', recvWindow: '999999'
+  }));
+  assert.doesNotMatch(noForward.url, /recvWindow/);
+  assert.doesNotMatch(mark.url + info.url + ticker.url + price.url, /DO_NOT_FORWARD|apiKey|recvWindow/i);
 });
 
