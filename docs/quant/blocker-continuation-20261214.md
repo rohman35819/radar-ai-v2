@@ -62,7 +62,10 @@ Verifikasi lokal: `npm test` 804/804, strict TypeScript 5.9.3 clean, `cargo test
 [bundle 49274522487](https://github.com/rohman35819/radar-ai-v2/actions/runs/49274522487) — semua SUCCESS.
 Bot CI sebelumnya menambah commit bundle `bb5f0929`; PR-event runs pada commit itu
 berstatus `action_required` (approval workflow), bukan kegagalan test, sehingga CI
-diulang pada head akhir.
+diulang pada head akhir. PR #418 MERGED ke develop sebagai
+`d08a80b8bb2fdf530352397434d1199b1dc1f9a2`; post-merge develop runs 49275266717,
+49275266776 dan 49275267062 SUCCESS. Tidak ada deploy, migrasi produksi, order
+atau withdrawal.
 
 ## 3. Hambatan yang tetap
 
