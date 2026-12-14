@@ -1,0 +1,44 @@
+name: Rust Quant input parity
+
+# Additive, Rp0 lane for the first isolated Rust Quant module. It verifies
+# parity with the authoritative TypeScript selector; it does NOT replace the
+# TypeScript implementation, enable trading, deploy or touch production.
+
+on:
+  push:
+    branches: [develop, main]
+    paths:
+      - 'rust/**'
+      - 'test/quant-rust-parity.test.js'
+      - 'src/quant/benchmark-input.mts'
+      - 'supabase/functions/nexus-quant-agent/quant/benchmark-input.mts'
+      - '.github/workflows/rust-quant-parity.yml'
+  pull_request:
+    paths:
+      - 'rust/**'
+      - 'test/quant-rust-parity.test.js'
+      - 'src/quant/benchmark-input.mts'
+      - 'supabase/functions/nexus-quant-agent/quant/benchmark-input.mts'
+      - '.github/workflows/rust-quant-parity.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-quant-parity-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Rust isolated module unit tests (no external crates)
+        run: cargo test --offline --manifest-path rust/quant-input/Cargo.toml
+      - name: TypeScript ↔ Rust selector parity
+        run: node --test test/quant-rust-parity.test.js

@@ -1,0 +1,15 @@
+[package]
+name = "radar-quant-input"
+version = "0.1.0"
+edition = "2021"
+description = "Isolated Rust Quant input selector (parity with the TypeScript benchmark-input module)"
+
+[lib]
+name = "radar_quant_input"
+path = "src/lib.rs"
+
+[[bin]]
+name = "benchmark-parity"
+path = "src/main.rs"
+
+[dependencies]
