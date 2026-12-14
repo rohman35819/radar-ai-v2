@@ -8,6 +8,7 @@
  * weakens a validation threshold.
  */
 import { evaluateRiskBudget } from '../quant/risk-budget.mts';
+import { ictBiasToDirection } from './ict-direction.mts';
 import type { PaperMvpConfig } from './mvp-config.mts';
 
 export interface DecisionSizingOptions {
@@ -41,8 +42,8 @@ export function sizeAcceptedDecision(
   }
   const plan = decision.trade_plan;
   if (!isRecord(plan)) return { ok: false, reasons: ['TRADE_PLAN_MISSING'] };
-  const direction = String(decision.ict_bias ?? plan.direction ?? '').toUpperCase();
-  if (direction !== 'LONG' && direction !== 'SHORT') return { ok: false, reasons: ['DIRECTION_INVALID'] };
+  const direction = ictBiasToDirection(decision.ict_bias) ?? ictBiasToDirection(plan.direction);
+  if (!direction) return { ok: false, reasons: ['DIRECTION_INVALID'] };
   const entry = plan.reference_entry;
   const stop = plan.stop_loss;
   const targets = [plan.tp1, plan.tp2, plan.tp3];

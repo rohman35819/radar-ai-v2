@@ -276,3 +276,7 @@
 - Rust blocker partially cleared: Rust 1.100.1 available; isolated std-only crate `rust/quant-input/` parity-ports the TS benchmark selector, 4/4 cargo tests, RP-01/RP-02 Node parity 2/2, new Rp0 CI workflow. TS implementation kept; full Rust engine still BOS-gated.
 - W1 blocker cleared: both engines + Edge agent + additive migration `20261214_0022` now support W1 (`1w`, 52/year) without weakening controls; W1-01…04 4/4, SQL smoke + CI step. Local npm test 804/804, TS clean.
 - Remaining: no real ACCEPTED decision (unchanged gates), fapi unreachable, metrics undefined with 0 signals. NEXT: BOS-approved deploy + fresh W1 cycle → paper entry/staged exits.
+
+## 15 Dec 2026 — `ict_bias` vocabulary fix (code only)
+- Root cause of `NO_VALIDATED_PROPOSAL`: DB migration 0021 stores `ict_bias` as BULLISH/BEARISH/NEUTRAL, but both paper adapters compared it to LONG/SHORT, so every genuine ACCEPTED row was rejected (`DIRECTION_INVALID` / `TRADE_PLAN_DIRECTION_INVALID`). Old test fixture used impossible `SHORT`, hiding the bug.
+- Fix: shared fail-closed `src/paper/ict-direction.mts` maps BULLISH→LONG, BEARISH→SHORT, NEUTRAL/unknown→null; both adapters use it. Other gates unchanged; no threshold/control/deploy/order change. Regressions ID-01…06 6/6; fixture aligned to `BEARISH`; `npm test` 810/810; strict TS clean. Fresh public data: real ICT SIGNAL_READY BEARISH on BTC M5/H1/W1, but Quant still 0 candidates / 0 trades (max |score| 0.444994 < 0.65); no fabricated signal. NEXT: exact-head CI + PR; then BOS-approved deploy and a real ACCEPTED→paper cycle.
