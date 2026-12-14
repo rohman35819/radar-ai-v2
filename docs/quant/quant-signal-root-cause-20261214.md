@@ -98,7 +98,7 @@ Fresh-data ICT scan and paper drills (separate runtime checks):
 
 ## 5. CI evidence
 
-Exact-head CI at commit `a5f144387f6443e130a692cc628d19be238f55f7`: RADAR AI tests run [49251627749](https://github.com/rohman35819/radar-ai-v2/actions/runs/49251627749) SUCCESS, security scans [49251627859](https://github.com/rohman35819/radar-ai-v2/actions/runs/49251627859) SUCCESS, browser bundle [49251628103](https://github.com/rohman35819/radar-ai-v2/actions/runs/49251628103) SUCCESS, branch-source policy SUCCESS. Local `npm test` 798/798, strict TypeScript 5.9.3 clean. PR #416 is OPEN to `develop`; a documentation-only head change must be rechecked on its own exact SHA.
+Exact-head CI at commit `a5f144387f6443e130a692cc628d19be238f55f7`: RADAR AI tests run [49251627749](https://github.com/rohman35819/radar-ai-v2/actions/runs/49251627749) SUCCESS, security scans [49251627859](https://github.com/rohman35819/radar-ai-v2/actions/runs/49251627859) SUCCESS, browser bundle [49251628103](https://github.com/rohman35819/radar-ai-v2/actions/runs/49251628103) SUCCESS, branch-source policy SUCCESS. Local `npm test` 798/798, strict TypeScript 5.9.3 clean. PR #416 is MERGED to `develop` as merge commit `ab50e87b11ef6e6f46dbf19504ac45ffcb7c4555`; post-merge develop runs 49252413743 (tests) and 49252413895 (security) are SUCCESS. No production deploy, migration apply, scheduler/worker flag, order or withdrawal followed from this merge. A documentation-only head change must be rechecked on its own exact SHA.
 
 ## 6. Next actionable task
 
