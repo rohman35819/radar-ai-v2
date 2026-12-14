@@ -7,6 +7,7 @@ const TIMEFRAME_MS: Readonly<Record<TimeframeId, number>> = {
   H1: 60 * 60_000,
   H4: 4 * 60 * 60_000,
   D1: 24 * 60 * 60_000,
+  W1: 7 * 24 * 60 * 60_000,
 };
 const MIN_RETURNS = 120;
 const MAX_RETURNS = 250;

@@ -7,6 +7,7 @@ const TIMEFRAME_INTERVALS: Readonly<Record<string, number>> = {
   H1: 3_600_000,
   H4: 14_400_000,
   D1: 86_400_000,
+  W1: 604_800_000,
 };
 
 const PERIODS_PER_YEAR: Readonly<Record<string, number>> = {
@@ -16,6 +17,7 @@ const PERIODS_PER_YEAR: Readonly<Record<string, number>> = {
   H1: 365 * 24,
   H4: 365 * 6,
   D1: 365,
+  W1: 52,
 };
 
 /**
