@@ -538,3 +538,12 @@ Do not report offline autonomy until scheduler, durable queue/state, worker runt
 - No production migration/deploy, no trading or withdrawals, no paid resources. Division 01/05 reviews have not been recorded yet.
 - NEXT: verify exact-head CI/security for the documentation follow-up, then complete PR #393's develop integration decision. Production migration/deployment requires separate BOS approval.
 
+
+
+## 15. Paper Trading Engine continuation — 16 Dec 2026
+- BOS requested completion of Paper Trading Engine (Issue #315; audit #405). Work is tracked in draft PR #433: https://github.com/rohman35819/radar-ai-v2/pull/433.
+- PR #433 hardens ICT→Quant provenance/safety/direction gates, fee+slippage-inclusive risk sizing, SQL task/lease/fencing admission, server-derived staged exit values, TP ordering/target crossing, and final-event replay. Exact-head CI #5453 (run 49620792561) passed: npm 820/820 (2 skipped), Quant 9/9, Rust, strict TS, Deno, Python 60, disposable PostgreSQL migration + staged-exit smoke.
+- Production read-only state: no paper_mvp tables or migration 20261211_0011; no paper.cycle/paper.monitor tasks; only Division 04 Quant approved with paper_trade=false; runtime controls remain Stage 1, worker enabled, unpaused, Kill Switch OFF, concurrency 1, budget USD 0. Deployed worker v23 has an opt-in dormant paper.cycle branch using the older atomic RPC; it is not activated and production queue does not admit it.
+- PR #433 is not the complete engine. Remaining: canonical Edge worker adapter to the staged SQL RPC, persistent virtual cash/equity + entry/exit fills/fees/PnL ledger, independently fenced paper.monitor task for ongoing TP/SL, worker fault/restart tests, independent Divisi 01/05 reviews, and separate BOS approval for production migration/deploy/queue/capability changes.
+- Safety invariant: execute_trade=false, withdraw=false, LIVE OFF, autonomy_stage=1, daily_budget_usd=0. No Binance/Testnet orders or paid resources.
+- NEXT: finish worker + account/fill + monitor vertical slice on develop, then exact-head CI and Divisi 01/05 review. Do not activate production while any of these gates are open.
