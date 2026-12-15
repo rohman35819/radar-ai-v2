@@ -186,7 +186,7 @@ test('BF-06: Quant Agent futures source is env-configured and fails closed', asy
   assert.throws(() => futuresUrl(proxy, '/fapi/v1/klines', { apiKey: 'leak' }), /FUTURES_PARAM_NOT_ALLOWED/);
 });
 
-test('BF-08: live mark price, exchange filters and tickers after allowlist deploy', { skip: !process.env.RADAR_BINANCE_ALL_ENDPOINTS && 'extended live endpoints not enabled' }, async () => {
+test('BF-08: live mark price, exchange filters and tickers after allowlist deploy', { skip: process.env.RADAR_BINANCE_ALL_ENDPOINTS !== '1' && 'extended live endpoints not enabled' }, async () => {
   buildRust();
   const base = process.env.RADAR_BINANCE_FUTURES_BASE || '';
   assert.ok(base && !base.includes('127.0.0.1') && !base.includes('localhost'));
