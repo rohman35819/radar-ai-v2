@@ -17,9 +17,13 @@ declare
   v_claim_definition text;
   v_proposed_agent uuid;
   v_claimed_count int;
+  v_disabled_task uuid := '77777777-7777-4777-8777-777777777777';
 begin
-  update nexus.runtime_controls set worker_enabled=true,paused=false,kill_switch=false,
-    autonomy_stage=1,max_concurrency=1,daily_budget_usd=0 where id=true;
+  if (select paper_worker_enabled from nexus.runtime_controls where id=true) is distinct from false then
+    raise exception 'paper_mvp_db_gate_must_default_off';
+  end if;
+  update nexus.runtime_controls set worker_enabled=true,paper_worker_enabled=true,
+    paused=false,kill_switch=false,autonomy_stage=1,max_concurrency=1,daily_budget_usd=0 where id=true;
 
   if not exists(select 1 from nexus.agents where division_code='04'
     and name='Paper Trading Agent' and version='1.0.0' and status='proposed'
@@ -159,6 +163,18 @@ begin
   if v_claimed_count<>0 or not exists(select 1 from nexus.tasks
     where requested_by='paper-proposed-agent-smoke' and status='queued') then
     raise exception 'paper_mvp_proposed_agent_was_claimed';
+  end if;
+
+  -- The independent database gate blocks even an approved Paper Agent while OFF.
+  update nexus.runtime_controls set paper_worker_enabled=false where id=true;
+  insert into nexus.tasks(id,task_type,requested_by,assigned_agent_id,status,autonomy_stage,input_ref,
+    idempotency_key,attempt_count,max_attempts)
+  values(v_disabled_task,'paper.cycle','paper-db-gate-smoke',v_agent,'queued','propose',
+    '{"schema_version":"paper-proposal.v1","decision_id":"88888888-8888-4888-8888-888888888888"}',
+    'paper-db-gate-disabled',0,3);
+  select count(*) into v_claimed_count from public.nexus_claim_task('paper-db-gate-smoke',90);
+  if v_claimed_count<>0 or not exists(select 1 from nexus.tasks where id=v_disabled_task and status='queued') then
+    raise exception 'paper_mvp_database_gate_not_enforced';
   end if;
 
   if has_table_privilege('anon','nexus.paper_mvp_fills','SELECT')
