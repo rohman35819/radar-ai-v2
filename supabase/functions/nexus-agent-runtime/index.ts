@@ -87,11 +87,11 @@ async function fetchPaperEntryMarket(symbol: string, expectedPrice: number, noti
     RADAR_BINANCE_FUTURES_MODE:Deno.env.get("RADAR_BINANCE_FUTURES_MODE"),
   });
   const [priceRow,book,depth]=await Promise.all([
-    fetchPaperJson(futuresUrl(source,"/fapi/v1/ticker/price",{symbol}),"PAPER_PRICE"),
+    fetchPaperJson(futuresUrl(source,"/fapi/v1/premiumIndex",{symbol}),"PAPER_MARK_PRICE"),
     fetchPaperJson(futuresUrl(source,"/fapi/v1/ticker/bookTicker",{symbol}),"PAPER_BOOK"),
     fetchPaperJson(futuresUrl(source,"/fapi/v1/depth",{symbol,limit:"20"}),"PAPER_DEPTH"),
   ]);
-  const price=Number((priceRow as Record<string,unknown>)?.price);
+  const price=Number((priceRow as Record<string,unknown>)?.markPrice);
   const bid=Number((book as Record<string,unknown>)?.bidPrice);
   const ask=Number((book as Record<string,unknown>)?.askPrice);
   if (![price,bid,ask].every(Number.isFinite) || price<=0 || bid<=0 || ask<bid) {
@@ -119,8 +119,8 @@ async function fetchPaperMark(symbol:string):Promise<number>{
     RADAR_BINANCE_FUTURES_BASE:Deno.env.get("RADAR_BINANCE_FUTURES_BASE"),
     RADAR_BINANCE_FUTURES_MODE:Deno.env.get("RADAR_BINANCE_FUTURES_MODE"),
   });
-  const body=await fetchPaperJson(futuresUrl(source,"/fapi/v1/ticker/price",{symbol}),"PAPER_MONITOR_PRICE") as Record<string,unknown>;
-  const price=Number(body.price);
+  const body=await fetchPaperJson(futuresUrl(source,"/fapi/v1/premiumIndex",{symbol}),"PAPER_MONITOR_MARK_PRICE") as Record<string,unknown>;
+  const price=Number(body.markPrice);
   if(!Number.isFinite(price)||price<=0)throw new Error("paper_monitor_mark_invalid");
   return price;
 }
