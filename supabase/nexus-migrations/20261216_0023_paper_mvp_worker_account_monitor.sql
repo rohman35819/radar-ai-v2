@@ -481,7 +481,8 @@ grant execute on function public.nexus_enqueue_paper_proposal(uuid) to service_r
 revoke all on function nexus.nexus_paper_mvp_record_exit(text,jsonb) from service_role;
 revoke all on function nexus.nexus_paper_mvp_open_plan(uuid,text,bigint,jsonb) from service_role;
 
-create or replace function public.nexus_claim_task(p_worker text,p_lease_seconds integer default 90)
+drop function if exists public.nexus_claim_task(text,integer);
+create or replace function public.nexus_claim_task(p_worker text,p_lease_seconds integer,p_allow_paper boolean)
 returns setof nexus.tasks language plpgsql security definer set search_path=pg_catalog,nexus
 as $fn$
 declare v_controls nexus.runtime_controls%rowtype; v_expired nexus.tasks%rowtype; v_claimed nexus.tasks%rowtype; v_active integer;
@@ -540,7 +541,8 @@ begin
        and a.capability_manifest->>'execute_trade' is distinct from 'true'
        and a.capability_manifest->>'withdraw' is distinct from 'true'
      ))
-     or (v_controls.paper_worker_enabled and t.task_type in ('paper.cycle','paper.monitor')
+     or (v_controls.paper_worker_enabled and coalesce(p_allow_paper,false)
+       and t.task_type in ('paper.cycle','paper.monitor')
        and t.autonomy_stage='propose' and exists(
       select 1 from nexus.agents a where a.id=t.assigned_agent_id and a.status='approved' and a.division_code='04'
        and a.capability_manifest->>'paper_trade'='true'
@@ -568,6 +570,13 @@ begin
  return;
 end
 $fn$;
+revoke all on function public.nexus_claim_task(text,integer,boolean) from public,anon,authenticated;
+grant execute on function public.nexus_claim_task(text,integer,boolean) to service_role;
+
+-- Legacy/scheduled workers use the two-argument overload and cannot claim paper tasks.
+create or replace function public.nexus_claim_task(p_worker text,p_lease_seconds integer default 90)
+returns setof nexus.tasks language sql security definer set search_path=pg_catalog,nexus
+as $fn$ select * from public.nexus_claim_task(p_worker,p_lease_seconds,false) $fn$;
 revoke all on function public.nexus_claim_task(text,integer) from public,anon,authenticated;
 grant execute on function public.nexus_claim_task(text,integer) to service_role;
 
