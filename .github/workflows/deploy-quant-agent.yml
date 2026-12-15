@@ -57,6 +57,21 @@ jobs:
       - name: Type-check pinned Edge function
         run: deno check --config supabase/functions/nexus-quant-agent/deno.json supabase/functions/nexus-quant-agent/index.ts
 
+      - name: Check Supabase deploy credentials
+        env:
+          TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          set -euo pipefail
+          missing=""
+          [ -n "$TOKEN" ] || missing="$missing SUPABASE_ACCESS_TOKEN"
+          [ -n "$PROJECT_REF" ] || missing="$missing SUPABASE_PROJECT_REF"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing GitHub secrets:$missing — add them at repository level or in the production-activation environment. Values must never be pasted into chat or source."
+            exit 1
+          fi
+          echo "Supabase deploy credentials present (values redacted)"
+
       - name: Record deployed function metadata before deployment
         env:
           TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
