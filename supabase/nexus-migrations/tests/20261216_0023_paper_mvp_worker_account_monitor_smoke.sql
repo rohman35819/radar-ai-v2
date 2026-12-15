@@ -1,0 +1,93 @@
+-- Disposable PostgreSQL integration smoke for proposal-driven paper worker/account monitor.
+-- Runs after 20261211_0011 and 20261216_0023 in a rollback transaction.
+begin;
+
+do $$
+declare
+  v_agent uuid;
+  v_cycle uuid := '44444444-4444-4444-8444-444444444444';
+  v_monitor uuid := '55555555-5555-4555-8555-555555555555';
+  v_open jsonb;
+  v_result jsonb;
+  v_account jsonb;
+  v_plan nexus.paper_mvp_plans%rowtype;
+  v_entry nexus.paper_mvp_fills%rowtype;
+  v_exit nexus.paper_mvp_fills%rowtype;
+  v_followup int;
+begin
+  update nexus.runtime_controls set worker_enabled=true,paused=false,kill_switch=false,
+    autonomy_stage=1,max_concurrency=1,daily_budget_usd=0 where id=true;
+
+  insert into nexus.agents(division_code,name,version,status,capability_manifest,permission_profile_id,prompt_revision)
+  values('04','Paper Trading Agent','smoke-1','approved',
+    '{"paper_trade":true,"execute_trade":false,"withdraw":false,"read_private_account":false}'::jsonb,
+    'paper-mvp-monitor-smoke','test') returning id into v_agent;
+
+  insert into nexus.tasks(id,task_type,requested_by,assigned_agent_id,status,autonomy_stage,input_ref,
+    idempotency_key,attempt_count,max_attempts,lease_owner,lease_expires_at,fencing_token)
+  values(v_cycle,'paper.cycle','paper-mvp-worker-smoke',v_agent,'running','propose',
+    '{"schema_version":"paper-proposal.v1"}','paper-mvp-cycle-smoke',1,3,
+    'paper-mvp-smoke',clock_timestamp()+interval '10 minutes',1),
+    (v_monitor,'paper.monitor','paper-mvp-worker-smoke',v_agent,'running','propose',
+    '{"schema_version":"paper-monitor.v1"}','paper-mvp-monitor-smoke',1,3,
+    'paper-mvp-smoke',clock_timestamp()+interval '10 minutes',1);
+
+  v_open:=nexus.nexus_paper_mvp_open_plan_with_fill(v_cycle,'paper-mvp-smoke',1,jsonb_build_object(
+    'id','paper-mvp-ledger-smoke','symbol','BTCUSDT','side','LONG',
+    'entry_price',100,'entry_quantity',10,'notional_usd',1000,
+    'stop_loss_price',98,'tp1_price',102,'tp2_price',104,'tp3_price',106,
+    'provenance_ref','paper-mvp-proposal-smoke'));
+  if v_open->>'status'<>'opened' or v_open->>'entry_fill_id'<>'paper-mvp-ledger-smoke:ENTRY' then
+    raise exception 'paper_mvp_entry_fill_not_persisted';
+  end if;
+  select * into v_entry from nexus.paper_mvp_fills where stage='ENTRY'
+    and plan_id='paper-mvp-ledger-smoke';
+  if not found or v_entry.side<>'ENTRY_LONG' or v_entry.quantity<>10
+    or v_entry.execution_price<=v_entry.reference_price
+    or v_entry.fee_usd<=0 or v_entry.margin_delta_usd>=0 then
+    raise exception 'paper_mvp_entry_fill_accounting_invalid';
+  end if;
+
+  v_result:=nexus.nexus_paper_mvp_monitor_cycle(v_monitor,'paper-mvp-smoke',1,'{"BTCUSDT":102.1}'::jsonb);
+  if v_result->>'status'<>'processed' or (v_result->>'processed_exits')::int<>1
+    or (v_result->>'open_positions')::int<>1 then
+    raise exception 'paper_mvp_monitor_tp1_not_processed';
+  end if;
+  select * into v_plan from nexus.paper_mvp_plans where plan_id='paper-mvp-ledger-smoke';
+  if v_plan.remaining_quantity<>7 or v_plan.margin_remaining_usd>=v_plan.entry_margin_usd then
+    raise exception 'paper_mvp_partial_margin_not_released';
+  end if;
+  select * into v_exit from nexus.paper_mvp_fills where plan_id='paper-mvp-ledger-smoke' and stage='TP1';
+  if not found or v_exit.side<>'EXIT' or v_exit.quantity<>3
+    or v_exit.execution_price=v_exit.reference_price or v_exit.fee_usd<=0
+    or v_exit.margin_delta_usd<=0 or v_exit.net_pnl_usd>=v_exit.gross_pnl_usd then
+    raise exception 'paper_mvp_exit_fill_accounting_invalid';
+  end if;
+
+  v_account:=nexus.nexus_paper_mvp_account_state();
+  if (v_account->>'fill_count')::int<>2
+    or (v_account->>'fees_usd')::numeric<=0
+    or (v_account->>'slippage_usd')::numeric<=0
+    or (v_account->>'open_position_count')::int<>1
+    or (v_account->>'mark_complete')::boolean is distinct from true
+    or v_account->>'equity_usd' is null then
+    raise exception 'paper_mvp_account_state_not_reconciled';
+  end if;
+  select count(*) into v_followup from nexus.tasks
+    where task_type='paper.monitor' and requested_by='system:paper-monitor'
+      and idempotency_key='paper-monitor:after:'||v_monitor::text and status='queued';
+  if v_followup<>1 then raise exception 'paper_mvp_monitor_not_rescheduled'; end if;
+
+  -- A duplicate invocation cannot create another fill for the same staged event.
+  v_result:=nexus.nexus_paper_mvp_monitor_cycle(v_monitor,'paper-mvp-smoke',1,'{"BTCUSDT":102.1}'::jsonb);
+  if (select count(*) from nexus.paper_mvp_fills where plan_id='paper-mvp-ledger-smoke')<>2 then
+    raise exception 'paper_mvp_monitor_replay_created_duplicate_fill';
+  end if;
+
+  if has_table_privilege('anon','nexus.paper_mvp_fills','SELECT')
+    or has_table_privilege('authenticated','nexus.paper_mvp_marks','INSERT') then
+    raise exception 'paper_mvp_new_ledger_direct_access_not_revoked';
+  end if;
+end $$;
+
+rollback;
