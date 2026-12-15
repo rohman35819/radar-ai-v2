@@ -33,7 +33,7 @@ test('ICT SIGNAL_READY tasks are scheduled, evaluated by Quant, kept proposal-on
   assert.match(runtime, /p_ict_result_id: ictResultId/);
   assert.match(runtime, /p_fencing_token: task\.fencing_token/);
   assert.match(runtime, /p_quant_result: result/);
-  assert.match(runtime, /paperEnqueueDecisionId = ictDecision\\?\\.decision_status === "ACCEPTED"/);
+  assert.match(runtime, /paperEnqueueDecisionId\\s*=\\s*ictDecision\\?\\.decision_status\\s*===\\s*"ACCEPTED"/);
   assert.doesNotMatch(runtime, /paperEnqueueDecisionId = ictResultId === null/);
   assert.match(runtime, /nexus_enqueue_paper_proposal/);
   assert.match(runtime, /p_decision_id: paperEnqueueDecisionId/);
