@@ -29,7 +29,7 @@ begin
 
   insert into nexus.agents(division_code,name,version,status,capability_manifest,permission_profile_id,prompt_revision)
   values('04','Paper Trading Agent','smoke-1','approved',
-    '{"paper_trade":true,"execute_trade":false,"withdraw":false,"read_private_account":false}'::jsonb,
+    '{"paper_trade":true,"read_public_market":true,"execute_trade":false,"withdraw":false,"read_private_account":false}'::jsonb,
     'paper-mvp-monitor-smoke','test') returning id into v_agent;
 
   insert into nexus.tasks(id,task_type,requested_by,assigned_agent_id,status,autonomy_stage,input_ref,
