@@ -3,6 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const source=fs.readFileSync(require.resolve('../supabase/functions/nexus-agent-runtime/index.ts'),'utf8');
 test('NEXUS worker cannot approve knowledge or execute unknown task types',()=>{
  assert.match(source,/PAPER_WORKER_ENABLED\s*=\s*Deno\.env\.get\("NEXUS_PAPER_WORKER_ENABLED"\)\s*===\s*"true"/);
+ assert.match(source,/p_allow_paper:\s*PAPER_WORKER_ENABLED/);
  assert.match(source,/ALLOWED_WORKER_TASKS\s*=\s*new Set\(\[/);
  for(const taskType of ['"system.healthcheck"','"knowledge.ingest"','"quant.analyze"','"division.audit"','"division.research"','"orchestration.handoff"']){
   assert.ok(source.includes(taskType),`missing allowlisted task type ${taskType}`);
