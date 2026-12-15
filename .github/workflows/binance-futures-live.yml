@@ -51,8 +51,8 @@ jobs:
             BASE="$DISPATCH_BASE"
             MODE="${DISPATCH_MODE:-proxy}"
           else
-            BASE="$(printf '%s' "$PR_BODY" | grep -o 'LIVE_PROBE_BASE=[^[:space:]]*' | head -n 1 | cut -d= -f2-)"
-            MODE="$(printf '%s' "$PR_BODY" | grep -o 'LIVE_PROBE_MODE=[^[:space:]]*' | head -n 1 | cut -d= -f2-)"
+            BASE="$(printf '%s' "$PR_BODY" | tr ' ' '\n' | grep -m 1 '^LIVE_PROBE_BASE=' | cut -d= -f2-)"
+            MODE="$(printf '%s' "$PR_BODY" | tr ' ' '\n' | grep -m 1 '^LIVE_PROBE_MODE=' | cut -d= -f2-)"
             MODE="${MODE:-proxy}"
           fi
           if [[ -z "$BASE" || "$BASE" != https://* ]]; then
