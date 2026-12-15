@@ -14,6 +14,9 @@ test('NEXUS worker cannot approve knowledge or execute unknown task types',()=>{
  assert.match(source,/nexus_paper_mvp_open_plan_with_fill/);
  assert.match(source,/nexus_paper_mvp_monitor_cycle/);
  assert.match(source,/nexus_paper_mvp_open_plans/);
+ assert.match(source,/resolveFuturesSource/);
+ assert.match(source,/futuresUrl\(source/);
+ assert.doesNotMatch(source,/https:\/\/fapi\.binance\.com/);
  assert.match(source,/paperEnqueueDecisionId\s*=\s*ictDecision\?\.decision_status\s*===\s*"ACCEPTED"/);
  assert.doesNotMatch(source,/paperEnqueueReady|nexus_enqueue_paper_cycle_from_quant/);
  assert.match(source,/if\s*\(succeeded\s*&&\s*task\.task_type\s*===\s*"quant\.analyze"\s*&&\s*paperEnqueueDecisionId\)/);
