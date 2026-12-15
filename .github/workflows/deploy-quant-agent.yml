@@ -55,7 +55,7 @@ jobs:
         with:
           deno-version: v2.x
       - name: Type-check pinned Edge function
-        run: deno check --config supabase/functions/nexus-quant-agent/deno.json supabase/functions/nexus-quant-agent/index.ts
+        run: deno check --no-lock --config supabase/functions/nexus-quant-agent/deno.json supabase/functions/nexus-quant-agent/index.ts
 
       - name: Check Supabase deploy credentials
         env:
@@ -98,6 +98,9 @@ jobs:
           PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
         run: |
           set -euo pipefail
+          # The deno check step must not leave a v5 lockfile for the older
+          # Deno bundled with the deploy container.
+          rm -f supabase/functions/nexus-quant-agent/deno.lock
           npx --yes supabase@2.59.10 functions deploy nexus-quant-agent --project-ref "$PROJECT_REF"
 
       - name: Verify deployment changed the function and kept JWT verification
