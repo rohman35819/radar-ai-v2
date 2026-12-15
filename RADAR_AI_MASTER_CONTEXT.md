@@ -5454,3 +5454,42 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Deploy Edge Function `nexus-quant-agent` (15 Des): setelah BOS memasang `SUPABASE_ACCESS_TOKEN` dan `SUPABASE_PROJECT_REF` sebagai repository secrets, workflow `deploy/nexus-quant-agent-20261215` berhasil men-deploy source terpin dari `main` `527e36db` (v2.4.0). Run sukses [`49605079200`](https://github.com/rohman35819/radar-ai-v2/actions/runs/49605079200): `before` metadata berubah menjadi `status=ACTIVE verify_jwt=true updated_at=1797356410066` (2026-12-15T17:40:10Z); assertion perubahan metadata lulus dan verifikasi status/JWT lulus. Run idempoten ulang `49605671654` juga SUCCESS dengan `metadata_changed=false` (source identik). Workflow final disinkron ke develop lewat PR #431 (`2da8dc43`): pin CLI `supabase@2.59.10`, `deno check --no-lock`, hapus lockfile v5 sebelum deploy, diagnostic secret eksplisit, redeploy identik tidak dianggap gagal.
 - Batas: deploy hanya Edge Function public-data source; tidak ada perubahan Kill Switch, Autonomy Stage, `paper_trade`, `execute_trade`, `withdraw`, threshold, RLS/permission, migrasi produksi, order atau biaya. Rp0. Environment `RADAR_BINANCE_FUTURES_BASE`/`MODE` yang dipasang BOS di Supabase tidak diubah workflow.
 - NEXT: dengan keputusan BOS terpisah, jalankan siklus ICT→Quant→Risk→Proposal→paper dari `ACCEPTED` nyata; jangan turunkan threshold atau aktifkan live trading.
+
+
+## 282. PAPER TRADING ENGINE HARDENING — 16 DECEMBER 2026
+
+Scope: Issues #315 and #405. This is a continuation of the existing Paper MVP, not a new engine.
+
+### Changes in PR #433 (draft, develop)
+- Branch: `fix/paper-activation-gates-20261216`; PR: https://github.com/rohman35819/radar-ai-v2/pull/433.
+- `src/paper/proposal-source.mts`: ICT→Quant adapter now requires explicit empty reason_codes, complete paper safety contract, a valid non-future closed-candle timestamp, explicit idempotency/provenance, explicit quantity and notional, finite signed composite score, and direction agreement between ICT bias and any supplied trade_plan.side/direction.
+- `src/paper/decision-sizing.mts` and `src/paper/staged-exit.mts`: risk budget now includes adverse entry/exit fee and slippage costs, not only gross Entry→SL distance.
+- `supabase/nexus-migrations/20261211_0011_paper_mvp_staged_exits.sql`: plan admission is bound to a running paper.cycle task, exact worker/lease/fencing token, unexpired lease/deadline, approved Division 04 paper capability and safe Stage 1 runtime controls. Exit SQL derives execution price, quantity, fee, slippage and PnL from mark + plan + account configuration; checks provenance, target crossing and TP1→TP2→TP3 order; final event replay returns duplicate after closure.
+- Added strict proposal/sizing regressions and disposable PostgreSQL smoke coverage for lease mismatch, cost-inclusive risk, forged exit fields, TP ordering and post-close replay.
+
+### Exact-head verification
+- Final code head at this checkpoint: `cfe4c1679219709dfa2ad6def827d81fff835429`.
+- GitHub Actions run #5453 / ID `49620792561`: SUCCESS.
+- npm: 822 tests, 820 passed, 0 failed, 2 skipped.
+- Quant signal/proposal contract: 9/9 passed; Rust client tests passed; strict TypeScript passed; canonical NEXUS Edge Deno type-check passed; Python offline suite 60 tests passed; full disposable PostgreSQL migration chain and Paper MVP staged-exit smoke passed.
+- CI initially exposed stale fixtures (missing idempotency key/direction-signed score) and a disposable smoke missing explicit safe runtime controls. Both were corrected; final exact-head run passed. No assertions or thresholds were weakened.
+
+### Production evidence — read-only, 16 December
+- Runtime controls: worker_enabled=true, paused=false, kill_switch=false, autonomy_stage=1, max_concurrency=1, daily_budget_usd=0.
+- Only approved live agent remains Division 04 Quant; paper_trade=false, execute_trade=false, withdraw=false.
+- Production has no paper_mvp_accounts, paper_mvp_plans or paper_mvp_exit_events tables; migration 20261211_0011 is not applied.
+- Production task history contains quant.analyze, quant.universe_scan and system.healthcheck only; no paper.cycle or paper.monitor tasks.
+- Deployed nexus-agent-runtime v23 contains a dormant paper.cycle branch using the older nexus_commit_paper_cycle path. The opt-in flag is not enabled and the production task-claim function does not admit paper.cycle. No staged-exit SQL adapter or paper.monitor lifecycle is active.
+- No production virtual order/fill, no migration/deploy, no exchange/Testnet order, no private-account access, no withdrawal, no paid resource.
+
+### Remaining blockers — do not close #315/#405 yet
+1. Complete the canonical server-side adapter from a validated Quant proposal to the staged SQL ledger. The current worker still uses the older atomic paper-cycle RPC and does not call the staged-exit RPC.
+2. Extend the durable SQL account to hold current virtual cash/equity, entry/exit fills, accumulated fees/slippage and realised/unrealised PnL; current paper_mvp account/plans/exit-events schema is not yet the complete persistent account/fill ledger.
+3. Implement a bounded, independently fenced paper.monitor task lifecycle so open positions continue to be marked and TP/SL exits are evaluated after the entry task has finished; never reuse an expired/succeeded entry-task lease.
+4. Add worker-level integration/fault tests for pause/kill during execution, task claim/lease expiry, stale fencing, duplicate delivery, DB outage, restart and balance reconciliation.
+5. Obtain independent Divisi 01 Security and Divisi 05 QA reviews. Keep PR #433 draft until adapter/account/monitor gaps are resolved and reviews recorded.
+6. After code review, request separate BOS approval for the exact production migration, Edge deployment, queue admission and paper-only capability/flag. Never change Kill Switch, autonomy_stage, live trading or withdrawal.
+
+### Safety / next task
+- Keep execute_trade=false, withdraw=false, LIVE OFF, autonomy_stage=1 and daily_budget_usd=0. Do not send Binance or Testnet orders.
+- NEXT: implement the canonical Paper MVP worker + persistent virtual account/fill ledger + fenced paper.monitor cycle on a separate develop branch, reusing the hardened SQL contracts from PR #433. Then run exact-head CI and request Divisi 01/05 review. Production remains unchanged until the explicit approval gate.
