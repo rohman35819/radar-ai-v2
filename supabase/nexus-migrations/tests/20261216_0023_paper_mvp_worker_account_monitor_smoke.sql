@@ -15,6 +15,8 @@ declare
   v_exit nexus.paper_mvp_fills%rowtype;
   v_followup int;
   v_claim_definition text;
+  v_proposed_agent uuid;
+  v_claimed_count int;
 begin
   update nexus.runtime_controls set worker_enabled=true,paused=false,kill_switch=false,
     autonomy_stage=1,max_concurrency=1,daily_budget_usd=0 where id=true;
@@ -113,6 +115,22 @@ begin
   if has_function_privilege('service_role','nexus.nexus_paper_mvp_record_exit(text,jsonb)','EXECUTE')
     or has_function_privilege('service_role','nexus.nexus_paper_mvp_open_plan(uuid,text,bigint,jsonb)','EXECUTE') then
     raise exception 'paper_mvp_raw_mutation_rpc_must_not_be_directly_executable';
+  end if;
+
+  -- A proposed Paper Agent must never claim paper tasks before Divisi approval.
+  select id into v_proposed_agent from nexus.agents where division_code='04'
+    and name='Paper Trading Agent' and version='1.0.0' and status='proposed';
+  update nexus.tasks set status='succeeded',lease_owner=null,lease_expires_at=null
+    where task_type in ('paper.cycle','paper.monitor');
+  insert into nexus.tasks(task_type,requested_by,assigned_agent_id,status,autonomy_stage,input_ref,
+    idempotency_key,attempt_count,max_attempts)
+  values('paper.cycle','paper-proposed-agent-smoke',v_proposed_agent,'queued','propose',
+    '{"schema_version":"paper-proposal.v1","decision_id":"66666666-6666-4666-8666-666666666666"}',
+    'paper-proposed-agent-claim-denied',0,3);
+  select count(*) into v_claimed_count from public.nexus_claim_task('paper-proposed-agent-smoke',90);
+  if v_claimed_count<>0 or not exists(select 1 from nexus.tasks
+    where requested_by='paper-proposed-agent-smoke' and status='queued') then
+    raise exception 'paper_mvp_proposed_agent_was_claimed';
   end if;
 
   if has_table_privilege('anon','nexus.paper_mvp_fills','SELECT')
