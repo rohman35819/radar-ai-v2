@@ -140,7 +140,51 @@ declare
   v_cash numeric;
   v_fill_id text;
   v_open_notional numeric;
+  v_existing_fill nexus.paper_mvp_fills%rowtype;
+  v_task nexus.tasks%rowtype;
+  v_agent nexus.agents%rowtype;
+  v_controls nexus.runtime_controls%rowtype;
 begin
+  -- Validate the current lease even on replay; an old worker may not reuse
+  -- a prior successful entry result after losing its fencing token.
+  select * into v_task from nexus.tasks where id=p_task_id and task_type='paper.cycle'
+    and status='running' and lease_owner=p_worker and fencing_token=p_fencing_token
+    and lease_expires_at>clock_timestamp() and (deadline_at is null or deadline_at>clock_timestamp())
+    and autonomy_stage='propose' for update;
+  if not found then raise exception 'paper_mvp_task_lease_or_contract_invalid'; end if;
+  select * into v_agent from nexus.agents where id=v_task.assigned_agent_id
+    and division_code='04' and status='approved'
+    and capability_manifest->>'paper_trade'='true'
+    and capability_manifest->>'execute_trade'='false'
+    and capability_manifest->>'withdraw'='false'
+    and coalesce(capability_manifest->>'read_private_account','false')='false';
+  if not found then raise exception 'paper_mvp_agent_capability_denied'; end if;
+  select * into v_controls from nexus.runtime_controls where id=true for share;
+  if not found or not v_controls.worker_enabled or v_controls.paused or v_controls.kill_switch
+    or v_controls.autonomy_stage<>1 or v_controls.max_concurrency<>1 or v_controls.daily_budget_usd<>0 then
+    raise exception 'paper_mvp_runtime_controls_denied';
+  end if;
+  select * into v_plan from nexus.paper_mvp_plans where plan_id=p_plan->>'id' for update;
+  if found then
+    if v_plan.task_id<>p_task_id or v_plan.symbol is distinct from p_plan->>'symbol'
+      or v_plan.side is distinct from p_plan->>'side'
+      or v_plan.provenance_ref is distinct from p_plan->>'provenance_ref'
+      or (v_plan.plan->>'entry_price')::numeric is distinct from (p_plan->>'entry_price')::numeric
+      or v_plan.entry_quantity is distinct from (p_plan->>'entry_quantity')::numeric
+      or v_plan.notional_usd is distinct from (p_plan->>'notional_usd')::numeric then
+      raise exception 'paper_mvp_entry_idempotency_conflict';
+    end if;
+    select * into v_existing_fill from nexus.paper_mvp_fills
+      where idempotency_key=p_task_id::text||':paper-entry';
+    if not found or v_existing_fill.plan_id<>v_plan.plan_id then
+      raise exception 'paper_mvp_entry_partial_commit_detected';
+    end if;
+    return jsonb_build_object('status','opened','duplicate',true,
+      'plan_id',v_plan.plan_id,'entry_fill_id',v_existing_fill.fill_id,
+      'entry_execution_price',v_existing_fill.execution_price,
+      'entry_fee_usd',v_existing_fill.fee_usd,'entry_slippage_usd',v_existing_fill.slippage_usd,
+      'account_state',nexus.nexus_paper_mvp_account_state());
+  end if;
   select coalesce(sum(remaining_quantity*entry_execution_price),0) into v_open_notional
     from nexus.paper_mvp_plans where status='OPEN' and remaining_quantity>0;
   select * into v_account from nexus.paper_mvp_accounts where id=true;
