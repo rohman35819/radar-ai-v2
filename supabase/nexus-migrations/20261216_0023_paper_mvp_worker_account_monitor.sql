@@ -18,6 +18,17 @@ set entry_execution_price=coalesce(entry_execution_price,entry_price),
 -- Legacy plan rows are backfilled; new rows are populated atomically by the
 -- open_plan_with_fill RPC in the same transaction before the task is finalized.
 
+-- Stage the dedicated Paper Trading Agent as PROPOSED only. The claim/enqueue
+-- gates require status='approved'; Divisi 01/05 review must happen before approval.
+insert into nexus.agents(
+  division_code,name,version,status,capability_manifest,permission_profile_id,prompt_revision
+) values (
+  '04','Paper Trading Agent','1.0.0','proposed',
+  '{"read_public_market":true,"run_quant_engine":false,"propose_signal":false,
+    "paper_trade":true,"read_private_account":false,"execute_trade":false,"withdraw":false}'::jsonb,
+  'paper-proposal-only','paper-mvp-v1'
+) on conflict(division_code,name,version) do nothing;
+
 create table nexus.paper_mvp_fills (
   fill_id text primary key,
   idempotency_key text not null unique,
