@@ -98,7 +98,7 @@ jobs:
           PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
         run: |
           set -euo pipefail
-          npx --yes supabase@2.49.0 functions deploy nexus-quant-agent --project-ref "$PROJECT_REF"
+          npx --yes supabase@2.59.10 functions deploy nexus-quant-agent --project-ref "$PROJECT_REF"
 
       - name: Verify deployment changed the function and kept JWT verification
         env:
