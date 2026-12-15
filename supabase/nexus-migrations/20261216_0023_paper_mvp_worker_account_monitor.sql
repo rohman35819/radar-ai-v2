@@ -468,6 +468,7 @@ grant execute on function public.nexus_enqueue_paper_proposal(uuid) to service_r
 -- Direct service-role callers must use the fenced monitor-cycle RPC; only its
 -- SECURITY DEFINER owner may invoke the raw staged-exit mutation.
 revoke all on function nexus.nexus_paper_mvp_record_exit(text,jsonb) from service_role;
+revoke all on function nexus.nexus_paper_mvp_open_plan(uuid,text,bigint,jsonb) from service_role;
 
 create or replace function public.nexus_claim_task(p_worker text,p_lease_seconds integer default 90)
 returns setof nexus.tasks language plpgsql security definer set search_path=pg_catalog,nexus
