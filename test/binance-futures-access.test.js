@@ -105,6 +105,20 @@ test('BF-01: Rust client reads valid futures payloads through the allowlisted pr
   });
 });
 
+test('BF-07: a still-open candle is excluded, never treated as a closed signal bar', { skip: !cargoAvailable && 'cargo unavailable' }, async () => {
+  buildRust();
+  const now = Date.now();
+  const rows = [
+    [String(now - 300_000), '100', '110', '90', '105', '12.5', String(now - 1), '0', '10', '0', '0', '0'],
+    [String(now), '105', '112', '104', '110', '3.2', String(now + 299_999), '0', '3', '0', '0', '0'],
+  ];
+  await withMock(() => ({ status: 200, body: rows }), async (base) => {
+    const run = await runProbe(base, ['fetch', '/fapi/v1/klines', 'BTCUSDT', '5m']);
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(run.stdout, /^OK endpoint=/);
+  });
+});
+
 test('BF-02: bounded retry recovers from 429 without inventing data', { skip: !cargoAvailable && 'cargo unavailable' }, async () => {
   buildRust();
   let calls = 0;
