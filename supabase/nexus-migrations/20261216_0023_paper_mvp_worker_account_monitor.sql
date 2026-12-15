@@ -370,6 +370,11 @@ begin
   select * into v_decision from nexus.quant_ict_quant_decisions where id=p_decision_id;
   if not found or v_decision.decision_status<>'ACCEPTED' or cardinality(v_decision.reason_codes)<>0
     or v_decision.trade_plan is null then return jsonb_build_object('status','denied','reason','proposal_not_accepted'); end if;
+  if not exists(select 1 from nexus.tasks t where t.id=v_decision.quant_task_id
+    and t.task_type='quant.analyze' and t.status='succeeded'
+    and t.output_ref like 'quant.analyze:%') then
+    return jsonb_build_object('status','denied','reason','quant_source_task_not_finalized');
+  end if;
   select * into v_controls from nexus.runtime_controls where id=true;
   if not found or not v_controls.worker_enabled or v_controls.paused or v_controls.kill_switch
     or v_controls.autonomy_stage<>1 or v_controls.max_concurrency<>1 or v_controls.daily_budget_usd<>0 then
