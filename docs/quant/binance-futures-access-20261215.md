@@ -97,6 +97,19 @@ symbol/schema/ordering validation. Mark price and exchangeInfo are already
 covered by deterministic tests but remain HTTP 400 live until the updated
 allowlist is deployed.
 
+A real non-local gap was found by the first GitHub Actions live run
+(`49503241871`): BF-05 failed with `VALIDATION_KLINE_TIMESTAMP_FUTURE` because a
+returned row can be the still-open candle, whose `closeTime` is ahead of the
+runner clock. This is not an acceptable rejection of valid market data, and
+accepting it would violate the closed-candle-only rule. Fix: the Rust validator
+now excludes rows with `closeTime >= now` and requires at least one closed bar
+(`KLINE_NO_CLOSED_CANDLES` otherwise); regression BF-07 and a Rust unit test
+cover both cases. The first successful live CI run is `49503695313`: **7/7 pass**
+(BF-01…BF-07) from the GitHub Actions runner, including real klines/bookTicker/
+depth through the deployed proxy. PR #424 merged to `develop` as
+`b14e7ac2de2e8ef41fd3fe44975a8582dba75dc0`. The base URL was supplied only by a
+`LIVE_PROBE_BASE=` marker in the PR body; no URL is stored in workflow code.
+
 ## 5. Cost and boundaries
 
 Rp0: existing free Hostless server, public Binance data, GitHub Actions free
