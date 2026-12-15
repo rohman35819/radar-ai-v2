@@ -56,6 +56,10 @@ jobs:
         with:
           node-version: 24
       - run: npm test
+      - name: Rust Binance Futures client unit tests
+        run: cargo test --offline --manifest-path rust/binance-futures/Cargo.toml
+      - name: Binance Futures proxy contract and deterministic integration
+        run: node --test test/binance-futures-access.test.js test/quant-binance-proxy.test.js
       - name: Prepare disposable PostgreSQL roles
         run: docker exec ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test -c "CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;"
       - name: Apply Agent Platform schema migration

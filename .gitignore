@@ -1,0 +1,7 @@
+# Rust build artifacts (hotfix futures client)
+rust/**/target/
+rust/*/target/
+
+# Local environment
+.env
+node_modules/
