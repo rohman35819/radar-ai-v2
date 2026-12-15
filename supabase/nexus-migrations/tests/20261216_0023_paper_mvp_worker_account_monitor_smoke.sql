@@ -14,6 +14,7 @@ declare
   v_entry nexus.paper_mvp_fills%rowtype;
   v_exit nexus.paper_mvp_fills%rowtype;
   v_followup int;
+  v_claim_definition text;
 begin
   update nexus.runtime_controls set worker_enabled=true,paused=false,kill_switch=false,
     autonomy_stage=1,max_concurrency=1,daily_budget_usd=0 where id=true;
@@ -100,6 +101,17 @@ begin
   v_result:=nexus.nexus_paper_mvp_monitor_cycle(v_monitor,'paper-mvp-smoke',1,'{"BTCUSDT":102.1}'::jsonb);
   if (select count(*) from nexus.paper_mvp_fills where plan_id='paper-mvp-ledger-smoke')<>2 then
     raise exception 'paper_mvp_monitor_replay_created_duplicate_fill';
+  end if;
+
+  select pg_get_functiondef('public.nexus_claim_task(text,integer)'::regprocedure) into v_claim_definition;
+  if position('division.audit' in v_claim_definition)=0
+    or position('orchestration.handoff' in v_claim_definition)=0
+    or position('paper.cycle' in v_claim_definition)=0
+    or position('paper.monitor' in v_claim_definition)=0 then
+    raise exception 'paper_mvp_claim_function_regressed_existing_task_types';
+  end if;
+  if has_function_privilege('service_role','nexus.nexus_paper_mvp_record_exit(text,jsonb)','EXECUTE') then
+    raise exception 'paper_mvp_raw_exit_rpc_must_not_be_directly_executable';
   end if;
 
   if has_table_privilege('anon','nexus.paper_mvp_fills','SELECT')
