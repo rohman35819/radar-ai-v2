@@ -40,6 +40,16 @@ begin
   if v_open->>'status'<>'opened' or v_open->>'entry_fill_id'<>'paper-mvp-ledger-smoke:ENTRY' then
     raise exception 'paper_mvp_entry_fill_not_persisted';
   end if;
+  -- Replaying the same fenced task returns the committed entry instead of inserting another.
+  v_result:=nexus.nexus_paper_mvp_open_plan_with_fill(v_cycle,'paper-mvp-smoke',1,jsonb_build_object(
+    'id','paper-mvp-ledger-smoke','symbol','BTCUSDT','side','LONG',
+    'entry_price',100,'entry_quantity',10,'notional_usd',1000,
+    'stop_loss_price',98,'tp1_price',102,'tp2_price',104,'tp3_price',106,
+    'provenance_ref','paper-mvp-proposal-smoke'));
+  if v_result->>'status'<>'opened' or (v_result->>'duplicate')::boolean is distinct from true then
+    raise exception 'paper_mvp_entry_replay_not_idempotent';
+  end if;
+
   select * into v_entry from nexus.paper_mvp_fills where stage='ENTRY'
     and plan_id='paper-mvp-ledger-smoke';
   if not found or v_entry.side<>'ENTRY_LONG' or v_entry.quantity<>10
