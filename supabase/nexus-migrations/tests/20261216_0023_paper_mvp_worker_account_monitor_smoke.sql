@@ -61,6 +61,34 @@ begin
     raise exception 'paper_mvp_entry_replay_not_idempotent';
   end if;
 
+  begin
+    perform nexus.nexus_paper_mvp_open_plan_with_fill(v_cycle,'stale-paper-worker',1,jsonb_build_object(
+      'id','paper-mvp-ledger-smoke','symbol','BTCUSDT','side','LONG',
+      'entry_price',100,'entry_quantity',10,'notional_usd',1000,
+      'stop_loss_price',98,'tp1_price',102,'tp2_price',104,'tp3_price',106,
+      'provenance_ref','paper-mvp-proposal-smoke'));
+    raise exception 'paper_mvp_stale_entry_worker_accepted';
+  exception when others then
+    if sqlerrm='paper_mvp_stale_entry_worker_accepted' then raise; end if;
+    if sqlerrm<>'paper_mvp_task_lease_or_contract_invalid' then raise; end if;
+  end;
+  begin
+    perform nexus.nexus_paper_mvp_monitor_cycle(v_monitor,'stale-paper-worker',1,'{"BTCUSDT":102.1}'::jsonb);
+    raise exception 'paper_mvp_stale_monitor_worker_accepted';
+  exception when others then
+    if sqlerrm='paper_mvp_stale_monitor_worker_accepted' then raise; end if;
+    if sqlerrm<>'paper_mvp_monitor_lease_invalid' then raise; end if;
+  end;
+  update nexus.runtime_controls set kill_switch=true where id=true;
+  begin
+    perform nexus.nexus_paper_mvp_monitor_cycle(v_monitor,'paper-mvp-smoke',1,'{"BTCUSDT":102.1}'::jsonb);
+    raise exception 'paper_mvp_monitor_ignored_kill_switch';
+  exception when others then
+    if sqlerrm='paper_mvp_monitor_ignored_kill_switch' then raise; end if;
+    if sqlerrm<>'paper_mvp_monitor_runtime_denied' then raise; end if;
+  end;
+  update nexus.runtime_controls set kill_switch=false where id=true;
+
   select * into v_entry from nexus.paper_mvp_fills where stage='ENTRY'
     and plan_id='paper-mvp-ledger-smoke';
   if not found or v_entry.side<>'ENTRY_LONG' or v_entry.quantity<>10
