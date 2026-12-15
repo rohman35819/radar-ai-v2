@@ -63,7 +63,7 @@ jobs:
           --interval "${{ inputs.interval }}"
           --limit "${{ inputs.limit }}"
       - name: Upload research artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: quant-research-${{ inputs.symbol }}-${{ inputs.interval }}-${{ github.run_id }}
           path: |
