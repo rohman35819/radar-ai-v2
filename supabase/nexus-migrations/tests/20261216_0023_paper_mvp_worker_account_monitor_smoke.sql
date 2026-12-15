@@ -137,7 +137,7 @@ begin
     raise exception 'paper_mvp_monitor_replay_created_duplicate_fill';
   end if;
 
-  select pg_get_functiondef('public.nexus_claim_task(text,integer)'::regprocedure) into v_claim_definition;
+  select pg_get_functiondef('public.nexus_claim_task(text,integer,boolean)'::regprocedure) into v_claim_definition;
   if position('division.audit' in v_claim_definition)=0
     or position('orchestration.handoff' in v_claim_definition)=0
     or position('paper.cycle' in v_claim_definition)=0
@@ -159,7 +159,7 @@ begin
   values('paper.cycle','paper-proposed-agent-smoke',v_proposed_agent,'queued','propose',
     '{"schema_version":"paper-proposal.v1","decision_id":"66666666-6666-4666-8666-666666666666"}',
     'paper-proposed-agent-claim-denied',0,3);
-  select count(*) into v_claimed_count from public.nexus_claim_task('paper-proposed-agent-smoke',90);
+  select count(*) into v_claimed_count from public.nexus_claim_task('paper-proposed-agent-smoke',90,true);
   if v_claimed_count<>0 or not exists(select 1 from nexus.tasks
     where requested_by='paper-proposed-agent-smoke' and status='queued') then
     raise exception 'paper_mvp_proposed_agent_was_claimed';
@@ -172,7 +172,7 @@ begin
   values(v_disabled_task,'paper.cycle','paper-db-gate-smoke',v_agent,'queued','propose',
     '{"schema_version":"paper-proposal.v1","decision_id":"88888888-8888-4888-8888-888888888888"}',
     'paper-db-gate-disabled',0,3);
-  select count(*) into v_claimed_count from public.nexus_claim_task('paper-db-gate-smoke',90);
+  select count(*) into v_claimed_count from public.nexus_claim_task('paper-db-gate-smoke',90,true);
   if v_claimed_count<>0 or not exists(select 1 from nexus.tasks where id=v_disabled_task and status='queued') then
     raise exception 'paper_mvp_database_gate_not_enforced';
   end if;
