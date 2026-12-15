@@ -7,6 +7,7 @@ import { executeDivisionTask } from "./division-executors.mjs";
 import { buildTaskEvaluation } from "./task-evaluation.mjs";
 import { selectUsdmPerpetualUniverse } from "../nexus-quant-agent/universe.js";
 import { detectIctSetup, ICT_TIMEFRAMES, parseBinanceKlines } from "../nexus-quant-agent/ict.js";
+import { resolveFuturesSource, futuresUrl } from "../nexus-quant-agent/quant/futures-source.mts";
 
 const url = Deno.env.get("SUPABASE_URL") ?? "";
 const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -56,49 +57,71 @@ async function fetchBounded(url: string, timeoutMs: number, asJson: boolean): Pr
 
 
 
+async function fetchPaperJson(url: string, endpoint: string): Promise<unknown> {
+  for (let attempt=0; attempt<=2; attempt+=1) {
+    try {
+      const upstream=await fetch(url,{headers:{accept:"application/json","cache-control":"no-cache"},signal:AbortSignal.timeout(8000)});
+      if (upstream.status===429 || upstream.status>=500) {
+        if (attempt<2) { await new Promise((resolve)=>setTimeout(resolve,250*(2**attempt))); continue; }
+        throw new Error("paper_market_rate_limited_or_unavailable");
+      }
+      if (!upstream.ok) throw new Error("paper_market_http_error");
+      const value=await upstream.json();
+      if (value===null || value===undefined) throw new Error("paper_market_payload_empty");
+      return value;
+    } catch (error) {
+      if (attempt===2) throw new Error(endpoint+"_FETCH_FAILED");
+      if (error instanceof Error && /paper_market_http_error|paper_market_payload_empty/.test(error.message)) throw error;
+      await new Promise((resolve)=>setTimeout(resolve,250*(2**attempt)));
+    }
+  }
+  throw new Error(endpoint+"_UNAVAILABLE");
+}
+
 async function fetchPaperEntryMarket(symbol: string, expectedPrice: number, notionalUsd: number): Promise<{ price: number; spread_bps: number; depth_usd: number; observed_at: string }> {
   if (!/^[A-Z0-9]{5,20}$/.test(symbol) || !Number.isFinite(expectedPrice) || expectedPrice <= 0) {
     throw new Error("paper_market_input_invalid");
   }
-  const base = "https://fapi.binance.com/fapi/v1/";
-  const [priceResponse, bookResponse, depthResponse] = await Promise.all([
-    fetch(base + "ticker/price?symbol=" + encodeURIComponent(symbol), { headers: { accept: "application/json", "cache-control": "no-cache" }, signal: AbortSignal.timeout(8000) }),
-    fetch(base + "ticker/bookTicker?symbol=" + encodeURIComponent(symbol), { headers: { accept: "application/json", "cache-control": "no-cache" }, signal: AbortSignal.timeout(8000) }),
-    fetch(base + "depth?symbol=" + encodeURIComponent(symbol) + "&limit=20", { headers: { accept: "application/json", "cache-control": "no-cache" }, signal: AbortSignal.timeout(8000) }),
+  const source=resolveFuturesSource({
+    RADAR_BINANCE_FUTURES_BASE:Deno.env.get("RADAR_BINANCE_FUTURES_BASE"),
+    RADAR_BINANCE_FUTURES_MODE:Deno.env.get("RADAR_BINANCE_FUTURES_MODE"),
+  });
+  const [priceRow,book,depth]=await Promise.all([
+    fetchPaperJson(futuresUrl(source,"/fapi/v1/ticker/price",{symbol}),"PAPER_PRICE"),
+    fetchPaperJson(futuresUrl(source,"/fapi/v1/ticker/bookTicker",{symbol}),"PAPER_BOOK"),
+    fetchPaperJson(futuresUrl(source,"/fapi/v1/depth",{symbol,limit:"20"}),"PAPER_DEPTH"),
   ]);
-  if (!priceResponse.ok || !bookResponse.ok || !depthResponse.ok) throw new Error("paper_public_market_unavailable");
-  const [priceRow, book, depth] = await Promise.all([priceResponse.json(), bookResponse.json(), depthResponse.json()]);
-  const price = Number((priceRow as Record<string, unknown>)?.price);
-  const bid = Number((book as Record<string, unknown>)?.bidPrice);
-  const ask = Number((book as Record<string, unknown>)?.askPrice);
-  if (![price,bid,ask].every(Number.isFinite) || price <= 0 || bid <= 0 || ask < bid) {
+  const price=Number((priceRow as Record<string,unknown>)?.price);
+  const bid=Number((book as Record<string,unknown>)?.bidPrice);
+  const ask=Number((book as Record<string,unknown>)?.askPrice);
+  if (![price,bid,ask].every(Number.isFinite) || price<=0 || bid<=0 || ask<bid) {
     throw new Error("paper_public_market_invalid");
   }
-  const spreadBps = ((ask-bid)/((ask+bid)/2))*10000;
-  const rows = (value: unknown) => Array.isArray(value) ? value : [];
-  const depthUsd = [...rows((depth as Record<string, unknown>)?.bids), ...rows((depth as Record<string, unknown>)?.asks)]
-    .reduce((sum, row) => {
-      if (!Array.isArray(row) || row.length < 2) return sum;
-      const levelPrice = Number(row[0]), quantity = Number(row[1]);
-      if (!Number.isFinite(levelPrice) || !Number.isFinite(quantity) || levelPrice <= 0 || quantity <= 0
-        || Math.abs(levelPrice-price)/price > 0.005) return sum;
-      return sum + levelPrice*quantity;
-    }, 0);
-  if (Math.abs(price-expectedPrice)/expectedPrice > 0.005) throw new Error("paper_entry_price_drift");
-  if (spreadBps > 20) throw new Error("paper_spread_limit_exceeded");
-  if (depthUsd < Math.max(10000, notionalUsd*5)) throw new Error("paper_orderbook_depth_insufficient");
-  return { price, spread_bps: spreadBps, depth_usd: depthUsd, observed_at: new Date().toISOString() };
+  const spreadBps=((ask-bid)/((ask+bid)/2))*10000;
+  const rows=(value:unknown)=>Array.isArray(value)?value:[];
+  const depthUsd=[...rows((depth as Record<string,unknown>)?.bids),...rows((depth as Record<string,unknown>)?.asks)]
+    .reduce((sum,row)=>{
+      if(!Array.isArray(row)||row.length<2)return sum;
+      const levelPrice=Number(row[0]),quantity=Number(row[1]);
+      if(!Number.isFinite(levelPrice)||!Number.isFinite(quantity)||levelPrice<=0||quantity<=0
+        ||Math.abs(levelPrice-price)/price>0.005)return sum;
+      return sum+levelPrice*quantity;
+    },0);
+  if(Math.abs(price-expectedPrice)/expectedPrice>0.005)throw new Error("paper_entry_price_drift");
+  if(spreadBps>20)throw new Error("paper_spread_limit_exceeded");
+  if(depthUsd<Math.max(10000,notionalUsd*5))throw new Error("paper_orderbook_depth_insufficient");
+  return {price,spread_bps:spreadBps,depth_usd:depthUsd,observed_at:new Date().toISOString()};
 }
 
-async function fetchPaperMark(symbol: string): Promise<number> {
-  if (!/^[A-Z0-9]{5,20}$/.test(symbol)) throw new Error("paper_monitor_symbol_invalid");
-  const upstream = await fetch("https://fapi.binance.com/fapi/v1/ticker/price?symbol=" + encodeURIComponent(symbol), {
-    headers: { accept: "application/json", "cache-control": "no-cache" }, signal: AbortSignal.timeout(8000),
+async function fetchPaperMark(symbol:string):Promise<number>{
+  if(!/^[A-Z0-9]{5,20}$/.test(symbol))throw new Error("paper_monitor_symbol_invalid");
+  const source=resolveFuturesSource({
+    RADAR_BINANCE_FUTURES_BASE:Deno.env.get("RADAR_BINANCE_FUTURES_BASE"),
+    RADAR_BINANCE_FUTURES_MODE:Deno.env.get("RADAR_BINANCE_FUTURES_MODE"),
   });
-  if (!upstream.ok) throw new Error("paper_monitor_market_unavailable");
-  const body = await upstream.json() as Record<string, unknown>;
-  const price = Number(body.price);
-  if (!Number.isFinite(price) || price <= 0) throw new Error("paper_monitor_mark_invalid");
+  const body=await fetchPaperJson(futuresUrl(source,"/fapi/v1/ticker/price",{symbol}),"PAPER_MONITOR_PRICE") as Record<string,unknown>;
+  const price=Number(body.price);
+  if(!Number.isFinite(price)||price<=0)throw new Error("paper_monitor_mark_invalid");
   return price;
 }
 
