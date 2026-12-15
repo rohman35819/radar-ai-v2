@@ -1,1 +1,0 @@
-/data/data/com.termux/files/home/radar-ai-v2-hotfix-futures/rust/binance-futures/target/debug/futures-probe: /data/data/com.termux/files/home/radar-ai-v2-hotfix-futures/rust/binance-futures/src/lib.rs /data/data/com.termux/files/home/radar-ai-v2-hotfix-futures/rust/binance-futures/src/main.rs
