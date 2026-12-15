@@ -22,6 +22,7 @@ jobs:
   deploy:
     name: Deploy pinned nexus-quant-agent
     runs-on: ubuntu-latest
+    environment: production-activation
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
