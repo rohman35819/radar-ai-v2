@@ -166,6 +166,7 @@ begin
   select * into v_agent from nexus.agents where id=v_task.assigned_agent_id
     and division_code='04' and status='approved'
     and capability_manifest->>'paper_trade'='true'
+    and capability_manifest->>'read_public_market'='true'
     and capability_manifest->>'execute_trade'='false'
     and capability_manifest->>'withdraw'='false'
     and coalesce(capability_manifest->>'read_private_account','false')='false';
@@ -299,6 +300,7 @@ begin
   select * into v_agent from nexus.agents where id=v_task.assigned_agent_id
     and division_code='04' and status='approved'
     and capability_manifest->>'paper_trade'='true'
+    and capability_manifest->>'read_public_market'='true'
     and capability_manifest->>'execute_trade'='false'
     and capability_manifest->>'withdraw'='false'
     and coalesce(capability_manifest->>'read_private_account','false')='false';
@@ -522,6 +524,7 @@ begin
        and a.division_code ~ '^0[1-8]
       select 1 from nexus.agents a where a.id=t.assigned_agent_id and a.status='approved' and a.division_code='04'
        and a.capability_manifest->>'paper_trade'='true'
+       and a.capability_manifest->>'read_public_market'='true'
        and a.capability_manifest->>'execute_trade'='false' and a.capability_manifest->>'withdraw'='false'
        and coalesce(a.capability_manifest->>'read_private_account','false')='false'
      ))
