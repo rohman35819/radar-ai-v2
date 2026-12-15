@@ -27,6 +27,10 @@ begin
     raise exception 'paper_mvp_unsafe_virtual_account';
   end if;
 
+  -- Enable only this disposable smoke transaction; production runtime controls are untouched.
+  update nexus.runtime_controls set worker_enabled=true, paused=false, kill_switch=false,
+    autonomy_stage=1, max_concurrency=1, daily_budget_usd=0 where id=true;
+
   insert into nexus.agents(division_code,name,version,status,capability_manifest,permission_profile_id,prompt_revision)
   values('04','Paper MVP Smoke Agent','test-1','approved',
     '{"paper_trade":true,"execute_trade":false,"withdraw":false}'::jsonb,
@@ -129,7 +133,7 @@ begin
   end;
 
   begin
-    perform nexus.nexus_paper_mvp_open_plan(v_task3, jsonb_build_object(
+    perform nexus.nexus_paper_mvp_open_plan(v_task3, 'paper-mvp-smoke', 1, jsonb_build_object(
       'id','mvp-plan-over','symbol','BTCUSDT','side','LONG','entry_price',100,
       'entry_quantity',100,'notional_usd',10000,'stop_loss_price',98,
       'tp1_price',102,'tp2_price',104,'tp3_price',106,'provenance_ref','paper-mvp-smoke-over'));
