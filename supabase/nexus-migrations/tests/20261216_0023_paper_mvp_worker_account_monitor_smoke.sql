@@ -110,8 +110,9 @@ begin
     or position('paper.monitor' in v_claim_definition)=0 then
     raise exception 'paper_mvp_claim_function_regressed_existing_task_types';
   end if;
-  if has_function_privilege('service_role','nexus.nexus_paper_mvp_record_exit(text,jsonb)','EXECUTE') then
-    raise exception 'paper_mvp_raw_exit_rpc_must_not_be_directly_executable';
+  if has_function_privilege('service_role','nexus.nexus_paper_mvp_record_exit(text,jsonb)','EXECUTE')
+    or has_function_privilege('service_role','nexus.nexus_paper_mvp_open_plan(uuid,text,bigint,jsonb)','EXECUTE') then
+    raise exception 'paper_mvp_raw_mutation_rpc_must_not_be_directly_executable';
   end if;
 
   if has_table_privilege('anon','nexus.paper_mvp_fills','SELECT')
