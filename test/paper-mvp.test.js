@@ -285,7 +285,7 @@ test('ICT→Quant proposal adapter: only ACCEPTED decisions with valid plans pas
     timeframe: 'H1', ict_closed_candle_at: new Date(Date.now() - 60_000).toISOString(),
     idempotency_key: 'ict-quant-decision-1',
     quant_result: { safety: { orders_created: false, live_trading: false, withdrawal: false },
-      snapshot: { composite_alpha_score: 0.8 } },
+      snapshot: { composite_alpha_score: -0.8 } },
     trade_plan: { side: 'SHORT', reference_entry: 100, stop_loss: 102,
       tp1: 98, tp2: 96, tp3: 94, quantity: 10, notional_usd: 1000 },
   };
