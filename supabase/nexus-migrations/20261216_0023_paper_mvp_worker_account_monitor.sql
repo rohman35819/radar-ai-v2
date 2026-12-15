@@ -517,75 +517,14 @@ begin
      (t.task_type in ('system.healthcheck','knowledge.ingest') and t.autonomy_stage in ('observe','propose'))
      or (t.task_type in ('quant.analyze','quant.universe_scan') and t.autonomy_stage='propose' and exists(
       select 1 from nexus.agents a where a.id=t.assigned_agent_id and a.status='approved' and a.division_code='04'
-       and a.capability_manifest->>'read_public_market'='true' and a.capability_manifest->>'run_quant_engine'='true'
-       and a.capability_manifest->>'execute_trade'='false' and a.capability_manifest->>'withdraw'='false'
+       and a.capability_manifest->>'read_public_market'='true'
+       and a.capability_manifest->>'run_quant_engine'='true'
+       and a.capability_manifest->>'execute_trade'='false'
+       and a.capability_manifest->>'withdraw'='false'
      ))
      or (t.task_type in ('division.audit','division.research','orchestration.handoff') and t.autonomy_stage='propose' and exists(
       select 1 from nexus.agents a where a.id=t.assigned_agent_id and a.status='approved'
-       and a.division_code ~ '^0[1-8]
-      select 1 from nexus.agents a where a.id=t.assigned_agent_id and a.status='approved' and a.division_code='04'
-       and a.capability_manifest->>'paper_trade'='true'
-       and a.capability_manifest->>'read_public_market'='true'
-       and a.capability_manifest->>'execute_trade'='false' and a.capability_manifest->>'withdraw'='false'
-       and coalesce(a.capability_manifest->>'read_private_account','false')='false'
-     ))
-    ))
-   )
-  order by t.priority desc,t.available_at,t.created_at for update skip locked limit 1
- ), claimed as (
-  update nexus.tasks t set status='claimed',lease_owner=left(p_worker,128),
-   lease_expires_at=clock_timestamp()+make_interval(secs=>greatest(30,least(coalesce(p_lease_seconds,90),300))),
-   fencing_token=t.fencing_token+1,attempt_count=t.attempt_count+1,updated_at=clock_timestamp()
-  from picked where t.id=picked.id returning t.*
- ), audited as (
-  insert into nexus.audit_events(actor_type,actor_id,action,entity_type,entity_id,outcome,correlation_id,metadata)
-  select 'worker',left(p_worker,128),'task.claim','task',c.id::text,'success',gen_random_uuid()::text,
-   jsonb_build_object('task_type',c.task_type,'attempt_count',c.attempt_count,'fencing_token',c.fencing_token,
-    'lease_expires_at',c.lease_expires_at,'agent_id',c.assigned_agent_id) from claimed c returning entity_id
- )
- select c.* into v_claimed from claimed c;
- if found then return next v_claimed; end if;
- return;
-end
-$fn$;
-
-revoke all on function public.nexus_claim_task(text,integer) from public,anon,authenticated;
-grant execute on function public.nexus_claim_task(text,integer) to service_role;
-
-
--- Public-schema RPC shims are the only Data API entry points; underlying
--- ledger tables stay private in nexus with forced RLS and no direct grants.
-create or replace function public.nexus_paper_mvp_get_proposal(p_decision_id uuid)
-returns jsonb language sql security definer set search_path=pg_catalog,nexus
-as $fn$ select nexus.nexus_paper_mvp_get_proposal(p_decision_id) $fn$;
-create or replace function public.nexus_paper_mvp_open_plan_with_fill(
-  p_task_id uuid,p_worker text,p_fencing_token bigint,p_plan jsonb
-) returns jsonb language sql security definer set search_path=pg_catalog,nexus
-as $fn$ select nexus.nexus_paper_mvp_open_plan_with_fill(p_task_id,p_worker,p_fencing_token,p_plan) $fn$;
-create or replace function public.nexus_paper_mvp_open_plans()
-returns jsonb language sql security definer set search_path=pg_catalog,nexus
-as $fn$ select nexus.nexus_paper_mvp_open_plans() $fn$;
-create or replace function public.nexus_paper_mvp_monitor_cycle(
-  p_task_id uuid,p_worker text,p_fencing_token bigint,p_marks jsonb
-) returns jsonb language sql security definer set search_path=pg_catalog,nexus
-as $fn$ select nexus.nexus_paper_mvp_monitor_cycle(p_task_id,p_worker,p_fencing_token,p_marks) $fn$;
-create or replace function public.nexus_paper_mvp_account_state()
-returns jsonb language sql stable security definer set search_path=pg_catalog,nexus
-as $fn$ select nexus.nexus_paper_mvp_account_state() $fn$;
-
-revoke all on function public.nexus_paper_mvp_get_proposal(uuid) from public,anon,authenticated;
-revoke all on function public.nexus_paper_mvp_open_plan_with_fill(uuid,text,bigint,jsonb) from public,anon,authenticated;
-revoke all on function public.nexus_paper_mvp_open_plans() from public,anon,authenticated;
-revoke all on function public.nexus_paper_mvp_monitor_cycle(uuid,text,bigint,jsonb) from public,anon,authenticated;
-revoke all on function public.nexus_paper_mvp_account_state() from public,anon,authenticated;
-grant execute on function public.nexus_paper_mvp_get_proposal(uuid) to service_role;
-grant execute on function public.nexus_paper_mvp_open_plan_with_fill(uuid,text,bigint,jsonb) to service_role;
-grant execute on function public.nexus_paper_mvp_open_plans() to service_role;
-grant execute on function public.nexus_paper_mvp_monitor_cycle(uuid,text,bigint,jsonb) to service_role;
-grant execute on function public.nexus_paper_mvp_account_state() to service_role;
-
-commit;
-
+       and a.division_code ~ '^0[1-8]$'
        and a.capability_manifest->>'merge_code' is distinct from 'true'
        and a.capability_manifest->>'deploy' is distinct from 'true'
        and a.capability_manifest->>'change_permissions' is distinct from 'true'
@@ -597,7 +536,8 @@ commit;
       select 1 from nexus.agents a where a.id=t.assigned_agent_id and a.status='approved' and a.division_code='04'
        and a.capability_manifest->>'paper_trade'='true'
        and a.capability_manifest->>'read_public_market'='true'
-       and a.capability_manifest->>'execute_trade'='false' and a.capability_manifest->>'withdraw'='false'
+       and a.capability_manifest->>'execute_trade'='false'
+       and a.capability_manifest->>'withdraw'='false'
        and coalesce(a.capability_manifest->>'read_private_account','false')='false'
      ))
     ))
@@ -619,10 +559,8 @@ commit;
  return;
 end
 $fn$;
-
 revoke all on function public.nexus_claim_task(text,integer) from public,anon,authenticated;
 grant execute on function public.nexus_claim_task(text,integer) to service_role;
-
 
 -- Public-schema RPC shims are the only Data API entry points; underlying
 -- ledger tables stay private in nexus with forced RLS and no direct grants.
