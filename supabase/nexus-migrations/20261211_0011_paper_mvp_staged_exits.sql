@@ -99,12 +99,15 @@ revoke all on function nexus.nexus_paper_mvp_assert_safety() from public,anon,au
 grant execute on function nexus.nexus_paper_mvp_assert_safety() to service_role;
 
 create or replace function nexus.nexus_paper_mvp_open_plan(
-  p_task_id uuid, p_plan jsonb
+  p_task_id uuid, p_worker text, p_fencing_token bigint, p_plan jsonb
 ) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, nexus
 as $function$
 declare
   v_account nexus.paper_mvp_accounts%rowtype;
+  v_task nexus.tasks%rowtype;
+  v_agent nexus.agents%rowtype;
+  v_controls nexus.runtime_controls%rowtype;
   v_side text;
   v_entry numeric;
   v_sl numeric;
@@ -115,6 +118,32 @@ declare
   v_notional numeric;
   v_risk numeric;
 begin
+  if p_task_id is null or p_worker is null or length(trim(p_worker)) not between 1 and 128
+     or p_fencing_token is null or p_fencing_token < 1 then
+    raise exception 'paper_mvp_task_lease_input_invalid';
+  end if;
+  select * into v_task from nexus.tasks where id=p_task_id for update;
+  if not found or v_task.task_type <> 'paper.cycle' or v_task.status <> 'running'
+     or v_task.lease_owner <> p_worker or v_task.fencing_token <> p_fencing_token
+     or v_task.lease_expires_at is null or v_task.lease_expires_at <= clock_timestamp()
+     or (v_task.deadline_at is not null and v_task.deadline_at <= clock_timestamp())
+     or v_task.autonomy_stage <> 'propose' or v_task.assigned_agent_id is null then
+    raise exception 'paper_mvp_task_lease_or_contract_invalid';
+  end if;
+  select * into v_agent from nexus.agents where id=v_task.assigned_agent_id;
+  if not found or v_agent.status <> 'approved' or v_agent.division_code <> '04'
+     or v_agent.capability_manifest->>'paper_trade' <> 'true'
+     or v_agent.capability_manifest->>'execute_trade' <> 'false'
+     or v_agent.capability_manifest->>'withdraw' <> 'false'
+     or coalesce(v_agent.capability_manifest->>'read_private_account','false') <> 'false' then
+    raise exception 'paper_mvp_agent_capability_denied';
+  end if;
+  select * into v_controls from nexus.runtime_controls where id=true for share;
+  if not found or not v_controls.worker_enabled or v_controls.paused or v_controls.kill_switch
+     or v_controls.autonomy_stage <> 1 or v_controls.max_concurrency <> 1
+     or v_controls.daily_budget_usd <> 0 then
+    raise exception 'paper_mvp_runtime_controls_denied';
+  end if;
   select * into v_account from nexus.paper_mvp_accounts where id = true;
   if not found then raise exception 'paper_mvp_account_missing'; end if;
   if not v_account.paper_only or v_account.live_trading or v_account.execute_trade
@@ -165,8 +194,8 @@ begin
   return jsonb_build_object('status','opened','plan_id',p_plan->>'id');
 end
 $function$;
-revoke all on function nexus.nexus_paper_mvp_open_plan(uuid,jsonb) from public,anon,authenticated;
-grant execute on function nexus.nexus_paper_mvp_open_plan(uuid,jsonb) to service_role;
+revoke all on function nexus.nexus_paper_mvp_open_plan(uuid,text,bigint,jsonb) from public,anon,authenticated;
+grant execute on function nexus.nexus_paper_mvp_open_plan(uuid,text,bigint,jsonb) to service_role;
 
 create or replace function nexus.nexus_paper_mvp_record_exit(
   p_plan_id text, p_event jsonb
