@@ -20,6 +20,14 @@ on:
         options:
           - proxy
           - direct
+      all_endpoints:
+        description: 'Also verify mark price, exchangeInfo and tickers (1/0)'
+        required: false
+        default: '0'
+        type: choice
+        options:
+          - '0'
+          - '1'
   pull_request:
     branches: [develop]
     types: [opened, synchronize, reopened]
@@ -63,9 +71,14 @@ jobs:
             echo "::error::Invalid proxy mode"
             exit 1
           fi
+          ALL_ENDPOINTS="$(printf '%s' "$PR_BODY" | tr ' ' '\n' | grep -m 1 '^LIVE_PROBE_ALL_ENDPOINTS=' | cut -d= -f2-)"
+          if [[ "$ALL_ENDPOINTS" != "1" && "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            ALL_ENDPOINTS="${{ inputs.all_endpoints }}"
+          fi
           echo "Running live probe with configured public base (value redacted)"
           RADAR_BINANCE_FUTURES_BASE="$BASE" \
           RADAR_BINANCE_FUTURES_MODE="$MODE" \
           RADAR_BINANCE_FUTURES_LIVE='1' \
+          RADAR_BINANCE_ALL_ENDPOINTS="${ALL_ENDPOINTS:-0}" \
           RADAR_BINANCE_TIMEOUT_SECS='12' \
             node --test test/binance-futures-access.test.js
