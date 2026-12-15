@@ -476,4 +476,36 @@ $fn$;
 revoke all on function public.nexus_claim_task(text,integer) from public,anon,authenticated;
 grant execute on function public.nexus_claim_task(text,integer) to service_role;
 
+
+-- Public-schema RPC shims are the only Data API entry points; underlying
+-- ledger tables stay private in nexus with forced RLS and no direct grants.
+create or replace function public.nexus_paper_mvp_get_proposal(p_decision_id uuid)
+returns jsonb language sql security definer set search_path=pg_catalog,nexus
+as $fn$ select nexus.nexus_paper_mvp_get_proposal(p_decision_id) $fn$;
+create or replace function public.nexus_paper_mvp_open_plan_with_fill(
+  p_task_id uuid,p_worker text,p_fencing_token bigint,p_plan jsonb
+) returns jsonb language sql security definer set search_path=pg_catalog,nexus
+as $fn$ select nexus.nexus_paper_mvp_open_plan_with_fill(p_task_id,p_worker,p_fencing_token,p_plan) $fn$;
+create or replace function public.nexus_paper_mvp_open_plans()
+returns jsonb language sql security definer set search_path=pg_catalog,nexus
+as $fn$ select nexus.nexus_paper_mvp_open_plans() $fn$;
+create or replace function public.nexus_paper_mvp_monitor_cycle(
+  p_task_id uuid,p_worker text,p_fencing_token bigint,p_marks jsonb
+) returns jsonb language sql security definer set search_path=pg_catalog,nexus
+as $fn$ select nexus.nexus_paper_mvp_monitor_cycle(p_task_id,p_worker,p_fencing_token,p_marks) $fn$;
+create or replace function public.nexus_paper_mvp_account_state()
+returns jsonb language sql stable security definer set search_path=pg_catalog,nexus
+as $fn$ select nexus.nexus_paper_mvp_account_state() $fn$;
+
+revoke all on function public.nexus_paper_mvp_get_proposal(uuid) from public,anon,authenticated;
+revoke all on function public.nexus_paper_mvp_open_plan_with_fill(uuid,text,bigint,jsonb) from public,anon,authenticated;
+revoke all on function public.nexus_paper_mvp_open_plans() from public,anon,authenticated;
+revoke all on function public.nexus_paper_mvp_monitor_cycle(uuid,text,bigint,jsonb) from public,anon,authenticated;
+revoke all on function public.nexus_paper_mvp_account_state() from public,anon,authenticated;
+grant execute on function public.nexus_paper_mvp_get_proposal(uuid) to service_role;
+grant execute on function public.nexus_paper_mvp_open_plan_with_fill(uuid,text,bigint,jsonb) to service_role;
+grant execute on function public.nexus_paper_mvp_open_plans() to service_role;
+grant execute on function public.nexus_paper_mvp_monitor_cycle(uuid,text,bigint,jsonb) to service_role;
+grant execute on function public.nexus_paper_mvp_account_state() to service_role;
+
 commit;
