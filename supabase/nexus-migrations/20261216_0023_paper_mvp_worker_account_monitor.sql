@@ -233,7 +233,7 @@ begin
     select assigned_agent_id from nexus.tasks where id=p_task_id
   ),'propose','paper-monitor:entry:'||v_plan.plan_id,
     jsonb_build_object('schema_version','paper-monitor.v1')::text,20,10,
-    clock_timestamp()+interval '15 seconds',clock_timestamp()+interval '1 day')
+    clock_timestamp()+interval '15 seconds',null)
   on conflict(requested_by,idempotency_key) do nothing;
   return v_open||jsonb_build_object('entry_fill_id',v_fill_id,
     'entry_execution_price',v_execution,'entry_fee_usd',v_fee,'entry_slippage_usd',v_slippage,
@@ -371,7 +371,7 @@ begin
     values('paper.monitor','system:paper-monitor',v_task.assigned_agent_id,'propose',
       'paper-monitor:after:'||p_task_id::text,
       jsonb_build_object('schema_version','paper-monitor.v1')::text,20,10,
-      clock_timestamp()+interval '15 seconds',clock_timestamp()+interval '1 day')
+      clock_timestamp()+interval '15 seconds',null)
     on conflict(requested_by,idempotency_key) do nothing;
   end if;
   return jsonb_build_object('status','processed','processed_exits',v_processed,
@@ -389,6 +389,11 @@ begin
   select * into v_decision from nexus.quant_ict_quant_decisions where id=p_decision_id;
   if not found or v_decision.decision_status<>'ACCEPTED' or cardinality(v_decision.reason_codes)<>0
     or v_decision.trade_plan is null then raise exception 'paper_mvp_proposal_not_accepted'; end if;
+  if not exists(select 1 from nexus.tasks t where t.id=v_decision.quant_task_id
+    and t.task_type='quant.analyze' and t.status='succeeded'
+    and t.output_ref like 'quant.analyze:%') then
+    raise exception 'paper_mvp_quant_source_not_finalized';
+  end if;
   return jsonb_build_object(
     'decision_status',v_decision.decision_status,'reason_codes',to_jsonb(v_decision.reason_codes),
     'symbol',v_decision.symbol,'timeframe',v_decision.timeframe,'ict_bias',v_decision.ict_bias,
@@ -438,16 +443,20 @@ begin
     jsonb_build_object('schema_version','paper-proposal.v1','decision_id',p_decision_id)::text,
     15,3,clock_timestamp(),clock_timestamp()+interval '15 minutes')
   on conflict(requested_by,idempotency_key) do update set updated_at=clock_timestamp()
+    where existing.task_type=excluded.task_type and existing.input_ref=excluded.input_ref
   returning id into v_task;
   if v_task is null then
-    select id into v_task from nexus.tasks where requested_by='system:paper-proposal'
-      and idempotency_key='paper-proposal:'||p_decision_id::text;
+    raise exception 'paper_proposal_task_idempotency_conflict';
   end if;
-  return jsonb_build_object('status',case when v_task is null then 'denied' else 'enqueued' end,'task_id',v_task);
+  return jsonb_build_object('status','enqueued','task_id',v_task);
 end
 $fn$;
 revoke all on function public.nexus_enqueue_paper_proposal(uuid) from public,anon,authenticated;
 grant execute on function public.nexus_enqueue_paper_proposal(uuid) to service_role;
+
+-- Direct service-role callers must use the fenced monitor-cycle RPC; only its
+-- SECURITY DEFINER owner may invoke the raw staged-exit mutation.
+revoke all on function nexus.nexus_paper_mvp_record_exit(text,jsonb) from service_role;
 
 create or replace function public.nexus_claim_task(p_worker text,p_lease_seconds integer default 90)
 returns setof nexus.tasks language plpgsql security definer set search_path=pg_catalog,nexus
