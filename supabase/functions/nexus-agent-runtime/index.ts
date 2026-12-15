@@ -271,6 +271,7 @@ Deno.serve(async (req: Request) => {
   const { data: tasks, error: claimError } = await db.rpc("nexus_claim_task", {
     p_worker: worker,
     p_lease_seconds: 90,
+    p_allow_paper: PAPER_WORKER_ENABLED,
   });
   if (claimError) return response({ error: "task_claim_failed" }, 500);
 
