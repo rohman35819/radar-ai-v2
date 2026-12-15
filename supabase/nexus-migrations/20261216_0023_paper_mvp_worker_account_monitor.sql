@@ -15,10 +15,8 @@ update nexus.paper_mvp_plans
 set entry_execution_price=coalesce(entry_execution_price,entry_price),
     entry_margin_usd=coalesce(entry_margin_usd,notional_usd/3),
     margin_remaining_usd=coalesce(margin_remaining_usd,(notional_usd/3)*(remaining_quantity/entry_quantity));
-alter table nexus.paper_mvp_plans
-  alter column entry_execution_price set not null,
-  alter column entry_margin_usd set not null,
-  alter column margin_remaining_usd set not null;
+-- Legacy plan rows are backfilled; new rows are populated atomically by the
+-- open_plan_with_fill RPC in the same transaction before the task is finalized.
 
 create table nexus.paper_mvp_fills (
   fill_id text primary key,
@@ -77,14 +75,16 @@ declare
   v_unrealised numeric := 0;
   v_missing_marks integer;
   v_open_notional numeric;
+  v_realised_net numeric;
 begin
   select * into v_account from nexus.paper_mvp_accounts where id=true;
   if not found then raise exception 'paper_mvp_account_missing'; end if;
   select
     v_account.starting_cash_usd + coalesce(sum(f.margin_delta_usd + f.gross_pnl_usd - f.fee_usd),0),
     coalesce(sum(f.fee_usd),0),coalesce(sum(f.slippage_usd),0),
-    coalesce(sum(case when f.stage<>'ENTRY' then f.gross_pnl_usd else 0 end),0)
-  into v_cash,v_fees,v_slippage,v_realised_gross
+    coalesce(sum(case when f.stage<>'ENTRY' then f.gross_pnl_usd else 0 end),0),
+    coalesce(sum(case when f.stage<>'ENTRY' then f.net_pnl_usd else 0 end),0)
+  into v_cash,v_fees,v_slippage,v_realised_gross,v_realised_net
   from nexus.paper_mvp_fills f;
   select coalesce(sum(p.margin_remaining_usd),0),
          coalesce(sum(p.remaining_quantity*p.entry_execution_price),0)
@@ -113,7 +113,7 @@ begin
     'open_margin_usd',round(v_open_margin,8),'open_notional_usd',round(v_open_notional,8),
     'fees_usd',round(v_fees,8),'slippage_usd',round(v_slippage,8),
     'realised_gross_pnl_usd',round(v_realised_gross,8),
-    'realised_net_pnl_usd',round(v_realised_gross-v_fees,8),
+    'realised_net_pnl_usd',round(v_realised_net,8),
     'unrealised_pnl_usd',case when v_missing_marks=0 then round(v_unrealised,8) else null end,
     'equity_usd',case when v_missing_marks=0 then round(v_cash+v_open_margin+v_unrealised,8) else null end,
     'mark_complete',v_missing_marks=0,'missing_mark_count',v_missing_marks,
@@ -139,7 +139,19 @@ declare
   v_margin numeric;
   v_cash numeric;
   v_fill_id text;
+  v_open_notional numeric;
 begin
+  select coalesce(sum(remaining_quantity*entry_execution_price),0) into v_open_notional
+    from nexus.paper_mvp_plans where status='OPEN' and remaining_quantity>0;
+  select * into v_account from nexus.paper_mvp_accounts where id=true;
+  if v_open_notional+(p_plan->>'notional_usd')::numeric
+    > v_account.starting_cash_usd*v_account.max_exposure+1e-8 then
+    raise exception 'paper_mvp_total_exposure_cap_exceeded';
+  end if;
+  if abs((p_plan->>'notional_usd')::numeric
+    - (p_plan->>'entry_price')::numeric*(p_plan->>'entry_quantity')::numeric)>0.00000001 then
+    raise exception 'paper_mvp_entry_notional_quantity_mismatch';
+  end if;
   v_open:=nexus.nexus_paper_mvp_open_plan(p_task_id,p_worker,p_fencing_token,p_plan);
   select * into v_plan from nexus.paper_mvp_plans where plan_id=p_plan->>'id' for update;
   select * into v_account from nexus.paper_mvp_accounts where id=true;
@@ -297,7 +309,9 @@ begin
         v_event_row.event_id,v_event_row.idempotency_key,p_task_id,v_plan.plan_id,v_stage,'EXIT',
         v_plan.symbol,v_qty,v_event_row.mark_price,v_event_row.execution_price,
         v_event_row.fee_usd,v_event_row.slippage_usd,v_margin_release,
-        v_event_row.gross_pnl_usd,v_event_row.gross_pnl_usd-v_event_row.fee_usd,
+        v_event_row.gross_pnl_usd,
+        v_event_row.gross_pnl_usd-v_event_row.fee_usd
+          - round(v_plan.entry_fee_usd*(v_qty/v_plan.entry_quantity),8),
         v_plan.provenance_ref,v_event_row.event
       );
       update nexus.paper_mvp_plans set margin_remaining_usd=greatest(0,margin_remaining_usd-v_margin_release)
