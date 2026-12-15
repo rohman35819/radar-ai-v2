@@ -58,11 +58,16 @@ export function sizeAcceptedDecision(
   if (!geometryValid) return { ok: false, reasons: ['TRADE_PLAN_GEOMETRY_INVALID'] };
 
   const riskDistance = direction === 'LONG' ? entry - (stop as number) : (stop as number) - entry;
-  const stopLossPct = riskDistance / entry;
+  // Worst-case stop risk includes adverse entry/exit slippage and fees on both
+  // sides. Keep this identical to the SQL admission formula in migration 0011.
+  const feeRate = config.fee_bps_per_side / 10_000;
+  const slippageRate = config.slippage_bps_per_side / 10_000;
+  const roundTripCostPerUnit = (entry + (stop as number)) * (feeRate + slippageRate);
+  const effectiveStopLossPct = (riskDistance + roundTripCostPerUnit) / entry;
   const budget = evaluateRiskBudget({
     equity: config.starting_equity_usd,
     risk_fraction_per_trade: config.max_risk_per_trade_pct / 100,
-    stop_loss_pct: stopLossPct,
+    stop_loss_pct: effectiveStopLossPct,
     entry_price: entry,
     max_exposure: config.max_exposure,
     current_exposure: options.current_exposure ?? 0,
@@ -84,7 +89,7 @@ export function sizeAcceptedDecision(
   }
   return { ok: true, decision: {
     ...decision,
-    trade_plan: { ...plan, notional_usd: notional, quantity, stop_loss_pct: stopLossPct },
+    trade_plan: { ...plan, notional_usd: notional, quantity, stop_loss_pct: effectiveStopLossPct, gross_stop_loss_pct: riskDistance / entry, estimated_round_trip_cost_pct: roundTripCostPerUnit / entry },
     risk_budget: { ...budget, engine: 'risk-budget-v1' },
   } };
 }
