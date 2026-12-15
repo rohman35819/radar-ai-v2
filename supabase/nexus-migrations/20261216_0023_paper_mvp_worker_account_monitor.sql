@@ -2,6 +2,11 @@
 -- Additive only. This migration is for reviewed deployment after PR/Divisi gates; never apply here.
 begin;
 
+-- Separate database kill gate: both this flag and the Edge environment flag
+-- must be enabled after Divisi 01/05 review and BOS approval.
+alter table nexus.runtime_controls
+  add column if not exists paper_worker_enabled boolean not null default false;
+
 alter table nexus.paper_mvp_accounts
   add column if not exists leverage numeric(8,4) not null default 3 check (leverage > 0 and leverage <= 10);
 
@@ -172,7 +177,8 @@ begin
     and coalesce(capability_manifest->>'read_private_account','false')='false';
   if not found then raise exception 'paper_mvp_agent_capability_denied'; end if;
   select * into v_controls from nexus.runtime_controls where id=true for share;
-  if not found or not v_controls.worker_enabled or v_controls.paused or v_controls.kill_switch
+  if not found or not v_controls.worker_enabled or not v_controls.paper_worker_enabled
+    or v_controls.paused or v_controls.kill_switch
     or v_controls.autonomy_stage<>1 or v_controls.max_concurrency<>1 or v_controls.daily_budget_usd<>0 then
     raise exception 'paper_mvp_runtime_controls_denied';
   end if;
@@ -306,7 +312,8 @@ begin
     and coalesce(capability_manifest->>'read_private_account','false')='false';
   if not found then raise exception 'paper_mvp_monitor_agent_denied'; end if;
   select * into v_controls from nexus.runtime_controls where id=true for share;
-  if not found or not v_controls.worker_enabled or v_controls.paused or v_controls.kill_switch
+  if not found or not v_controls.worker_enabled or not v_controls.paper_worker_enabled
+    or v_controls.paused or v_controls.kill_switch
     or v_controls.autonomy_stage<>1 or v_controls.max_concurrency<>1 or v_controls.daily_budget_usd<>0 then
     raise exception 'paper_mvp_monitor_runtime_denied';
   end if;
@@ -438,7 +445,8 @@ begin
     return jsonb_build_object('status','denied','reason','quant_source_task_not_finalized');
   end if;
   select * into v_controls from nexus.runtime_controls where id=true;
-  if not found or not v_controls.worker_enabled or v_controls.paused or v_controls.kill_switch
+  if not found or not v_controls.worker_enabled or not v_controls.paper_worker_enabled
+    or v_controls.paused or v_controls.kill_switch
     or v_controls.autonomy_stage<>1 or v_controls.max_concurrency<>1 or v_controls.daily_budget_usd<>0 then
     return jsonb_build_object('status','denied','reason','runtime_controls_denied'); end if;
   select id into v_agent from nexus.agents where division_code='04'
@@ -532,7 +540,8 @@ begin
        and a.capability_manifest->>'execute_trade' is distinct from 'true'
        and a.capability_manifest->>'withdraw' is distinct from 'true'
      ))
-     or (t.task_type in ('paper.cycle','paper.monitor') and t.autonomy_stage='propose' and exists(
+     or (v_controls.paper_worker_enabled and t.task_type in ('paper.cycle','paper.monitor')
+       and t.autonomy_stage='propose' and exists(
       select 1 from nexus.agents a where a.id=t.assigned_agent_id and a.status='approved' and a.division_code='04'
        and a.capability_manifest->>'paper_trade'='true'
        and a.capability_manifest->>'read_public_market'='true'
