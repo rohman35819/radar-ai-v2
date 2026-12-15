@@ -348,3 +348,15 @@ test('ICT→Quant adapter rejects missing provenance, safety, score and contradi
   assert.ok(source.normaliseProposalFile({ ...decision, ict_closed_candle_at: new Date(Date.now() + 60_000).toISOString() }).reasons
     .includes('ICT_CLOSED_CANDLE_TIMESTAMP_INVALID'));
 });
+
+
+test('validation: external proposal risk budget includes round-trip fees and slippage', async () => {
+  const { config, staged } = await modules();
+  const result = staged.validateProposalLevels({
+    symbol: 'BTCUSDT', side: 'LONG', reference_price: 100,
+    stop_loss_price: 90.0001, tp1_price: 105, tp2_price: 110, tp3_price: 115,
+    quantity: 10, notional_usd: 1000, provenance_ref: 'paper-cost-risk-test',
+  }, config.PAPER_MVP_CONFIG);
+  assert.equal(result.ok, false);
+  assert.ok(result.reasons.includes('RISK_LIMIT_EXCEEDED'));
+});
