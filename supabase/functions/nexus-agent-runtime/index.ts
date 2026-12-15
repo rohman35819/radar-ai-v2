@@ -386,7 +386,12 @@ Deno.serve(async (req: Request) => {
         return typeof row.symbol === "string" ? row.symbol : "";
       }).filter((symbol) => /^[A-Z0-9]{5,20}$/.test(symbol)))];
       const marks: Record<string, number> = {};
-      for (const symbol of symbols) marks[symbol] = await fetchPaperMark(symbol);
+      // A missing public mark must not kill the monitor chain. The SQL cycle
+      // skips unmarked symbols, records no synthetic exit, and requeues itself
+      // while any virtual position remains open.
+      for (const symbol of symbols) {
+        try { marks[symbol] = await fetchPaperMark(symbol); } catch { /* keep this symbol unmarked for this cycle */ }
+      }
       const { data: monitored, error: monitorError } = await db.rpc("nexus_paper_mvp_monitor_cycle", {
         p_task_id: task.id, p_worker: worker, p_fencing_token: task.fencing_token, p_marks: marks,
       });
