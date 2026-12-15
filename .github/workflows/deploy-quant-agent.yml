@@ -89,7 +89,7 @@ jobs:
           const f = list.find((x) => x.slug === 'nexus-quant-agent' || x.name === 'nexus-quant-agent');
           if (!f) throw new Error('nexus-quant-agent not found before deploy');
           fs.writeFileSync(process.env.RUNNER_TEMP + '/quant-before.json', JSON.stringify(f));
-          console.log('before: status=' + (f.status ?? 'unknown') + ' verify_jwt=' + f.verify_jwt);
+          console.log('before: status=' + (f.status ?? 'unknown') + ' verify_jwt=' + f.verify_jwt + ' updated_at=' + (f.updated_at ?? 'n/a') + ' version_id=' + (f.version_id ?? 'n/a'));
           NODE
 
       - name: Deploy nexus-quant-agent with JWT verification preserved
@@ -126,6 +126,6 @@ jobs:
           if (after.verify_jwt !== true) throw new Error('verify_jwt disabled after deploy');
           if (after.status && after.status !== 'ACTIVE') throw new Error('function not ACTIVE after deploy');
           if (JSON.stringify(before) === JSON.stringify(after)) throw new Error('deploy did not change function metadata');
-          console.log('deployed: status=' + (after.status ?? 'unknown') + ' verify_jwt=' + after.verify_jwt);
+          console.log('deployed: status=' + (after.status ?? 'unknown') + ' verify_jwt=' + after.verify_jwt + ' updated_at=' + (after.updated_at ?? 'n/a') + ' version_id=' + (after.version_id ?? 'n/a'));
           console.log('version/updated=' + (after.version_id ?? after.updated_at ?? 'not reported'));
           NODE
