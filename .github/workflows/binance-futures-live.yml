@@ -1,8 +1,9 @@
 name: Binance Futures live probe
 
-# Opt-in live public-data probe. The proxy base URL is supplied at dispatch
-# time; no URL, token or secret is stored in this workflow or the repository.
-# Reads public USDM market data only. No order, withdrawal or deployment.
+# Opt-in live public-data probe. The proxy base URL is NEVER stored in source.
+# It is supplied either as a workflow_dispatch input or as a
+# `LIVE_PROBE_BASE=<url>` marker in the pull request body. Public USDM market
+# data only: no API key, order, withdrawal or deployment.
 
 on:
   workflow_dispatch:
@@ -19,22 +20,52 @@ on:
         options:
           - proxy
           - direct
+  pull_request:
+    branches: [develop]
+    types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
 
 jobs:
   probe:
+    if: >-
+      ${{
+        github.event_name == 'workflow_dispatch' ||
+        contains(github.event.pull_request.body, 'LIVE_PROBE_BASE=')
+      }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - name: Live public Futures fetch from this runner
+      - name: Run live public Futures fetch from this runner
         env:
-          RADAR_BINANCE_FUTURES_BASE: ${{ inputs.proxy_base_url }}
-          RADAR_BINANCE_FUTURES_MODE: ${{ inputs.proxy_mode }}
-          RADAR_BINANCE_FUTURES_LIVE: '1'
-          RADAR_BINANCE_TIMEOUT_SECS: '12'
-        run: node --test test/binance-futures-access.test.js
+          DISPATCH_BASE: ${{ inputs.proxy_base_url }}
+          DISPATCH_MODE: ${{ inputs.proxy_mode }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            BASE="$DISPATCH_BASE"
+            MODE="${DISPATCH_MODE:-proxy}"
+          else
+            BASE="$(printf '%s' "$PR_BODY" | tr ' ' '\n' | grep -m 1 '^LIVE_PROBE_BASE=' | cut -d= -f2-)"
+            MODE="$(printf '%s' "$PR_BODY" | tr ' ' '\n' | grep -m 1 '^LIVE_PROBE_MODE=' | cut -d= -f2-)"
+            MODE="${MODE:-proxy}"
+          fi
+          if [[ -z "$BASE" || "$BASE" != https://* ]]; then
+            echo "::error::A valid https LIVE_PROBE_BASE is required"
+            exit 1
+          fi
+          if [[ "$MODE" != "proxy" && "$MODE" != "direct" ]]; then
+            echo "::error::Invalid proxy mode"
+            exit 1
+          fi
+          echo "Running live probe with configured public base (value redacted)"
+          RADAR_BINANCE_FUTURES_BASE="$BASE" \
+          RADAR_BINANCE_FUTURES_MODE="$MODE" \
+          RADAR_BINANCE_FUTURES_LIVE='1' \
+          RADAR_BINANCE_TIMEOUT_SECS='12' \
+            node --test test/binance-futures-access.test.js

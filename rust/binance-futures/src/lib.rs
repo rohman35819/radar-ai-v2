@@ -330,6 +330,7 @@ pub fn validate(
             if rows.is_empty() { return Err("KLINE_EMPTY".to_string()); }
             let mut previous_open = 0.0;
             let mut last_close = 0.0;
+            let mut closed = 0usize;
             for row in rows {
                 let cells = row.as_arr().ok_or("KLINE_SCHEMA_INVALID")?;
                 if cells.len() < 7 { return Err("KLINE_SCHEMA_INVALID".to_string()); }
@@ -346,10 +347,15 @@ pub fn validate(
                 {
                     return Err("KLINE_VALUE_INVALID".to_string());
                 }
+                // The last Binance row can be the still-open candle; its close
+                // time is in the future. Closed-candle-only is a project rule.
+                if close_time >= now_ms as f64 { continue; }
                 if open_time <= previous_open { return Err("KLINE_DUPLICATE_OR_UNORDERED".to_string()); }
                 previous_open = open_time;
                 last_close = close_time;
+                closed += 1;
             }
+            if closed == 0 { return Err("KLINE_NO_CLOSED_CANDLES".to_string()); }
             let window = freshness_ms.max(interval_ms.saturating_mul(3));
             check_fresh(last_close, now_ms, window).map_err(|e| format!("KLINE_{}", e))
         }
@@ -642,6 +648,19 @@ mod tests {
         let stale = format!("[[{}, \"100\",\"110\",\"90\",\"105\",\"1\",{}]]", now - 7_200_000, now - 7_190_000);
         assert_eq!(validate("/fapi/v1/klines", &parse(&stale).unwrap(), "BTCUSDT", now, 180_000, 300_000),
             Err("KLINE_DATA_STALE".to_string()));
+    }
+
+    #[test]
+    fn validation_ignores_the_still_open_candle() {
+        let now = 1797288900000u128;
+        let payload = format!(
+            "[[{}, \"100\",\"110\",\"90\",\"105\",\"1\",{}],[{}, \"100\",\"110\",\"90\",\"105\",\"1\",{}]]",
+            now - 300_000, now - 1, now, now + 299_999,
+        );
+        assert!(validate("/fapi/v1/klines", &parse(&payload).unwrap(), "BTCUSDT", now, 180_000, 300_000).is_ok());
+        let only_open = format!("[[{}, \"100\",\"110\",\"90\",\"105\",\"1\",{}]]", now, now + 299_999);
+        assert_eq!(validate("/fapi/v1/klines", &parse(&only_open).unwrap(), "BTCUSDT", now, 180_000, 300_000),
+            Err("KLINE_NO_CLOSED_CANDLES".to_string()));
     }
 
     #[test]
