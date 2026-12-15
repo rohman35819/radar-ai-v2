@@ -444,6 +444,7 @@ begin
   select id into v_agent from nexus.agents where division_code='04'
     and name='Paper Trading Agent' and status='approved'
     and capability_manifest->>'paper_trade'='true'
+    and capability_manifest->>'read_public_market'='true'
     and capability_manifest->>'execute_trade'='false'
     and capability_manifest->>'withdraw'='false'
     and coalesce(capability_manifest->>'read_private_account','false')='false'
@@ -595,6 +596,7 @@ commit;
      or (t.task_type in ('paper.cycle','paper.monitor') and t.autonomy_stage='propose' and exists(
       select 1 from nexus.agents a where a.id=t.assigned_agent_id and a.status='approved' and a.division_code='04'
        and a.capability_manifest->>'paper_trade'='true'
+       and a.capability_manifest->>'read_public_market'='true'
        and a.capability_manifest->>'execute_trade'='false' and a.capability_manifest->>'withdraw'='false'
        and coalesce(a.capability_manifest->>'read_private_account','false')='false'
      ))
