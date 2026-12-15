@@ -18,6 +18,14 @@ begin
   update nexus.runtime_controls set worker_enabled=true,paused=false,kill_switch=false,
     autonomy_stage=1,max_concurrency=1,daily_budget_usd=0 where id=true;
 
+  if not exists(select 1 from nexus.agents where division_code='04'
+    and name='Paper Trading Agent' and version='1.0.0' and status='proposed'
+    and capability_manifest->>'paper_trade'='true'
+    and capability_manifest->>'execute_trade'='false'
+    and capability_manifest->>'withdraw'='false') then
+    raise exception 'paper_mvp_agent_not_staged_as_proposed';
+  end if;
+
   insert into nexus.agents(division_code,name,version,status,capability_manifest,permission_profile_id,prompt_revision)
   values('04','Paper Trading Agent','smoke-1','approved',
     '{"paper_trade":true,"execute_trade":false,"withdraw":false,"read_private_account":false}'::jsonb,
