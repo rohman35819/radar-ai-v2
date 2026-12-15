@@ -186,6 +186,20 @@ test('BF-06: Quant Agent futures source is env-configured and fails closed', asy
   assert.throws(() => futuresUrl(proxy, '/fapi/v1/klines', { apiKey: 'leak' }), /FUTURES_PARAM_NOT_ALLOWED/);
 });
 
+test('BF-08: live mark price, exchange filters and tickers after allowlist deploy', { skip: !process.env.RADAR_BINANCE_ALL_ENDPOINTS && 'extended live endpoints not enabled' }, async () => {
+  buildRust();
+  const base = process.env.RADAR_BINANCE_FUTURES_BASE || '';
+  assert.ok(base && !base.includes('127.0.0.1') && !base.includes('localhost'));
+  for (const endpoint of ['/fapi/v1/premiumIndex', '/fapi/v1/exchangeInfo',
+    '/fapi/v1/ticker/24hr', '/fapi/v1/ticker/price']) {
+    const run = spawnSync(binary, ['fetch', endpoint, 'BTCUSDT'], {
+      encoding: 'utf8', cwd: root, maxBuffer: 1 << 20, env: process.env,
+    });
+    assert.equal(run.status, 0, `${endpoint}: ${run.stderr}`);
+    assert.match(run.stdout, /^OK endpoint=/);
+  }
+});
+
 test('BF-05: live futures fetch from the configured worker proxy', { skip: !process.env.RADAR_BINANCE_FUTURES_LIVE && 'live proxy not enabled' }, async () => {
   buildRust();
   const base = process.env.RADAR_BINANCE_FUTURES_BASE || '';
