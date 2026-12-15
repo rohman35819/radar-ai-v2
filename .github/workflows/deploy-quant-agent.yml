@@ -1,0 +1,128 @@
+name: Deploy nexus-quant-agent (pinned public-data source)
+
+# Push-triggered so an owner-authorized source slice can be deployed without a
+# workflow_dispatch token. The workflow file lives only on this deploy branch.
+# It deploys the read-only public-data Quant Agent from the exact v2.4.0 source
+# and refuses to run if the function differs from that release or if the source
+# contains any order/withdrawal path or a hardcoded exchange host.
+# No migration, permission, secret, trading, withdrawal or autonomy change.
+
+on:
+  push:
+    branches: ['deploy/nexus-quant-agent-20261215']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-nexus-quant-agent
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy pinned nexus-quant-agent
+    runs-on: ubuntu-latest
+    environment: production-activation
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Enforce exact v2.4.0 function source
+        env:
+          PINNED_SHA: '527e36db1dafbcf45f279ca387804c3a94c8930d'
+        run: |
+          set -euo pipefail
+          git cat-file -e "$PINNED_SHA^{commit}"
+          git diff --exit-code "$PINNED_SHA" -- supabase/functions/nexus-quant-agent
+          echo "Function source matches pinned release $PINNED_SHA"
+
+      - name: Read-only data source and safety assertions
+        run: |
+          set -euo pipefail
+          DIR=supabase/functions/nexus-quant-agent
+          grep -q 'resolveFuturesSource' "$DIR/index.ts"
+          grep -q 'RADAR_BINANCE_FUTURES_BASE' "$DIR/index.ts"
+          if grep -R -E 'fapi\.binance\.com' "$DIR"; then echo 'hardcoded exchange host'; exit 1; fi
+          if grep -R -iE 'placeOrder|createOrder|withdraw\(' "$DIR"; then echo 'order/withdrawal path present'; exit 1; fi
+          grep -q 'orders_created: false' "$DIR/signal.js"
+          grep -q 'live_trading: false' "$DIR/signal.js"
+          grep -q 'withdrawal: false' "$DIR/signal.js"
+          echo "Safety assertions passed: proposal-only, no order/withdraw path, env-configured base"
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check pinned Edge function
+        run: deno check --config supabase/functions/nexus-quant-agent/deno.json supabase/functions/nexus-quant-agent/index.ts
+
+      - name: Check Supabase deploy credentials
+        env:
+          TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          set -euo pipefail
+          missing=""
+          [ -n "$TOKEN" ] || missing="$missing SUPABASE_ACCESS_TOKEN"
+          [ -n "$PROJECT_REF" ] || missing="$missing SUPABASE_PROJECT_REF"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing GitHub secrets:$missing — add them at repository level or in the production-activation environment. Values must never be pasted into chat or source."
+            exit 1
+          fi
+          echo "Supabase deploy credentials present (values redacted)"
+
+      - name: Record deployed function metadata before deployment
+        env:
+          TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          set -euo pipefail
+          test -n "$TOKEN" && test -n "$PROJECT_REF"
+          curl -fsS -H "Authorization: Bearer $TOKEN" \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/functions" \
+            -o "$RUNNER_TEMP/functions-before.json"
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const rows = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/functions-before.json', 'utf8'));
+          const list = Array.isArray(rows) ? rows : (rows.data ?? []);
+          const f = list.find((x) => x.slug === 'nexus-quant-agent' || x.name === 'nexus-quant-agent');
+          if (!f) throw new Error('nexus-quant-agent not found before deploy');
+          fs.writeFileSync(process.env.RUNNER_TEMP + '/quant-before.json', JSON.stringify(f));
+          console.log('before: status=' + (f.status ?? 'unknown') + ' verify_jwt=' + f.verify_jwt);
+          NODE
+
+      - name: Deploy nexus-quant-agent with JWT verification preserved
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          set -euo pipefail
+          npx --yes supabase@2.49.1 functions deploy nexus-quant-agent --project-ref "$PROJECT_REF"
+
+      - name: Verify deployment changed the function and kept JWT verification
+        env:
+          TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          set -euo pipefail
+          curl -fsS -H "Authorization: Bearer $TOKEN" \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/functions" \
+            -o "$RUNNER_TEMP/functions-after.json"
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const read = (file) => {
+            const rows = JSON.parse(fs.readFileSync(file, 'utf8'));
+            const list = Array.isArray(rows) ? rows : (rows.data ?? []);
+            const f = list.find((x) => x.slug === 'nexus-quant-agent' || x.name === 'nexus-quant-agent');
+            if (!f) throw new Error('nexus-quant-agent missing after deploy');
+            return f;
+          };
+          const before = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/quant-before.json', 'utf8'));
+          const after = read(process.env.RUNNER_TEMP + '/functions-after.json');
+          if (after.verify_jwt !== true) throw new Error('verify_jwt disabled after deploy');
+          if (after.status && after.status !== 'ACTIVE') throw new Error('function not ACTIVE after deploy');
+          if (JSON.stringify(before) === JSON.stringify(after)) throw new Error('deploy did not change function metadata');
+          console.log('deployed: status=' + (after.status ?? 'unknown') + ' verify_jwt=' + after.verify_jwt);
+          console.log('version/updated=' + (after.version_id ?? after.updated_at ?? 'not reported'));
+          NODE
