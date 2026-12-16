@@ -39,7 +39,10 @@ jobs:
         with:
           node-version: 24
       - name: Prepare disposable roles
-        run: psql "$RADAR_TEST_PG_URL" -X -q -v ON_ERROR_STOP=1 -c "CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;"
+        run: |
+          psql "$RADAR_TEST_PG_URL" -X -q -v ON_ERROR_STOP=1 -c "CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;"
+          psql "$RADAR_TEST_PG_URL" -X -q -v ON_ERROR_STOP=1 -c "CREATE ROLE radar_agent_runtime NOLOGIN;" || true
+          psql "$RADAR_TEST_PG_URL" -X -q -v ON_ERROR_STOP=1 -c "CREATE ROLE radar_memory_admin NOLOGIN;" || true
       - name: Apply prerequisite chain and bridge migrations
         run: |
           set -euo pipefail
