@@ -59,4 +59,5 @@ Applying 0023 before 0021, or 0022 before 0021, fails loudly on missing objects.
 ## 8. Verification performed
 
 - Disposable PostgreSQL 18.7 from a clean database: all 67 CI migration steps applied in order, then `ICT_RISK_LEDGER_PROOF PASS` (real public ICT SIGNAL_READY + labelled Quant fixture, ACCEPTED with size, replay, 7 negative reason codes, no duplicates, 8 audit events).
-- `npm test` 821/821; exact-head PR #434 tests/security SUCCESS; post-merge develop tests/security SUCCESS. See master context §282.
+- `npm test` 823 tests total, 821 pass, 0 fail, 2 skipped; exact-head PR #434 tests/security SUCCESS; post-merge develop tests/security SUCCESS. See master context §282.
+- Independent QA (separate session) verdict PASS: migration order, SQL safety, RLS/grants, idempotency/fencing, unchanged 0.65/0.60 thresholds, real public data with labelled fixture, negative/replay/integration coverage and rollback all verified. Four low findings addressed here: CI step label clarified; rollback added to CI; proof `source` token aligned to the spot fixture (`binance-public-spot-rest`); test count corrected. `source` is a bounded token (`^[a-z0-9._:-]{3,64}$`), not a URL, by design; a URL-style value is correctly rejected as `QUANT_PROVENANCE_INVALID`.

@@ -50,7 +50,7 @@ const plan = {
 };
 const quant = {
   schema_version: 'quant-agent-result.v1', status: 'analysis_complete',
-  source: 'binance-usdm-public-rest', as_of: asOf,
+  source: 'binance-public-spot-rest', as_of: asOf,
   data_kind: 'TECHNICAL_INTEGRATION_FIXTURE', generated_at: new Date().toISOString(),
   signal: {
     signal_state: 'SIGNAL_READY', direction, trade_plan: plan, blockers: [],
