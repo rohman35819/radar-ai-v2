@@ -1,11 +1,13 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
-import { executePaperWorkerCycle, type PaperWorkerSignal } from "../../../src/paper/paper-worker-executor.mts";
-import type { PaperState, SymbolMarketData } from "../../../src/quant/quantFeeder.ts";
+import { normaliseProposalFile } from "../../../src/paper/proposal-source.mts";
+import { sizeAcceptedDecision } from "../../../src/paper/decision-sizing.mts";
+import { PAPER_MVP_CONFIG } from "../../../src/paper/mvp-config.mts";
 import { executeDivisionTask } from "./division-executors.mjs";
 import { buildTaskEvaluation } from "./task-evaluation.mjs";
 import { selectUsdmPerpetualUniverse } from "../nexus-quant-agent/universe.js";
 import { detectIctSetup, ICT_TIMEFRAMES, parseBinanceKlines } from "../nexus-quant-agent/ict.js";
+import { resolveFuturesSource, futuresUrl } from "../nexus-quant-agent/quant/futures-source.mts";
 
 const url = Deno.env.get("SUPABASE_URL") ?? "";
 const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -26,7 +28,8 @@ const ALLOWED_WORKER_TASKS = new Set([
   "orchestration.handoff",
 ]);
 const isAllowedWorkerTask = (taskType: string) =>
-  ALLOWED_WORKER_TASKS.has(taskType) || (taskType === "paper.cycle" && PAPER_WORKER_ENABLED);
+  ALLOWED_WORKER_TASKS.has(taskType)
+  || (PAPER_WORKER_ENABLED && (taskType === "paper.cycle" || taskType === "paper.monitor"));
 const response = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
@@ -50,6 +53,76 @@ async function fetchBounded(url: string, timeoutMs: number, asJson: boolean): Pr
   } catch {
     return null;
   }
+}
+
+
+
+async function fetchPaperJson(url: string, endpoint: string): Promise<unknown> {
+  for (let attempt=0; attempt<=2; attempt+=1) {
+    try {
+      const upstream=await fetch(url,{headers:{accept:"application/json","cache-control":"no-cache"},signal:AbortSignal.timeout(8000)});
+      if (upstream.status===429 || upstream.status>=500) {
+        if (attempt<2) { await new Promise((resolve)=>setTimeout(resolve,250*(2**attempt))); continue; }
+        throw new Error("paper_market_rate_limited_or_unavailable");
+      }
+      if (!upstream.ok) throw new Error("paper_market_http_error");
+      const value=await upstream.json();
+      if (value===null || value===undefined) throw new Error("paper_market_payload_empty");
+      return value;
+    } catch (error) {
+      if (attempt===2) throw new Error(endpoint+"_FETCH_FAILED");
+      if (error instanceof Error && /paper_market_http_error|paper_market_payload_empty/.test(error.message)) throw error;
+      await new Promise((resolve)=>setTimeout(resolve,250*(2**attempt)));
+    }
+  }
+  throw new Error(endpoint+"_UNAVAILABLE");
+}
+
+async function fetchPaperEntryMarket(symbol: string, expectedPrice: number, notionalUsd: number): Promise<{ price: number; spread_bps: number; depth_usd: number; observed_at: string }> {
+  if (!/^[A-Z0-9]{5,20}$/.test(symbol) || !Number.isFinite(expectedPrice) || expectedPrice <= 0) {
+    throw new Error("paper_market_input_invalid");
+  }
+  const source=resolveFuturesSource({
+    RADAR_BINANCE_FUTURES_BASE:Deno.env.get("RADAR_BINANCE_FUTURES_BASE"),
+    RADAR_BINANCE_FUTURES_MODE:Deno.env.get("RADAR_BINANCE_FUTURES_MODE"),
+  });
+  const [priceRow,book,depth]=await Promise.all([
+    fetchPaperJson(futuresUrl(source,"/fapi/v1/premiumIndex",{symbol}),"PAPER_MARK_PRICE"),
+    fetchPaperJson(futuresUrl(source,"/fapi/v1/ticker/bookTicker",{symbol}),"PAPER_BOOK"),
+    fetchPaperJson(futuresUrl(source,"/fapi/v1/depth",{symbol,limit:"20"}),"PAPER_DEPTH"),
+  ]);
+  const price=Number((priceRow as Record<string,unknown>)?.markPrice);
+  const bid=Number((book as Record<string,unknown>)?.bidPrice);
+  const ask=Number((book as Record<string,unknown>)?.askPrice);
+  if (![price,bid,ask].every(Number.isFinite) || price<=0 || bid<=0 || ask<bid) {
+    throw new Error("paper_public_market_invalid");
+  }
+  const spreadBps=((ask-bid)/((ask+bid)/2))*10000;
+  const rows=(value:unknown)=>Array.isArray(value)?value:[];
+  const depthUsd=[...rows((depth as Record<string,unknown>)?.bids),...rows((depth as Record<string,unknown>)?.asks)]
+    .reduce((sum,row)=>{
+      if(!Array.isArray(row)||row.length<2)return sum;
+      const levelPrice=Number(row[0]),quantity=Number(row[1]);
+      if(!Number.isFinite(levelPrice)||!Number.isFinite(quantity)||levelPrice<=0||quantity<=0
+        ||Math.abs(levelPrice-price)/price>0.005)return sum;
+      return sum+levelPrice*quantity;
+    },0);
+  if(Math.abs(price-expectedPrice)/expectedPrice>0.005)throw new Error("paper_entry_price_drift");
+  if(spreadBps>20)throw new Error("paper_spread_limit_exceeded");
+  if(depthUsd<Math.max(10000,notionalUsd*5))throw new Error("paper_orderbook_depth_insufficient");
+  return {price,spread_bps:spreadBps,depth_usd:depthUsd,observed_at:new Date().toISOString()};
+}
+
+async function fetchPaperMark(symbol:string):Promise<number>{
+  if(!/^[A-Z0-9]{5,20}$/.test(symbol))throw new Error("paper_monitor_symbol_invalid");
+  const source=resolveFuturesSource({
+    RADAR_BINANCE_FUTURES_BASE:Deno.env.get("RADAR_BINANCE_FUTURES_BASE"),
+    RADAR_BINANCE_FUTURES_MODE:Deno.env.get("RADAR_BINANCE_FUTURES_MODE"),
+  });
+  const body=await fetchPaperJson(futuresUrl(source,"/fapi/v1/premiumIndex",{symbol}),"PAPER_MONITOR_MARK_PRICE") as Record<string,unknown>;
+  const price=Number(body.markPrice);
+  if(!Number.isFinite(price)||price<=0)throw new Error("paper_monitor_mark_invalid");
+  return price;
 }
 
 async function mapBounded<T, R>(items: readonly T[], concurrency: number, mapper: (item: T) => Promise<R>): Promise<R[]> {
@@ -198,6 +271,7 @@ Deno.serve(async (req: Request) => {
   const { data: tasks, error: claimError } = await db.rpc("nexus_claim_task", {
     p_worker: worker,
     p_lease_seconds: 90,
+    p_allow_paper: PAPER_WORKER_ENABLED,
   });
   if (claimError) return response({ error: "task_claim_failed" }, 500);
 
@@ -262,7 +336,7 @@ Deno.serve(async (req: Request) => {
 
   let succeeded = false;
   let detail = "";
-  let paperEnqueueReady = false;
+  let paperEnqueueDecisionId: string | null = null;
   try {
     if (!isAllowedWorkerTask(task.task_type)) throw new Error("task_type_not_allowed");
 
@@ -287,94 +361,70 @@ Deno.serve(async (req: Request) => {
       succeeded = true;
       detail = "proposed:" + data;
     } else if (task.task_type === "paper.cycle") {
-      if (!PAPER_WORKER_ENABLED) throw new Error("paper_worker_disabled");
+      if (!PAPER_WORKER_ENABLED || !task.assigned_agent_id) throw new Error("paper_worker_disabled_or_unassigned");
       const parsed = JSON.parse(task.input_ref ?? "{}") as Record<string, unknown>;
-      if (parsed.schema_version !== "paper-cycle.v1" || !task.assigned_agent_id) {
-        throw new Error("paper_cycle_contract_invalid");
+      if (parsed.schema_version !== "paper-proposal.v1" || typeof parsed.decision_id !== "string"
+        || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(parsed.decision_id)) {
+        throw new Error("paper_proposal_task_contract_invalid");
       }
-      const signal = parsed.signal as PaperWorkerSignal;
-      if (!signal || signal.task_id !== task.id || signal.source_task_id !== signal.provenance_ref) {
-        throw new Error("paper_cycle_signal_provenance_invalid");
-      }
-      const rawMarket = parsed.market && typeof parsed.market === "object"
-        ? parsed.market as Record<string, unknown> : {};
-      const market = {
-        symbol: rawMarket.symbol,
-        ticker: rawMarket.ticker,
-        orderBook: rawMarket.orderBook,
-        orderBookHistory: [],
-        trades: [],
-        derivatives: {},
-        candlesByTimeframe: { M5: [], M15: [], M30: [], H1: [], H4: [], D1: [] },
-        lastPrice: rawMarket.lastPrice,
-        updatedAt: rawMarket.updatedAt,
-      } as unknown as SymbolMarketData;
-      const execution = parsed.execution && typeof parsed.execution === "object"
-        ? parsed.execution as Record<string, unknown> : {};
-      const feeBps = typeof execution.fee_bps === "number" ? execution.fee_bps : 4;
-      const slippageBps = typeof execution.slippage_bps === "number" ? execution.slippage_bps : 1;
-      const { data: prior, error: readError } = await db.rpc("nexus_read_paper_state");
-      if (readError) throw new Error("paper_state_read_failed");
-      const priorState = prior && typeof prior === "object" && "state" in prior
-        ? (prior as Record<string, unknown>).state as PaperState : null;
-      const result = executePaperWorkerCycle({
-        signal, market, previous_state: priorState, now_ms: Date.now(),
-        fee_bps: feeBps, slippage_bps: slippageBps, max_notional_fraction: 0.1,
+      const { data: rawDecision, error: decisionError } = await db.rpc("nexus_paper_mvp_get_proposal", {
+        p_decision_id: parsed.decision_id,
       });
-      if (result.status === "no_action" || !result.fill) {
-        succeeded = true;
-        detail = "paper.no_action";
-      } else {
-        const fill = result.fill;
-        const intent = {
-          idempotency_key: task.id + ":paper-cycle",
-          intent_id: task.id,
-          symbol: fill.symbol,
-          side: fill.side,
-          quantity: fill.quantity,
-          reference_price: fill.reference_price,
-          provenance_ref: signal.source_task_id,
-          status: "recorded",
-        };
-        // Stop the periodic renewal before the fenced commit finalizes the
-        // task. nexus_commit_paper_cycle sets status='succeeded', so a heartbeat
-        // that is still in flight when the commit lands is guaranteed to be
-        // rejected; checking afterwards would report a successful commit as a
-        // lost lease. The last successful heartbeat still leaves a full lease
-        // window for the commit itself.
-        if (!await stopLeaseHeartbeat()) {
-          try {
-            await recordTick(worker, invocation, "lease_lost", task.id, "lease_lost_before_paper_commit");
-          } catch {
-            // A missing audit write must never allow a stale worker to commit.
-          }
-          return response({ error: "task_lease_lost_before_effect", task_id: task.id }, 409);
-        }
-        const { data: committed, error: commitError } = await db.rpc("nexus_commit_paper_cycle", {
-          p_task_id: task.id,
-          p_worker: worker,
-          p_fencing_token: task.fencing_token,
-          p_intent: intent,
-          p_fill: fill,
-          p_state: result.state,
-        });
-        if (commitError || !committed || typeof committed !== "object"
-          || !["completed", "replayed"].includes((committed as Record<string, unknown>).status as string)
-          || (committed as Record<string, unknown>).task_id !== task.id) {
-          throw new Error("paper_atomic_commit_failed");
-        }
-        const revision = (committed as Record<string, unknown>).revision;
-        const committedDetail = "paper.cycle:" + String(revision ?? "replayed");
-        try {
-          await recordTick(worker, invocation, "succeeded", task.id, committedDetail);
-        } catch {
-          return response({ error: "paper_cycle_committed_tick_audit_failed", task_id: task.id }, 500);
-        }
-        return response({
-          worked: true, task_id: task.id, task_type: task.task_type,
-          succeeded: true, finalized: true, detail: committedDetail, invocation_id: invocation,
-        });
+      if (decisionError || !rawDecision || typeof rawDecision !== "object") throw new Error("paper_proposal_load_failed");
+      const sized = sizeAcceptedDecision(rawDecision, PAPER_MVP_CONFIG);
+      if (!sized.ok) throw new Error("paper_risk_denied:" + sized.reasons.join(","));
+      const normalised = normaliseProposalFile(sized.decision);
+      if (!normalised.ok) throw new Error("paper_proposal_invalid:" + normalised.reasons.join(","));
+      const proposal = normalised.proposal;
+      const market = await fetchPaperEntryMarket(proposal.symbol, proposal.reference_price, proposal.notional_usd);
+      const plan = {
+        id: "paper-" + parsed.decision_id,
+        symbol: proposal.symbol, side: proposal.side,
+        entry_price: proposal.reference_price, entry_quantity: proposal.quantity,
+        notional_usd: proposal.notional_usd, stop_loss_price: proposal.stop_loss_price,
+        tp1_price: proposal.tp1_price, tp2_price: proposal.tp2_price, tp3_price: proposal.tp3_price,
+        provenance_ref: proposal.provenance_ref,
+        market_snapshot: market,
+      };
+      const { data: opened, error: openError } = await db.rpc("nexus_paper_mvp_open_plan_with_fill", {
+        p_task_id: task.id, p_worker: worker, p_fencing_token: task.fencing_token, p_plan: plan,
+      });
+      if (openError || !opened || typeof opened !== "object"
+        || (opened as Record<string, unknown>).status !== "opened") {
+        throw new Error("paper_virtual_entry_commit_failed");
       }
+      detail = "paper.entry:" + JSON.stringify({
+        plan_id: plan.id, symbol: proposal.symbol, side: proposal.side,
+        reference_price: proposal.reference_price, market_price: market.price,
+        spread_bps: market.spread_bps, depth_usd: market.depth_usd,
+        quantity: proposal.quantity, notional_usd: proposal.notional_usd,
+        entry_fill_id: (opened as Record<string, unknown>).entry_fill_id,
+      });
+      succeeded = true;
+    } else if (task.task_type === "paper.monitor") {
+      if (!PAPER_WORKER_ENABLED || !task.assigned_agent_id) throw new Error("paper_monitor_disabled_or_unassigned");
+      const { data: rawPlans, error: plansError } = await db.rpc("nexus_paper_mvp_open_plans");
+      if (plansError || !Array.isArray(rawPlans)) throw new Error("paper_monitor_open_plans_unavailable");
+      const symbols = [...new Set(rawPlans.map((item) => {
+        const row = item && typeof item === "object" ? item as Record<string, unknown> : {};
+        return typeof row.symbol === "string" ? row.symbol : "";
+      }).filter((symbol) => /^[A-Z0-9]{5,20}$/.test(symbol)))];
+      const marks: Record<string, number> = {};
+      // A missing public mark must not kill the monitor chain. The SQL cycle
+      // skips unmarked symbols, records no synthetic exit, and requeues itself
+      // while any virtual position remains open.
+      for (const symbol of symbols) {
+        try { marks[symbol] = await fetchPaperMark(symbol); } catch { /* keep this symbol unmarked for this cycle */ }
+      }
+      const { data: monitored, error: monitorError } = await db.rpc("nexus_paper_mvp_monitor_cycle", {
+        p_task_id: task.id, p_worker: worker, p_fencing_token: task.fencing_token, p_marks: marks,
+      });
+      if (monitorError || !monitored || typeof monitored !== "object"
+        || (monitored as Record<string, unknown>).status !== "processed") {
+        throw new Error("paper_monitor_cycle_failed");
+      }
+      detail = "paper.monitor:" + JSON.stringify(monitored);
+      succeeded = true;
     } else if (task.task_type === "quant.analyze" || task.task_type === "quant.universe_scan") {
       if (!task.assigned_agent_id) throw new Error("quant_agent_not_assigned");
       const parsed = JSON.parse(task.input_ref ?? "{}") as Record<string, unknown>;
@@ -540,8 +590,8 @@ Deno.serve(async (req: Request) => {
           } : null,
         });
         if (detail.length > 1900) throw new Error("quant_result_too_large");
-        paperEnqueueReady = ictResultId === null && PAPER_WORKER_ENABLED && snapshot.signal_state === "SIGNAL_CONFIRMED"
-          && (snapshot.direction === "LONG" || snapshot.direction === "SHORT" || snapshot.direction === "NEUTRAL");
+        paperEnqueueDecisionId = ictDecision?.decision_status === "ACCEPTED"
+          && typeof ictDecision.decision_id === "string" ? ictDecision.decision_id : null;
         succeeded = true;
       }
     } else if (
@@ -699,17 +749,15 @@ Deno.serve(async (req: Request) => {
     return response({ error: "task_finalize_rejected", task_id: task.id }, 409);
   }
 
-  if (succeeded && task.task_type === "quant.analyze" && paperEnqueueReady) {
-    const { data: enqueueResult, error: enqueueError } = await db.rpc("nexus_enqueue_paper_cycle_from_quant", {
-      p_source_task_id: task.id,
-      p_fee_bps: 4,
-      p_slippage_bps: 1,
+  if (succeeded && task.task_type === "quant.analyze" && paperEnqueueDecisionId) {
+    const { data: enqueueResult, error: enqueueError } = await db.rpc("nexus_enqueue_paper_proposal", {
+      p_decision_id: paperEnqueueDecisionId,
     });
     if (enqueueError || !enqueueResult || typeof enqueueResult !== "object") {
-      detail += ";paper_enqueue=denied";
+      detail += ";paper_proposal_enqueue=denied";
     } else {
       const enqueueStatus = (enqueueResult as Record<string, unknown>).status;
-      detail += ";paper_enqueue=" + (enqueueStatus === "enqueued" || enqueueStatus === "existing" ? String(enqueueStatus) : "denied");
+      detail += ";paper_proposal_enqueue=" + String(enqueueStatus ?? "denied");
     }
   }
 

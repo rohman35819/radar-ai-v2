@@ -11,10 +11,11 @@ function ledgerRow(bias, direction) {
   return {
     decision_status: 'ACCEPTED', reason_codes: [], ict_bias: bias,
     symbol: 'BTCUSDT', timeframe: 'W1', ict_closed_candle_at: '2026-12-14T00:00:00.000Z',
+    idempotency_key: `ict-decision:${bias}:${direction}`,
     trade_plan: { reference_entry: 100, stop_loss: 100 - sign * 2, tp1: 100 + sign * 2,
       tp2: 100 + sign * 4, tp3: 100 + sign * 6, risk_reward: { tp1: 1, tp2: 2, tp3: 3 } },
     quant_result: { safety: { orders_created: false, live_trading: false, withdrawal: false },
-      snapshot: { composite_alpha_score: 0.8 } },
+      snapshot: { composite_alpha_score: sign * 0.8 } },
   };
 }
 
@@ -59,7 +60,7 @@ test('ID-04: NEUTRAL still fails closed in both adapters', async () => {
   assert.ok(sized.reasons.includes('DIRECTION_INVALID'));
   const normalised = normaliseProposalFile(ledgerRow('NEUTRAL', 'LONG'));
   assert.equal(normalised.ok, false);
-  assert.ok(normalised.reasons.includes('TRADE_PLAN_DIRECTION_INVALID'));
+  assert.ok(normalised.reasons.includes('ICT_BIAS_INVALID'));
 });
 
 test('ID-05: full adapter chain turns a real-vocabulary ACCEPTED row into an executable proposal', async () => {

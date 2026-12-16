@@ -85,7 +85,9 @@ export function validateProposalLevels(
     : sl > entry && entry > tp1 && tp1 > tp2 && tp2 > tp3;
   if (!ordered) reasons.push('SL_TP_ORDER_INVALID');
   const riskPerUnit = Math.abs(entry - sl);
-  const riskUsd = riskPerUnit * (quantity as number);
+  const roundTripCostPerUnit = (entry + sl)
+    * (config.fee_bps_per_side + config.slippage_bps_per_side) / 10_000;
+  const riskUsd = (riskPerUnit + roundTripCostPerUnit) * (quantity as number);
   // Risk budget is a percentage of virtual equity, independent of the separate notional cap.
   const maxRiskUsd = config.starting_equity_usd * (config.max_risk_per_trade_pct / 100);
   if (!isFiniteNumber(riskUsd) || riskUsd <= 0 || riskUsd > maxRiskUsd + 1e-9) reasons.push('RISK_LIMIT_EXCEEDED');

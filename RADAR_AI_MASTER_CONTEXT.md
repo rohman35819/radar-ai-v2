@@ -5472,3 +5472,44 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Rollback 0023 disiapkan di `supabase/nexus-migrations/20261216_0023_ict_quant_risk_ledger_rollback.sql`. Di disposable PostgreSQL 18.7 cluster bersih: 67 langkah migrasi CI sukses → proof PASS → rollback 0023 → smoke 0021 PASS → re-apply 0023 → proof PASS.
 - Runbook produksi BOS-gated: `docs/quant/ict-quant-production-activation-runbook-20261216.md` memuat verifikasi hash, backup, urutan apply, query verifikasi RLS/grant/kolom, deploy Edge dari SHA tepat, stop conditions, dan rollback. TIDAK dijalankan.
 - QA independen (session terpisah, read-only) verdict **PASS** atas urutan migrasi, SQL/RLS/grant/fencing/idempotensi, threshold 0.65/0.60 yang tidak berubah, data publik nyata + fixture berlabel, coverage negative/replay/integration, dan rollback; tidak ada secret, jalur order/withdraw, atau aksi produksi. Empat temuan low ditindaklanjuti: label langkah CI diperjelas, rollback+re-apply+proof di-wire ke CI, `source` proof diselaraskan ke `binance-public-spot-rest` (token, bukan URL), dan hitungan test dikoreksi menjadi 823 total / 821 pass / 2 skipped. Hambatan 1 tetap **OPEN** sampai BOS menyetujui produksi dan verifikasi record produksi; QA independen sudah menyetujui implementasi/code-level.
+
+## 283. PAPER TRADING ENGINE — PROPOSAL WORKER + PERSISTENT ACCOUNT + MONITOR (16 DEC 2026)
+
+### Current implementation candidate
+- Draft PR #433: https://github.com/rohman35819/radar-ai-v2/pull/433
+- Branch: `fix/paper-activation-gates-20261216`; exact code head validated in CI run #5535: `9d5354f1bcf374baea1416c90a9770efa965f11e`.
+- Quant paper enqueue now requires a persisted `ACCEPTED` ICT–Quant decision and a successfully finalized source `quant.analyze` task. Generic `SIGNAL_CONFIRMED` snapshots cannot bypass the proposal ledger.
+- Dedicated Division 04 `Paper Trading Agent` is seeded as `proposed` only. It is distinct from the Quant research agent, which remains `paper_trade=false`.
+- Paper Agent approval/claim requires `read_public_market=true`, `paper_trade=true`, `execute_trade=false`, `withdraw=false`, and `read_private_account=false`.
+- Worker entry uses proposal normalization + cost-inclusive sizing, then configured/allowlisted Binance USD-M public mark/book/depth source. It rejects price drift >0.5%, spread >20 bps, and insufficient depth; it does not use private account endpoints or exchange order endpoints.
+- New SQL migration `20261216_0024_paper_mvp_worker_account_monitor.sql` adds append-only entry/exit fills, margin movements, fee/slippage/PnL ledger, account-state reconciliation (cash, open margin/notional, realised/unrealised PnL, marked equity), independently fenced `paper.monitor` task scheduling, and partial TP1/TP2/TP3/SL evaluation.
+- Entry and exit paths are idempotent under task replay. Raw open-plan and raw exit mutation RPCs are revoked from service_role; only fenced wrappers are exposed.
+- Two activation gates: DB `runtime_controls.paper_worker_enabled` is added with default `false`; Edge `NEXUS_PAPER_WORKER_ENABLED` is also default false. Agent Runtime passes its explicit Edge flag to the three-argument claim RPC. Legacy two-argument claim callers pass false and cannot claim paper tasks. Paper claim additionally requires DB flag true and an approved Paper Agent.
+- Existing Division 01–08 orchestration task admission is preserved in the replacement claim function.
+
+### Validation evidence
+- Exact-head CI run #5535 SUCCESS.
+- Node tests: 822 total, 820 passed, 0 failed, 2 skipped.
+- Quant proposal contract: 9/9 passed.
+- Rust Binance client: 11 passed, 0 failed, 2 skipped.
+- Strict TypeScript and canonical NEXUS Edge Deno checks passed.
+- Disposable PostgreSQL applied migration 0024 and passed the worker/account/monitor smoke, including default-off DB gate, proposed-agent non-claim, explicit worker opt-in, entry fill, entry replay, stale lease rejection, Kill Switch rejection, partial TP1, margin release, fee/slippage/PnL reconciliation, marked equity, monitor reschedule/replay, RLS and preservation of division task types.
+- Gitleaks and Trivy security scans passed (run #2208).
+- No production migration/deploy was made by this work.
+
+### Production read-only verification — 16 Dec
+- Production has no `paper_mvp_*` tables and migration 0024 is not applied.
+- Only Division 04 Quant Trading Agent is approved; its `paper_trade=false`, `execute_trade=false`, `withdraw=false`.
+- No `paper.cycle` or `paper.monitor` production tasks.
+- Runtime controls remain worker_enabled=true, paused=false, kill_switch=false, autonomy_stage=1, max_concurrency=1, daily_budget_usd=0. No runtime control was changed.
+- No Paper Agent approval, paper DB flag, Edge env flag, Edge deployment, virtual fill, exchange/Testnet order, private-account read, withdrawal, paid service or spend.
+
+### Still required before #315/#405 can be closed
+1. Independent Divisi 01 Security review of RPC boundaries, RLS, claim fencing, dual activation gates and public-data-only access.
+2. Independent Divisi 05 QA/accounting review of cash/margin/PnL reconciliation, staged exits, fee/slippage and replay semantics.
+3. Worker-level fault-injection/E2E for process restart, DB outage, lease expiry, paused/Kill Switch mid-cycle and monitor continuity; SQL replay smoke is not a substitute for full deployed-worker E2E.
+4. Dashboard/NEXUS read integration for the new `paper_mvp` account/fill state.
+5. After reviews and BOS approval: apply production migration, deploy Agent Runtime, approve the Paper Agent, then enable both DB and Edge flags together. LIVE and withdrawals remain disabled.
+
+### Next task
+Request Divisi 01/05 review on PR #433 and complete worker-level fault/restart tests. Keep PR draft and production unchanged until both reviews and explicit BOS activation approval are recorded.
