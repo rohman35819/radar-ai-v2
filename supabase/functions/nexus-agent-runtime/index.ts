@@ -191,17 +191,49 @@ Deno.serve(async (req: Request) => {
       const parsed = JSON.parse(task.input_ref ?? "{}") as Record<string, unknown>;
       const symbol = typeof parsed.symbol === "string" ? parsed.symbol.toUpperCase() : "";
       const timeframe = typeof parsed.timeframe === "string" ? parsed.timeframe.toUpperCase() : "";
+      const ictResultId = parsed.ict_result_id === undefined ? null : Number(parsed.ict_result_id);
+      if (parsed.ict_result_id !== undefined
+        && (!Number.isSafeInteger(ictResultId) || (ictResultId ?? 0) <= 0)) {
+        throw new Error("quant_ict_result_id_invalid");
+      }
       if (!/^[A-Z0-9]{2,15}USDT$/.test(symbol)) throw new Error("quant_symbol_missing_or_invalid");
-      if (!new Set(["M5", "M15", "M30", "H1", "H4", "D1"]).has(timeframe)) throw new Error("quant_timeframe_missing_or_invalid");
+      if (!new Set(["M5", "M15", "M30", "H1", "H4", "D1", "W1"]).has(timeframe)) throw new Error("quant_timeframe_missing_or_invalid");
       const upstream = await fetch(url + "/functions/v1/nexus-quant-agent", {
         method: "POST",
         headers: { "Authorization": "Bearer " + service, "apikey": service, "Content-Type": "application/json" },
-        body: JSON.stringify({ symbol, timeframe }),
+        body: JSON.stringify({
+          symbol, timeframe, task_id: task.id, worker, fencing_token: task.fencing_token,
+        }),
         signal: AbortSignal.timeout(25000),
       });
       const result = await upstream.json().catch(() => ({})) as Record<string, unknown>;
       if (!upstream.ok || result.status !== "analysis_complete") throw new Error("quant_agent_execution_failed");
+      let ictDecision: Record<string, unknown> | null = null;
+      if (ictResultId !== null) {
+        const { data: decision, error: decisionError } = await db.rpc("nexus_record_ict_quant_decision", {
+          p_ict_result_id: ictResultId,
+          p_task_id: task.id,
+          p_worker: worker,
+          p_fencing_token: task.fencing_token,
+          p_engine_version: "quant-engine-b45-v1",
+          p_quant_result: result,
+        });
+        if (decisionError || !decision || typeof decision !== "object"
+          || !["recorded", "existing"].includes((decision as Record<string, unknown>).status as string)) {
+          throw new Error("quant_ict_decision_persist_failed");
+        }
+        ictDecision = decision as Record<string, unknown>;
+      }
       detail = formatQuantOutput(result);
+      if (ictDecision) {
+        detail += " ict_decision:" + JSON.stringify({
+          decision_id: ictDecision.decision_id,
+          decision_status: ictDecision.decision_status,
+          reason_codes: ictDecision.reason_codes,
+          proposal_only: true,
+        });
+      }
+      if (detail.length > 1900) throw new Error("quant_result_too_large");
       succeeded = true;
     }
   } catch (error) {

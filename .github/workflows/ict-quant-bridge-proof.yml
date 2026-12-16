@@ -1,0 +1,95 @@
+name: ICT Quant bridge proof (main hotfix)
+
+# Exact-head proof for the selective bridge release into main. Applies the
+# prerequisite chain and 0021/0022/0023 on a disposable PostgreSQL service,
+# then runs the real-public-data cycle proof and rollback recovery.
+# No production access, no credentials, no order/withdrawal. Rp0.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: ['hotfix/ict-quant-bridge-main-20261216']
+
+permissions:
+  contents: read
+
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: radar_test
+          POSTGRES_USER: radar_test
+          POSTGRES_PASSWORD: radar_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U radar_test -d radar_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      RADAR_TEST_PG_URL: postgres://radar_test:radar_test@127.0.0.1:5432/radar_test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Prepare disposable roles
+        run: |
+          psql "$RADAR_TEST_PG_URL" -X -q -v ON_ERROR_STOP=1 -c "CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;"
+          psql "$RADAR_TEST_PG_URL" -X -q -v ON_ERROR_STOP=1 -c "CREATE ROLE radar_agent_runtime NOLOGIN;" || true
+          psql "$RADAR_TEST_PG_URL" -X -q -v ON_ERROR_STOP=1 -c "CREATE ROLE radar_memory_admin NOLOGIN;" || true
+      - name: Apply prerequisite chain and bridge migrations
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/migrations.txt" <<'LIST'
+          db/migrations/001_agent_platform.sql
+          db/migrations/002_queue_operations.sql
+          supabase/migrations/20261124_radar_memory.sql
+          supabase/nexus-migrations/20261127_0001_nexus_private_foundation.sql
+          supabase/nexus-migrations/20261127_0002_nexus_learning_engine_v1.sql
+          supabase/nexus-migrations/20261127_0003_nexus_agent_runtime_queue_v1.sql
+          supabase/nexus-migrations/20261128_0002_nexus_chat_rpc.sql
+          supabase/nexus-migrations/20261128_0003_nexus_chat_history_rpc_v1.sql
+          supabase/nexus-migrations/20261128_0004_nexus_runtime_controls_memory_adapter.sql
+          supabase/nexus-migrations/20261128_0005_nexus_worker_token_validation.sql
+          supabase/nexus-migrations/20261128_0006_nexus_sql_worker_tick.sql
+          supabase/nexus-migrations/20261204_0007_nexus_worker_lifecycle_edge_scheduler.sql
+          supabase/nexus-migrations/20261204_0008_nexus_quant_agent_dispatch.sql
+          supabase/nexus-migrations/20261205_0009_nexus_paper_ledger.sql
+          supabase/nexus-migrations/20261205_0010_nexus_quant_formula_history.sql
+          supabase/nexus-migrations/20261206_0009_nexus_multi_division_orchestration.sql
+          supabase/nexus-migrations/20261206_0010_nexus_division_execution.sql
+          supabase/nexus-migrations/20261207_0011_nexus_owner_scoped_platform_overview.sql
+          supabase/nexus-migrations/20261207_0012_nexus_task_evaluation.sql
+          supabase/nexus-migrations/20261207_0013_nexus_skill_registry.sql
+          supabase/nexus-migrations/20261207_0014_nexus_agent_approval_gate.sql
+          supabase/nexus-migrations/20261207_0015_nexus_owner_bootstrap_hardening.sql
+          supabase/nexus-migrations/20261207_0016_nexus_quant_auto_scheduler.sql
+          supabase/nexus-migrations/20261207_0017_nexus_quant_ict_scanner.sql
+          supabase/nexus-migrations/20261208_0018_quant_universe_scan_task_type.sql
+          supabase/nexus-migrations/20261208_0019_quant_universe_scan_backpressure.sql
+          supabase/nexus-migrations/20261208_0020_quant_ict_scanner_read_and_history.sql
+          supabase/nexus-migrations/20261209_0021_nexus_ict_quant_proposal_ledger.sql
+          supabase/nexus-migrations/20261214_0022_quant_w1_enqueue.sql
+          supabase/nexus-migrations/20261216_0023_ict_quant_risk_ledger.sql
+          LIST
+          while read -r f; do
+            psql "$RADAR_TEST_PG_URL" -X -q -v ON_ERROR_STOP=1 -f "$f" >/dev/null
+          done < "$RUNNER_TEMP/migrations.txt"
+          echo "Applied $(wc -l < "$RUNNER_TEMP/migrations.txt") migrations"
+      - name: Prove real ICT signal to risk-sized ledger decision
+        run: node scripts/ict-quant-risk-ledger-proof.mjs
+      - name: Prove rollback and re-application recovery
+        run: |
+          set -euo pipefail
+          psql "$RADAR_TEST_PG_URL" -X -q -v ON_ERROR_STOP=1 -f supabase/nexus-migrations/20261216_0023_ict_quant_risk_ledger_rollback.sql >/dev/null
+          psql "$RADAR_TEST_PG_URL" -X -q -v ON_ERROR_STOP=1 -f supabase/nexus-migrations/tests/20261209_0021_nexus_ict_quant_proposal_ledger_smoke.sql >/dev/null
+          psql "$RADAR_TEST_PG_URL" -X -q -v ON_ERROR_STOP=1 -f supabase/nexus-migrations/20261216_0023_ict_quant_risk_ledger.sql >/dev/null
+          node scripts/ict-quant-risk-ledger-proof.mjs
+      - name: Node regression tests
+        run: npm test
