@@ -209,12 +209,18 @@ jobs:
         run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261214_0022_quant_w1_enqueue_smoke.sql
       - name: Apply additive ICT Quant risk ledger hardening (disposable PostgreSQL only)
         run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/20261216_0023_ict_quant_risk_ledger.sql
-      - name: Verify ledger sizing, provenance and rejection reason codes
+      - name: Replay 0021 ledger smoke after 0023 (sizing, provenance, rejection reasons)
         run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261209_0021_nexus_ict_quant_proposal_ledger_smoke.sql
       - name: Prove ICT real signal to risk-sized proposal ledger cycle (disposable PostgreSQL only)
         env:
           RADAR_TEST_PG_URL: postgres://radar_test:radar_test@127.0.0.1:5432/radar_test
         run: node scripts/ict-quant-risk-ledger-proof.mjs
+      - name: Prove 0023 rollback and re-application recovery (disposable PostgreSQL only)
+        run: |
+          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/20261216_0023_ict_quant_risk_ledger_rollback.sql
+          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261209_0021_nexus_ict_quant_proposal_ledger_smoke.sql
+          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/20261216_0023_ict_quant_risk_ledger.sql
+          RADAR_TEST_PG_URL=postgres://radar_test:radar_test@127.0.0.1:5432/radar_test node scripts/ict-quant-risk-ledger-proof.mjs
       - name: Apply paper MVP staged-exit ledger migration (disposable PostgreSQL only)
         run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/20261211_0011_paper_mvp_staged_exits.sql
       - name: Verify paper MVP virtual account, staged exits, idempotency and safety gates
