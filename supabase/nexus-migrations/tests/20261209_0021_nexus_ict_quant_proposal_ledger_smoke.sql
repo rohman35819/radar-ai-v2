@@ -20,7 +20,8 @@ declare
   v_plan jsonb := '{
     "direction":"LONG","reference_entry":100,"stop_loss":98,
     "tp1":102,"tp2":104,"tp3":106,
-    "risk_reward":{"tp1":1,"tp2":2,"tp3":3}
+    "risk_reward":{"tp1":1,"tp2":2,"tp3":3},
+    "notional_usd":500,"quantity":5
   }'::jsonb;
   v_decision nexus.quant_ict_quant_decisions%rowtype;
 begin
@@ -134,10 +135,14 @@ begin
 
   v_quant:=jsonb_build_object(
     'status','analysis_complete',
+    'source','binance-usdm-public-rest',
+    'as_of',clock_timestamp()::text,
     'signal',jsonb_build_object(
       'signal_state','SIGNAL_READY','direction','LONG',
       'trade_plan',v_plan,'blockers','[]'::jsonb,
-      'gate_reasons','[]'::jsonb
+      'gate_reasons','[]'::jsonb,
+      'formula_quality',jsonb_build_object('coverage_pass',true),
+      'market_quality',jsonb_build_object('data_fresh',true)
     ),
     'proposal',v_plan,
     'safety',jsonb_build_object(
