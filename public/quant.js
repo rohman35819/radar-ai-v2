@@ -14,7 +14,7 @@ async function refreshQuantStatus(){
   $('#quant-updated').textContent='Diperiksa '+new Date(data.checked_at).toLocaleString('id-ID');
   $('#research-status').textContent=data.research_source_available?'SOURCE TERSEDIA':'TIDAK DITEMUKAN';
   $('#research-detail').textContent=data.research_runtime_ready?'Runtime Python tersedia':'Runtime riset belum diaktifkan';
-  $('#paper-status').textContent=data.paper_engine_source_available?'SOURCE TERSEDIA':'TIDAK DITEMUKAN';
+  $('#paper-status').textContent=data.paper_engine_source_available?'PREVIEW IN-MEMORY':'TIDAK DITEMUKAN';
   $('#validation-status').textContent=data.validation_source_available?'MODUL TERSEDIA':'BELUM TERSEDIA';
   $('#step-data').textContent=data.research_source_available?'SOURCE PRESENT':'MISSING';
   $('#step-model').textContent=data.research_source_available?'SOURCE PRESENT':'MISSING';
