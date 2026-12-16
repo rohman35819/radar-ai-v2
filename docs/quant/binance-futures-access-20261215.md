@@ -125,6 +125,7 @@ activated in production.
   HTTP 200 for `klines`, `premiumIndex`, `exchangeInfo`, `ticker/24hr` and
   `ticker/price` (bookTicker/depth remain valid with their own bounded limits).
 - GitHub Actions run [`49520714620`](https://github.com/rohman35819/radar-ai-v2/actions/runs/49520714620) executed BF-01…BF-08 **8/8 PASS** from the runner with `LIVE_PROBE_ALL_ENDPOINTS=1`, covering real klines, mark price, symbol filters, tickers, retry/replay and rejection cases. The base URL came from a PR-body marker; no URL/secret is stored in source.
+- Re-verified on the latest code after the bridge release: run [`49869785404`](https://github.com/rohman35819/radar-ai-v2/actions/runs/49869785404), again **8/8 PASS** (BF-01…BF-08) from the GitHub runner. Evidence PR #440 merged to `develop` as `65486fd4bf8521ed494c9b03fab9454aff368859`; exact-head tests `49869785259` and security `49869785334` SUCCESS.
 - `nexus-quant-agent` was deployed from pinned `main` `527e36db` (v2.4.0): run `49605079200` reported `status=ACTIVE`, `verify_jwt=true`, `updated_at=1797356410066`, metadata changed; idempotent re-run `49605671654` confirmed no drift.
 - Selective release into `main`: PR #427 (`527e36db`, tag `v2.4.0`) and final bridge PR #438 (`55d2af78`). Exact-head and post-merge CI passed.
 - The public Futures path is therefore verified from the deployed RADAR AI V2 environment and from a non-local GitHub runner. `data.binance.vision` remains historical-only and is not substituted for the live feed.
