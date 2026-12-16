@@ -74,7 +74,7 @@ jobs:
           supabase/nexus-migrations/20261209_0021_nexus_ict_quant_proposal_ledger.sql
           supabase/nexus-migrations/20261214_0022_quant_w1_enqueue.sql
           supabase/nexus-migrations/20261216_0023_ict_quant_risk_ledger.sql
-LIST
+          LIST
           while read -r f; do
             psql "$RADAR_TEST_PG_URL" -X -q -v ON_ERROR_STOP=1 -f "$f" >/dev/null
           done < "$RUNNER_TEMP/migrations.txt"
