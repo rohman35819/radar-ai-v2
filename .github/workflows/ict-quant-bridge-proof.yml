@@ -44,36 +44,36 @@ jobs:
         run: |
           set -euo pipefail
           cat > "$RUNNER_TEMP/migrations.txt" <<'LIST'
-db/migrations/001_agent_platform.sql
-db/migrations/002_queue_operations.sql
-supabase/migrations/20261124_radar_memory.sql
-supabase/nexus-migrations/20261127_0001_nexus_private_foundation.sql
-supabase/nexus-migrations/20261127_0002_nexus_learning_engine_v1.sql
-supabase/nexus-migrations/20261127_0003_nexus_agent_runtime_queue_v1.sql
-supabase/nexus-migrations/20261128_0002_nexus_chat_rpc.sql
-supabase/nexus-migrations/20261128_0003_nexus_chat_history_rpc_v1.sql
-supabase/nexus-migrations/20261128_0004_nexus_runtime_controls_memory_adapter.sql
-supabase/nexus-migrations/20261128_0005_nexus_worker_token_validation.sql
-supabase/nexus-migrations/20261128_0006_nexus_sql_worker_tick.sql
-supabase/nexus-migrations/20261204_0007_nexus_worker_lifecycle_edge_scheduler.sql
-supabase/nexus-migrations/20261204_0008_nexus_quant_agent_dispatch.sql
-supabase/nexus-migrations/20261205_0009_nexus_paper_ledger.sql
-supabase/nexus-migrations/20261205_0010_nexus_quant_formula_history.sql
-supabase/nexus-migrations/20261206_0009_nexus_multi_division_orchestration.sql
-supabase/nexus-migrations/20261206_0010_nexus_division_execution.sql
-supabase/nexus-migrations/20261207_0011_nexus_owner_scoped_platform_overview.sql
-supabase/nexus-migrations/20261207_0012_nexus_task_evaluation.sql
-supabase/nexus-migrations/20261207_0013_nexus_skill_registry.sql
-supabase/nexus-migrations/20261207_0014_nexus_agent_approval_gate.sql
-supabase/nexus-migrations/20261207_0015_nexus_owner_bootstrap_hardening.sql
-supabase/nexus-migrations/20261207_0016_nexus_quant_auto_scheduler.sql
-supabase/nexus-migrations/20261207_0017_nexus_quant_ict_scanner.sql
-supabase/nexus-migrations/20261208_0018_quant_universe_scan_task_type.sql
-supabase/nexus-migrations/20261208_0019_quant_universe_scan_backpressure.sql
-supabase/nexus-migrations/20261208_0020_quant_ict_scanner_read_and_history.sql
-supabase/nexus-migrations/20261209_0021_nexus_ict_quant_proposal_ledger.sql
-supabase/nexus-migrations/20261214_0022_quant_w1_enqueue.sql
-supabase/nexus-migrations/20261216_0023_ict_quant_risk_ledger.sql
+          db/migrations/001_agent_platform.sql
+          db/migrations/002_queue_operations.sql
+          supabase/migrations/20261124_radar_memory.sql
+          supabase/nexus-migrations/20261127_0001_nexus_private_foundation.sql
+          supabase/nexus-migrations/20261127_0002_nexus_learning_engine_v1.sql
+          supabase/nexus-migrations/20261127_0003_nexus_agent_runtime_queue_v1.sql
+          supabase/nexus-migrations/20261128_0002_nexus_chat_rpc.sql
+          supabase/nexus-migrations/20261128_0003_nexus_chat_history_rpc_v1.sql
+          supabase/nexus-migrations/20261128_0004_nexus_runtime_controls_memory_adapter.sql
+          supabase/nexus-migrations/20261128_0005_nexus_worker_token_validation.sql
+          supabase/nexus-migrations/20261128_0006_nexus_sql_worker_tick.sql
+          supabase/nexus-migrations/20261204_0007_nexus_worker_lifecycle_edge_scheduler.sql
+          supabase/nexus-migrations/20261204_0008_nexus_quant_agent_dispatch.sql
+          supabase/nexus-migrations/20261205_0009_nexus_paper_ledger.sql
+          supabase/nexus-migrations/20261205_0010_nexus_quant_formula_history.sql
+          supabase/nexus-migrations/20261206_0009_nexus_multi_division_orchestration.sql
+          supabase/nexus-migrations/20261206_0010_nexus_division_execution.sql
+          supabase/nexus-migrations/20261207_0011_nexus_owner_scoped_platform_overview.sql
+          supabase/nexus-migrations/20261207_0012_nexus_task_evaluation.sql
+          supabase/nexus-migrations/20261207_0013_nexus_skill_registry.sql
+          supabase/nexus-migrations/20261207_0014_nexus_agent_approval_gate.sql
+          supabase/nexus-migrations/20261207_0015_nexus_owner_bootstrap_hardening.sql
+          supabase/nexus-migrations/20261207_0016_nexus_quant_auto_scheduler.sql
+          supabase/nexus-migrations/20261207_0017_nexus_quant_ict_scanner.sql
+          supabase/nexus-migrations/20261208_0018_quant_universe_scan_task_type.sql
+          supabase/nexus-migrations/20261208_0019_quant_universe_scan_backpressure.sql
+          supabase/nexus-migrations/20261208_0020_quant_ict_scanner_read_and_history.sql
+          supabase/nexus-migrations/20261209_0021_nexus_ict_quant_proposal_ledger.sql
+          supabase/nexus-migrations/20261214_0022_quant_w1_enqueue.sql
+          supabase/nexus-migrations/20261216_0023_ict_quant_risk_ledger.sql
 LIST
           while read -r f; do
             psql "$RADAR_TEST_PG_URL" -X -q -v ON_ERROR_STOP=1 -f "$f" >/dev/null
