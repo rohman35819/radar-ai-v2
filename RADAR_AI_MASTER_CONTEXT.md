@@ -5455,45 +5455,23 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Batas: deploy hanya Edge Function public-data source; tidak ada perubahan Kill Switch, Autonomy Stage, `paper_trade`, `execute_trade`, `withdraw`, threshold, RLS/permission, migrasi produksi, order atau biaya. Rp0. Environment `RADAR_BINANCE_FUTURES_BASE`/`MODE` yang dipasang BOS di Supabase tidak diubah workflow.
 - NEXT: dengan keputusan BOS terpisah, jalankan siklus ICT→Quant→Risk→Proposal→paper dari `ACCEPTED` nyata; jangan turunkan threshold atau aktifkan live trading.
 
+## 282. HAMBATAN 1 — LEDGER RISK VALIDATION DAN PROOF SIKLUS — 16 DESEMBER 2026
 
-## 282. PAPER TRADING ENGINE HARDENING — 16 DECEMBER 2026
+- Branch `fix/ict-quant-risk-ledger-closure-20261216` dari develop `75d317c5`. Lead Divisi 04/03, QA self-review (temporary override); QA independen belum tersedia. Audit menemukan root cause produksi: `main` hanya punya 1 file migrasi vs 56 di develop, tidak memiliki `0021`, `nexus_enqueue_due_ict_quant_tasks`, `nexus_record_ict_quant_decision`, dan runtime/Quant Agent di `main` tidak memanggil bridge; Risk Engine hanya dipanggil driver disposable. Deploy Quant Agent saja tidak menyambungkan rantai.
+- Implementasi: migrasi additif `20261216_0023_ict_quant_risk_ledger.sql` menambah kolom `notional_usd`, `quantity`, `risk_snapshot` dan memperketat RPC fenced yang sama: validasi ukuran posisi (virtual cap USD 1000, konsistensi quantity × entry), provenance `source`, `as_of` freshness, `formula_quality.coverage_pass`, `market_quality.data_fresh`, geometri SL/TP1/TP2/TP3, R:R 1/2/3, safety contract. Threshold Quant 0,65/0,60 tidak diubah; reason code tetap tersimpan untuk REJECTED.
+- Bukti integration test nyata: `scripts/ict-quant-risk-ledger-proof.mjs` memakai candle publik Binance `data-api.binance.vision` yang tersimpan dengan source + checksum SHA-256 (`test/fixtures/btcusdt-w1-public-klines-20261216.json`), detektor ICT asli menghasilkan `SIGNAL_READY` BEARISH confluence 65 pada closed candle 2026-12-13T23:59:59.999Z. Payload Quant diberi label `TECHNICAL_INTEGRATION_FIXTURE` (tidak ada sinyal Quant asli; tidak ada threshold yang diturunkan). Disposable PostgreSQL 18.7 lokal menjalankan seluruh 67 langkah CI: ACCEPTED tersimpan dengan size & risk_snapshot, replay `existing`, duplikasi candle tidak menambah task/keputusan, 7 negative case menghasilkan REJECTED + reason code (`TRADE_PLAN_GEOMETRY_INVALID`, `TRADE_PLAN_SIZE_EXCEEDS_VIRTUAL_CAP`, `TRADE_PLAN_SIZE_INVALID`, `QUANT_AS_OF_STALE`, `ICT_QUANT_DIRECTION_MISMATCH`, `QUANT_SAFETY_CONTRACT_INVALID`, `QUANT_PROVENANCE_INVALID`) tanpa trade_plan, 8 decision + 8 audit event.
+- Test: `npm test` 821 pass / 0 fail / 2 skipped; strict TypeScript clean; `cargo test` tidak relevan untuk perubahan ini. Regression/negative/replay/integration: `test/ict-quant-risk-ledger.test.js` RISK-01…04 + proof script + smoke 0021 yang diperbarui. CI ditambah langkah migrasi 0023, smoke ulang, dan proof (hanya disposable DB).
+- Integrasi: PR #434 MERGED ke develop sebagai squash commit `af09c54f95f5bd8d99070f3c26bdc8610f2b4614` dari head `c9ac3c3995f6f9572613bd4bfafa02232fcbca7f` (`mergeable=MERGEABLE`). Exact-head CI: tests 49706773072 (821 pass/0 fail/2 skipped; log `ICT_RISK_LEDGER_PROOF PASS`), security 49706773237, branch policy, bundle — SUCCESS. Post-merge develop `af09c54f`: tests 49707038072, security 49707038099 SUCCESS. Upaya komentar issue GitHub #373 gagal dengan `Resource not accessible by personal access token (addComment)` — catatan ini menjadi pengganti jejak dokumen.
+- Batas: tidak ada migrasi produksi, deploy, perubahan control/capability/Kill Switch/autonomy, order, testnet order, withdrawal, atau biaya; `paper_trade=false`, `execute_trade=false`, `withdraw=false`. Hambatan 1 tetap **OPEN** sampai migrasi 0021/0022/0023 dan Edge runtime/Quant Agent bridge di-deploy ke produksi dengan persetujuan BOS, verifikasi record produksi, dan QA independen menyetujui.
 
-Scope: Issues #315 and #405. This is a continuation of the existing Paper MVP, not a new engine.
+## 283. MIGRATION MANIFEST, AUDIT, ROLLBACK DAN RUNBOOK PRODUKSI — 16 DESEMBER 2026
 
-### Changes in PR #433 (draft, develop)
-- Branch: `fix/paper-activation-gates-20261216`; PR: https://github.com/rohman35819/radar-ai-v2/pull/433.
-- `src/paper/proposal-source.mts`: ICT→Quant adapter now requires explicit empty reason_codes, complete paper safety contract, a valid non-future closed-candle timestamp, explicit idempotency/provenance, explicit quantity and notional, finite signed composite score, and direction agreement between ICT bias and any supplied trade_plan.side/direction.
-- `src/paper/decision-sizing.mts` and `src/paper/staged-exit.mts`: risk budget now includes adverse entry/exit fee and slippage costs, not only gross Entry→SL distance.
-- `supabase/nexus-migrations/20261211_0011_paper_mvp_staged_exits.sql`: plan admission is bound to a running paper.cycle task, exact worker/lease/fencing token, unexpired lease/deadline, approved Division 04 paper capability and safe Stage 1 runtime controls. Exit SQL derives execution price, quantity, fee, slippage and PnL from mark + plan + account configuration; checks provenance, target crossing and TP1→TP2→TP3 order; final event replay returns duplicate after closure.
-- Added strict proposal/sizing regressions and disposable PostgreSQL smoke coverage for lease mismatch, cost-inclusive risk, forged exit fields, TP ordering and post-close replay.
-
-### Exact-head verification
-- Final code head at this checkpoint: `cfe4c1679219709dfa2ad6def827d81fff835429`.
-- GitHub Actions run #5453 / ID `49620792561`: SUCCESS.
-- npm: 822 tests, 820 passed, 0 failed, 2 skipped.
-- Quant signal/proposal contract: 9/9 passed; Rust client tests passed; strict TypeScript passed; canonical NEXUS Edge Deno type-check passed; Python offline suite 60 tests passed; full disposable PostgreSQL migration chain and Paper MVP staged-exit smoke passed.
-- CI initially exposed stale fixtures (missing idempotency key/direction-signed score) and a disposable smoke missing explicit safe runtime controls. Both were corrected; final exact-head run passed. No assertions or thresholds were weakened.
-
-### Production evidence — read-only, 16 December
-- Runtime controls: worker_enabled=true, paused=false, kill_switch=false, autonomy_stage=1, max_concurrency=1, daily_budget_usd=0.
-- Only approved live agent remains Division 04 Quant; paper_trade=false, execute_trade=false, withdraw=false.
-- Production has no paper_mvp_accounts, paper_mvp_plans or paper_mvp_exit_events tables; migration 20261211_0011 is not applied.
-- Production task history contains quant.analyze, quant.universe_scan and system.healthcheck only; no paper.cycle or paper.monitor tasks.
-- Deployed nexus-agent-runtime v23 contains a dormant paper.cycle branch using the older nexus_commit_paper_cycle path. The opt-in flag is not enabled and the production task-claim function does not admit paper.cycle. No staged-exit SQL adapter or paper.monitor lifecycle is active.
-- No production virtual order/fill, no migration/deploy, no exchange/Testnet order, no private-account access, no withdrawal, no paid resource.
-
-### Remaining blockers — do not close #315/#405 yet
-1. Complete the canonical server-side adapter from a validated Quant proposal to the staged SQL ledger. The current worker still uses the older atomic paper-cycle RPC and does not call the staged-exit RPC.
-2. Extend the durable SQL account to hold current virtual cash/equity, entry/exit fills, accumulated fees/slippage and realised/unrealised PnL; current paper_mvp account/plans/exit-events schema is not yet the complete persistent account/fill ledger.
-3. Implement a bounded, independently fenced paper.monitor task lifecycle so open positions continue to be marked and TP/SL exits are evaluated after the entry task has finished; never reuse an expired/succeeded entry-task lease.
-4. Add worker-level integration/fault tests for pause/kill during execution, task claim/lease expiry, stale fencing, duplicate delivery, DB outage, restart and balance reconciliation.
-5. Obtain independent Divisi 01 Security and Divisi 05 QA reviews. Keep PR #433 draft until adapter/account/monitor gaps are resolved and reviews recorded.
-6. After code review, request separate BOS approval for the exact production migration, Edge deployment, queue admission and paper-only capability/flag. Never change Kill Switch, autonomy_stage, live trading or withdrawal.
-
-### Safety / next task
-- Keep execute_trade=false, withdraw=false, LIVE OFF, autonomy_stage=1 and daily_budget_usd=0. Do not send Binance or Testnet orders.
-- NEXT: implement the canonical Paper MVP worker + persistent virtual account/fill ledger + fenced paper.monitor cycle on a separate develop branch, reusing the hardened SQL contracts from PR #433. Then run exact-head CI and request Divisi 01/05 review. Production remains unchanged until the explicit approval gate.
-
+- Bridge origin terbukti: PR #393 / commit `70155d0be3f73e51a7387e54a9b7a7222f19b445` (`feat(quant): add ICT-to-Quant proposal ledger bridge`) menambah migrasi 0021 dan pemanggil `nexus_record_ict_quant_decision` di runtime. Hardening PR #434 / `af09c54f95f5bd8d99070f3c26bdc8610f2b4614`; dokumentasi PR #435 / `8fa5aa1363925c58b72875b1bf458b5bb86198f9`.
+- Nama dan hash migrasi sebenarnya (bukan tebakan): `20261209_0021_nexus_ict_quant_proposal_ledger.sql` SHA-256 `ab9c3f0f3d7441512b85f7e037999f1c18dc1b3bbe10f1787d6c4dc24a61c770`; `20261214_0022_quant_w1_enqueue.sql` SHA-256 `0114d607bc80cdbc225d2ca7dac9b13829e5da55afdc7c19c806ab1e31ce3aa4`; `20261216_0023_ict_quant_risk_ledger.sql` SHA-256 `9dcb6ce2432ba9054b240281d9dd327639f88c8540532e6f56efe6991995c56a`. Isi lengkap ketiga file tercatat verbatim di `docs/quant/ict-quant-migration-manifest-20261216.md`.
+- Audit: urutan wajib 0021 → 0022 → 0023; 0021 membuat tabel + dua RPC, 0022 mengganti hanya enqueue (W1 + semua guard runtime controls), 0023 menambah kolom dan mengganti hanya decision RPC dengan signature sama. Tabel RLS enabled+forced, akses langsung dicabut dari public/anon/authenticated/service_role; EXECUTE RPC hanya service_role. Tidak ada trigger baru; audit ditulis eksplisit ke `nexus.audit_events`. FK ke `quant_ict_scan_results` dan `tasks` dengan `ON DELETE RESTRICT`. Idempotensi memakai kunci `ict-quant:<symbol>:<timeframe>:<closed-candle-ms>:<engine>` + `ON CONFLICT DO NOTHING`. Tidak ada threshold 0,65/0,60 yang disentuh. detail `docs/quant/ict-quant-migration-audit-20261216.md`.
+- Rollback 0023 disiapkan di `supabase/nexus-migrations/20261216_0023_ict_quant_risk_ledger_rollback.sql`. Di disposable PostgreSQL 18.7 cluster bersih: 67 langkah migrasi CI sukses → proof PASS → rollback 0023 → smoke 0021 PASS → re-apply 0023 → proof PASS.
+- Runbook produksi BOS-gated: `docs/quant/ict-quant-production-activation-runbook-20261216.md` memuat verifikasi hash, backup, urutan apply, query verifikasi RLS/grant/kolom, deploy Edge dari SHA tepat, stop conditions, dan rollback. TIDAK dijalankan.
+- QA independen (session terpisah, read-only) verdict **PASS** atas urutan migrasi, SQL/RLS/grant/fencing/idempotensi, threshold 0.65/0.60 yang tidak berubah, data publik nyata + fixture berlabel, coverage negative/replay/integration, dan rollback; tidak ada secret, jalur order/withdraw, atau aksi produksi. Empat temuan low ditindaklanjuti: label langkah CI diperjelas, rollback+re-apply+proof di-wire ke CI, `source` proof diselaraskan ke `binance-public-spot-rest` (token, bukan URL), dan hitungan test dikoreksi menjadi 823 total / 821 pass / 2 skipped. Hambatan 1 tetap **OPEN** sampai BOS menyetujui produksi dan verifikasi record produksi; QA independen sudah menyetujui implementasi/code-level.
 
 ## 283. PAPER TRADING ENGINE — PROPOSAL WORKER + PERSISTENT ACCOUNT + MONITOR (16 DEC 2026)
 
