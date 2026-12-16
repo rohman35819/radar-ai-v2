@@ -305,7 +305,7 @@
 - Dedicated Division 04 `Paper Trading Agent` is seeded as `proposed` only. It is distinct from the Quant research agent, which remains `paper_trade=false`.
 - Paper Agent approval/claim requires `read_public_market=true`, `paper_trade=true`, `execute_trade=false`, `withdraw=false`, and `read_private_account=false`.
 - Worker entry uses proposal normalization + cost-inclusive sizing, then configured/allowlisted Binance USD-M public mark/book/depth source. It rejects price drift >0.5%, spread >20 bps, and insufficient depth; it does not use private account endpoints or exchange order endpoints.
-- New SQL migration `20261216_0023_paper_mvp_worker_account_monitor.sql` adds append-only entry/exit fills, margin movements, fee/slippage/PnL ledger, account-state reconciliation (cash, open margin/notional, realised/unrealised PnL, marked equity), independently fenced `paper.monitor` task scheduling, and partial TP1/TP2/TP3/SL evaluation.
+- New SQL migration `20261216_0024_paper_mvp_worker_account_monitor.sql` adds append-only entry/exit fills, margin movements, fee/slippage/PnL ledger, account-state reconciliation (cash, open margin/notional, realised/unrealised PnL, marked equity), independently fenced `paper.monitor` task scheduling, and partial TP1/TP2/TP3/SL evaluation.
 - Entry and exit paths are idempotent under task replay. Raw open-plan and raw exit mutation RPCs are revoked from service_role; only fenced wrappers are exposed.
 - Two activation gates: DB `runtime_controls.paper_worker_enabled` is added with default `false`; Edge `NEXUS_PAPER_WORKER_ENABLED` is also default false. Agent Runtime passes its explicit Edge flag to the three-argument claim RPC. Legacy two-argument claim callers pass false and cannot claim paper tasks. Paper claim additionally requires DB flag true and an approved Paper Agent.
 - Existing Division 01–08 orchestration task admission is preserved in the replacement claim function.
@@ -316,12 +316,12 @@
 - Quant proposal contract: 9/9 passed.
 - Rust Binance client: 11 passed, 0 failed, 2 skipped.
 - Strict TypeScript and canonical NEXUS Edge Deno checks passed.
-- Disposable PostgreSQL applied migration 0023 and passed the worker/account/monitor smoke, including default-off DB gate, proposed-agent non-claim, explicit worker opt-in, entry fill, entry replay, stale lease rejection, Kill Switch rejection, partial TP1, margin release, fee/slippage/PnL reconciliation, marked equity, monitor reschedule/replay, RLS and preservation of division task types.
+- Disposable PostgreSQL applied migration 0024 and passed the worker/account/monitor smoke, including default-off DB gate, proposed-agent non-claim, explicit worker opt-in, entry fill, entry replay, stale lease rejection, Kill Switch rejection, partial TP1, margin release, fee/slippage/PnL reconciliation, marked equity, monitor reschedule/replay, RLS and preservation of division task types.
 - Gitleaks and Trivy security scans passed (run #2208).
 - No production migration/deploy was made by this work.
 
 ### Production read-only verification — 16 Dec
-- Production has no `paper_mvp_*` tables and migration 0023 is not applied.
+- Production has no `paper_mvp_*` tables and migration 0024 is not applied.
 - Only Division 04 Quant Trading Agent is approved; its `paper_trade=false`, `execute_trade=false`, `withdraw=false`.
 - No `paper.cycle` or `paper.monitor` production tasks.
 - Runtime controls remain worker_enabled=true, paused=false, kill_switch=false, autonomy_stage=1, max_concurrency=1, daily_budget_usd=0. No runtime control was changed.
