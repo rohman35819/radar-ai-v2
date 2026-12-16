@@ -339,3 +339,10 @@
 
 ### Next task
 Request Divisi 01/05 review on PR #433 and complete worker-level fault/restart tests. Keep PR draft and production unchanged until both reviews and explicit BOS activation approval are recorded.
+
+## 16 Dec 2026 — Paper Trading P0 reconciliation
+- PR #433 reconciled to current develop via merge commit `b2260b696967ccd92a5916d1fffd93825b5f2bad` (develop `e2508e7c383810152ac1c7db9fef8a109e6955c5`; 0 behind).
+- Resolved migration version collision: ICT risk ledger is 0023; Paper worker/account/monitor is 0024. CI sequence now tests ICT 0023 before Paper 0024.
+- Exact-head Actions test #5570 and security #2222 passed. Code/CI only; production Paper Trading remains inactive.
+- Still open: independent Divisi 01/05 reviews, DB-backed Edge worker restart/fault E2E, owner-authenticated dashboard/NEXUS read-only integration. Quant page still labels the current paper view as in-memory. Paper account RPC is service_role-only and singleton/global, so must not be surfaced to arbitrary anonymous sessions.
+- Production unchanged: no migration/deploy/agent approval/flags/fills. LIVE/order/withdraw OFF; Stage 1, Kill Switch unchanged; budget USD 0. Separate BOS approval required after reviews.
