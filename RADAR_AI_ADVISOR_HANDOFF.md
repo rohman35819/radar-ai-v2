@@ -589,3 +589,12 @@ Do not report offline autonomy until scheduler, durable queue/state, worker runt
 
 ### Next task
 Request Divisi 01/05 review on PR #433 and complete worker-level fault/restart tests. Keep PR draft and production unchanged until both reviews and explicit BOS activation approval are recorded.
+
+## P0 Paper Trading — reconciliation checkpoint (16 Dec 2026)
+- Canonical draft PR #433: https://github.com/rohman35819/radar-ai-v2/pull/433.
+- Reconciled PR branch with `develop` at `e2508e7c383810152ac1c7db9fef8a109e6955c5`; merge commit `b2260b696967ccd92a5916d1fffd93825b5f2bad`; 0 commits behind.
+- Critical migration collision fixed: ICT ledger owns version 0023; Paper worker/account/monitor migration is now 0024. Disposable CI applies 0023 ICT then 0024 Paper.
+- Exact-head CI: tests #5570 SUCCESS, security #2222 SUCCESS (also test #5569 SUCCESS on same SHA). No production activation.
+- Remaining: independent Divisi 01 security review, independent Divisi 05 accounting/QA review, DB-backed Edge worker restart/fault E2E, and owner-authenticated dashboard/NEXUS read-only integration. Existing `test/paper-worker-fault-injection.test.js` validates the local durable runner, not the deployed SQL worker path.
+- UI inspection found Quant page still describes in-memory Paper Engine. Paper account RPC is service_role-only and account row is a global singleton; do not expose it through anonymous/general NEXUS session without BOS-only authorization.
+- Production remains unchanged: migration 0024 absent, Paper Agent unapproved, DB/Edge flags OFF, no paper fills; LIVE/order/withdraw OFF, Stage 1, Kill Switch untouched, budget USD 0. Separate BOS approval is required after reviews before production migration/deploy/enablement.
