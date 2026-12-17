@@ -4,3 +4,5 @@ node_modules/
 data/paper-mvp/
 run-*/
 rust/**/target/
+
+data/*/raw/
