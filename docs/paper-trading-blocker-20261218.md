@@ -49,6 +49,10 @@ Choose one:
 
 No option above was taken without BOS approval.
 
+## CI evidence (exact head)
+
+PR #444 head `b680e0d053519e684711362e91ca092d451abec9`: tests `50132513640`, security `50132565457`, branch policy SUCCESS. Merge `5e8b91168ab301a6b0c997eb797905e5b870788d`: tests `50133095366`, security `50133095251` SUCCESS. PR #446 head `3824a0b071e6e68b88e8f85f2eaee0e771482a82`: tests `50139472950` / `50139526288`, security `50139526834` SUCCESS. Post-merge `6261cae2ee51bb50d50117c5f3f6757302f7abbd`: tests `50139942073`, security `50139942330` SUCCESS. Every run keeps `NO_REAL_SIGNAL_FIXTURE` fail-closed behaviour.
+
 ## Safety
 
 No order, testnet order, withdrawal, private account, live trading, production migration/deploy, Kill Switch, Autonomy Stage, threshold, `paper_trade`/`execute_trade`/`withdraw` change. Rp0.
