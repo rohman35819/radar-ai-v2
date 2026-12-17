@@ -5494,7 +5494,7 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 
 ## 286. PAPER TRADING ENGINE — BLOKIR SINYAL ASLI — 18 DESEMBER 2026
 
-- Status **BLOCKED**, bukan CLOSED. Seluruh komponen engine sudah tersedia dan teruji (44 targeted paper tests pass): validasi proposal, sizing, SL/TP1/TP2/TP3, fees/slippage, task runner/fencing, durable store, staged exits, partial/full close, restart recovery, replay/idempotency, reason codes dan SQL migrations `0009`/`0011` + smoke.
+- Status **BLOCKED**, bukan CLOSED. Seluruh komponen engine sudah tersedia dan teruji (52 `paper-*` tests pass): validasi proposal, sizing, SL/TP1/TP2/TP3, fees/slippage, task runner/fencing, durable store, staged exits, partial/full close, restart recovery, replay/idempotency, reason codes dan SQL migrations `0009`/`0011` + smoke.
 - Bloker wajib: tidak ada sinyal Quant asli pada threshold yang tidak diubah (0,65/0,60). Fresh public scan 8 kombinasi → 0 kandidat; broad scan 10 simbol × 7 timeframe → 0; arsip futures resmi BTC/ETH/SOL 1h Jan 2025 → 0. Produksi belum memiliki keputusan ACCEPTED karena ledger bridge belum di-deploy (BOS-gated) dan Quant Agent aktif masih `NO_SIGNAL`.
 - Saya tidak membuat sinyal/transaksi palsu, tidak menurunkan threshold, tidak memakai fixture untuk klaim sinhronisasi nyata, dan tidak menyentuh produksi. `scripts/paper-trading-real-signal-proof.mjs` ditambahkan sebagai readiness proof yang fail-closed dengan `NO_REAL_SIGNAL_FIXTURE` sampai sinyal asli tersedia; `test/paper-real-signal-proof.test.js` + langkah CI menjaga hal ini.
 - Detail dan opsi unblock (persetujuan BOS) di `docs/paper-trading-blocker-20261218.md`. Hitungan hambatan tidak dikurangi untuk pekerjaan ini.

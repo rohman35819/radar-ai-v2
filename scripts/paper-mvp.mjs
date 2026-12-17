@@ -41,7 +41,7 @@ const ENGINE_CONFIG = {
   startingEquityUsd: CONFIG.starting_equity_usd, maxActivePositions: 1, cooldownMs: 0,
   minMarginUsd: 1, minFractionWhenConfirmed: 0.05, maxMarginFractionPerTrade: 0.5,
   minBookLiquidityUsd: 1, maxSpreadBps: 50, requireOrderBook: true,
-  signalThreshold: 0.1, maxDataAgeMs: 120_000, leverage: CONFIG.leverage,
+  signalThreshold: CONFIG.signal_threshold, maxDataAgeMs: 120_000, leverage: CONFIG.leverage,
   feeBpsPerSide: CONFIG.fee_bps_per_side, slippageBpsPerSide: CONFIG.slippage_bps_per_side,
   takeProfitPct: 0.5, stopLossPct: 0.5, useAtrTakeProfit: false,
 };
