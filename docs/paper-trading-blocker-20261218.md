@@ -17,15 +17,15 @@ Status: **BLOCKED**, not CLOSED. Everything that can be done without changing sa
 | Partial TP and full close | PASS (mechanics) | `test/paper-mvp.test.js` labelled drill fixtures; no genuine signal available. |
 | Restart recovery | PASS | `test/paper-durable-store.test.js`, fault-injection restart test. |
 | Rejection reasons persisted | PASS | `nexus.quant_ict_quant_decisions` RPC + `paper` audit events. |
-| Negative/retry/duplicate/recovery tests | PASS | 44 targeted paper tests pass locally. |
+| Negative/retry/duplicate/recovery tests | PASS | 52 `paper-*` tests pass locally (QA-counted). |
 
 ## Why BLOCKED
 
 The only unmet criterion is the requirement that a **genuine** Quant signal become a paper position. Under the unchanged Quant gates (`0.65` composite, `0.60` risk), no qualifying signal was found:
 
 - Fresh public Binance spot scan via `scripts/paper-mvp.mjs --mode=scan`: 8 combinations (BTC/ETH × M15/M30/H1/H4), 0 candidates; max |score| `0.416716` on 17 Dec 2026.
-- Broader fresh scan: 10 symbols × 7 timeframes (M5/M15/M30/H1/H4/D1/W1), real public klines, 0 candidates.
-- Historical official Binance USD-M futures 1h data (BTC/ETH/SOL, Jan 2025): 0 candidates at unchanged threshold.
+- Broader fresh scan: 10 symbols × 7 timeframes (M5/M15/M30/H1/H4/D1/W1), real public klines, 0 candidates. Reproducible via `scripts/paper-real-signal-scan.mjs`; output `data/paper-real-signal-scan/scan.json`.
+- Historical official Binance USD-M futures 1h data (BTC/ETH/SOL, Jan 2025): 0 candidates at unchanged threshold. Reproducible via `scripts/paper-historical-signal-scan.mjs`; output `data/paper-historical-signal-scan/scan.json`.
 - Production has no `ACCEPTED` decision yet: ledger migration/RPCs are not deployed (BOS-gated), and deployed Quant Agent reports `NO_SIGNAL`/`WARMUP_REQUIRED`.
 
 Creating a position from a synthetic or labelled fixture would satisfy mechanics but violate the explicit instruction to use a real signal. Lowering the threshold is forbidden. Therefore the engine cannot be honestly closed at this time.
@@ -35,6 +35,10 @@ Creating a position from a synthetic or labelled fixture would satisfy mechanics
 - `scripts/paper-trading-real-signal-proof.mjs`: readiness proof that re-evaluates the real Quant engine at a recorded genuine signal bar, opens a virtual position via the canonical task runner, applies subsequent real closed candles as marks, verifies partial/full exits, restart recovery and replay idempotency. It **fails closed** with `NO_REAL_SIGNAL_FIXTURE` until a genuine signal exists; no fixture is created.
 - `test/paper-real-signal-proof.test.js`: guards fail-closed behaviour, unchanged gates and safety flags.
 - CI step asserting the fail-closed result on every exact head.
+
+## Gate enforcement note
+
+`scripts/paper-mvp.mjs` now uses the same unchanged `CONFIG.signal_threshold` (0.65) in its paper executor config, so a direct `--proposal-file` with a weak score cannot bypass the Quant gate. `PaperTaskRunner` still relies on `signal.valid` produced by validated callers; the real-signal proof explicitly re-evaluates the engine and rejects scores below the configured threshold.
 
 ## Required unblocking decision (BOS only)
 
