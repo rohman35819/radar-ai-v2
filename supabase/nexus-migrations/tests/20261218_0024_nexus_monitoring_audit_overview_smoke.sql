@@ -108,6 +108,18 @@ begin
 end;
 $idempotency$;
 
+do $trigger_count$
+declare v_count integer;
+begin
+  select count(*) into v_count from pg_trigger
+  where tgrelid='nexus.audit_events'::regclass and not tgisinternal
+    and tgname in ('audit_events_immutable','nexus_audit_events_no_update_delete');
+  if v_count <> 1 then
+    raise exception 'exactly one append-only update/delete trigger must exist, found %',v_count;
+  end if;
+end;
+$trigger_count$;
+
 do $append_only$
 declare v_blocked boolean;
 begin

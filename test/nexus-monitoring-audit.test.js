@@ -32,6 +32,7 @@ test('audit ledger is append-only and worker invocation writes are idempotent',(
  assert.match(sql,/before update or delete on nexus\.audit_events/);
  assert.match(sql,/before insert on nexus\.audit_events/);
  assert.match(sql,/nexus_redact_audit_json/);
+ assert.ok(sql.includes("tgname in ('audit_events_immutable','nexus_audit_events_no_update_delete')"));
  assert.match(sql,/before truncate on nexus\.audit_events/);
  assert.match(sql,/create unique index if not exists nexus_audit_worker_invocation_uidx/);
  assert.match(sql,/on conflict \(correlation_id\)[\s\S]*?do nothing/);
