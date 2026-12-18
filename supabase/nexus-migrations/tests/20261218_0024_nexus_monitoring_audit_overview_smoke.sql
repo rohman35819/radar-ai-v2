@@ -38,6 +38,28 @@ update nexus.tasks set status='running',lease_owner='nexus-cron-worker',fencing_
 where id in ('00000000-0000-4000-8000-000000009407','00000000-0000-4000-8000-000000009408','00000000-0000-4000-8000-000000009409');
 
 insert into nexus.audit_events(actor_type,actor_id,action,entity_type,entity_id,outcome,correlation_id,metadata)
+values('user','audit-feed-owner-A','audit.redaction.test','task','00000000-0000-4000-8000-000000009401','success',
+  'audit-feed-redaction',
+  '{"api_key":"test-key","authorization":"Bearer secret-value-1234567890","goal":"private orchestration goal","reason":"risk_filter_rejected","detail":"raw error secret-value","task_type":"quant.analyze","status":"succeeded","nested":{"access_token":"nested-secret"}}'::jsonb);
+
+do $redaction$
+declare v_meta jsonb;
+begin
+  select metadata into v_meta from nexus.audit_events where correlation_id='audit-feed-redaction';
+  if v_meta->>'api_key' is distinct from '[REDACTED]'
+     or v_meta->>'authorization' is distinct from '[REDACTED]'
+     or v_meta->>'goal' is distinct from '[REDACTED_FREEFORM]'
+     or v_meta->>'detail' is distinct from 'redacted_error_detail'
+     or v_meta->>'reason' is distinct from 'risk_filter_rejected'
+     or v_meta->>'task_type' is distinct from 'quant.analyze'
+     or v_meta->'nested'->>'access_token' is distinct from '[REDACTED]'
+     or v_meta::text like '%secret-value%' then
+    raise exception 'audit insert sanitizer failed to redact secret/freeform metadata';
+  end if;
+end;
+$redaction$;
+
+insert into nexus.audit_events(actor_type,actor_id,action,entity_type,entity_id,outcome,correlation_id,metadata)
 values
  ('worker','worker-a','task.finish','task','00000000-0000-4000-8000-000000009401','failure','audit-feed-corr-a',
   '{"reason":"risk_filter_rejected","status":"dead_letter","attempt_count":3,"raw_payload":"must_not_leak","api_key":"must_not_leak"}'),
@@ -92,7 +114,7 @@ begin
   v_blocked := false;
   begin
     update nexus.audit_events set outcome='success' where correlation_id='audit-feed-corr-a';
-  exception when sqlstate '55000' then v_blocked := true;
+  exception when sqlstate '55000' or sqlstate '23514' then v_blocked := true;
   end;
   if not v_blocked then raise exception 'audit UPDATE must be rejected'; end if;
 

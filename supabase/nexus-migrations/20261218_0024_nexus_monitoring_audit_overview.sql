@@ -14,6 +14,77 @@ create unique index if not exists nexus_audit_worker_invocation_uidx
   where action = 'worker.tick' and entity_type = 'worker_invocation';
 
 -- Protect the existing audit ledger from mutation by application and owner roles.
+create or replace function public.nexus_redact_audit_json(p_value jsonb, p_key text default null)
+returns jsonb
+language plpgsql immutable
+set search_path = pg_catalog
+as $redact$
+declare
+  v_result jsonb;
+  v_key text;
+  v_value jsonb;
+  v_text text;
+begin
+  if p_value is null then return '{}'::jsonb; end if;
+  if p_key is not null and p_key ~* '(api[_-]?key|access[_-]?token|refresh[_-]?token|authorization|password|secret|credential|private[_-]?key|signature|cookie|raw[_-]?payload)' then
+    return to_jsonb('[REDACTED]');
+  end if;
+  if p_key is not null and lower(p_key) in ('goal','note','resolution','summary','message','payload','input','output','headers','request','response') then
+    return to_jsonb('[REDACTED_FREEFORM]');
+  end if;
+  case jsonb_typeof(p_value)
+    when 'object' then
+      v_result := '{}'::jsonb;
+      for v_key, v_value in select key, value from jsonb_each(p_value) loop
+        v_result := v_result || jsonb_build_object(v_key, public.nexus_redact_audit_json(v_value, v_key));
+      end loop;
+      return v_result;
+    when 'array' then
+      select coalesce(jsonb_agg(public.nexus_redact_audit_json(value, p_key)), '[]'::jsonb)
+        into v_result from jsonb_array_elements(p_value);
+      return v_result;
+    when 'string' then
+      v_text := p_value #>> '{}';
+      if lower(coalesce(p_key,'')) = 'reason' then
+        if v_text in ('quant_agent_execution_failed','task_type_not_allowed','quant_symbol_missing_or_invalid','quant_timeframe_missing_or_invalid','exchange_adapter_status_unavailable','exchange_adapter_safety_contract_failed','quant_result_too_large','quant_agent_not_assigned','invalid_division_code','orchestration_goal_missing','division_result_persist_failed','task_evaluation_persist_failed','task_evaluation_not_recorded','orchestrator_not_available','orchestrator_self_message','division_result_message_failed','task_deadline_expired','lease_expired_retry','lease_expired_attempts_exhausted','binance_public_market_unavailable','ict_scan_contract_invalid','quant_ict_result_id_invalid','quant_ict_decision_persist_failed','risk_filter_rejected','runtime_controls_denied','lease_expired_or_fence_mismatch','task_start_rejected','lease_lost_before_paper_commit','lease_lost_during_execution','lease_lost_before_finalize','task_finalize_rejected','queue_empty_or_runtime_controls_denied','EXECUTION_FAILED_DETAILS_REDACTED','redacted_error_detail') then return p_value; end if;
+        return to_jsonb('[REDACTED_FREEFORM]');
+      end if;
+      if lower(coalesce(p_key,'')) = 'detail' then
+        if v_text in ('quant_agent_execution_failed','task_type_not_allowed','quant_symbol_missing_or_invalid','quant_timeframe_missing_or_invalid','exchange_adapter_status_unavailable','exchange_adapter_safety_contract_failed','quant_result_too_large','quant_agent_not_assigned','invalid_division_code','orchestration_goal_missing','division_result_persist_failed','task_evaluation_persist_failed','task_evaluation_not_recorded','orchestrator_not_available','orchestrator_self_message','division_result_message_failed','task_deadline_expired','lease_expired_retry','lease_expired_attempts_exhausted','binance_public_market_unavailable','ict_scan_contract_invalid','quant_ict_result_id_invalid','quant_ict_decision_persist_failed','risk_filter_rejected','runtime_controls_denied','lease_expired_or_fence_mismatch','task_start_rejected','lease_lost_before_paper_commit','lease_lost_during_execution','lease_lost_before_finalize','task_finalize_rejected','queue_empty_or_runtime_controls_denied','EXECUTION_FAILED_DETAILS_REDACTED','redacted_error_detail','task_completed') then return p_value; end if;
+        return to_jsonb('redacted_error_detail');
+      end if;
+      if lower(coalesce(p_key,'')) = 'failure_code' then
+        if v_text in ('quant_agent_execution_failed','task_type_not_allowed','quant_symbol_missing_or_invalid','quant_timeframe_missing_or_invalid','exchange_adapter_status_unavailable','exchange_adapter_safety_contract_failed','quant_result_too_large','quant_agent_not_assigned','invalid_division_code','orchestration_goal_missing','division_result_persist_failed','task_evaluation_persist_failed','task_evaluation_not_recorded','orchestrator_not_available','orchestrator_self_message','division_result_message_failed','task_deadline_expired','lease_expired_retry','lease_expired_attempts_exhausted','binance_public_market_unavailable','ict_scan_contract_invalid','quant_ict_result_id_invalid','quant_ict_decision_persist_failed','risk_filter_rejected','runtime_controls_denied','lease_expired_or_fence_mismatch','task_start_rejected','lease_lost_before_paper_commit','lease_lost_during_execution','lease_lost_before_finalize','task_finalize_rejected','queue_empty_or_runtime_controls_denied','EXECUTION_FAILED_DETAILS_REDACTED','redacted_error_detail') then return p_value; end if;
+        return to_jsonb('EXECUTION_FAILED_DETAILS_REDACTED');
+      end if;
+      if v_text ~* '(bearer[[:space:]]+[A-Za-z0-9._~+/-]{12,}|(api[_-]?key|secret|token|password|authorization)[[:space:]]*[:=][[:space:]]*[^[:space:]]+|eyJ[A-Za-z0-9_-]{10,}[.][A-Za-z0-9_-]{10,}[.][A-Za-z0-9_-]{10,})' then
+        return to_jsonb('[REDACTED]');
+      end if;
+      return p_value;
+    else
+      return p_value;
+  end case;
+end
+$redact$;
+
+create or replace function public.nexus_sanitize_audit_event_insert()
+returns trigger
+language plpgsql security definer
+set search_path = pg_catalog
+as $sanitize$
+begin
+  new.metadata := public.nexus_redact_audit_json(coalesce(new.metadata, '{}'::jsonb), null);
+  return new;
+end
+$sanitize$;
+
+revoke all on function public.nexus_redact_audit_json(jsonb,text) from public,anon,authenticated,service_role;
+revoke all on function public.nexus_sanitize_audit_event_insert() from public,anon,authenticated,service_role;
+drop trigger if exists nexus_audit_events_sanitize_insert on nexus.audit_events;
+create trigger nexus_audit_events_sanitize_insert
+before insert on nexus.audit_events
+for each row execute function public.nexus_sanitize_audit_event_insert();
+
 create or replace function public.nexus_reject_audit_mutation()
 returns trigger
 language plpgsql
@@ -25,10 +96,17 @@ begin
 end;
 $fn$;
 
-drop trigger if exists nexus_audit_events_no_update_delete on nexus.audit_events;
-create trigger nexus_audit_events_no_update_delete
-  before update or delete on nexus.audit_events
-  for each row execute function public.nexus_reject_audit_mutation();
+do $append_only$
+begin
+  if not exists (
+    select 1 from pg_trigger
+    where tgrelid='nexus.audit_events'::regclass and not tgisinternal
+      and tgname in ('audit_events_immutable','nexus_audit_events_no_update_delete')
+  ) then
+    execute 'create trigger nexus_audit_events_no_update_delete before update or delete on nexus.audit_events for each row execute function public.nexus_reject_audit_mutation()';
+  end if;
+end
+$append_only$;
 
 drop trigger if exists nexus_audit_events_no_truncate on nexus.audit_events;
 create trigger nexus_audit_events_no_truncate

@@ -30,6 +30,8 @@ test('rollback is non-destructive and preserves the hardened worker idempotency 
 test('audit ledger is append-only and worker invocation writes are idempotent',()=>{
  const sql=read('../supabase/nexus-migrations/20261218_0024_nexus_monitoring_audit_overview.sql');
  assert.match(sql,/before update or delete on nexus\.audit_events/);
+ assert.match(sql,/before insert on nexus\.audit_events/);
+ assert.match(sql,/nexus_redact_audit_json/);
  assert.match(sql,/before truncate on nexus\.audit_events/);
  assert.match(sql,/create unique index if not exists nexus_audit_worker_invocation_uidx/);
  assert.match(sql,/on conflict \(correlation_id\)[\s\S]*?do nothing/);
