@@ -6,4 +6,6 @@ test('Edge Function validates JWT and never accepts caller-supplied owner IDs',(
 test('Dashboard empty state does not imply cross-owner platform queue visibility',()=>{
  assert.match(js,/Data task milik owner lain tidak ditampilkan/);
  assert.doesNotMatch(js,/Ringkasan antrean platform tersedia terpisah/);
+ assert.match(js,/w\.recent_events/);
+ assert.match(js,/x\.correlation_id/);
 });
