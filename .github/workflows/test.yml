@@ -221,6 +221,10 @@ jobs:
           docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261209_0021_nexus_ict_quant_proposal_ledger_smoke.sql
           docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/20261216_0023_ict_quant_risk_ledger.sql
           RADAR_TEST_PG_URL=postgres://radar_test:radar_test@127.0.0.1:5432/radar_test node scripts/ict-quant-risk-ledger-proof.mjs
+      - name: Apply NEXUS Monitoring & Audit overview migration (disposable PostgreSQL only)
+        run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/20261218_0024_nexus_monitoring_audit_overview.sql
+      - name: Verify append-only audit, worker health, task stages, reasons and owner isolation
+        run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261218_0024_nexus_monitoring_audit_overview_smoke.sql
       - name: Apply paper MVP staged-exit ledger migration (disposable PostgreSQL only)
         run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/20261211_0011_paper_mvp_staged_exits.sql
       - name: Verify paper MVP virtual account, staged exits, idempotency and safety gates
@@ -259,3 +263,24 @@ jobs:
         if: github.head_ref == 'fix/news-feed-resilience-v2'
         run: npm run news-check
         continue-on-error: true
+
+      - name: Seed durable audit event before PostgreSQL restart
+        run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261218_0024_monitoring_restart_seed.sql
+      - name: Restart disposable PostgreSQL and verify audit history survives
+        run: |
+          set -euo pipefail
+          docker restart ${{ job.services.postgres.id }}
+          for i in $(seq 1 30); do
+            if docker exec ${{ job.services.postgres.id }} pg_isready -U radar_test -d radar_test; then break; fi
+            sleep 2
+          done
+          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261218_0024_monitoring_restart_verify.sql
+      - name: Verify non-destructive Monitoring & Audit rollback on disposable PostgreSQL
+        run: |
+          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/20261218_0024_nexus_monitoring_audit_overview_rollback.sql
+          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261218_0024_nexus_monitoring_audit_overview_rollback_smoke.sql
+      - name: Reapply Monitoring & Audit migration after rollback proof
+        run: |
+          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/20261218_0024_nexus_monitoring_audit_overview.sql
+          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261218_0024_nexus_monitoring_audit_overview_smoke.sql
+
