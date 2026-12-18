@@ -162,7 +162,7 @@ begin
   v_text := v_a::text;
   if not exists (
     select 1 from jsonb_array_elements(v_a->'events') as e(item)
-    where e.item->>'actor_id'='audit-feed-owner-A'
+    where e.item->>'actor_id'='worker-a'
       and e.item->>'entity_id'='00000000-0000-4000-8000-000000009401'
       and e.item->>'correlation_id'='audit-feed-corr-a'
   ) then
