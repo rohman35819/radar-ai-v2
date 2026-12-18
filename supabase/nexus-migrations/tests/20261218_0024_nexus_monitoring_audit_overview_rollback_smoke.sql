@@ -8,6 +8,14 @@ begin
       and not tgisinternal) then
     raise exception 'append-only triggers should be removed after rollback';
   end if;
+  if exists (select 1 from pg_trigger where tgrelid='nexus.audit_events'::regclass
+      and tgname='nexus_audit_events_sanitize_insert' and not tgisinternal) then
+    raise exception 'audit metadata sanitizer trigger should be removed after rollback';
+  end if;
+  if to_regprocedure('public.nexus_sanitize_audit_event_insert()') is not null
+     or to_regprocedure('public.nexus_redact_audit_json(jsonb,text)') is not null then
+    raise exception 'audit metadata sanitizer functions should be removed after rollback';
+  end if;
   if to_regclass('nexus.nexus_audit_worker_invocation_uidx') is null then
     raise exception 'idempotent worker invocation index must remain for the hardened writer';
   end if;

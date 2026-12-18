@@ -24,6 +24,8 @@ test('rollback is non-destructive and preserves the hardened worker idempotency 
  const rollback=read('../supabase/nexus-migrations/20261218_0024_nexus_monitoring_audit_overview_rollback.sql');
  const smoke=read('../supabase/nexus-migrations/tests/20261218_0024_nexus_monitoring_audit_overview_rollback_smoke.sql');
  assert.match(rollback,/drop function if exists public\.nexus_owner_audit_feed/);
+ assert.match(rollback,/drop trigger if exists nexus_audit_events_sanitize_insert/);
+ assert.match(rollback,/drop function if exists public\.nexus_redact_audit_json/);
  assert.match(rollback,/Keep the idempotent worker-tick index/);
  assert.match(smoke,/rollback must preserve all existing audit history/);
 });
