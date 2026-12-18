@@ -1,0 +1,18 @@
+do $$
+begin
+  if to_regprocedure('public.nexus_owner_audit_feed(text,integer)') is not null then
+    raise exception 'owner audit feed should be absent after rollback';
+  end if;
+  if exists (select 1 from pg_trigger where tgrelid='nexus.audit_events'::regclass
+      and tgname in ('nexus_audit_events_no_update_delete','nexus_audit_events_no_truncate')
+      and not tgisinternal) then
+    raise exception 'append-only triggers should be removed after rollback';
+  end if;
+  if to_regclass('nexus.nexus_audit_worker_invocation_uidx') is null then
+    raise exception 'idempotent worker invocation index must remain for the hardened writer';
+  end if;
+  if (select count(*) from nexus.audit_events where correlation_id='monitoring-restart-proof') <> 1 then
+    raise exception 'rollback must preserve all existing audit history';
+  end if;
+end;
+$$;

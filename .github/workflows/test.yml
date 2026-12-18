@@ -271,3 +271,12 @@ jobs:
             sleep 2
           done
           docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261218_0024_monitoring_restart_verify.sql
+      - name: Verify non-destructive Monitoring & Audit rollback on disposable PostgreSQL
+        run: |
+          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/20261218_0024_nexus_monitoring_audit_overview_rollback.sql
+          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261218_0024_nexus_monitoring_audit_overview_rollback_smoke.sql
+      - name: Reapply Monitoring & Audit migration after rollback proof
+        run: |
+          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/20261218_0024_nexus_monitoring_audit_overview.sql
+          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261218_0024_nexus_monitoring_audit_overview_smoke.sql
+

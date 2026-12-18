@@ -15,6 +15,13 @@ test('owner audit feed is service-role-only, bounded and exposes only sanitized 
  assert.match(sql,/NO_SIGNAL/);
  assert.doesNotMatch(sql,/grant .* to anon|grant .* to authenticated/i);
 });
+test('rollback is non-destructive and preserves the hardened worker idempotency contract',()=>{
+ const rollback=read('../supabase/nexus-migrations/20261218_0024_nexus_monitoring_audit_overview_rollback.sql');
+ const smoke=read('../supabase/nexus-migrations/tests/20261218_0024_nexus_monitoring_audit_overview_rollback_smoke.sql');
+ assert.match(rollback,/drop function if exists public\.nexus_owner_audit_feed/);
+ assert.match(rollback,/Keep the idempotent worker-tick index/);
+ assert.match(smoke,/rollback must preserve all existing audit history/);
+});
 test('audit ledger is append-only and worker invocation writes are idempotent',()=>{
  const sql=read('../supabase/nexus-migrations/20261218_0024_nexus_monitoring_audit_overview.sql');
  assert.match(sql,/before update or delete on nexus\.audit_events/);
