@@ -31,6 +31,7 @@ test('rollback is non-destructive and preserves the hardened worker idempotency 
 });
 test('audit ledger is append-only and worker invocation writes are idempotent',()=>{
  const sql=read('../supabase/nexus-migrations/20261218_0024_nexus_monitoring_audit_overview.sql');
+ const smoke=read('../supabase/nexus-migrations/tests/20261218_0024_nexus_monitoring_audit_overview_smoke.sql');
  assert.match(sql,/before update or delete on nexus\.audit_events/);
  assert.match(sql,/before insert on nexus\.audit_events/);
  assert.ok(smoke.includes("exception when sqlstate '55000' or sqlstate '23514'"));
