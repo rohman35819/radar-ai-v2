@@ -26,10 +26,10 @@ declare
   v_text text;
 begin
   if p_value is null then return '{}'::jsonb; end if;
-  if p_key is not null and p_key ~* '(api[_-]?key|access[_-]?token|refresh[_-]?token|authorization|password|secret|credential|private[_-]?key|signature|cookie|raw[_-]?payload)' then
+  if p_key is not null and p_key ~* '(api[_-]?key|token|jwt|session|authorization|password|secret|credential|private[_-]?key|signature|cookie|raw[_-]?payload)' then
     return to_jsonb('[REDACTED]');
   end if;
-  if p_key is not null and lower(p_key) in ('goal','note','resolution','summary','message','payload','input','output','headers','request','response') then
+  if p_key is not null and lower(p_key) in ('goal','note','resolution','summary','message','payload','input','output','headers','request','response','error','error_message','error_detail','stack','trace','debug','prompt','completion','content','text','raw') then
     return to_jsonb('[REDACTED_FREEFORM]');
   end if;
   if lower(coalesce(p_key,'')) = 'reason' then
