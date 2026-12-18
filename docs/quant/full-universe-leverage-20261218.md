@@ -21,7 +21,7 @@ Reproducible script: `scripts/binance-universe-snapshot.mjs` (env-configured bas
 
 `src/paper/leverage-accounting.mts` implements fail-closed accounting with no exchange client and no order path:
 
-- `validateSymbolRule` rejects missing/invalid margin rules, precision or leverage bracket.
+- `validateSymbolRule` rejects missing/invalid margin rules, precision or leverage bracket, and cross-checks `maxLeverage` against `100 / requiredMarginPercent` so a caller cannot invent a bracket.
 - `openPaperPosition` checks the **approved virtual notional/risk cap before leverage**: `notional <= virtualEquity * maxNotionalFraction` where `maxNotionalFraction <= 0.1`. Leverage only reduces `initialMarginUsd = notional / leverage`; it cannot raise exposure.
 - `maintenanceMarginUsd = notional * maintMarginPercent/100`.
 - Isolated-margin liquidation price: long `entry*(1 - 1/leverage + maintRate)`, short `entry*(1 + 1/leverage - maintRate)`.
@@ -30,7 +30,7 @@ Reproducible script: `scripts/binance-universe-snapshot.mjs` (env-configured bas
 
 ## Tests and evidence
 
-`test/paper-leverage-accounting.test.js` (LEV-01..05): universe snapshot integrity (517 symbols, checksum, all rules valid), LONG/SHORT margin and liquidation symmetry, exposure cap before leverage, PnL/funding/liquidation fail-closed, and exact partial closes across a simulated worker restart. Started with 5/5 passing; full suite 830 tests / 828 pass / 0 fail / 2 skipped before the persistence slice.
+`test/paper-leverage-accounting.test.js` (LEV-01..05): universe snapshot integrity (517 symbols, checksum, all rules valid), LONG/SHORT margin and liquidation symmetry, exposure cap before leverage, PnL/funding/liquidation fail-closed, and exact partial closes across a simulated worker restart. LEV-01..06 (6/6, including the QA hardening test for bracket mismatch); full suite 830 tests / 828 pass / 0 fail / 2 skipped before the persistence slice.
 
 ## Coverage and simulation status (honest)
 

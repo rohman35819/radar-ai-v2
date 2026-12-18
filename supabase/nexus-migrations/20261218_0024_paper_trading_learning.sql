@@ -7,6 +7,7 @@ create table if not exists nexus.paper_learning_signals (
   id uuid primary key default gen_random_uuid(),
   provenance_ref text not null unique check (length(provenance_ref) between 1 and 512),
   task_id uuid,
+  owner_subject text not null check (length(owner_subject) between 1 and 256),
   symbol text not null check (symbol ~ '^[A-Z0-9]{5,20}$'),
   timeframe text not null check (timeframe in ('M5','M15','M30','H1','H4','D1','W1')),
   signal_state text not null check (signal_state in ('SIGNAL_READY','NO_SIGNAL','WARMUP_REQUIRED','REJECTED')),
@@ -25,6 +26,7 @@ create table if not exists nexus.paper_learning_positions (
   signal_id uuid references nexus.paper_learning_signals(id) on delete restrict,
   provenance_ref text not null unique check (length(provenance_ref) between 1 and 512),
   symbol text not null check (symbol ~ '^[A-Z0-9]{5,20}$'),
+  owner_subject text not null check (length(owner_subject) between 1 and 256),
   side text not null check (side in ('LONG','SHORT')),
   leverage numeric(12,8) not null check (leverage >= 1 and leverage <= 125),
   notional_usd numeric(24,8) not null check (notional_usd > 0),
@@ -44,6 +46,7 @@ create table if not exists nexus.paper_learning_positions (
 create table if not exists nexus.paper_learning_events (
   id bigint generated always as identity primary key,
   position_id uuid not null references nexus.paper_learning_positions(id) on delete restrict,
+  owner_subject text not null check (length(owner_subject) between 1 and 256),
   provenance_ref text not null unique check (length(provenance_ref) between 1 and 512),
   event_type text not null check (event_type in ('ENTRY','TP1','TP2','TP3','SL','LIQUIDATION','FUNDING','FEE')),
   price numeric(24,10) check (price is null or price > 0),
@@ -59,6 +62,7 @@ create table if not exists nexus.paper_learning_events (
 create table if not exists nexus.paper_learning_evaluations (
   id bigint generated always as identity primary key,
   provenance_ref text not null unique check (length(provenance_ref) between 1 and 512),
+  owner_subject text not null check (length(owner_subject) between 1 and 256),
   scope jsonb not null check (jsonb_typeof(scope) = 'object'),
   metrics jsonb not null check (jsonb_typeof(metrics) = 'object'),
   sample_count integer not null check (sample_count >= 0),
@@ -68,6 +72,7 @@ create table if not exists nexus.paper_learning_evaluations (
 create table if not exists nexus.paper_learning_recommendations (
   id uuid primary key default gen_random_uuid(),
   evaluation_id bigint not null references nexus.paper_learning_evaluations(id) on delete restrict,
+  owner_subject text not null check (length(owner_subject) between 1 and 256),
   provenance_ref text not null unique check (length(provenance_ref) between 1 and 512),
   recommendation text not null check (length(recommendation) between 1 and 4000),
   rationale jsonb not null check (jsonb_typeof(rationale) = 'object'),
@@ -119,20 +124,22 @@ begin
 end $$;
 
 create or replace function nexus.nexus_record_paper_signal(
-  p_provenance_ref text, p_task_id uuid, p_symbol text, p_timeframe text,
+  p_owner_subject text, p_provenance_ref text, p_task_id uuid, p_symbol text, p_timeframe text,
   p_signal_state text, p_direction text, p_composite numeric, p_risk numeric,
   p_market_context jsonb, p_formula_ids text[], p_strategy_version text, p_engine_version text
 ) returns jsonb language plpgsql security definer set search_path = pg_catalog, nexus as $$
 declare v_id uuid;
 begin
-  if p_provenance_ref is null or length(trim(p_provenance_ref)) not between 1 and 512
+  if p_owner_subject is null or length(trim(p_owner_subject)) not between 1 and 256
+    or p_provenance_ref is null or length(trim(p_provenance_ref)) not between 1 and 512
     or jsonb_typeof(p_market_context) is distinct from 'object' then
     raise exception 'paper signal input invalid' using errcode = '22023';
   end if;
-  insert into nexus.paper_learning_signals(provenance_ref,task_id,symbol,timeframe,signal_state,direction,
-    composite_alpha_score,risk_filter_strength,market_context,formula_ids,strategy_version,engine_version)
-  values (p_provenance_ref,p_task_id,p_symbol,p_timeframe,p_signal_state,p_direction,p_composite,p_risk,
-    p_market_context,coalesce(p_formula_ids,'{}'::text[]),p_strategy_version,p_engine_version)
+  insert into nexus.paper_learning_signals(owner_subject,provenance_ref,task_id,symbol,timeframe,
+    signal_state,direction,composite_alpha_score,risk_filter_strength,market_context,formula_ids,
+    strategy_version,engine_version)
+  values (p_owner_subject,p_provenance_ref,p_task_id,p_symbol,p_timeframe,p_signal_state,p_direction,
+    p_composite,p_risk,p_market_context,coalesce(p_formula_ids,'{}'::text[]),p_strategy_version,p_engine_version)
   on conflict (provenance_ref) do nothing returning id into v_id;
   if v_id is null then
     select id into v_id from nexus.paper_learning_signals where provenance_ref=p_provenance_ref;
@@ -140,24 +147,26 @@ begin
   end if;
   return jsonb_build_object('status','recorded','signal_id',v_id);
 end $$;
-revoke all on function nexus.nexus_record_paper_signal(text,uuid,text,text,text,text,numeric,numeric,jsonb,text[],text,text) from public,anon,authenticated;
-grant execute on function nexus.nexus_record_paper_signal(text,uuid,text,text,text,text,numeric,numeric,jsonb,text[],text,text) to service_role;
+revoke all on function nexus.nexus_record_paper_signal(text,text,uuid,text,text,text,text,numeric,numeric,jsonb,text[],text,text) from public,anon,authenticated;
+grant execute on function nexus.nexus_record_paper_signal(text,text,uuid,text,text,text,text,numeric,numeric,jsonb,text[],text,text) to service_role;
 
 create or replace function nexus.nexus_record_paper_position(
-  p_signal_id uuid, p_provenance_ref text, p_symbol text, p_side text, p_leverage numeric,
+  p_owner_subject text, p_signal_id uuid, p_provenance_ref text, p_symbol text, p_side text, p_leverage numeric,
   p_notional numeric, p_initial_margin numeric, p_maintenance_margin numeric, p_liquidation_price numeric,
   p_entry numeric, p_sl numeric, p_tp1 numeric, p_tp2 numeric, p_tp3 numeric, p_raw jsonb
 ) returns jsonb language plpgsql security definer set search_path = pg_catalog, nexus as $$
 declare v_id uuid;
 begin
-  if p_signal_id is null or not exists (select 1 from nexus.paper_learning_signals where id=p_signal_id)
+  if p_owner_subject is null or length(trim(p_owner_subject)) not between 1 and 256
+    or p_signal_id is null or not exists (select 1 from nexus.paper_learning_signals
+      where id=p_signal_id and owner_subject=p_owner_subject)
     or jsonb_typeof(p_raw) is distinct from 'object' then
     raise exception 'paper position provenance invalid' using errcode = '22023';
   end if;
-  insert into nexus.paper_learning_positions(signal_id,provenance_ref,symbol,side,leverage,notional_usd,
+  insert into nexus.paper_learning_positions(owner_subject,signal_id,provenance_ref,symbol,side,leverage,notional_usd,
     initial_margin_usd,maintenance_margin_usd,liquidation_price,entry_price,stop_loss_price,
     tp1_price,tp2_price,tp3_price,raw_input)
-  values (p_signal_id,p_provenance_ref,p_symbol,p_side,p_leverage,p_notional,p_initial_margin,
+  values (p_owner_subject,p_signal_id,p_provenance_ref,p_symbol,p_side,p_leverage,p_notional,p_initial_margin,
     p_maintenance_margin,p_liquidation_price,p_entry,p_sl,p_tp1,p_tp2,p_tp3,p_raw)
   on conflict (provenance_ref) do nothing returning id into v_id;
   if v_id is null then
@@ -166,22 +175,24 @@ begin
   end if;
   return jsonb_build_object('status','recorded','position_id',v_id);
 end $$;
-revoke all on function nexus.nexus_record_paper_position(uuid,text,text,text,numeric,numeric,numeric,numeric,numeric,numeric,numeric,numeric,numeric,numeric,jsonb) from public,anon,authenticated;
-grant execute on function nexus.nexus_record_paper_position(uuid,text,text,text,numeric,numeric,numeric,numeric,numeric,numeric,numeric,numeric,numeric,numeric,jsonb) to service_role;
+revoke all on function nexus.nexus_record_paper_position(text,uuid,text,text,text,numeric,numeric,numeric,numeric,numeric,numeric,numeric,numeric,numeric,numeric,jsonb) from public,anon,authenticated;
+grant execute on function nexus.nexus_record_paper_position(text,uuid,text,text,text,numeric,numeric,numeric,numeric,numeric,numeric,numeric,numeric,numeric,numeric,jsonb) to service_role;
 
 create or replace function nexus.nexus_record_paper_event(
-  p_position_id uuid, p_provenance_ref text, p_event_type text, p_price numeric, p_quantity numeric,
+  p_owner_subject text, p_position_id uuid, p_provenance_ref text, p_event_type text, p_price numeric, p_quantity numeric,
   p_fee numeric, p_slippage numeric, p_funding numeric, p_pnl numeric, p_payload jsonb
 ) returns jsonb language plpgsql security definer set search_path = pg_catalog, nexus as $$
 declare v_id bigint;
 begin
-  if p_position_id is null or not exists (select 1 from nexus.paper_learning_positions where id=p_position_id)
+  if p_owner_subject is null or length(trim(p_owner_subject)) not between 1 and 256
+    or p_position_id is null or not exists (select 1 from nexus.paper_learning_positions
+      where id=p_position_id and owner_subject=p_owner_subject)
     or jsonb_typeof(p_payload) is distinct from 'object' then
     raise exception 'paper event provenance invalid' using errcode = '22023';
   end if;
-  insert into nexus.paper_learning_events(position_id,provenance_ref,event_type,price,quantity,
+  insert into nexus.paper_learning_events(owner_subject,position_id,provenance_ref,event_type,price,quantity,
     fee_usd,slippage_usd,funding_usd,pnl_usd,payload)
-  values (p_position_id,p_provenance_ref,p_event_type,p_price,p_quantity,
+  values (p_owner_subject,p_position_id,p_provenance_ref,p_event_type,p_price,p_quantity,
     coalesce(p_fee,0),coalesce(p_slippage,0),coalesce(p_funding,0),coalesce(p_pnl,0),p_payload)
   on conflict (provenance_ref) do nothing returning id into v_id;
   if v_id is null then
@@ -190,20 +201,21 @@ begin
   end if;
   return jsonb_build_object('status','recorded','event_id',v_id);
 end $$;
-revoke all on function nexus.nexus_record_paper_event(uuid,text,text,numeric,numeric,numeric,numeric,numeric,numeric,jsonb) from public,anon,authenticated;
-grant execute on function nexus.nexus_record_paper_event(uuid,text,text,numeric,numeric,numeric,numeric,numeric,numeric,jsonb) to service_role;
+revoke all on function nexus.nexus_record_paper_event(text,uuid,text,text,numeric,numeric,numeric,numeric,numeric,numeric,jsonb) from public,anon,authenticated;
+grant execute on function nexus.nexus_record_paper_event(text,uuid,text,text,numeric,numeric,numeric,numeric,numeric,numeric,jsonb) to service_role;
 
 create or replace function nexus.nexus_record_paper_evaluation(
-  p_provenance_ref text, p_scope jsonb, p_metrics jsonb, p_sample_count integer
+  p_owner_subject text, p_provenance_ref text, p_scope jsonb, p_metrics jsonb, p_sample_count integer
 ) returns jsonb language plpgsql security definer set search_path = pg_catalog, nexus as $$
 declare v_id bigint;
 begin
-  if jsonb_typeof(p_scope) is distinct from 'object' or jsonb_typeof(p_metrics) is distinct from 'object'
+  if p_owner_subject is null or length(trim(p_owner_subject)) not between 1 and 256
+    or jsonb_typeof(p_scope) is distinct from 'object' or jsonb_typeof(p_metrics) is distinct from 'object'
     or p_sample_count is null or p_sample_count < 0 then
     raise exception 'paper evaluation input invalid' using errcode = '22023';
   end if;
-  insert into nexus.paper_learning_evaluations(provenance_ref,scope,metrics,sample_count)
-  values (p_provenance_ref,p_scope,p_metrics,p_sample_count)
+  insert into nexus.paper_learning_evaluations(owner_subject,provenance_ref,scope,metrics,sample_count)
+  values (p_owner_subject,p_provenance_ref,p_scope,p_metrics,p_sample_count)
   on conflict (provenance_ref) do nothing returning id into v_id;
   if v_id is null then
     select id into v_id from nexus.paper_learning_evaluations where provenance_ref=p_provenance_ref;
@@ -211,20 +223,23 @@ begin
   end if;
   return jsonb_build_object('status','recorded','evaluation_id',v_id);
 end $$;
-revoke all on function nexus.nexus_record_paper_evaluation(text,jsonb,jsonb,integer) from public,anon,authenticated;
-grant execute on function nexus.nexus_record_paper_evaluation(text,jsonb,jsonb,integer) to service_role;
+revoke all on function nexus.nexus_record_paper_evaluation(text,text,jsonb,jsonb,integer) from public,anon,authenticated;
+grant execute on function nexus.nexus_record_paper_evaluation(text,text,jsonb,jsonb,integer) to service_role;
 
 create or replace function nexus.nexus_propose_paper_recommendation(
-  p_evaluation_id bigint, p_provenance_ref text, p_recommendation text, p_rationale jsonb
+  p_owner_subject text, p_evaluation_id bigint, p_provenance_ref text, p_recommendation text, p_rationale jsonb
 ) returns jsonb language plpgsql security definer set search_path = pg_catalog, nexus as $$
 declare v_id uuid;
 begin
-  if not exists (select 1 from nexus.paper_learning_evaluations where id=p_evaluation_id)
+  if p_owner_subject is null or length(trim(p_owner_subject)) not between 1 and 256
+    or not exists (select 1 from nexus.paper_learning_evaluations
+      where id=p_evaluation_id and owner_subject=p_owner_subject)
     or jsonb_typeof(p_rationale) is distinct from 'object' then
     raise exception 'paper recommendation provenance invalid' using errcode = '22023';
   end if;
-  insert into nexus.paper_learning_recommendations(evaluation_id,provenance_ref,recommendation,rationale)
-  values (p_evaluation_id,p_provenance_ref,p_recommendation,p_rationale)
+  insert into nexus.paper_learning_recommendations(owner_subject,evaluation_id,provenance_ref,
+    recommendation,rationale)
+  values (p_owner_subject,p_evaluation_id,p_provenance_ref,p_recommendation,p_rationale)
   on conflict (provenance_ref) do nothing returning id into v_id;
   if v_id is null then
     select id into v_id from nexus.paper_learning_recommendations where provenance_ref=p_provenance_ref;
@@ -232,19 +247,23 @@ begin
   end if;
   return jsonb_build_object('status','recorded','recommendation_id',v_id);
 end $$;
-revoke all on function nexus.nexus_propose_paper_recommendation(bigint,text,text,jsonb) from public,anon,authenticated;
-grant execute on function nexus.nexus_propose_paper_recommendation(bigint,text,text,jsonb) to service_role;
+revoke all on function nexus.nexus_propose_paper_recommendation(text,bigint,text,text,jsonb) from public,anon,authenticated;
+grant execute on function nexus.nexus_propose_paper_recommendation(text,bigint,text,text,jsonb) to service_role;
 
 -- Controlled status transition. Only status may change; all other columns stay append-only.
 create or replace function nexus.nexus_close_paper_position(
-  p_position_id uuid, p_status text
+  p_owner_subject text, p_position_id uuid, p_status text
 ) returns jsonb language plpgsql security definer set search_path = pg_catalog, nexus as $$
 declare v_status text;
 begin
+  if p_owner_subject is null or length(trim(p_owner_subject)) not between 1 and 256 then
+    raise exception 'owner subject required' using errcode = '42501';
+  end if;
   if p_status not in ('CLOSED','LIQUIDATED') then
     raise exception 'invalid paper position close status' using errcode = '22023';
   end if;
-  select status into v_status from nexus.paper_learning_positions where id = p_position_id for update;
+  select status into v_status from nexus.paper_learning_positions
+    where id = p_position_id and owner_subject = p_owner_subject for update;
   if v_status is null then
     raise exception 'paper position not found' using errcode = '22023';
   end if;
@@ -256,8 +275,8 @@ begin
   return jsonb_build_object('status', 'recorded', 'position_id', p_position_id,
     'position_status', coalesce(v_status, p_status), 'requested_status', p_status);
 end $$;
-revoke all on function nexus.nexus_close_paper_position(uuid,text) from public,anon,authenticated;
-grant execute on function nexus.nexus_close_paper_position(uuid,text) to service_role;
+revoke all on function nexus.nexus_close_paper_position(text,uuid,text) from public,anon,authenticated;
+grant execute on function nexus.nexus_close_paper_position(text,uuid,text) to service_role;
 
 -- Read-only NEXUS access. Only simulated data is returned; no account/order data exists here.
 create or replace function public.nexus_paper_learning_report(
@@ -274,6 +293,8 @@ begin
     from nexus.paper_learning_positions p
     join nexus.paper_learning_signals s on s.id=p.signal_id
     where p.status <> 'OPEN'
+      and p.owner_subject = p_owner_subject
+      and s.owner_subject = p_owner_subject
       and (p_symbol is null or p.symbol=p_symbol)
       and (p_timeframe is null or s.timeframe=p_timeframe)
   )
@@ -281,19 +302,19 @@ begin
     'owner_scope', 'authenticated-read-only',
     'filters', jsonb_build_object('symbol',p_symbol,'timeframe',p_timeframe,'limit',v_limit),
     'counts', jsonb_build_object(
-      'signals',(select count(*) from nexus.paper_learning_signals),
-      'positions',(select count(*) from nexus.paper_learning_positions),
-      'events',(select count(*) from nexus.paper_learning_events),
-      'evaluations',(select count(*) from nexus.paper_learning_evaluations),
-      'recommendations',(select count(*) from nexus.paper_learning_recommendations)),
+      'signals',(select count(*) from nexus.paper_learning_signals where owner_subject=p_owner_subject),
+      'positions',(select count(*) from nexus.paper_learning_positions where owner_subject=p_owner_subject),
+      'events',(select count(*) from nexus.paper_learning_events where owner_subject=p_owner_subject),
+      'evaluations',(select count(*) from nexus.paper_learning_evaluations where owner_subject=p_owner_subject),
+      'recommendations',(select count(*) from nexus.paper_learning_recommendations where owner_subject=p_owner_subject)),
     'sample_count', (select count(*) from closed),
     'win_rate', (select case when count(*)=0 then null else round(100.0*count(*) filter (where net_pnl>0)/count(*),4) end from closed),
     'expectancy_usd', (select case when count(*)=0 then null else round(avg(net_pnl),6) end from closed),
     'profit_factor', (select case when sum(net_pnl) filter (where net_pnl<0)=0 then null else
       round(abs(sum(net_pnl) filter (where net_pnl>0) / sum(net_pnl) filter (where net_pnl<0)),6) end from closed),
-    'max_drawdown_usd', (select coalesce(round(max(a.running - a.peak),6),0) from (
-      select b.running, max(b.running) over (order by b.id rows between unbounded preceding and current row) as peak
-      from (select id, sum(net_pnl) over (order by id rows between unbounded preceding and current row) as running
+    'max_drawdown_usd', (select coalesce(round(max(a.peak - a.running),6),0) from (
+      select b.running, max(b.running) over (order by b.created_at rows between unbounded preceding and current row) as peak
+      from (select created_at, sum(net_pnl) over (order by created_at rows between unbounded preceding and current row) as running
         from closed) b) a),
     'by_symbol', (select coalesce(jsonb_object_agg(sym, jsonb_build_object('trades',cnt,'pnl_usd',pnl)),'{}'::jsonb)
       from (select symbol sym, count(*) cnt, round(sum(net_pnl),6) pnl from closed group by symbol) x),
@@ -313,13 +334,16 @@ begin
     'recent_signals', (select coalesce(jsonb_agg(jsonb_build_object('symbol',x.symbol,'timeframe',x.timeframe,
       'signal_state',x.signal_state,'direction',x.direction,'strategy_version',x.strategy_version,
       'engine_version',x.engine_version,'created_at',x.created_at) order by x.created_at desc),'[]'::jsonb)
-      from (select * from nexus.paper_learning_signals order by created_at desc limit v_limit) x),
+      from (select * from nexus.paper_learning_signals where owner_subject=p_owner_subject
+        order by created_at desc limit v_limit) x),
     'recent_evaluations', (select coalesce(jsonb_agg(jsonb_build_object('scope',x.scope,'metrics',x.metrics,
       'sample_count',x.sample_count,'generated_at',x.generated_at) order by x.generated_at desc),'[]'::jsonb)
-      from (select * from nexus.paper_learning_evaluations order by generated_at desc limit v_limit) x),
+      from (select * from nexus.paper_learning_evaluations where owner_subject=p_owner_subject
+        order by generated_at desc limit v_limit) x),
     'recent_recommendations', (select coalesce(jsonb_agg(jsonb_build_object('recommendation',x.recommendation,
       'rationale',x.rationale,'status',x.status,'created_at',x.created_at) order by x.created_at desc),'[]'::jsonb)
-      from (select * from nexus.paper_learning_recommendations order by created_at desc limit v_limit) x)
+      from (select * from nexus.paper_learning_recommendations where owner_subject=p_owner_subject
+        order by created_at desc limit v_limit) x)
   ) into v_result;
   return v_result;
 end $$;

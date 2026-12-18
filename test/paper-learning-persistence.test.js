@@ -42,6 +42,9 @@ test('PL-02: NEXUS read RPC is owner-scoped, read-only and metric-complete', () 
     'by_symbol', 'by_timeframe', 'by_side', 'by_strategy', 'by_leverage', 'max_drawdown']) {
     assert.ok(s.includes(m), `missing metric ${m}`);
   }
+  assert.match(s, /owner_subject = p_owner_subject/);
+  assert.match(s, /where owner_subject=p_owner_subject/);
+  assert.match(s, /max\(a\.peak - a\.running\)/);
   assert.match(s, /status text not null default 'PROPOSED' check \(status = 'PROPOSED'\)/);
 });
 
@@ -54,6 +57,8 @@ test('PL-03: smoke proves idempotency, restart safety and privilege boundaries',
   assert.match(s, /by_symbol.*BTCUSDT/);
   assert.match(s, /by_leverage/);
   assert.match(s, /sample_count/);
+  assert.match(s, /owner-other/);
+  assert.match(s, /max_drawdown_usd/);
 });
 
 test('PL-04: NEXUS chat exposes paper_learning_report as simulation read-only', () => {
