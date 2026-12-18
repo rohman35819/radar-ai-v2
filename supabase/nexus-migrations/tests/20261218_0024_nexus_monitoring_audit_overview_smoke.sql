@@ -133,14 +133,14 @@ begin
   v_blocked := false;
   begin
     delete from nexus.audit_events where correlation_id='audit-feed-corr-a';
-  exception when sqlstate '55000' then v_blocked := true;
+  exception when sqlstate '55000' or sqlstate '23514' then v_blocked := true;
   end;
   if not v_blocked then raise exception 'audit DELETE must be rejected'; end if;
 
   v_blocked := false;
   begin
     execute 'truncate table nexus.audit_events';
-  exception when sqlstate '55000' then v_blocked := true;
+  exception when sqlstate '55000' or sqlstate '23514' then v_blocked := true;
   end;
   if not v_blocked then raise exception 'audit TRUNCATE must be rejected'; end if;
 end;
