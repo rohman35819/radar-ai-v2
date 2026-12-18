@@ -50,7 +50,8 @@ values
 set local role service_role;
 select public.nexus_finish_task('00000000-0000-4000-8000-000000009407','nexus-cron-worker',1,false,null,'quant_agent_execution_failed');
 select public.nexus_finish_task('00000000-0000-4000-8000-000000009408','nexus-cron-worker',1,false,null,'Authorization Bearer secret-value');
-select public.nexus_record_worker_tick('nexus-cron-worker','00000000-0000-4000-8000-000000009498','succeeded',null,'Authorization Bearer secret-value');
+select public.nexus_record_worker_tick('nexus-cron-worker','00000000-0000-4000-8000-000000009497','succeeded',null,'quant.analyze|api_key=secret-value');
+select public.nexus_record_worker_tick('nexus-cron-worker','00000000-0000-4000-8000-000000009498','failed',null,'Authorization Bearer secret-value');
 select public.nexus_record_worker_tick('nexus-cron-worker','00000000-0000-4000-8000-000000009499','failed',null,'quant_agent_execution_failed');
 select public.nexus_record_worker_tick('nexus-cron-worker','00000000-0000-4000-8000-000000009499','failed',null,'quant_agent_execution_failed');
 reset role;
@@ -78,6 +79,10 @@ begin
   if (select metadata->>'detail' from nexus.audit_events
       where correlation_id='00000000-0000-4000-8000-000000009498') is distinct from 'redacted_error_detail' then
     raise exception 'worker log detail was not sanitized';
+  end if;
+  if (select metadata->>'detail' from nexus.audit_events
+      where correlation_id='00000000-0000-4000-8000-000000009497') is distinct from 'task_completed' then
+    raise exception 'successful worker summaries must be replaced with task_completed';
   end if;
 end;
 $idempotency$;
