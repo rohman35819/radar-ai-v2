@@ -87,6 +87,7 @@ begin
     or v_report->'by_symbol'->'BTCUSDT' is null
     or v_report->'by_timeframe'->'H1' is null
     or v_report->'by_side'->'LONG' is null
+    or v_report->'by_strategy'->'quant-engine-b45-v1' is null
     or v_report->'by_leverage'->'3' is null
     or jsonb_array_length(v_report->'recent_recommendations') < 1 then
     raise exception 'NEXUS learning report incomplete: %', v_report;
