@@ -1,0 +1,996 @@
+{
+  "generated_at": "2026-12-18T01:57:29.950Z",
+  "source": "allowlisted Hostless /api/quant/binance forwarding public Binance USD-M endpoints",
+  "base_configured_via_env": true,
+  "thresholds": {
+    "composite": 0.65,
+    "risk": 0.6
+  },
+  "depth_probe": {
+    "limit_50": "HTTP_200",
+    "limit_100": "HTTP_400"
+  },
+  "combinations": 25,
+  "qualifying_signals": 0,
+  "failed_gate_counts": {
+    "DIRECTION_NOT_CONFIRMED": 25,
+    "RISK_FILTER_REJECTED": 25
+  },
+  "results": [
+    {
+      "symbol": "BTCUSDT",
+      "timeframe": "M5",
+      "closed_at": "2026-12-18T01:44:59.999Z",
+      "evaluated_at": "2026-12-18T01:46:12.664Z",
+      "price": 45347.9,
+      "benchmark": "ETHUSDT",
+      "depth_limit": "50",
+      "tick_size": "0.10",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": 0.16897387753852874,
+      "risk_filter_strength": 0.568952580403784,
+      "direction": "NEUTRAL",
+      "blockers": [
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "formula_quality": {
+        "formula_count": 200,
+        "evaluated_count": 146,
+        "history_ready_count": 146,
+        "minimum_history_ready": 81,
+        "warmup_bars": 20,
+        "coverage_pass": true
+      },
+      "market_quality": {
+        "data_fresh": true,
+        "data_age_ms": 72664,
+        "spread_pass": true,
+        "spread_bps": 0,
+        "liquidity_pass": true,
+        "total_depth_usd": 537190.3015999999
+      },
+      "gates": {
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "trade_plan_present": false
+    },
+    {
+      "symbol": "ETHUSDT",
+      "timeframe": "M5",
+      "closed_at": "2026-12-18T01:44:59.999Z",
+      "evaluated_at": "2026-12-18T01:46:35.735Z",
+      "price": 1452.83,
+      "benchmark": "BTCUSDT",
+      "depth_limit": "50",
+      "tick_size": "0.01",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": 0.02330489898033658,
+      "risk_filter_strength": 0.5534620419443095,
+      "direction": "NEUTRAL",
+      "blockers": [
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "formula_quality": {
+        "formula_count": 200,
+        "evaluated_count": 149,
+        "history_ready_count": 149,
+        "minimum_history_ready": 82,
+        "warmup_bars": 20,
+        "coverage_pass": true
+      },
+      "market_quality": {
+        "data_fresh": true,
+        "data_age_ms": 95735,
+        "spread_pass": true,
+        "spread_bps": 0,
+        "liquidity_pass": true,
+        "total_depth_usd": 1645887.1929000001
+      },
+      "gates": {
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "trade_plan_present": false
+    },
+    {
+      "symbol": "SOLUSDT",
+      "timeframe": "M5",
+      "closed_at": "2026-12-18T01:44:59.999Z",
+      "evaluated_at": "2026-12-18T01:46:57.226Z",
+      "price": 56.33,
+      "benchmark": "BTCUSDT",
+      "depth_limit": "50",
+      "tick_size": "0.0100",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": -0.08551792918729756,
+      "risk_filter_strength": 0.5755765108038977,
+      "direction": "NEUTRAL",
+      "blockers": [
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "formula_quality": {
+        "formula_count": 200,
+        "evaluated_count": 148,
+        "history_ready_count": 148,
+        "minimum_history_ready": 82,
+        "warmup_bars": 20,
+        "coverage_pass": true
+      },
+      "market_quality": {
+        "data_fresh": true,
+        "data_age_ms": 117226,
+        "spread_pass": true,
+        "spread_bps": 0,
+        "liquidity_pass": true,
+        "total_depth_usd": 28033668.6912
+      },
+      "gates": {
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "trade_plan_present": false
+    },
+    {
+      "symbol": "XRPUSDT",
+      "timeframe": "M5",
+      "closed_at": "2026-12-18T01:44:59.999Z",
+      "evaluated_at": "2026-12-18T01:47:17.688Z",
+      "price": 0.773,
+      "benchmark": "BTCUSDT",
+      "depth_limit": "50",
+      "tick_size": "0.0001",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": 0.10609891904055088,
+      "risk_filter_strength": 0.5969694589331345,
+      "direction": "NEUTRAL",
+      "blockers": [
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "formula_quality": {
+        "formula_count": 200,
+        "evaluated_count": 147,
+        "history_ready_count": 147,
+        "minimum_history_ready": 81,
+        "warmup_bars": 20,
+        "coverage_pass": true
+      },
+      "market_quality": {
+        "data_fresh": true,
+        "data_age_ms": 137688,
+        "spread_pass": true,
+        "spread_bps": 0,
+        "liquidity_pass": true,
+        "total_depth_usd": 15191777.4926
+      },
+      "gates": {
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "trade_plan_present": false
+    },
+    {
+      "symbol": "BNBUSDT",
+      "timeframe": "M5",
+      "closed_at": "2026-12-18T01:44:59.999Z",
+      "evaluated_at": "2026-12-18T01:47:37.462Z",
+      "price": 440.1,
+      "benchmark": "BTCUSDT",
+      "depth_limit": "50",
+      "tick_size": "0.010",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": 0.1810827415116671,
+      "risk_filter_strength": 0.5509726935680727,
+      "direction": "NEUTRAL",
+      "blockers": [
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "formula_quality": {
+        "formula_count": 200,
+        "evaluated_count": 145,
+        "history_ready_count": 145,
+        "minimum_history_ready": 80,
+        "warmup_bars": 20,
+        "coverage_pass": true
+      },
+      "market_quality": {
+        "data_fresh": true,
+        "data_age_ms": 157462,
+        "spread_pass": true,
+        "spread_bps": 0,
+        "liquidity_pass": true,
+        "total_depth_usd": 699739.237
+      },
+      "gates": {
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "trade_plan_present": false
+    },
+    {
+      "symbol": "BTCUSDT",
+      "timeframe": "M15",
+      "closed_at": "2026-12-18T01:44:59.999Z",
+      "evaluated_at": "2026-12-18T01:48:00.146Z",
+      "price": 45347.9,
+      "benchmark": "ETHUSDT",
+      "depth_limit": "50",
+      "tick_size": "0.10",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": -0.17282338386064455,
+      "risk_filter_strength": 0.5148991786690054,
+      "direction": "NEUTRAL",
+      "blockers": [
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "formula_quality": {
+        "formula_count": 200,
+        "evaluated_count": 144,
+        "history_ready_count": 144,
+        "minimum_history_ready": 80,
+        "warmup_bars": 20,
+        "coverage_pass": true
+      },
+      "market_quality": {
+        "data_fresh": true,
+        "data_age_ms": 180146,
+        "spread_pass": true,
+        "spread_bps": 0,
+        "liquidity_pass": true,
+        "total_depth_usd": 636575.7450000001
+      },
+      "gates": {
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "trade_plan_present": false
+    },
+    {
+      "symbol": "ETHUSDT",
+      "timeframe": "M15",
+      "closed_at": "2026-12-18T01:44:59.999Z",
+      "evaluated_at": "2026-12-18T01:48:35.557Z",
+      "price": 1452.83,
+      "benchmark": "BTCUSDT",
+      "depth_limit": "50",
+      "tick_size": "0.01",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": -0.1866494588908505,
+      "risk_filter_strength": 0.5004854766157381,
+      "direction": "NEUTRAL",
+      "blockers": [
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "formula_quality": {
+        "formula_count": 200,
+        "evaluated_count": 147,
+        "history_ready_count": 147,
+        "minimum_history_ready": 81,
+        "warmup_bars": 20,
+        "coverage_pass": true
+      },
+      "market_quality": {
+        "data_fresh": true,
+        "data_age_ms": 215557,
+        "spread_pass": true,
+        "spread_bps": 0,
+        "liquidity_pass": true,
+        "total_depth_usd": 1572273.5709300004
+      },
+      "gates": {
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "trade_plan_present": false
+    },
+    {
+      "symbol": "SOLUSDT",
+      "timeframe": "M15",
+      "closed_at": "2026-12-18T01:44:59.999Z",
+      "evaluated_at": "2026-12-18T01:50:09.611Z",
+      "price": 56.33,
+      "benchmark": "BTCUSDT",
+      "depth_limit": "50",
+      "tick_size": "0.0100",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": -0.23475104162048213,
+      "risk_filter_strength": 0.5216848206256847,
+      "direction": "NEUTRAL",
+      "blockers": [
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "formula_quality": {
+        "formula_count": 200,
+        "evaluated_count": 147,
+        "history_ready_count": 147,
+        "minimum_history_ready": 81,
+        "warmup_bars": 20,
+        "coverage_pass": true
+      },
+      "market_quality": {
+        "data_fresh": true,
+        "data_age_ms": 309611,
+        "spread_pass": true,
+        "spread_bps": 0,
+        "liquidity_pass": true,
+        "total_depth_usd": 28512274.2838
+      },
+      "gates": {
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "trade_plan_present": false
+    },
+    {
+      "symbol": "XRPUSDT",
+      "timeframe": "M15",
+      "closed_at": "2026-12-18T01:44:59.999Z",
+      "evaluated_at": "2026-12-18T01:50:29.921Z",
+      "price": 0.773,
+      "benchmark": "BTCUSDT",
+      "depth_limit": "50",
+      "tick_size": "0.0001",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": -0.1863546418869274,
+      "risk_filter_strength": 0.52043188730311,
+      "direction": "NEUTRAL",
+      "blockers": [
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "formula_quality": {
+        "formula_count": 200,
+        "evaluated_count": 146,
+        "history_ready_count": 145,
+        "minimum_history_ready": 81,
+        "warmup_bars": 20,
+        "coverage_pass": true
+      },
+      "market_quality": {
+        "data_fresh": true,
+        "data_age_ms": 329921,
+        "spread_pass": true,
+        "spread_bps": 0,
+        "liquidity_pass": true,
+        "total_depth_usd": 15477798.19884
+      },
+      "gates": {
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "trade_plan_present": false
+    },
+    {
+      "symbol": "BNBUSDT",
+      "timeframe": "M15",
+      "closed_at": "2026-12-18T01:44:59.999Z",
+      "evaluated_at": "2026-12-18T01:50:49.607Z",
+      "price": 440.1,
+      "benchmark": "BTCUSDT",
+      "depth_limit": "50",
+      "tick_size": "0.010",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": -0.17886490575392483,
+      "risk_filter_strength": 0.48719984308504644,
+      "direction": "NEUTRAL",
+      "blockers": [
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "formula_quality": {
+        "formula_count": 200,
+        "evaluated_count": 145,
+        "history_ready_count": 145,
+        "minimum_history_ready": 80,
+        "warmup_bars": 20,
+        "coverage_pass": true
+      },
+      "market_quality": {
+        "data_fresh": true,
+        "data_age_ms": 349607,
+        "spread_pass": true,
+        "spread_bps": 0,
+        "liquidity_pass": true,
+        "total_depth_usd": 722404.0536999999
+      },
+      "gates": {
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "trade_plan_present": false
+    },
+    {
+      "symbol": "BTCUSDT",
+      "timeframe": "M30",
+      "closed_at": "2026-12-18T01:29:59.999Z",
+      "evaluated_at": "2026-12-18T01:51:12.881Z",
+      "price": 45353.9,
+      "benchmark": "ETHUSDT",
+      "depth_limit": "50",
+      "tick_size": "0.10",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": -0.08022201793192686,
+      "risk_filter_strength": 0.4971089288070291,
+      "direction": "NEUTRAL",
+      "blockers": [
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "formula_quality": {
+        "formula_count": 200,
+        "evaluated_count": 146,
+        "history_ready_count": 146,
+        "minimum_history_ready": 81,
+        "warmup_bars": 20,
+        "coverage_pass": true
+      },
+      "market_quality": {
+        "data_fresh": true,
+        "data_age_ms": 1272881,
+        "spread_pass": true,
+        "spread_bps": 0,
+        "liquidity_pass": true,
+        "total_depth_usd": 761855.7997999999
+      },
+      "gates": {
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "trade_plan_present": false
+    },
+    {
+      "symbol": "ETHUSDT",
+      "timeframe": "M30",
+      "closed_at": "2026-12-18T01:29:59.999Z",
+      "evaluated_at": "2026-12-18T01:52:29.563Z",
+      "price": 1452.63,
+      "benchmark": "BTCUSDT",
+      "depth_limit": "50",
+      "tick_size": "0.01",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": -0.0940916845460324,
+      "risk_filter_strength": 0.4961078294132131,
+      "direction": "NEUTRAL",
+      "blockers": [
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "formula_quality": {
+        "formula_count": 200,
+        "evaluated_count": 147,
+        "history_ready_count": 147,
+        "minimum_history_ready": 81,
+        "warmup_bars": 20,
+        "coverage_pass": true
+      },
+      "market_quality": {
+        "data_fresh": true,
+        "data_age_ms": 1349563,
+        "spread_pass": true,
+        "spread_bps": 0,
+        "liquidity_pass": true,
+        "total_depth_usd": 2145669.2005199995
+      },
+      "gates": {
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "trade_plan_present": false
+    },
+    {
+      "symbol": "SOLUSDT",
+      "timeframe": "M30",
+      "closed_at": "2026-12-18T01:29:59.999Z",
+      "evaluated_at": "2026-12-18T01:53:01.423Z",
+      "price": 56.38,
+      "benchmark": "BTCUSDT",
+      "depth_limit": "50",
+      "tick_size": "0.0100",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": -0.17309544587325518,
+      "risk_filter_strength": 0.5166168345461439,
+      "direction": "NEUTRAL",
+      "blockers": [
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "formula_quality": {
+        "formula_count": 200,
+        "evaluated_count": 147,
+        "history_ready_count": 147,
+        "minimum_history_ready": 81,
+        "warmup_bars": 20,
+        "coverage_pass": true
+      },
+      "market_quality": {
+        "data_fresh": true,
+        "data_age_ms": 1381423,
+        "spread_pass": true,
+        "spread_bps": 0,
+        "liquidity_pass": true,
+        "total_depth_usd": 28417938.8714
+      },
+      "gates": {
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "trade_plan_present": false
+    },
+    {
+      "symbol": "XRPUSDT",
+      "timeframe": "M30",
+      "closed_at": "2026-12-18T01:29:59.999Z",
+      "evaluated_at": "2026-12-18T01:53:24.317Z",
+      "price": 0.7727,
+      "benchmark": "BTCUSDT",
+      "depth_limit": "50",
+      "tick_size": "0.0001",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": 0.02102886572343923,
+      "risk_filter_strength": 0.5073519302217548,
+      "direction": "NEUTRAL",
+      "blockers": [
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "formula_quality": {
+        "formula_count": 200,
+        "evaluated_count": 147,
+        "history_ready_count": 147,
+        "minimum_history_ready": 81,
+        "warmup_bars": 20,
+        "coverage_pass": true
+      },
+      "market_quality": {
+        "data_fresh": true,
+        "data_age_ms": 1404317,
+        "spread_pass": true,
+        "spread_bps": 0,
+        "liquidity_pass": true,
+        "total_depth_usd": 16377230.843469998
+      },
+      "gates": {
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "trade_plan_present": false
+    },
+    {
+      "symbol": "BNBUSDT",
+      "timeframe": "M30",
+      "closed_at": "2026-12-18T01:29:59.999Z",
+      "evaluated_at": "2026-12-18T01:53:44.952Z",
+      "price": 440.36,
+      "benchmark": "BTCUSDT",
+      "depth_limit": "50",
+      "tick_size": "0.010",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": -0.06904200303724153,
+      "risk_filter_strength": 0.5071742279315236,
+      "direction": "NEUTRAL",
+      "blockers": [
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "formula_quality": {
+        "formula_count": 200,
+        "evaluated_count": 148,
+        "history_ready_count": 148,
+        "minimum_history_ready": 82,
+        "warmup_bars": 20,
+        "coverage_pass": true
+      },
+      "market_quality": {
+        "data_fresh": true,
+        "data_age_ms": 1424952,
+        "spread_pass": true,
+        "spread_bps": 0,
+        "liquidity_pass": true,
+        "total_depth_usd": 702925.6832
+      },
+      "gates": {
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "trade_plan_present": false
+    },
+    {
+      "symbol": "BTCUSDT",
+      "timeframe": "H1",
+      "closed_at": "2026-12-18T00:59:59.999Z",
+      "evaluated_at": "2026-12-18T01:54:08.564Z",
+      "price": 45259.9,
+      "benchmark": "ETHUSDT",
+      "depth_limit": "50",
+      "tick_size": "0.10",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": 0.0009853513267383334,
+      "risk_filter_strength": 0.479607396814199,
+      "direction": "NEUTRAL",
+      "blockers": [
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "formula_quality": {
+        "formula_count": 200,
+        "evaluated_count": 144,
+        "history_ready_count": 144,
+        "minimum_history_ready": 80,
+        "warmup_bars": 20,
+        "coverage_pass": true
+      },
+      "market_quality": {
+        "data_fresh": true,
+        "data_age_ms": 3248564,
+        "spread_pass": true,
+        "spread_bps": 0,
+        "liquidity_pass": true,
+        "total_depth_usd": 568969.4938999999
+      },
+      "gates": {
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "trade_plan_present": false
+    },
+    {
+      "symbol": "ETHUSDT",
+      "timeframe": "H1",
+      "closed_at": "2026-12-18T00:59:59.999Z",
+      "evaluated_at": "2026-12-18T01:54:29.608Z",
+      "price": 1452.44,
+      "benchmark": "BTCUSDT",
+      "depth_limit": "50",
+      "tick_size": "0.01",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": 0.10452055773939764,
+      "risk_filter_strength": 0.4800582501448535,
+      "direction": "NEUTRAL",
+      "blockers": [
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "formula_quality": {
+        "formula_count": 200,
+        "evaluated_count": 146,
+        "history_ready_count": 146,
+        "minimum_history_ready": 81,
+        "warmup_bars": 20,
+        "coverage_pass": true
+      },
+      "market_quality": {
+        "data_fresh": true,
+        "data_age_ms": 3269608,
+        "spread_pass": true,
+        "spread_bps": 0,
+        "liquidity_pass": true,
+        "total_depth_usd": 1512592.1616100003
+      },
+      "gates": {
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "trade_plan_present": false
+    },
+    {
+      "symbol": "SOLUSDT",
+      "timeframe": "H1",
+      "closed_at": "2026-12-18T00:59:59.999Z",
+      "evaluated_at": "2026-12-18T01:55:05.404Z",
+      "price": 56.49,
+      "benchmark": "BTCUSDT",
+      "depth_limit": "50",
+      "tick_size": "0.0100",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": -0.015993173330310275,
+      "risk_filter_strength": 0.4806410279541975,
+      "direction": "NEUTRAL",
+      "blockers": [
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "formula_quality": {
+        "formula_count": 200,
+        "evaluated_count": 145,
+        "history_ready_count": 145,
+        "minimum_history_ready": 80,
+        "warmup_bars": 20,
+        "coverage_pass": true
+      },
+      "market_quality": {
+        "data_fresh": true,
+        "data_age_ms": 3305404,
+        "spread_pass": true,
+        "spread_bps": 0,
+        "liquidity_pass": true,
+        "total_depth_usd": 27693998.332999997
+      },
+      "gates": {
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "trade_plan_present": false
+    },
+    {
+      "symbol": "XRPUSDT",
+      "timeframe": "H1",
+      "closed_at": "2026-12-18T00:59:59.999Z",
+      "evaluated_at": "2026-12-18T01:55:26.951Z",
+      "price": 0.7729,
+      "benchmark": "BTCUSDT",
+      "depth_limit": "50",
+      "tick_size": "0.0001",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": 0.13768802499233332,
+      "risk_filter_strength": 0.4913270311245119,
+      "direction": "NEUTRAL",
+      "blockers": [
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "formula_quality": {
+        "formula_count": 200,
+        "evaluated_count": 147,
+        "history_ready_count": 147,
+        "minimum_history_ready": 81,
+        "warmup_bars": 20,
+        "coverage_pass": true
+      },
+      "market_quality": {
+        "data_fresh": true,
+        "data_age_ms": 3326951,
+        "spread_pass": true,
+        "spread_bps": 0,
+        "liquidity_pass": true,
+        "total_depth_usd": 15744366.69641
+      },
+      "gates": {
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "trade_plan_present": false
+    },
+    {
+      "symbol": "BNBUSDT",
+      "timeframe": "H1",
+      "closed_at": "2026-12-18T00:59:59.999Z",
+      "evaluated_at": "2026-12-18T01:55:46.343Z",
+      "price": 439.54,
+      "benchmark": "BTCUSDT",
+      "depth_limit": "50",
+      "tick_size": "0.010",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": 0.06062322417933739,
+      "risk_filter_strength": 0.4985497413964532,
+      "direction": "NEUTRAL",
+      "blockers": [
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "formula_quality": {
+        "formula_count": 200,
+        "evaluated_count": 147,
+        "history_ready_count": 147,
+        "minimum_history_ready": 81,
+        "warmup_bars": 20,
+        "coverage_pass": true
+      },
+      "market_quality": {
+        "data_fresh": true,
+        "data_age_ms": 3346343,
+        "spread_pass": true,
+        "spread_bps": 0,
+        "liquidity_pass": true,
+        "total_depth_usd": 724257.5189
+      },
+      "gates": {
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "trade_plan_present": false
+    },
+    {
+      "symbol": "BTCUSDT",
+      "timeframe": "H4",
+      "closed_at": "2026-12-17T23:59:59.999Z",
+      "evaluated_at": "2026-12-18T01:56:10.166Z",
+      "price": 44820.2,
+      "benchmark": "ETHUSDT",
+      "depth_limit": "50",
+      "tick_size": "0.10",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": 0.0461940923483382,
+      "risk_filter_strength": 0.4119819372946551,
+      "direction": "NEUTRAL",
+      "blockers": [
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "formula_quality": {
+        "formula_count": 200,
+        "evaluated_count": 146,
+        "history_ready_count": 146,
+        "minimum_history_ready": 81,
+        "warmup_bars": 20,
+        "coverage_pass": true
+      },
+      "market_quality": {
+        "data_fresh": true,
+        "data_age_ms": 6970166,
+        "spread_pass": true,
+        "spread_bps": 0,
+        "liquidity_pass": true,
+        "total_depth_usd": 1126770.8024000002
+      },
+      "gates": {
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "trade_plan_present": false
+    },
+    {
+      "symbol": "ETHUSDT",
+      "timeframe": "H4",
+      "closed_at": "2026-12-17T23:59:59.999Z",
+      "evaluated_at": "2026-12-18T01:56:29.640Z",
+      "price": 1437,
+      "benchmark": "BTCUSDT",
+      "depth_limit": "50",
+      "tick_size": "0.01",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": 0.22969998721235696,
+      "risk_filter_strength": 0.41548255422711966,
+      "direction": "NEUTRAL",
+      "blockers": [
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "formula_quality": {
+        "formula_count": 200,
+        "evaluated_count": 149,
+        "history_ready_count": 149,
+        "minimum_history_ready": 82,
+        "warmup_bars": 20,
+        "coverage_pass": true
+      },
+      "market_quality": {
+        "data_fresh": true,
+        "data_age_ms": 6989640,
+        "spread_pass": true,
+        "spread_bps": 0,
+        "liquidity_pass": true,
+        "total_depth_usd": 1721220.9009800004
+      },
+      "gates": {
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "trade_plan_present": false
+    },
+    {
+      "symbol": "SOLUSDT",
+      "timeframe": "H4",
+      "closed_at": "2026-12-17T23:59:59.999Z",
+      "evaluated_at": "2026-12-18T01:56:48.721Z",
+      "price": 56.08,
+      "benchmark": "BTCUSDT",
+      "depth_limit": "50",
+      "tick_size": "0.0100",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": 0.11851995367524575,
+      "risk_filter_strength": 0.43671038804741863,
+      "direction": "NEUTRAL",
+      "blockers": [
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "formula_quality": {
+        "formula_count": 200,
+        "evaluated_count": 147,
+        "history_ready_count": 147,
+        "minimum_history_ready": 81,
+        "warmup_bars": 20,
+        "coverage_pass": true
+      },
+      "market_quality": {
+        "data_fresh": true,
+        "data_age_ms": 7008721,
+        "spread_pass": true,
+        "spread_bps": 0,
+        "liquidity_pass": true,
+        "total_depth_usd": 30680595.746299993
+      },
+      "gates": {
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "trade_plan_present": false
+    },
+    {
+      "symbol": "XRPUSDT",
+      "timeframe": "H4",
+      "closed_at": "2026-12-17T23:59:59.999Z",
+      "evaluated_at": "2026-12-18T01:57:08.440Z",
+      "price": 0.762,
+      "benchmark": "BTCUSDT",
+      "depth_limit": "50",
+      "tick_size": "0.0001",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": 0.16084997864700934,
+      "risk_filter_strength": 0.44621970963538526,
+      "direction": "NEUTRAL",
+      "blockers": [
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "formula_quality": {
+        "formula_count": 200,
+        "evaluated_count": 148,
+        "history_ready_count": 148,
+        "minimum_history_ready": 82,
+        "warmup_bars": 20,
+        "coverage_pass": true
+      },
+      "market_quality": {
+        "data_fresh": true,
+        "data_age_ms": 7028440,
+        "spread_pass": true,
+        "spread_bps": 0,
+        "liquidity_pass": true,
+        "total_depth_usd": 14937882.37909
+      },
+      "gates": {
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "trade_plan_present": false
+    },
+    {
+      "symbol": "BNBUSDT",
+      "timeframe": "H4",
+      "closed_at": "2026-12-17T23:59:59.999Z",
+      "evaluated_at": "2026-12-18T01:57:29.850Z",
+      "price": 435.86,
+      "benchmark": "BTCUSDT",
+      "depth_limit": "50",
+      "tick_size": "0.010",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": 0.11292540923020802,
+      "risk_filter_strength": 0.42958001775589927,
+      "direction": "NEUTRAL",
+      "blockers": [
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "formula_quality": {
+        "formula_count": 200,
+        "evaluated_count": 148,
+        "history_ready_count": 148,
+        "minimum_history_ready": 82,
+        "warmup_bars": 20,
+        "coverage_pass": true
+      },
+      "market_quality": {
+        "data_fresh": true,
+        "data_age_ms": 7049850,
+        "spread_pass": true,
+        "spread_bps": 0,
+        "liquidity_pass": true,
+        "total_depth_usd": 697720.5052000002
+      },
+      "gates": {
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "trade_plan_present": false
+    }
+  ]
+}
