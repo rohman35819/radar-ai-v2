@@ -1,0 +1,321 @@
+{
+  "generated_at": "2026-12-18T02:52:47.467Z",
+  "source": "official Binance USD-M futures monthly klines, checksum-verified",
+  "dataset": {
+    "symbols": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "SOLUSDT"
+    ],
+    "months": [
+      "2025-01"
+    ],
+    "interval": "1h",
+    "timeframe": "H1",
+    "checksums": {
+      "BTCUSDT-1h-2025-01.zip": "9ebc05c9b3d5ab3591edf65bc5c7e5dbc2f96c1efc4adc4ea198c651a99a41b1",
+      "ETHUSDT-1h-2025-01.zip": "99928eb8fdc5d565d317b0e9685e07fc5f9487510a39b8675d7374cfdfcbec82",
+      "SOLUSDT-1h-2025-01.zip": "372c98abd2da7bbf5e3cbe39e77296efe8ef4e94790c3566da3e7313049be7b8"
+    },
+    "bar_counts": {
+      "BTCUSDT": 744,
+      "ETHUSDT": 744,
+      "SOLUSDT": 744
+    }
+  },
+  "methodology": {
+    "threshold": 0.65,
+    "min_risk": 0.6,
+    "warmup_bars": 140,
+    "horizon_bars": 12,
+    "notional_usd": 1000,
+    "fee_bps_per_side": 4,
+    "slippage_bps_per_side": 1,
+    "microstructure": "deterministically derived from closed candles (research only)"
+  },
+  "group_audit": {
+    "BTCUSDT": {
+      "total": 200,
+      "by_category_role": {
+        "return_momentum_volatility/SIGNAL": 38,
+        "mean_reversion_statarb/SIGNAL": 18,
+        "simulation_greeks_risk/SIGNAL": 35,
+        "simulation_greeks_risk/RISK_FILTER": 80,
+        "return_momentum_volatility/RET": 2,
+        "mean_reversion_statarb/RISK_FILTER": 6,
+        "simulation_greeks_risk/SIZING": 17,
+        "mean_reversion_statarb/SIZING": 4
+      },
+      "avg_normalized": {
+        "return_momentum_volatility/SIGNAL": {
+          "mean": 0.034568,
+          "positive_share": 0.522002,
+          "negative_share": 0.457694
+        },
+        "mean_reversion_statarb/SIGNAL": {
+          "mean": 0.041135,
+          "positive_share": 0.410688,
+          "negative_share": 0.364974
+        },
+        "simulation_greeks_risk/SIGNAL": {
+          "mean": 0.003742,
+          "positive_share": 0.261731,
+          "negative_share": 0.246452
+        },
+        "simulation_greeks_risk/RISK_FILTER": {
+          "mean": 0.38993,
+          "positive_share": 0.718253,
+          "negative_share": 0
+        },
+        "return_momentum_volatility/RET": {
+          "mean": -0.034123,
+          "positive_share": 0.474338,
+          "negative_share": 0.51904
+        },
+        "mean_reversion_statarb/RISK_FILTER": {
+          "mean": 0.345536,
+          "positive_share": 0.789183,
+          "negative_share": 0
+        },
+        "simulation_greeks_risk/SIZING": {
+          "mean": 0.263351,
+          "positive_share": 0.562427,
+          "negative_share": 0
+        },
+        "mean_reversion_statarb/SIZING": {
+          "mean": 0.01796,
+          "positive_share": 0.046358,
+          "negative_share": 0
+        }
+      },
+      "conflict": {}
+    },
+    "ETHUSDT": {
+      "total": 200,
+      "by_category_role": {
+        "return_momentum_volatility/SIGNAL": 38,
+        "mean_reversion_statarb/SIGNAL": 18,
+        "simulation_greeks_risk/SIGNAL": 35,
+        "simulation_greeks_risk/RISK_FILTER": 80,
+        "return_momentum_volatility/RET": 2,
+        "mean_reversion_statarb/RISK_FILTER": 6,
+        "simulation_greeks_risk/SIZING": 17,
+        "mean_reversion_statarb/SIZING": 4
+      },
+      "avg_normalized": {
+        "return_momentum_volatility/SIGNAL": {
+          "mean": 0.041943,
+          "positive_share": 0.525139,
+          "negative_share": 0.469937
+        },
+        "mean_reversion_statarb/SIGNAL": {
+          "mean": 0.03837,
+          "positive_share": 0.407561,
+          "negative_share": 0.361479
+        },
+        "simulation_greeks_risk/SIGNAL": {
+          "mean": 0.020844,
+          "positive_share": 0.288931,
+          "negative_share": 0.241722
+        },
+        "simulation_greeks_risk/RISK_FILTER": {
+          "mean": 0.366353,
+          "positive_share": 0.717115,
+          "negative_share": 0
+        },
+        "return_momentum_volatility/RET": {
+          "mean": 0.06506,
+          "positive_share": 0.54553,
+          "negative_share": 0.452815
+        },
+        "mean_reversion_statarb/RISK_FILTER": {
+          "mean": 0.357448,
+          "positive_share": 0.794978,
+          "negative_share": 0
+        },
+        "simulation_greeks_risk/SIZING": {
+          "mean": 0.133403,
+          "positive_share": 0.459388,
+          "negative_share": 0
+        },
+        "mean_reversion_statarb/SIZING": {
+          "mean": 0.249336,
+          "positive_share": 0.449503,
+          "negative_share": 0
+        }
+      },
+      "conflict": {}
+    },
+    "SOLUSDT": {
+      "total": 200,
+      "by_category_role": {
+        "return_momentum_volatility/SIGNAL": 38,
+        "mean_reversion_statarb/SIGNAL": 18,
+        "simulation_greeks_risk/SIGNAL": 35,
+        "simulation_greeks_risk/RISK_FILTER": 80,
+        "return_momentum_volatility/RET": 2,
+        "mean_reversion_statarb/RISK_FILTER": 6,
+        "simulation_greeks_risk/SIZING": 17,
+        "mean_reversion_statarb/SIZING": 4
+      },
+      "avg_normalized": {
+        "return_momentum_volatility/SIGNAL": {
+          "mean": 0.039136,
+          "positive_share": 0.523266,
+          "negative_share": 0.459786
+        },
+        "mean_reversion_statarb/SIGNAL": {
+          "mean": 0.092831,
+          "positive_share": 0.453274,
+          "negative_share": 0.322572
+        },
+        "simulation_greeks_risk/SIGNAL": {
+          "mean": 0.002689,
+          "positive_share": 0.263765,
+          "negative_share": 0.259366
+        },
+        "simulation_greeks_risk/RISK_FILTER": {
+          "mean": 0.350529,
+          "positive_share": 0.717632,
+          "negative_share": 0
+        },
+        "return_momentum_volatility/RET": {
+          "mean": 0.064906,
+          "positive_share": 0.556291,
+          "negative_share": 0.441225
+        },
+        "mean_reversion_statarb/RISK_FILTER": {
+          "mean": 0.382649,
+          "positive_share": 0.80574,
+          "negative_share": 0
+        },
+        "simulation_greeks_risk/SIZING": {
+          "mean": 0.118967,
+          "positive_share": 0.472146,
+          "negative_share": 0
+        },
+        "mean_reversion_statarb/SIZING": {
+          "mean": 0.289055,
+          "positive_share": 0.449503,
+          "negative_share": 0
+        }
+      },
+      "conflict": {}
+    }
+  },
+  "methods": {
+    "current": "engine compositeAlphaScore (weighted mean of directional normalized) * riskGate",
+    "median": "median of directional normalized values * riskGate",
+    "category_balanced": "equal-weight mean of three category scores * riskGate",
+    "category_majority": "average of categories agreeing in sign (>=2) * riskGate"
+  },
+  "comparison": {
+    "current": {
+      "signals": 0,
+      "gate_stats": {
+        "direction_fail": 30,
+        "risk_fail": 0,
+        "both_fail": 1746,
+        "pass": 0
+      },
+      "direction_pass": 0,
+      "risk_pass": 30,
+      "metrics": {
+        "samples": 0,
+        "win_rate": null,
+        "profit_factor": null,
+        "expectancy": null,
+        "max_drawdown_usd": 0
+      },
+      "hypothetical_no_risk_gate": {
+        "samples": 0,
+        "win_rate": null,
+        "profit_factor": null,
+        "expectancy": null,
+        "max_drawdown_usd": 0
+      }
+    },
+    "median": {
+      "signals": 0,
+      "gate_stats": {
+        "direction_fail": 30,
+        "risk_fail": 3,
+        "both_fail": 1743,
+        "pass": 0
+      },
+      "direction_pass": 3,
+      "risk_pass": 30,
+      "metrics": {
+        "samples": 0,
+        "win_rate": null,
+        "profit_factor": null,
+        "expectancy": null,
+        "max_drawdown_usd": 0
+      },
+      "hypothetical_no_risk_gate": {
+        "samples": 3,
+        "win_rate": 1,
+        "profit_factor": null,
+        "expectancy": 25.80029,
+        "total_pnl_usd": 77.400871,
+        "max_drawdown_usd": 0
+      }
+    },
+    "category_balanced": {
+      "signals": 0,
+      "gate_stats": {
+        "direction_fail": 30,
+        "risk_fail": 0,
+        "both_fail": 1746,
+        "pass": 0
+      },
+      "direction_pass": 0,
+      "risk_pass": 30,
+      "metrics": {
+        "samples": 0,
+        "win_rate": null,
+        "profit_factor": null,
+        "expectancy": null,
+        "max_drawdown_usd": 0
+      },
+      "hypothetical_no_risk_gate": {
+        "samples": 0,
+        "win_rate": null,
+        "profit_factor": null,
+        "expectancy": null,
+        "max_drawdown_usd": 0
+      }
+    },
+    "category_majority": {
+      "signals": 0,
+      "gate_stats": {
+        "direction_fail": 30,
+        "risk_fail": 0,
+        "both_fail": 1746,
+        "pass": 0
+      },
+      "direction_pass": 0,
+      "risk_pass": 30,
+      "metrics": {
+        "samples": 0,
+        "win_rate": null,
+        "profit_factor": null,
+        "expectancy": null,
+        "max_drawdown_usd": 0
+      },
+      "hypothetical_no_risk_gate": {
+        "samples": 0,
+        "win_rate": null,
+        "profit_factor": null,
+        "expectancy": null,
+        "max_drawdown_usd": 0
+      }
+    }
+  },
+  "sample_trades": {
+    "current": [],
+    "median": [],
+    "category_balanced": [],
+    "category_majority": []
+  }
+}
