@@ -39,6 +39,8 @@ test('audit ledger is append-only and worker invocation writes are idempotent',(
  assert.ok(sql.includes("tgname in ('audit_events_immutable','nexus_audit_events_no_update_delete')"));
  assert.match(sql,/before truncate on nexus\.audit_events/);
  assert.match(sql,/create unique index if not exists nexus_audit_worker_invocation_uidx/);
+ assert.match(sql,/outcome, correlation_id, metadata, created_at/);
+ assert.match(sql,/clock_timestamp\(\)[\s\S]*?on conflict \(correlation_id\)/);
  assert.match(sql,/on conflict \(correlation_id\)[\s\S]*?do nothing/);
 });
 test('PostgreSQL smoke covers owner isolation, reason codes, retry, NO_SIGNAL, RLS and duplicate events',()=>{

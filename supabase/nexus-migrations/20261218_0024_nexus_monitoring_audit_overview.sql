@@ -151,7 +151,7 @@ begin
 
   insert into nexus.audit_events(
     actor_type, actor_id, action, entity_type, entity_id,
-    outcome, correlation_id, metadata
+    outcome, correlation_id, metadata, created_at
   )
   values(
     'worker', left(p_worker,128), 'worker.tick', 'worker_invocation',
@@ -178,7 +178,8 @@ begin
           'quant_ict_result_id_invalid','quant_ict_decision_persist_failed'
         ) then p_detail
         else 'redacted_error_detail'
-      end)
+      end),
+    clock_timestamp()
   )
   on conflict (correlation_id)
     where action = 'worker.tick' and entity_type = 'worker_invocation'
