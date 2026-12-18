@@ -68,6 +68,7 @@ test('restart proof preserves owner task retry state and correlated audit histor
  assert.match(seed,/monitoring-restart-task/);
  assert.match(verify,/retryable task state did not survive PostgreSQL restart/);
  assert.match(verify,/task retry\/failure audit event did not survive PostgreSQL restart/);
+ assert.match(verify,/owner audit feed did not read durable retry task after restart/);
  assert.match(rollback,/rollback must preserve task retry and audit history/);
 });
 test('monitoring changes do not alter trading safety controls or autonomy gates',()=>{
