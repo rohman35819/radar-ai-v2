@@ -20,7 +20,7 @@ All five tables: RLS enabled **and forced**, all direct DML revoked from `public
 
 ## NEXUS safe read access
 
-`public.nexus_paper_learning_report(p_owner_subject, p_symbol, p_timeframe, p_limit)` is granted to `authenticated`/`service_role` only, never `anon`. It returns win rate, expectancy, profit factor, max drawdown, sample count, per-symbol/timeframe/side/leverage breakdowns, recent signals (with strategy/engine versions), recent evaluations and recent recommendations. `nexus-chat` exposes it as action `paper_learning_report` with validated filters, owner scoping and `execution_mode: SIMULATION_READ_ONLY`. No account, order or withdrawal data is reachable through this path.
+`public.nexus_paper_learning_report(p_owner_subject, p_symbol, p_timeframe, p_limit)` is granted to `authenticated`/`service_role` only, never `anon`. It returns win rate, expectancy, profit factor, max drawdown, sample count, per-symbol/timeframe/strategy/side/leverage breakdowns, recent signals (with strategy/engine versions), recent evaluations and recent recommendations. `nexus-chat` exposes it as action `paper_learning_report` with validated filters, owner scoping and `execution_mode: SIMULATION_READ_ONLY`. No account, order or withdrawal data is reachable through this path.
 
 ## Leakage prevention and proposal-only rule
 

@@ -302,6 +302,10 @@ begin
         join nexus.paper_learning_signals s on s.id=c.signal_id group by s.timeframe) x),
     'by_side', (select coalesce(jsonb_object_agg(side, jsonb_build_object('trades',cnt,'pnl_usd',pnl)),'{}'::jsonb)
       from (select side, count(*) cnt, round(sum(net_pnl),6) pnl from closed group by side) x),
+    'by_strategy', (select coalesce(jsonb_object_agg(strategy_version, jsonb_build_object('trades',cnt,'pnl_usd',pnl)),'{}'::jsonb)
+      from (select coalesce(s.strategy_version,'unknown') strategy_version, count(*) cnt,
+        round(sum(c.net_pnl),6) pnl from closed c
+        join nexus.paper_learning_signals s on s.id=c.signal_id group by coalesce(s.strategy_version,'unknown')) x),
     'by_leverage', (select coalesce(jsonb_object_agg(lev, jsonb_build_object('trades',cnt,'pnl_usd',pnl)),'{}'::jsonb)
       from (select (case when leverage = trunc(leverage) then trunc(leverage)::text
         else trim(to_char(leverage,'FM999999990.99999999')) end) lev,

@@ -39,7 +39,7 @@ test('PL-02: NEXUS read RPC is owner-scoped, read-only and metric-complete', () 
   assert.match(s, /grant execute on function public\.nexus_paper_learning_report\(text,text,text,integer\) to authenticated,service_role/);
   assert.doesNotMatch(s, /grant execute on function public\.nexus_paper_learning_report\([^)]*\) to anon/);
   for (const m of ['win_rate', 'expectancy_usd', 'profit_factor', 'sample_count',
-    'by_symbol', 'by_timeframe', 'by_side', 'by_leverage', 'max_drawdown']) {
+    'by_symbol', 'by_timeframe', 'by_side', 'by_strategy', 'by_leverage', 'max_drawdown']) {
     assert.ok(s.includes(m), `missing metric ${m}`);
   }
   assert.match(s, /status text not null default 'PROPOSED' check \(status = 'PROPOSED'\)/);
