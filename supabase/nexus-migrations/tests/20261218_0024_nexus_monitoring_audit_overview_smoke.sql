@@ -50,9 +50,9 @@ values
 set local role service_role;
 select public.nexus_finish_task('00000000-0000-4000-8000-000000009407','nexus-cron-worker',1,false,null,'quant_agent_execution_failed');
 select public.nexus_finish_task('00000000-0000-4000-8000-000000009408','nexus-cron-worker',1,false,null,'Authorization Bearer secret-value');
-select public.nexus_record_worker_tick('nexus-cron-worker','audit-feed-secret-invocation','succeeded',null,'Authorization Bearer secret-value');
-select public.nexus_record_worker_tick('nexus-cron-worker','audit-feed-invocation-a','failed',null,'quant_agent_execution_failed');
-select public.nexus_record_worker_tick('nexus-cron-worker','audit-feed-invocation-a','failed',null,'quant_agent_execution_failed');
+select public.nexus_record_worker_tick('nexus-cron-worker','00000000-0000-4000-8000-000000009498','succeeded',null,'Authorization Bearer secret-value');
+select public.nexus_record_worker_tick('nexus-cron-worker','00000000-0000-4000-8000-000000009499','failed',null,'quant_agent_execution_failed');
+select public.nexus_record_worker_tick('nexus-cron-worker','00000000-0000-4000-8000-000000009499','failed',null,'quant_agent_execution_failed');
 reset role;
 
 do $failure_reason$
@@ -72,11 +72,11 @@ do $idempotency$
 begin
   if (select count(*) from nexus.audit_events
       where action='worker.tick' and entity_type='worker_invocation'
-        and correlation_id='audit-feed-invocation-a') <> 1 then
+        and correlation_id='00000000-0000-4000-8000-000000009499') <> 1 then
     raise exception 'worker invocation audit event was duplicated';
   end if;
   if (select metadata->>'detail' from nexus.audit_events
-      where correlation_id='audit-feed-secret-invocation') is distinct from 'redacted_error_detail' then
+      where correlation_id='00000000-0000-4000-8000-000000009498') is distinct from 'redacted_error_detail' then
     raise exception 'worker log detail was not sanitized';
   end if;
 end;
@@ -147,7 +147,7 @@ begin
   if v_text not like '%audit-feed-corr-a%' then
     raise exception 'owner-scoped correlation ID must be retained';
   end if;
-  if v_text not like '%audit-feed-invocation-a%' then
+  if v_text not like '%00000000-0000-4000-8000-000000009499%' then
     raise exception 'worker invocation correlation ID must be retained for traceability';
   end if;
 

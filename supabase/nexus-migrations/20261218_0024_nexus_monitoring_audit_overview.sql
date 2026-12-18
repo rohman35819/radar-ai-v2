@@ -53,7 +53,7 @@ begin
   if p_worker is null or length(trim(p_worker)) not between 1 and 128
      or p_worker !~ '^[A-Za-z0-9_.:-]{1,128}$'
      or p_invocation_id is null or length(trim(p_invocation_id)) not between 1 and 128
-     or p_invocation_id !~ '^[A-Za-z0-9_.:-]{1,128}$'
+     or p_invocation_id !~ '^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$'
      or p_outcome is null or p_outcome not in ('idle','succeeded','failed','lease_lost','disabled')
      or (p_detail is not null and length(p_detail)>500) then
     raise exception 'invalid worker tick event';
@@ -69,9 +69,26 @@ begin
     case when p_outcome in ('failed','lease_lost') then 'failure' else 'success' end,
     left(p_invocation_id,128),
     jsonb_build_object('outcome',p_outcome,'task_id',p_task_id,'detail',
-      case when p_detail is null then null
-        when p_detail ~ '^[A-Za-z0-9_.:-]{1,96}$' then p_detail
-        else 'redacted_error_detail' end)
+      case
+        when p_outcome='succeeded' then 'task_completed'
+        when p_detail in (
+          'queue_empty_or_runtime_controls_denied','task_start_rejected',
+          'lease_lost_before_paper_commit','lease_lost_during_execution',
+          'lease_lost_before_finalize','task_finalize_rejected',
+          'quant_agent_execution_failed','task_type_not_allowed',
+          'quant_symbol_missing_or_invalid','quant_timeframe_missing_or_invalid',
+          'exchange_adapter_status_unavailable','exchange_adapter_safety_contract_failed',
+          'quant_result_too_large','quant_agent_not_assigned','invalid_division_code',
+          'orchestration_goal_missing','division_result_persist_failed',
+          'task_evaluation_persist_failed','task_evaluation_not_recorded',
+          'orchestrator_not_available','orchestrator_self_message',
+          'division_result_message_failed','task_deadline_expired',
+          'lease_expired_retry','lease_expired_attempts_exhausted',
+          'binance_public_market_unavailable','ict_scan_contract_invalid',
+          'quant_ict_result_id_invalid','quant_ict_decision_persist_failed'
+        ) then p_detail
+        else 'redacted_error_detail'
+      end)
   )
   on conflict (correlation_id)
     where action = 'worker.tick' and entity_type = 'worker_invocation'
