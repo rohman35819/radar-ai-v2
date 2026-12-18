@@ -27,22 +27,22 @@ declare
 begin
   if p_value is null then return '{}'::jsonb; end if;
   if p_key is not null and p_key ~* '(api[_-]?key|token|jwt|session|authorization|password|secret|credential|private[_-]?key|signature|cookie|raw[_-]?payload)' then
-    return to_jsonb('[REDACTED]');
+    return to_jsonb('[REDACTED]'::text);
   end if;
   if p_key is not null and lower(p_key) in ('goal','note','resolution','summary','message','payload','input','output','headers','request','response','error','error_message','error_detail','stack','trace','debug','prompt','completion','content','text','raw') then
-    return to_jsonb('[REDACTED_FREEFORM]');
+    return to_jsonb('[REDACTED_FREEFORM]'::text);
   end if;
   if lower(coalesce(p_key,'')) = 'reason' then
     if jsonb_typeof(p_value)='string' and (p_value #>> '{}') in ('quant_agent_execution_failed','task_type_not_allowed','quant_symbol_missing_or_invalid','quant_timeframe_missing_or_invalid','exchange_adapter_status_unavailable','exchange_adapter_safety_contract_failed','quant_result_too_large','quant_agent_not_assigned','invalid_division_code','orchestration_goal_missing','division_result_persist_failed','task_evaluation_persist_failed','task_evaluation_not_recorded','orchestrator_not_available','orchestrator_self_message','division_result_message_failed','task_deadline_expired','lease_expired_retry','lease_expired_attempts_exhausted','binance_public_market_unavailable','ict_scan_contract_invalid','quant_ict_result_id_invalid','quant_ict_decision_persist_failed','risk_filter_rejected','runtime_controls_denied','lease_expired_or_fence_mismatch','task_start_rejected','lease_lost_before_paper_commit','lease_lost_during_execution','lease_lost_before_finalize','task_finalize_rejected','queue_empty_or_runtime_controls_denied','EXECUTION_FAILED_DETAILS_REDACTED','redacted_error_detail') then return p_value; end if;
-    return to_jsonb('[REDACTED_FREEFORM]');
+    return to_jsonb('[REDACTED_FREEFORM]'::text);
   end if;
   if lower(coalesce(p_key,'')) = 'detail' then
     if jsonb_typeof(p_value)='string' and (p_value #>> '{}') in ('quant_agent_execution_failed','task_type_not_allowed','quant_symbol_missing_or_invalid','quant_timeframe_missing_or_invalid','exchange_adapter_status_unavailable','exchange_adapter_safety_contract_failed','quant_result_too_large','quant_agent_not_assigned','invalid_division_code','orchestration_goal_missing','division_result_persist_failed','task_evaluation_persist_failed','task_evaluation_not_recorded','orchestrator_not_available','orchestrator_self_message','division_result_message_failed','task_deadline_expired','lease_expired_retry','lease_expired_attempts_exhausted','binance_public_market_unavailable','ict_scan_contract_invalid','quant_ict_result_id_invalid','quant_ict_decision_persist_failed','risk_filter_rejected','runtime_controls_denied','lease_expired_or_fence_mismatch','task_start_rejected','lease_lost_before_paper_commit','lease_lost_during_execution','lease_lost_before_finalize','task_finalize_rejected','queue_empty_or_runtime_controls_denied','EXECUTION_FAILED_DETAILS_REDACTED','redacted_error_detail','task_completed') then return p_value; end if;
-    return to_jsonb('redacted_error_detail');
+    return to_jsonb('redacted_error_detail'::text);
   end if;
   if lower(coalesce(p_key,'')) = 'failure_code' then
     if jsonb_typeof(p_value)='string' and (p_value #>> '{}') in ('quant_agent_execution_failed','task_type_not_allowed','quant_symbol_missing_or_invalid','quant_timeframe_missing_or_invalid','exchange_adapter_status_unavailable','exchange_adapter_safety_contract_failed','quant_result_too_large','quant_agent_not_assigned','invalid_division_code','orchestration_goal_missing','division_result_persist_failed','task_evaluation_persist_failed','task_evaluation_not_recorded','orchestrator_not_available','orchestrator_self_message','division_result_message_failed','task_deadline_expired','lease_expired_retry','lease_expired_attempts_exhausted','binance_public_market_unavailable','ict_scan_contract_invalid','quant_ict_result_id_invalid','quant_ict_decision_persist_failed','risk_filter_rejected','runtime_controls_denied','lease_expired_or_fence_mismatch','task_start_rejected','lease_lost_before_paper_commit','lease_lost_during_execution','lease_lost_before_finalize','task_finalize_rejected','queue_empty_or_runtime_controls_denied','EXECUTION_FAILED_DETAILS_REDACTED','redacted_error_detail') then return p_value; end if;
-    return to_jsonb('EXECUTION_FAILED_DETAILS_REDACTED');
+    return to_jsonb('EXECUTION_FAILED_DETAILS_REDACTED'::text);
   end if;
   case jsonb_typeof(p_value)
     when 'object' then
@@ -59,18 +59,18 @@ begin
       v_text := p_value #>> '{}';
       if lower(coalesce(p_key,'')) = 'reason' then
         if v_text in ('quant_agent_execution_failed','task_type_not_allowed','quant_symbol_missing_or_invalid','quant_timeframe_missing_or_invalid','exchange_adapter_status_unavailable','exchange_adapter_safety_contract_failed','quant_result_too_large','quant_agent_not_assigned','invalid_division_code','orchestration_goal_missing','division_result_persist_failed','task_evaluation_persist_failed','task_evaluation_not_recorded','orchestrator_not_available','orchestrator_self_message','division_result_message_failed','task_deadline_expired','lease_expired_retry','lease_expired_attempts_exhausted','binance_public_market_unavailable','ict_scan_contract_invalid','quant_ict_result_id_invalid','quant_ict_decision_persist_failed','risk_filter_rejected','runtime_controls_denied','lease_expired_or_fence_mismatch','task_start_rejected','lease_lost_before_paper_commit','lease_lost_during_execution','lease_lost_before_finalize','task_finalize_rejected','queue_empty_or_runtime_controls_denied','EXECUTION_FAILED_DETAILS_REDACTED','redacted_error_detail') then return p_value; end if;
-        return to_jsonb('[REDACTED_FREEFORM]');
+        return to_jsonb('[REDACTED_FREEFORM]'::text);
       end if;
       if lower(coalesce(p_key,'')) = 'detail' then
         if v_text in ('quant_agent_execution_failed','task_type_not_allowed','quant_symbol_missing_or_invalid','quant_timeframe_missing_or_invalid','exchange_adapter_status_unavailable','exchange_adapter_safety_contract_failed','quant_result_too_large','quant_agent_not_assigned','invalid_division_code','orchestration_goal_missing','division_result_persist_failed','task_evaluation_persist_failed','task_evaluation_not_recorded','orchestrator_not_available','orchestrator_self_message','division_result_message_failed','task_deadline_expired','lease_expired_retry','lease_expired_attempts_exhausted','binance_public_market_unavailable','ict_scan_contract_invalid','quant_ict_result_id_invalid','quant_ict_decision_persist_failed','risk_filter_rejected','runtime_controls_denied','lease_expired_or_fence_mismatch','task_start_rejected','lease_lost_before_paper_commit','lease_lost_during_execution','lease_lost_before_finalize','task_finalize_rejected','queue_empty_or_runtime_controls_denied','EXECUTION_FAILED_DETAILS_REDACTED','redacted_error_detail','task_completed') then return p_value; end if;
-        return to_jsonb('redacted_error_detail');
+        return to_jsonb('redacted_error_detail'::text);
       end if;
       if lower(coalesce(p_key,'')) = 'failure_code' then
         if v_text in ('quant_agent_execution_failed','task_type_not_allowed','quant_symbol_missing_or_invalid','quant_timeframe_missing_or_invalid','exchange_adapter_status_unavailable','exchange_adapter_safety_contract_failed','quant_result_too_large','quant_agent_not_assigned','invalid_division_code','orchestration_goal_missing','division_result_persist_failed','task_evaluation_persist_failed','task_evaluation_not_recorded','orchestrator_not_available','orchestrator_self_message','division_result_message_failed','task_deadline_expired','lease_expired_retry','lease_expired_attempts_exhausted','binance_public_market_unavailable','ict_scan_contract_invalid','quant_ict_result_id_invalid','quant_ict_decision_persist_failed','risk_filter_rejected','runtime_controls_denied','lease_expired_or_fence_mismatch','task_start_rejected','lease_lost_before_paper_commit','lease_lost_during_execution','lease_lost_before_finalize','task_finalize_rejected','queue_empty_or_runtime_controls_denied','EXECUTION_FAILED_DETAILS_REDACTED','redacted_error_detail') then return p_value; end if;
-        return to_jsonb('EXECUTION_FAILED_DETAILS_REDACTED');
+        return to_jsonb('EXECUTION_FAILED_DETAILS_REDACTED'::text);
       end if;
       if v_text ~* '(bearer[[:space:]]+[A-Za-z0-9._~+/-]{12,}|(api[_-]?key|secret|token|password|authorization)[[:space:]]*[:=][[:space:]]*[^[:space:]]+|eyJ[A-Za-z0-9_-]{10,}[.][A-Za-z0-9_-]{10,}[.][A-Za-z0-9_-]{10,})' then
-        return to_jsonb('[REDACTED]');
+        return to_jsonb('[REDACTED]'::text);
       end if;
       return p_value;
     else
