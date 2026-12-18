@@ -43,7 +43,7 @@ test('audit ledger is append-only and worker invocation writes are idempotent',(
 });
 test('PostgreSQL smoke covers owner isolation, reason codes, retry, NO_SIGNAL, RLS and duplicate events',()=>{
  const sql=read('../supabase/nexus-migrations/tests/20261218_0024_nexus_monitoring_audit_overview_smoke.sql');
- for(const marker of ['owner-B','risk_filter_rejected','quant_agent_execution_failed','lease_expired_retry','NO_SIGNAL','audit UPDATE must be rejected','audit DELETE must be rejected','audit TRUNCATE must be rejected','worker invocation audit event was duplicated','forced RLS','api_key'])assert.ok(sql.includes(marker),marker);
+ for(const marker of ['owner-B','risk_filter_rejected','quant_agent_execution_failed','lease_expired_retry','NO_SIGNAL','audit UPDATE must be rejected','audit DELETE must be rejected','audit TRUNCATE must be rejected','worker invocation audit event was duplicated','forced RLS','api_key','owner audit event must retain task/component/correlation identity','global worker events must identify the component without leaking owner task IDs'])assert.ok(sql.includes(marker),marker);
 });
 test('NEXUS reads durable audit feed on new chat sessions and exposes read-only audit_history',()=>{
  const source=read('../supabase/functions/nexus-chat/index.ts');

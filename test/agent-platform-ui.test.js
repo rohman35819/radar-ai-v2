@@ -8,4 +8,6 @@ test('Dashboard empty state does not imply cross-owner platform queue visibility
  assert.doesNotMatch(js,/Ringkasan antrean platform tersedia terpisah/);
  assert.match(js,/w\.recent_events/);
  assert.match(js,/x\.correlation_id/);
+ assert.match(js,/x\.actor_id/);
+ assert.match(js,/x\.entity_id/);
 });

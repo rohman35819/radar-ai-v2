@@ -160,6 +160,21 @@ begin
     raise exception 'audit feed scope envelope is invalid';
   end if;
   v_text := v_a::text;
+  if not exists (
+    select 1 from jsonb_array_elements(v_a->'events') as e(item)
+    where e.item->>'actor_id'='audit-feed-owner-A'
+      and e.item->>'entity_id'='00000000-0000-4000-8000-000000009401'
+      and e.item->>'correlation_id'='audit-feed-corr-a'
+  ) then
+    raise exception 'owner audit event must retain task/component/correlation identity';
+  end if;
+  if not exists (
+    select 1 from jsonb_array_elements(v_a->'worker_activity'->'recent_events') as e(item)
+    where e.item->>'actor_id'='nexus-cron-worker'
+      and not (e.item ? 'entity_id')
+  ) then
+    raise exception 'global worker events must identify the component without leaking owner task IDs';
+  end if;
   if v_text like '%owner-B%' or v_text like '%private_owner_b_failure%'
      or v_text like '%must_not_leak%' or v_text like '%api_key%' or v_text like '%secret-value%' then
     raise exception 'other-owner or secret/raw payload data leaked';

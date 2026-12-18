@@ -305,6 +305,7 @@ begin
       e.created_at,
       jsonb_build_object(
         'id', e.id,
+        'actor_id', e.actor_id,
         'action', e.action,
         'entity_type', e.entity_type,
         'entity_id', e.entity_id,
@@ -449,13 +450,13 @@ begin
   ) q;
 
   select coalesce(jsonb_agg(jsonb_build_object(
-      'action', action, 'entity_type', entity_type, 'outcome', outcome,
+      'actor_id', actor_id, 'action', action, 'entity_type', entity_type, 'outcome', outcome,
       'correlation_id', correlation_id, 'created_at', created_at,
       'reason_code', reason_code
     ) order by created_at desc), '[]'::jsonb)
     into v_recent_system_events
   from (
-    select e.action, e.entity_type, e.outcome, e.correlation_id, e.created_at,
+    select e.actor_id, e.action, e.entity_type, e.outcome, e.correlation_id, e.created_at,
       case
         when e.metadata->>'detail' in (
           'quant_agent_execution_failed','task_type_not_allowed','task_deadline_expired',
