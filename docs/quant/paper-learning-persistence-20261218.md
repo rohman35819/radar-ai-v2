@@ -1,6 +1,8 @@
 # Paper Trading persistent data & NEXUS Learning — 18 December 2026
 
-Status: **BLOCKED**. Code and disposable-DB proof only. No production migration/deploy, no threshold/strategy/control change, no order, Rp0.
+Status: **BLOCKED**. Code and disposable-DB proof only. Independent QA finding fixed: `max_drawdown_usd` now uses `max(peak - running)` over closed trades ordered by `created_at` (positive magnitude), asserted against a losing trade in the smoke test; leverage rules are cross-checked against `requiredMarginPercent` in `validateSymbolRule`.
+
+No production migration/deploy, no threshold/strategy/control change, no order, Rp0.
 
 ## Audit of existing implementation (no duplicate system)
 
@@ -20,7 +22,7 @@ All five tables: RLS enabled **and forced**, all direct DML revoked from `public
 
 ## NEXUS safe read access
 
-`public.nexus_paper_learning_report(p_owner_subject, p_symbol, p_timeframe, p_limit)` is granted to `authenticated`/`service_role` only, never `anon`. It returns win rate, expectancy, profit factor, max drawdown, sample count, per-symbol/timeframe/strategy/side/leverage breakdowns, recent signals (with strategy/engine versions), recent evaluations and recent recommendations. `nexus-chat` exposes it as action `paper_learning_report` with validated filters, owner scoping and `execution_mode: SIMULATION_READ_ONLY`. No account, order or withdrawal data is reachable through this path.
+`public.nexus_paper_learning_report(p_owner_subject, p_symbol, p_timeframe, p_limit)` is granted to `authenticated`/`service_role` only, never `anon`. Every new table carries `owner_subject`; all write RPCs validate it against the parent row and every report subquery filters on it, so a direct PostgREST call as `authenticated` with a different subject sees no data. The smoke test asserts zero counts for `owner-other`. It returns win rate, expectancy, profit factor, max drawdown, sample count, per-symbol/timeframe/strategy/side/leverage breakdowns, recent signals (with strategy/engine versions), recent evaluations and recent recommendations. `nexus-chat` exposes it as action `paper_learning_report` with validated filters, owner scoping and `execution_mode: SIMULATION_READ_ONLY`. No account, order or withdrawal data is reachable through this path.
 
 ## Leakage prevention and proposal-only rule
 

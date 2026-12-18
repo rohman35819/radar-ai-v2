@@ -65,6 +65,9 @@ export function validateSymbolRule(rule: SymbolMarginRule | null | undefined): S
   if (!finite(required) || required <= 0 || !finite(maint) || maint <= 0 || maint >= required) fail('MARGIN_RULE_INVALID');
   if (!finite(liqFee) || liqFee < 0 || liqFee > 0.1) fail('LIQUIDATION_FEE_INVALID');
   if (!finite(maxLev) || maxLev < 1 || maxLev > 125) fail('MAX_LEVERAGE_INVALID');
+  // The bracket must agree with the public required-margin percent; never accept a caller-invented bracket.
+  const expectedMax = Math.round((100 / required) * 1e6) / 1e6;
+  if (!finite(expectedMax) || Math.abs(maxLev - expectedMax) > 1e-6) fail('LEVERAGE_RULE_MISMATCH');
   if (typeof rule.tickSize !== 'string' || !/^\d+(\.\d+)?$/.test(rule.tickSize)
     || typeof rule.stepSize !== 'string' || !/^\d+(\.\d+)?$/.test(rule.stepSize)) fail('PRECISION_INVALID');
   return rule;

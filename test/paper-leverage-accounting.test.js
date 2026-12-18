@@ -79,3 +79,11 @@ test('LEV-05: partial TP1/TP2/TP3 closes are exact and replayable after restart'
   assert.ok(totalNet > 0);
   assert.equal(closePosition(original, 102, 0.3).quantity, closePosition(original, 102, 0.3).quantity);
 });
+
+test('LEV-06: leverage bracket must match the public required margin percent', () => {
+  assert.equal(validateSymbolRule(rule()).maxLeverage, 20);
+  assert.throws(() => validateSymbolRule(rule({ maxLeverage: 125 })), /LEVERAGE_RULE_MISMATCH/);
+  assert.throws(() => validateSymbolRule(rule({ requiredMarginPercent: '10.0000', maxLeverage: 20 })),
+    /LEVERAGE_RULE_MISMATCH/);
+  assert.equal(validateSymbolRule(rule({ requiredMarginPercent: '10.0000', maxLeverage: 10 })).maxLeverage, 10);
+});
