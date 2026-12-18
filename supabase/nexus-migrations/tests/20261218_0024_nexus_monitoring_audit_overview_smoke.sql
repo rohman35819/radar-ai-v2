@@ -1,6 +1,16 @@
 -- Disposable PostgreSQL proof for Monitoring & Audit.
 begin;
 
+-- The baseline runtime-controls migration deliberately defaults to disabled,
+-- paused and kill-switched. Enable only this disposable smoke transaction so
+-- the worker health assertions exercise active/failed heartbeat states.
+set local role service_role;
+select public.nexus_set_runtime_controls(
+  true, false, false, 0::smallint, 1::smallint, 0::numeric,
+  'monitoring-smoke', 'disposable Monitoring & Audit fixture only'
+);
+reset role;
+
 do $privileges$
 begin
   if has_table_privilege('anon','nexus.audit_events','SELECT')
