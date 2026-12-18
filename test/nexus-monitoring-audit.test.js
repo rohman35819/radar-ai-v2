@@ -7,7 +7,7 @@ test('owner audit feed is service-role-only, bounded and exposes only sanitized 
  assert.match(sql,/t\.requested_by = p_owner_subject/);
  assert.match(sql,/OWNER_TASKS_AND_EVENTS_PLUS_SANITIZED_PLATFORM_AGGREGATES/);
  assert.match(sql,/EXECUTION_FAILED_DETAILS_REDACTED/);
- assert.match(sql,/create or replace function public\\.nexus_finish_task/);
+ assert.match(sql,/create or replace function public\.nexus_finish_task/);
  assert.match(sql,/'failure_code'/);
  assert.match(sql,/revoke all on function public\.nexus_owner_audit_feed\(text, integer\) from public, anon, authenticated/);
  assert.match(sql,/grant execute on function public\.nexus_owner_audit_feed\(text, integer\) to service_role/);
