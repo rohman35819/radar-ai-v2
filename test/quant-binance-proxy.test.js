@@ -2,6 +2,9 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '..');
 const {
   BASE_URL,
   ENDPOINTS,
@@ -55,6 +58,13 @@ test('bookTicker and depth requests never forward credentials or extra parameter
   assert.equal(depth.url, `${BASE_URL}/fapi/v1/depth?symbol=SOLUSDT&limit=20`);
   assert.throws(() => buildPublicFuturesRequest(params({ path: '/fapi/v1/depth', symbol: 'SOLUSDT', limit: '500' })), /INVALID_QUANT_BINANCE_LIMIT/);
   assert.doesNotMatch(ticker.url + depth.url, /LEAK_ME|apiKey|recvWindow/i);
+});
+
+test('depth limit 100 used by the Edge Quant Agent is allowlisted', () => {
+  const request = buildPublicFuturesRequest(params({ path: '/fapi/v1/depth', symbol: 'BTCUSDT', limit: '100' }));
+  assert.equal(request.url, `${BASE_URL}/fapi/v1/depth?symbol=BTCUSDT&limit=100`);
+  const edge = fs.readFileSync(path.join(root, 'supabase/functions/nexus-quant-agent/index.ts'), 'utf8');
+  assert.match(edge, /\/fapi\/v1\/depth", \{ symbol, limit: "100" \}/);
 });
 
 
