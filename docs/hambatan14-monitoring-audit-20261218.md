@@ -11,7 +11,7 @@ Scope: Activity Audit, Worker Monitoring, Automation Stage Report, NEXUS Consist
 - Main baseline: 55d2af78 (read-only verification).
 - Develop base: 7fe3923816da7658337c03b5d17f824065012546.
 - Work branch: feat/monitoring-audit-closure-20261218.
-- Implementation checkpoint before this documentation commit: 9299c5e9fe5fb4c0b5e7ce68424106767185def7.
+- Latest implementation checkpoint: 52fc1eea6d84e429059d779a9f1248c78892082e. Draft PR #451 targets develop.
 - Earlier branch feat/nexus-owner-audit-monitoring-20261210 is stale/diverged (26 ahead, 102 behind develop). Its owner-audit-feed work was used as a reference, not merged wholesale.
 
 ## 2. Read-only production baseline
@@ -35,15 +35,15 @@ Project: Supabase radar-nexus-core (zhvznjcsxrtybqcpbryu). No production writes 
 1. agent-platform-overview currently calls legacy nexus_agent_platform_overview, whose single-owner guard is incompatible with six active conversation owners. The dashboard path is therefore not suitable for the current multi-session state.
 2. NEXUS chat calls nexus_owner_scoped_platform_overview, but does not read a durable owner audit feed on each new request.
 3. The database already has nexus.audit_events and nexus.tasks. No duplicate monitoring table is needed. The audit table has forced RLS and no direct app-role grants, but no append-only update/delete/truncate triggers existed at inspection.
-4. Worker lifecycle events exist, but there is no bounded owner-scoped API that combines owner-only task/event details with sanitized global worker and queue aggregates.
-5. Existing task finish events do not persist a normalized safe failure code in event metadata. Some worker detail values are arbitrary strings and need redaction before persistence.
+4. Worker lifecycle events exist, but there is no bounded owner-scoped API that combines owner-only task/event details with sanitized global worker heartbeat. Queue/stage/failure/NO_SIGNAL counts must remain current-owner-only.
+5. Existing task finish events do not persist a normalized safe failure code in event metadata. Some worker detail values are arbitrary strings and need redaction before persistence. Platform-wide task queue totals also remain unavailable until a verified BOS admin identity/owner mapping exists; do not weaken the single-owner guard.
 6. No real browser/NEXUS fresh-session check can be claimed before the migration and Edge Function code are deployed with BOS approval.
 
 ## 3. Implementation on the work branch
 
 - supabase/nexus-migrations/20261218_0024_nexus_monitoring_audit_overview.sql
   - Reuses current tables; adds owner-scoped nexus_owner_audit_feed RPC (service-role-only).
-  - Returns owner-specific tasks/events separately from explicitly labelled global aggregate worker health, queue counts, task-type/status stage counts, failure-code counts, Quant outcomes and sanitized system events.
+  - Returns owner-specific tasks/events and owner-scoped queue/stage/failure/NO_SIGNAL counts, separately from explicitly labelled global sanitized worker/scheduler heartbeat metadata. Global recent events are worker/scheduler ticks only.
   - Adds append-only UPDATE/DELETE/TRUNCATE guards on nexus.audit_events.
   - Adds a unique partial index and idempotent nexus_record_worker_tick writer.
   - Sanitizes arbitrary worker detail and task error text; persists allowlisted failure_code on task finish.
@@ -60,7 +60,7 @@ Project: Supabase radar-nexus-core (zhvznjcsxrtybqcpbryu). No production writes 
 |---|---|---|
 | Activity events carry timestamps, action, status, result, correlation ID and safe reason | Implemented in candidate migration/API | Production migration not applied |
 | Failure/retry/dead-letter reasons retained and visible | Safe failure-code path + owner/global summaries implemented | Disposable SQL smoke pending CI |
-| Worker active/stopped/busy/failed + last run | Derived from latest durable worker/scheduler audit ticks | Production dashboard not deployed |
+| Worker active/stopped/busy/failed + last run | Derived from latest durable worker/scheduler audit ticks; BUSY hint current-owner-only, not process liveness | Production dashboard not deployed |
 | Queue queued/running/succeeded/failed/retry | Aggregate status counts + task-type/status summary | Production dashboard not deployed |
 | Restart/retry history durability and duplicate protection | PostgreSQL restart test + unique worker invocation index | CI pending |
 | Automation stage outcomes and NO_SIGNAL distinction | Task-type/status aggregates; NO_SIGNAL is separate from execution failure | CI pending; no claim about internal uninstrumented sub-steps |
@@ -69,7 +69,7 @@ Project: Supabase radar-nexus-core (zhvznjcsxrtybqcpbryu). No production writes 
 | RLS/permission isolation | SQL smoke verifies forced RLS, no direct app-role table grants, owner separation | CI pending |
 | No secrets in logs | Worker detail and task error writers sanitize unknown values; feed allowlists fields | CI pending; production scans currently 0 hits |
 | Independent QA | NOT DONE | Separate Divisi 01 and Divisi 05 review required |
-| Exact-head + post-merge CI | Exact-head push tests queued when first documented; post-merge unavailable | Must verify latest SHA and PR checks |
+| Exact-head + post-merge CI | Gitleaks and branch policy PASS on 52fc1eea6d84e429059d779a9f1248c78892082e; RADAR AI tests/Trivy in progress and browser bundle queued at note time; post-merge unavailable | Verify final SHA and PR checks |
 
 ## 5. CI evidence
 

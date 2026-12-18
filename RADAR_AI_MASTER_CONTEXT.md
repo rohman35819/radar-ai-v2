@@ -5,19 +5,19 @@
 **Status: OPEN. Tidak CLOSED.** Fokus kerja tunggal adalah Monitoring & Audit.
 
 - Repository baseline diverifikasi: main 55d2af78; develop 7fe3923816da7658337c03b5d17f824065012546.
-- Implementation branch: feat/monitoring-audit-closure-20261218; latest implementation checkpoint before documentation update: 9299c5e9fe5fb4c0b5e7ce68424106767185def7.
-- Exact-head push CI at that checkpoint: RADAR AI tests #5618 and Quant browser bundle #1259 queued at documentation time. Do not claim PASS until exact-head Actions results are green.
+- Implementation branch: feat/monitoring-audit-closure-20261218; latest implementation checkpoint: 52fc1eea6d84e429059d779a9f1248c78892082e.
+- Exact-head CI on 52fc1eea6d84e429059d779a9f1248c78892082e: Gitleaks PASS and branch source policy PASS; RADAR AI tests are in progress, Trivy is in progress, browser bundle is queued at this checkpoint. Do not claim overall PASS until every exact-head check is green.
 - Production read-only audit: 99,175 nexus.audit_events rows; 9,514 nexus.tasks rows; six distinct conversation owners. In the 24-hour audit window, worker.tick recorded 1,003 failures and 437 successes; 367 tasks entered dead-letter. Cron nexus-edge-worker-tick is configured every minute. These are observations, not proof of task loss or worker process crash.
 - The legacy agent-platform-overview endpoint calls the single-owner global overview RPC while six owner subjects exist; this owner-count guard makes the dashboard path unsuitable for current multi-session use. NEXUS chat currently uses the owner-scoped platform overview but does not yet read the durable owner audit feed.
 - Existing audit_events and tasks tables are reused; no duplicate table is created. Audit table has forced RLS and no direct app-role table grants. No append-only trigger existed at inspection. Secret-pattern scan found zero suspicious audit metadata values in the 7-day sample and zero suspicious task output strings across 9,514 rows.
-- Branch implementation adds migration 0024: owner-scoped audit feed, sanitized aggregate worker/queue/stage summaries, safe task failure codes, idempotent worker invocation writes, append-only guards, NEXUS fresh-session audit context, owner-scoped dashboard endpoint, worker/task/pipeline/error UI, disposable PostgreSQL smoke, restart durability proof, and non-destructive rollback/reapply proof.
+- Draft PR #451 is open to develop. Branch implementation adds migration 0024: owner-scoped audit feed and task/event diagnostics; global exposure is limited to sanitized worker/scheduler heartbeat metadata. Queue/stage/failure/NO_SIGNAL counts are current-owner-only; no platform-wide task totals or cross-owner task lifecycle events are exposed. It adds safe failure codes, idempotent worker invocation writes, append-only guards, NEXUS fresh-session audit context, owner-scoped dashboard endpoint, worker/task/pipeline/error UI, disposable PostgreSQL smoke, restart durability proof, and non-destructive rollback/reapply proof.
 - No production migration, Edge deployment, Hostless deployment, production data mutation, or production permission change was performed. Runtime controls, Kill Switch, Autonomy Stage, thresholds and paper_trade=false, execute_trade=false, withdraw=false remain unchanged.
 
 ### Acceptance and release gates
 - Code and disposable-PostgreSQL tests are implemented on the branch; exact-head CI result is pending.
 - Live NEXUS fresh-session and browser dashboard verification remain pending because production migration/Edge deployment are not authorized.
 - Independent review by a separate Divisi 01 Security reviewer and Divisi 05 QA reviewer is NOT YET RECORDED. Self-review and automated CI do not satisfy this gate.
-- Post-merge CI is pending because the PR is not yet merged.
+- Post-merge CI is pending because PR #451 is a draft and not merged. Platform-wide task queue visibility remains blocked until a verified BOS admin identity/owner mapping exists; do not weaken owner isolation.
 - Production migration/deployment requires separate explicit BOS approval.
 
 **Closure rule:** keep Hambatan 14 OPEN until all eight conditions in the task acceptance list are evidenced, independent QA is PASS, exact-head and post-merge CI are green, and there is no critical blocker. Do not decrement the remaining-hambatan count before that point.
