@@ -29,14 +29,13 @@ values
  ('00000000-0000-4000-8000-000000009403','quant.analyze','audit-feed-owner-A','succeeded','quant.analyze:{"signal_state":"NO_SIGNAL"}','audit-feed-a-2',1,3),
  ('00000000-0000-4000-8000-000000009404','quant.analyze','audit-feed-owner-A','failed','{"raw":"must_not_leak","api_key":"must_not_leak"}','audit-feed-a-3',1,3),
  ('00000000-0000-4000-8000-000000009405','quant.analyze','audit-feed-owner-A','queued','lease_expired_retry','audit-feed-a-4',2,3),
- ('00000000-0000-4000-8000-000000009406','quant.analyze','system:quant-scheduler','running','', 'audit-feed-system-running',1,3),
- ('00000000-0000-4000-8000-000000009407','quant.analyze','audit-feed-owner-A','running','', 'audit-feed-finish-reason',3,3),
- ('00000000-0000-4000-8000-000000009408','quant.analyze','audit-feed-owner-A','running','', 'audit-feed-finish-redact',3,3),
- ('00000000-0000-4000-8000-000000009409','quant.analyze','audit-feed-owner-A','running','', 'audit-feed-owner-running',1,3)
+ ('00000000-0000-4000-8000-000000009407','quant.analyze','audit-feed-owner-A','queued','', 'audit-feed-finish-reason',3,3),
+ ('00000000-0000-4000-8000-000000009408','quant.analyze','audit-feed-owner-A','queued','', 'audit-feed-finish-redact',3,3),
+ ('00000000-0000-4000-8000-000000009409','quant.analyze','audit-feed-owner-A','queued','', 'audit-feed-owner-running',1,3)
 on conflict(id) do nothing;
 
-update nexus.tasks set lease_owner='nexus-cron-worker',fencing_token=1,lease_expires_at=now()+interval '5 minutes'
-where id in ('00000000-0000-4000-8000-000000009407','00000000-0000-4000-8000-000000009408');
+update nexus.tasks set status='running',lease_owner='nexus-cron-worker',fencing_token=1,lease_expires_at=now()+interval '5 minutes'
+where id in ('00000000-0000-4000-8000-000000009407','00000000-0000-4000-8000-000000009408','00000000-0000-4000-8000-000000009409');
 
 insert into nexus.audit_events(actor_type,actor_id,action,entity_type,entity_id,outcome,correlation_id,metadata)
 values
