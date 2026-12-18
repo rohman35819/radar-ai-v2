@@ -61,6 +61,15 @@ test('dashboard renders worker health, queue states, stage report, failures and 
  for(const id of ['stat-worker','stat-running','stat-queued','stat-failed','pipeline-rows','failure-reasons'])assert.ok(html.includes(id),id);
  for(const field of ['worker_activity','stage_counts_24h','failure_codes_24h','DATA STALE','recent_events','failure_reason','attempt_count'])assert.ok(js.includes(field),field);
 });
+test('restart proof preserves owner task retry state and correlated audit history',()=>{
+ const seed=read('../supabase/nexus-migrations/tests/20261218_0024_monitoring_restart_seed.sql');
+ const verify=read('../supabase/nexus-migrations/tests/20261218_0024_monitoring_restart_verify.sql');
+ const rollback=read('../supabase/nexus-migrations/tests/20261218_0024_nexus_monitoring_audit_overview_rollback_smoke.sql');
+ assert.match(seed,/monitoring-restart-task/);
+ assert.match(verify,/retryable task state did not survive PostgreSQL restart/);
+ assert.match(verify,/task retry\/failure audit event did not survive PostgreSQL restart/);
+ assert.match(rollback,/rollback must preserve task retry and audit history/);
+});
 test('monitoring changes do not alter trading safety controls or autonomy gates',()=>{
  const chat=read('../supabase/functions/nexus-chat/index.ts'),sql=read('../supabase/nexus-migrations/20261218_0024_nexus_monitoring_audit_overview.sql');
  assert.match(chat,/paper_trade=false/);assert.match(chat,/execute_trade=false/);assert.match(chat,/withdraw=false/);

@@ -22,5 +22,10 @@ begin
   if (select count(*) from nexus.audit_events where correlation_id='monitoring-restart-proof') <> 1 then
     raise exception 'rollback must preserve all existing audit history';
   end if;
+  if (select count(*) from nexus.tasks where id='00000000-0000-4000-8000-000000009495'
+      and attempt_count=2 and output_ref='lease_expired_retry') <> 1
+     or (select count(*) from nexus.audit_events where correlation_id='monitoring-restart-task-finish') <> 1 then
+    raise exception 'rollback must preserve task retry and audit history';
+  end if;
 end;
 $$;
