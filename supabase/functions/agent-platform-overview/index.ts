@@ -10,6 +10,6 @@ Deno.serve(async(req:Request)=>{const origin=req.headers.get("Origin");if(req.me
  db.rpc("nexus_owner_audit_feed",{p_owner_subject:userData.user.id,p_limit:50})
 ]);
 if(overviewError){const forbidden=overviewError.code==="42501";return reply({ok:false,message:forbidden?"Akses Agent Platform ditolak untuk sesi ini.":"Runtime overview belum tersedia."},forbidden?403:503,origin);}
-if(auditError||!audit||audit.scope!=="OWNER_ONLY"||audit.data_boundary!=="OWNER_TASKS_AND_EVENTS_PLUS_SANITIZED_PLATFORM_AGGREGATES")
+if(auditError||!audit||audit.scope!=="OWNER_ONLY"||audit.data_boundary!=="OWNER_TASKS_AND_EVENTS_PLUS_SANITIZED_WORKER_HEALTH")
  return reply({ok:false,message:"Audit/monitoring snapshot belum dapat diverifikasi."},503,origin);
 return reply({...overview,events:audit.events??[],audit_tasks:audit.tasks??[],worker_activity:audit.worker_activity??null},200,origin);});
