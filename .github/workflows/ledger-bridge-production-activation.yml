@@ -95,6 +95,7 @@ jobs:
           1ecddc1993d5f3a6e37a9fcd6b8846ec9fe2960fc4042bcb6cc46da3303f5b7c  supabase/nexus-migrations/20261219_ledger_bridge_preflight.sql
           aacc5d65206f9a50150ef94a43d2e8d796459c5472ae95d8c830b54687995291  supabase/nexus-migrations/20261219_ledger_bridge_apply_gate.sql
           394c43a8efb9e637a9e856a09e633918137f6ebd80ace6c80faf9f92b245d4aa  supabase/nexus-migrations/20261219_ledger_bridge_verify.sql
+          fc0ad2d0e6172d1f0d7fc3d513991599ebc2612d5551c0e11ba25d14b6c3d71a  supabase/nexus-migrations/20261219_ledger_bridge_verify_summary.sql
           9a14f77eb1d7aace079138d051b57b405becb7ded43828f9bdfb11c86c74807c  supabase/functions/nexus-agent-runtime/index.ts
           0e33f96c2852603109712ce58484fb87d8dc870585ef3fb149e18c646095ecd6  supabase/functions/nexus-quant-agent/index.ts
           SUMS
@@ -288,6 +289,7 @@ jobs:
           set -euo pipefail
           dbq() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table --file "$1"; }
           dbq supabase/nexus-migrations/20261219_ledger_bridge_verify.sql
+          dbq supabase/nexus-migrations/20261219_ledger_bridge_verify_summary.sql
 
   rollback:
     name: Roll back additive 0023 only
