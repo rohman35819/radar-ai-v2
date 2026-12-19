@@ -1,5 +1,4 @@
 -- Refuse to apply if the bridge is already present. Read-only.
-\set ON_ERROR_STOP on
 do $$
 begin
   if to_regclass('nexus.quant_ict_quant_decisions') is not null then

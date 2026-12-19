@@ -1,6 +1,5 @@
 -- Read-only production preflight for the ICT->Quant ledger bridge.
 -- Never writes. Fails only when a required base object is missing.
-\set ON_ERROR_STOP on
 select current_database() as database, current_user as connected_as, now() as checked_at;
 
 select n.nspname as schema,
