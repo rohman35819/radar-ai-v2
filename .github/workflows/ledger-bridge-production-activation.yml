@@ -165,7 +165,9 @@ jobs:
           dbq() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table --file "$1"; }
           dbq_sql() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output csv "$1"; }
           dbq supabase/nexus-migrations/20261219_ledger_bridge_preflight.sql
-          dbq supabase/nexus-migrations/20261219_ledger_bridge_apply_gate.sql
+          PRESENT=$(dbq_sql "select case when to_regclass('nexus.quant_ict_quant_decisions') is null then 'NO' else 'YES' end" | grep -E '^(YES|NO)' | head -1)
+          echo "LEDGER_PRESENT=$PRESENT" | tee -a "$GITHUB_ENV" "$GITHUB_STEP_SUMMARY"
+          if [ "$PRESENT" = "NO" ]; then dbq supabase/nexus-migrations/20261219_ledger_bridge_apply_gate.sql; else echo 'LEDGER_ALREADY_PRESENT: apply step will be skipped (no duplicate)'; fi
       - name: Record pre-change invariants
         env:
           TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -186,13 +188,17 @@ jobs:
           set -euo pipefail
           dbq() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table --file "$1"; }
           dbq_sql() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output csv "$1"; }
-          for f in \
-            supabase/nexus-migrations/20261209_0021_nexus_ict_quant_proposal_ledger.sql \
-            supabase/nexus-migrations/20261214_0022_quant_w1_enqueue.sql \
-            supabase/nexus-migrations/20261216_0023_ict_quant_risk_ledger.sql; do
-            echo "Applying $f" | tee -a "$GITHUB_STEP_SUMMARY"
-            dbq "$f"
-          done
+          if [ "$LEDGER_PRESENT" = "YES" ]; then
+            echo 'MIGRATIONS_ALREADY_APPLIED: skipped to prevent duplicate rows' | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            for f in \
+              supabase/nexus-migrations/20261209_0021_nexus_ict_quant_proposal_ledger.sql \
+              supabase/nexus-migrations/20261214_0022_quant_w1_enqueue.sql \
+              supabase/nexus-migrations/20261216_0023_ict_quant_risk_ledger.sql; do
+              echo "Applying $f" | tee -a "$GITHUB_STEP_SUMMARY"
+              dbq "$f"
+            done
+          fi
       - name: Verify migration result and unchanged controls
         env:
           TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -231,8 +237,8 @@ jobs:
           deno-version: v2.x
       - name: Type-check Edge sources
         run: |
-          deno check --no-lock --config supabase/functions/nexus-agent-runtime/deno.json supabase/functions/nexus-agent-runtime/index.ts
-          deno check --no-lock --config supabase/functions/nexus-quant-agent/deno.json supabase/functions/nexus-quant-agent/index.ts
+          deno check --no-lock --config supabase/functions/deno.json supabase/functions/nexus-agent-runtime/index.ts
+          deno check --no-lock --config supabase/functions/deno.json supabase/functions/nexus-quant-agent/index.ts
       - name: Deploy nexus-agent-runtime and nexus-quant-agent
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
