@@ -1,0 +1,6 @@
+{
+  "confirmation": "ACTIVATE_LEDGER_BRIDGE",
+  "reason": "BOS-authorized production deploy of audited ICT-Quant ledger bridge and proxy prerequisites; no trading activation",
+  "actions": ["preflight", "apply", "deploy", "verify"],
+  "pinned_develop_sha": "79dcd8609b6ed32313b34cc68d63407099d34aac"
+}

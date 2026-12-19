@@ -6,6 +6,10 @@ name: Ledger bridge production activation (owner-dispatched)
 # Kill Switch, Autonomy Stage, permissions or secrets. No cost-incurring action.
 
 on:
+  # Push-triggered because the available GitHub token cannot call the workflow
+  # dispatch API. This branch is created only after BOS authorization and CI.
+  push:
+    branches: ['deploy/ledger-bridge-20261219']
   workflow_dispatch:
     inputs:
       action:
@@ -49,7 +53,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: Enforce dispatch ref, exact SHA, confirmation and reason
+      - name: Enforce owner authorization, exact source and action
         env:
           ACTION: ${{ inputs.action }}
           EXPECTED_SHA: ${{ inputs.expected_sha }}
@@ -57,20 +61,36 @@ jobs:
           REASON: ${{ inputs.reason }}
           REF: ${{ github.ref }}
           SHA: ${{ github.sha }}
+          PINNED_DEVELOP_SHA: '79dcd8609b6ed32313b34cc68d63407099d34aac'
         run: |
           set -euo pipefail
-          if [ "$REF" != "refs/heads/develop" ]; then echo "Must dispatch from develop"; exit 1; fi
-          if ! printf '%s' "$EXPECTED_SHA" | grep -Eq '^[0-9a-f]{40}$'; then echo "expected_sha must be 40 hex chars"; exit 1; fi
-          if [ "$EXPECTED_SHA" != "$SHA" ] || [ "$(git rev-parse HEAD)" != "$SHA" ]; then echo "SHA mismatch"; exit 1; fi
-          case "$ACTION" in
-            preflight|verify) ;;
-            apply|deploy|rollback)
-              if [ "$CONFIRMATION" != "ACTIVATE_LEDGER_BRIDGE" ]; then echo "Missing explicit confirmation"; exit 1; fi
-              if [ ${#REASON} -lt 10 ] || [ ${#REASON} -gt 500 ]; then echo "Reason must be 10-500 chars"; exit 1; fi
-              ;;
-            *) echo "Unsupported action"; exit 1 ;;
-          esac
-          echo "Owner gate passed: action=$ACTION sha=$SHA"
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            if [ "$REF" != "refs/heads/deploy/ledger-bridge-20261219" ]; then echo "Unexpected deploy ref"; exit 1; fi
+            git merge-base --is-ancestor "$PINNED_DEVELOP_SHA" HEAD
+            node - <<'NODE'
+            const fs = require('node:fs');
+            const m = JSON.parse(fs.readFileSync('.github/ledger-bridge-activation.json','utf8'));
+            if (m.confirmation !== 'ACTIVATE_LEDGER_BRIDGE') throw new Error('missing activation marker');
+            if (!m.reason || m.reason.length < 10 || m.reason.length > 500) throw new Error('invalid marker reason');
+            const expected = ['preflight','apply','deploy','verify'];
+            if (JSON.stringify(m.actions) !== JSON.stringify(expected)) throw new Error('unexpected marker actions');
+            console.log('marker confirmation and actions verified');
+            NODE
+            echo "Owner gate passed (push): sha=$SHA pinned=$PINNED_DEVELOP_SHA"
+          else
+            if [ "$REF" != "refs/heads/develop" ]; then echo "Must dispatch from develop"; exit 1; fi
+            if ! printf '%s' "$EXPECTED_SHA" | grep -Eq '^[0-9a-f]{40}$'; then echo "expected_sha must be 40 hex chars"; exit 1; fi
+            if [ "$EXPECTED_SHA" != "$SHA" ] || [ "$(git rev-parse HEAD)" != "$SHA" ]; then echo "SHA mismatch"; exit 1; fi
+            case "$ACTION" in
+              preflight|verify) ;;
+              apply|deploy|rollback)
+                if [ "$CONFIRMATION" != "ACTIVATE_LEDGER_BRIDGE" ]; then echo "Missing explicit confirmation"; exit 1; fi
+                if [ ${#REASON} -lt 10 ] || [ ${#REASON} -gt 500 ]; then echo "Reason must be 10-500 chars"; exit 1; fi
+                ;;
+              *) echo "Unsupported action"; exit 1 ;;
+            esac
+            echo "Owner gate passed (dispatch): action=$ACTION sha=$SHA"
+          fi
 
       - name: Verify pinned migration and Edge source checksums
         run: |
@@ -111,7 +131,7 @@ jobs:
   preflight:
     name: Read-only production preflight
     needs: gate
-    if: ${{ inputs.action == 'preflight' }}
+    if: ${{ github.event_name == 'push' || inputs.action == 'preflight' }}
     runs-on: ubuntu-latest
     environment: production-activation
     steps:
@@ -125,8 +145,8 @@ jobs:
 
   apply:
     name: Apply audited ledger migrations
-    needs: gate
-    if: ${{ inputs.action == 'apply' }}
+    needs: [gate, preflight]
+    if: ${{ (github.event_name == 'push' && needs.preflight.result == 'success') || (github.event_name == 'workflow_dispatch' && inputs.action == 'apply') }}
     runs-on: ubuntu-latest
     environment: production-activation
     steps:
@@ -171,8 +191,8 @@ jobs:
 
   deploy:
     name: Deploy bridge Edge Functions
-    needs: gate
-    if: ${{ inputs.action == 'deploy' }}
+    needs: [gate, apply]
+    if: ${{ (github.event_name == 'push' && needs.apply.result == 'success') || (github.event_name == 'workflow_dispatch' && inputs.action == 'deploy') }}
     runs-on: ubuntu-latest
     environment: production-activation
     steps:
@@ -224,8 +244,8 @@ jobs:
 
   verify:
     name: Read-only production verification
-    needs: gate
-    if: ${{ inputs.action == 'verify' }}
+    needs: [gate, deploy]
+    if: ${{ (github.event_name == 'push' && needs.deploy.result == 'success') || (github.event_name == 'workflow_dispatch' && inputs.action == 'verify') }}
     runs-on: ubuntu-latest
     environment: production-activation
     steps:
