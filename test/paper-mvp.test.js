@@ -282,10 +282,10 @@ test('ICT→Quant proposal adapter: only ACCEPTED decisions with valid plans pas
   const { source, config, staged } = await modules();
   const decision = {
     decision_status: 'ACCEPTED', reason_codes: [], ict_bias: 'BEARISH', symbol: 'ETHUSDT',
-    timeframe: 'H1', ict_closed_candle_at: new Date(NOW).toISOString(),
+    timeframe: 'H1', ict_closed_candle_at: new Date(Date.now() - 60_000).toISOString(),
     idempotency_key: 'ict-quant-decision-1',
     quant_result: { safety: { orders_created: false, live_trading: false, withdrawal: false },
-      snapshot: { composite_alpha_score: 0.8 } },
+      snapshot: { composite_alpha_score: -0.8 } },
     trade_plan: { side: 'SHORT', reference_entry: 100, stop_loss: 102,
       tp1: 98, tp2: 96, tp3: 94, quantity: 10, notional_usd: 1000 },
   };
@@ -320,4 +320,43 @@ test('regression: an invalid proposal never opens a virtual order', async () => 
   assert.equal(invalid.ok, false);
   const files = await realFs.readdir(dir);
   assert.equal(files.length, 0, 'rejected proposal must not create any ledger file');
+});
+
+
+test('ICT→Quant adapter rejects missing provenance, safety, score and contradictory direction', async () => {
+  const { source } = await modules();
+  const decision = {
+    decision_status: 'ACCEPTED', reason_codes: [], ict_bias: 'BEARISH', symbol: 'ETHUSDT',
+    timeframe: 'H1', ict_closed_candle_at: new Date(Date.now() - 60_000).toISOString(),
+    idempotency_key: 'ict-quant-strict-1',
+    quant_result: { safety: { orders_created: false, live_trading: false, withdrawal: false },
+      snapshot: { composite_alpha_score: -0.8 } },
+    trade_plan: { side: 'SHORT', reference_entry: 100, stop_loss: 102,
+      tp1: 98, tp2: 96, tp3: 94, quantity: 10, notional_usd: 1000 },
+  };
+  assert.equal(source.normaliseProposalFile(decision).ok, true);
+  assert.ok(source.normaliseProposalFile({ ...decision, reason_codes: undefined }).reasons
+    .includes('ICT_QUANT_REASON_CODES_MISSING_OR_NONEMPTY'));
+  assert.ok(source.normaliseProposalFile({ ...decision, quant_result: { snapshot: { composite_alpha_score: -0.8 } } }).reasons
+    .includes('QUANT_SAFETY_CONTRACT_MISSING_OR_INVALID'));
+  assert.ok(source.normaliseProposalFile({ ...decision, quant_result: { ...decision.quant_result, snapshot: {} } }).reasons
+    .includes('QUANT_COMPOSITE_SCORE_INVALID'));
+  assert.ok(source.normaliseProposalFile({ ...decision, trade_plan: { ...decision.trade_plan, side: 'LONG' } }).reasons
+    .includes('TRADE_PLAN_DIRECTION_MISMATCH'));
+  assert.ok(source.normaliseProposalFile({ ...decision, idempotency_key: undefined }).reasons
+    .includes('ICT_DECISION_IDEMPOTENCY_KEY_MISSING'));
+  assert.ok(source.normaliseProposalFile({ ...decision, ict_closed_candle_at: new Date(Date.now() + 60_000).toISOString() }).reasons
+    .includes('ICT_CLOSED_CANDLE_TIMESTAMP_INVALID'));
+});
+
+
+test('validation: external proposal risk budget includes round-trip fees and slippage', async () => {
+  const { config, staged } = await modules();
+  const result = staged.validateProposalLevels({
+    symbol: 'BTCUSDT', side: 'LONG', reference_price: 100,
+    stop_loss_price: 90.0001, tp1_price: 105, tp2_price: 110, tp3_price: 115,
+    quantity: 10, notional_usd: 1000, provenance_ref: 'paper-cost-risk-test',
+  }, config.PAPER_MVP_CONFIG);
+  assert.equal(result.ok, false);
+  assert.ok(result.reasons.includes('RISK_LIMIT_EXCEEDED'));
 });

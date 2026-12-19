@@ -35,18 +35,19 @@ test('worker stops and awaits periodic renewal before final fenced task completi
   assert.match(stopSection, /task_lease_lost_during_execution/);
 });
 
-test('paper-cycle stops the heartbeat before the fenced commit finalizes the task', () => {
-  const paper = source.indexOf('if (result.status === "no_action" || !result.fill)');
-  const stop = source.indexOf('if (!await stopLeaseHeartbeat())', paper);
-  const commit = source.indexOf('db.rpc("nexus_commit_paper_cycle"', paper);
-  const committedDetail = source.indexOf('const committedDetail = "paper.cycle:"', paper);
-  assert.ok(paper >= 0 && stop > paper && commit > stop && committedDetail > commit,
-    'heartbeat must stop before the commit that finalizes the task');
-  const section = source.slice(stop, commit);
-  assert.match(section, /lease_lost_before_paper_commit/);
-  assert.match(section, /task_lease_lost_before_effect/);
-  assert.doesNotMatch(source.slice(commit, committedDetail), /stopLeaseHeartbeat\(\)/,
-    'a heartbeat check after finalization would reject a successful commit');
+test('paper entry commits under a live lease; the shared finalizer stops renewal before task completion', () => {
+  const paper = source.indexOf('task.task_type === "paper.cycle"');
+  const entry = source.indexOf('db.rpc("nexus_paper_mvp_open_plan_with_fill"', paper);
+  const monitor = source.indexOf('task.task_type === "paper.monitor"', paper);
+  const stop = source.indexOf('if (!await stopLeaseHeartbeat())', monitor);
+  const finalRenewal = source.indexOf('// Final renewal closes the gap', stop);
+  const finish = source.indexOf('nexus_finish_task', finalRenewal);
+  assert.ok(paper >= 0 && entry > paper && monitor > entry && stop > monitor
+    && finalRenewal > stop && finish > finalRenewal,
+    'entry/monitor effects must be fenced while heartbeat runs and finalization must stop it first');
+  assert.doesNotMatch(source, /nexus_commit_paper_cycle/);
+  assert.match(source.slice(entry, monitor), /nexus_paper_mvp_open_plan_with_fill/);
+  assert.match(source.slice(monitor, stop), /nexus_paper_mvp_monitor_cycle/);
 });
 
 test('lease heartbeat does not broaden runtime controls or trading permissions', () => {

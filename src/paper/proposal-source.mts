@@ -68,14 +68,19 @@ export function normaliseProposalFile(value: unknown): NormalisedProposal {
     } };
   }
   if (value.decision_status !== 'ACCEPTED') return { ok: false, reasons: ['ICT_QUANT_DECISION_NOT_ACCEPTED'] };
-  if (Array.isArray(value.reason_codes) && value.reason_codes.length > 0) {
-    return { ok: false, reasons: ['ICT_QUANT_DECISION_HAS_REJECTION_REASONS'] };
+  if (!Array.isArray(value.reason_codes) || value.reason_codes.length !== 0) {
+    return { ok: false, reasons: ['ICT_QUANT_REASON_CODES_MISSING_OR_NONEMPTY'] };
   }
   const plan = value.trade_plan;
   if (!isRecord(plan)) return { ok: false, reasons: ['TRADE_PLAN_MISSING'] };
-  const direction = ictBiasToDirection(value.ict_bias) ?? ictBiasToDirection(plan.side)
-    ?? ictBiasToDirection(plan.direction);
-  if (!direction) return { ok: false, reasons: ['TRADE_PLAN_DIRECTION_INVALID'] };
+  const direction = ictBiasToDirection(value.ict_bias);
+  if (!direction) return { ok: false, reasons: ['ICT_BIAS_INVALID'] };
+  for (const candidate of [plan.side, plan.direction]) {
+    if (candidate !== undefined && candidate !== null
+      && ictBiasToDirection(candidate) !== direction) {
+      return { ok: false, reasons: ['TRADE_PLAN_DIRECTION_MISMATCH'] };
+    }
+  }
   const symbol = String(value.symbol ?? plan.symbol ?? '').toUpperCase();
   if (!/^[A-Z0-9]{5,20}$/.test(symbol)) return { ok: false, reasons: ['TRADE_PLAN_SYMBOL_INVALID'] };
   const prices = [plan.reference_entry, plan.stop_loss, plan.tp1, plan.tp2, plan.tp3];
@@ -91,19 +96,28 @@ export function normaliseProposalFile(value: unknown): NormalisedProposal {
   if (!ordered) return { ok: false, reasons: ['TRADE_PLAN_GEOMETRY_INVALID'] };
   const safety: Record<string, unknown> | null = isRecord(value.quant_result)
     && isRecord(value.quant_result.safety) ? value.quant_result.safety : null;
-  if (safety && (safety.orders_created !== false || safety.live_trading !== false || safety.withdrawal !== false)) {
-    return { ok: false, reasons: ['QUANT_SAFETY_CONTRACT_INVALID'] };
+  if (!safety || safety.orders_created !== false || safety.live_trading !== false
+    || safety.withdrawal !== false) {
+    return { ok: false, reasons: ['QUANT_SAFETY_CONTRACT_MISSING_OR_INVALID'] };
   }
-  const asOf = isIso(value.ict_closed_candle_at) ? value.ict_closed_candle_at
-    : isIso(value.generated_at) ? value.generated_at : new Date().toISOString();
-  const provenanceRef = typeof value.idempotency_key === 'string' && value.idempotency_key.length > 0
-    ? value.idempotency_key : `ict-quant-decision:${symbol}:${asOf}`;
+  if (!isIso(value.ict_closed_candle_at) || Date.parse(value.ict_closed_candle_at) > Date.now()) {
+    return { ok: false, reasons: ['ICT_CLOSED_CANDLE_TIMESTAMP_INVALID'] };
+  }
+  const asOf = value.ict_closed_candle_at;
+  if (typeof value.idempotency_key !== 'string' || value.idempotency_key.length < 1
+    || value.idempotency_key.length > 512) {
+    return { ok: false, reasons: ['ICT_DECISION_IDEMPOTENCY_KEY_MISSING'] };
+  }
+  const provenanceRef = value.idempotency_key;
   const snapshot = isRecord(value.quant_result) && isRecord(value.quant_result.snapshot)
     ? value.quant_result.snapshot : null;
-  const score = snapshot && typeof snapshot.composite_alpha_score === 'number'
-    ? snapshot.composite_alpha_score : 0.9;
+  const score = snapshot?.composite_alpha_score;
+  if (typeof score !== 'number' || !Number.isFinite(score) || score === 0
+    || Math.abs(score) > 1 || (direction === 'LONG' ? score < 0 : score > 0)) {
+    return { ok: false, reasons: ['QUANT_COMPOSITE_SCORE_INVALID'] };
+  }
   const notional = isNumber(plan.notional_usd) ? plan.notional_usd : Number.NaN;
-  const quantity = isNumber(plan.quantity) ? plan.quantity : notional / entry;
+  const quantity = isNumber(plan.quantity) ? plan.quantity : Number.NaN;
   if (!Number.isFinite(notional) || notional <= 0 || !Number.isFinite(quantity) || quantity <= 0) {
     return { ok: false, reasons: ['TRADE_PLAN_SIZE_INVALID'] };
   }

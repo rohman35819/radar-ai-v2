@@ -99,12 +99,15 @@ revoke all on function nexus.nexus_paper_mvp_assert_safety() from public,anon,au
 grant execute on function nexus.nexus_paper_mvp_assert_safety() to service_role;
 
 create or replace function nexus.nexus_paper_mvp_open_plan(
-  p_task_id uuid, p_plan jsonb
+  p_task_id uuid, p_worker text, p_fencing_token bigint, p_plan jsonb
 ) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, nexus
 as $function$
 declare
   v_account nexus.paper_mvp_accounts%rowtype;
+  v_task nexus.tasks%rowtype;
+  v_agent nexus.agents%rowtype;
+  v_controls nexus.runtime_controls%rowtype;
   v_side text;
   v_entry numeric;
   v_sl numeric;
@@ -115,6 +118,32 @@ declare
   v_notional numeric;
   v_risk numeric;
 begin
+  if p_task_id is null or p_worker is null or length(trim(p_worker)) not between 1 and 128
+     or p_fencing_token is null or p_fencing_token < 1 then
+    raise exception 'paper_mvp_task_lease_input_invalid';
+  end if;
+  select * into v_task from nexus.tasks where id=p_task_id for update;
+  if not found or v_task.task_type <> 'paper.cycle' or v_task.status <> 'running'
+     or v_task.lease_owner <> p_worker or v_task.fencing_token <> p_fencing_token
+     or v_task.lease_expires_at is null or v_task.lease_expires_at <= clock_timestamp()
+     or (v_task.deadline_at is not null and v_task.deadline_at <= clock_timestamp())
+     or v_task.autonomy_stage <> 'propose' or v_task.assigned_agent_id is null then
+    raise exception 'paper_mvp_task_lease_or_contract_invalid';
+  end if;
+  select * into v_agent from nexus.agents where id=v_task.assigned_agent_id;
+  if not found or v_agent.status <> 'approved' or v_agent.division_code <> '04'
+     or v_agent.capability_manifest->>'paper_trade' <> 'true'
+     or v_agent.capability_manifest->>'execute_trade' <> 'false'
+     or v_agent.capability_manifest->>'withdraw' <> 'false'
+     or coalesce(v_agent.capability_manifest->>'read_private_account','false') <> 'false' then
+    raise exception 'paper_mvp_agent_capability_denied';
+  end if;
+  select * into v_controls from nexus.runtime_controls where id=true for share;
+  if not found or not v_controls.worker_enabled or v_controls.paused or v_controls.kill_switch
+     or v_controls.autonomy_stage <> 1 or v_controls.max_concurrency <> 1
+     or v_controls.daily_budget_usd <> 0 then
+    raise exception 'paper_mvp_runtime_controls_denied';
+  end if;
   select * into v_account from nexus.paper_mvp_accounts where id = true;
   if not found then raise exception 'paper_mvp_account_missing'; end if;
   if not v_account.paper_only or v_account.live_trading or v_account.execute_trade
@@ -146,7 +175,11 @@ begin
   if v_notional > v_account.starting_cash_usd * v_account.max_exposure + 1e-8 then
     raise exception 'paper_mvp_notional_cap_exceeded';
   end if;
-  v_risk := abs(v_entry - v_sl) * v_qty;
+  -- Conservative stop risk: gross distance plus adverse entry/exit fees and slippage.
+  -- Keep in parity with src/paper/decision-sizing.mts.
+  v_risk := abs(v_entry - v_sl) * v_qty
+    + (v_entry + v_sl) * v_qty
+      * (v_account.fee_bps + v_account.slippage_bps) / 10000;
   if v_risk > v_account.starting_cash_usd * 0.01 + 1e-8 then
     raise exception 'paper_mvp_risk_limit_exceeded';
   end if;
@@ -161,8 +194,8 @@ begin
   return jsonb_build_object('status','opened','plan_id',p_plan->>'id');
 end
 $function$;
-revoke all on function nexus.nexus_paper_mvp_open_plan(uuid,jsonb) from public,anon,authenticated;
-grant execute on function nexus.nexus_paper_mvp_open_plan(uuid,jsonb) to service_role;
+revoke all on function nexus.nexus_paper_mvp_open_plan(uuid,text,bigint,jsonb) from public,anon,authenticated;
+grant execute on function nexus.nexus_paper_mvp_open_plan(uuid,text,bigint,jsonb) to service_role;
 
 create or replace function nexus.nexus_paper_mvp_record_exit(
   p_plan_id text, p_event jsonb
@@ -171,51 +204,139 @@ language plpgsql security definer set search_path = pg_catalog, nexus
 as $function$
 declare
   v_plan nexus.paper_mvp_plans%rowtype;
+  v_account nexus.paper_mvp_accounts%rowtype;
   v_stage text;
   v_idem text;
+  v_event_id text;
+  v_mark numeric;
+  v_execution numeric;
   v_qty numeric;
+  v_fee numeric;
+  v_slippage numeric;
+  v_gross numeric;
+  v_net numeric;
   v_new_remaining numeric;
   v_new_status text;
-  v_duplicate boolean := false;
+  v_expected_qty numeric;
+  v_sign numeric;
+  v_slippage_rate numeric;
 begin
+  if p_event is null or jsonb_typeof(p_event) <> 'object' then
+    raise exception 'paper_mvp_exit_event_invalid';
+  end if;
   select * into v_plan from nexus.paper_mvp_plans where plan_id = p_plan_id for update;
   if not found then raise exception 'paper_mvp_plan_missing'; end if;
-  if v_plan.status <> 'OPEN' then raise exception 'paper_mvp_plan_closed'; end if;
-  v_stage := p_event->>'stage';
+
   v_idem := p_event->>'idempotency_key';
-  v_qty := (p_event->>'quantity')::numeric;
-  if v_stage not in ('TP1','TP2','TP3','SL') or v_qty <= 0 or v_qty > v_plan.remaining_quantity + 1e-9 then
-    raise exception 'paper_mvp_exit_invalid';
+  v_event_id := p_event->>'event_id';
+  -- Idempotency is checked before the closed-state gate so a replay of the
+  -- final TP3/SL event is always a harmless duplicate.
+  if v_idem is null or length(v_idem) not between 1 and 256
+     or v_event_id is null or length(v_event_id) not between 1 and 128 then
+    raise exception 'paper_mvp_exit_identity_invalid';
   end if;
   if exists(select 1 from nexus.paper_mvp_exit_events where idempotency_key = v_idem) then
-    select true into v_duplicate;
-    return jsonb_build_object('status','duplicate','idempotency_key',v_idem);
-  end if;
-  if v_stage in ('TP1','TP2','TP3') then
-    if exists(select 1 from nexus.paper_mvp_exit_events where plan_id = p_plan_id and stage = v_stage) then
-      raise exception 'paper_mvp_stage_duplicate';
+    if exists(select 1 from nexus.paper_mvp_exit_events
+      where idempotency_key = v_idem and plan_id = p_plan_id and event_id = v_event_id) then
+      return jsonb_build_object('status','duplicate','idempotency_key',v_idem);
     end if;
+    raise exception 'paper_mvp_idempotency_conflict';
   end if;
-  v_new_remaining := v_plan.remaining_quantity - v_qty;
+  if v_plan.status <> 'OPEN' then raise exception 'paper_mvp_plan_closed'; end if;
+
+  select * into v_account from nexus.paper_mvp_accounts where id = true;
+  if not found or not v_account.paper_only or v_account.live_trading or v_account.execute_trade
+     or v_account.withdraw or v_account.autonomy_stage <> 1 or v_account.daily_budget_usd <> 0 then
+    raise exception 'paper_mvp_safety_flags_violated';
+  end if;
+
+  v_stage := p_event->>'stage';
+  v_mark := (p_event->>'mark_price')::numeric;
+  if v_stage not in ('TP1','TP2','TP3','SL') or v_mark is null or v_mark <= 0 then
+    raise exception 'paper_mvp_exit_invalid';
+  end if;
+  if coalesce(p_event->>'provenance_ref','') <> v_plan.provenance_ref then
+    raise exception 'paper_mvp_exit_provenance_mismatch';
+  end if;
+
+  if v_stage = 'TP1' and exists(select 1 from nexus.paper_mvp_exit_events where plan_id=p_plan_id and stage='TP1') then
+    raise exception 'paper_mvp_stage_duplicate';
+  end if;
+  if v_stage = 'TP2' and not exists(select 1 from nexus.paper_mvp_exit_events where plan_id=p_plan_id and stage='TP1') then
+    raise exception 'paper_mvp_tp_stage_out_of_order';
+  end if;
+  if v_stage = 'TP3' and not (
+    exists(select 1 from nexus.paper_mvp_exit_events where plan_id=p_plan_id and stage='TP1')
+    and exists(select 1 from nexus.paper_mvp_exit_events where plan_id=p_plan_id and stage='TP2')
+  ) then raise exception 'paper_mvp_tp_stage_out_of_order'; end if;
+  if v_stage in ('TP1','TP2','TP3') and exists(
+    select 1 from nexus.paper_mvp_exit_events where plan_id=p_plan_id and stage=v_stage
+  ) then raise exception 'paper_mvp_stage_duplicate'; end if;
+
+  v_sign := case when v_plan.side='LONG' then 1 else -1 end;
+  if v_stage = 'TP1' then
+    if (v_plan.side='LONG' and v_mark < v_plan.tp1_price)
+      or (v_plan.side='SHORT' and v_mark > v_plan.tp1_price) then
+      raise exception 'paper_mvp_tp_target_not_crossed';
+    end if;
+    v_expected_qty := round(v_plan.entry_quantity * 0.30, 12);
+  elsif v_stage = 'TP2' then
+    if (v_plan.side='LONG' and v_mark < v_plan.tp2_price)
+      or (v_plan.side='SHORT' and v_mark > v_plan.tp2_price) then
+      raise exception 'paper_mvp_tp_target_not_crossed';
+    end if;
+    v_expected_qty := round(v_plan.entry_quantity * 0.30, 12);
+  elsif v_stage = 'TP3' then
+    if (v_plan.side='LONG' and v_mark < v_plan.tp3_price)
+      or (v_plan.side='SHORT' and v_mark > v_plan.tp3_price) then
+      raise exception 'paper_mvp_tp_target_not_crossed';
+    end if;
+    v_expected_qty := v_plan.remaining_quantity;
+  else
+    if (v_plan.side='LONG' and v_mark > v_plan.stop_loss_price)
+      or (v_plan.side='SHORT' and v_mark < v_plan.stop_loss_price) then
+      raise exception 'paper_mvp_stop_not_crossed';
+    end if;
+    v_expected_qty := v_plan.remaining_quantity;
+  end if;
+  if v_expected_qty <= 0 or abs(v_expected_qty-v_plan.remaining_quantity) > v_plan.remaining_quantity
+    or (v_stage <> 'TP3' and v_stage <> 'SL' and v_expected_qty > v_plan.remaining_quantity + 1e-9) then
+    raise exception 'paper_mvp_exit_quantity_invalid';
+  end if;
+
+  v_slippage_rate := v_account.slippage_bps / 10000;
+  v_execution := case when v_plan.side='LONG'
+    then v_mark * (1-v_slippage_rate) else v_mark * (1+v_slippage_rate) end;
+  v_execution := round(v_execution, 10);
+  v_fee := round(v_execution * v_expected_qty * v_account.fee_bps / 10000, 8);
+  v_slippage := round(abs(v_execution-v_mark) * v_expected_qty, 8);
+  v_gross := round((v_execution-v_plan.entry_price) * v_expected_qty * v_sign, 8);
+  v_net := round(v_gross-v_fee, 8);
+  v_new_remaining := round(v_plan.remaining_quantity-v_expected_qty, 12);
   if v_new_remaining <= 1e-9 then
     v_new_remaining := 0;
-    v_new_status := case when v_stage = 'SL' then 'CLOSED_SL' else 'CLOSED_TP' end;
+    v_new_status := case when v_stage='SL' then 'CLOSED_SL' else 'CLOSED_TP' end;
   else
     v_new_status := 'OPEN';
   end if;
+
   insert into nexus.paper_mvp_exit_events (
     event_id, plan_id, idempotency_key, stage, mark_price, execution_price, quantity,
     fee_usd, slippage_usd, gross_pnl_usd, net_pnl_usd, provenance_ref, event
   ) values (
-    p_event->>'event_id', p_plan_id, v_idem, v_stage,
-    (p_event->>'mark_price')::numeric, (p_event->>'execution_price')::numeric, v_qty,
-    (p_event->>'fee_usd')::numeric, (p_event->>'slippage_usd')::numeric,
-    (p_event->>'gross_pnl_usd')::numeric, (p_event->>'net_pnl_usd')::numeric,
-    p_event->>'provenance_ref', p_event
+    v_event_id, p_plan_id, v_idem, v_stage, v_mark, v_execution, v_expected_qty,
+    v_fee, v_slippage, v_gross, v_net, v_plan.provenance_ref,
+    p_event || jsonb_build_object(
+      'execution_price',v_execution,'quantity',v_expected_qty,'fee_usd',v_fee,
+      'slippage_usd',v_slippage,'gross_pnl_usd',v_gross,'net_pnl_usd',v_net
+    )
   );
-  update nexus.paper_mvp_plans set remaining_quantity = v_new_remaining, status = v_new_status
-    where plan_id = p_plan_id;
-  return jsonb_build_object('status','recorded','stage',v_stage,'remaining_quantity',v_new_remaining,'plan_status',v_new_status);
+  update nexus.paper_mvp_plans set remaining_quantity=v_new_remaining,status=v_new_status
+    where plan_id=p_plan_id;
+  return jsonb_build_object('status','recorded','stage',v_stage,
+    'remaining_quantity',v_new_remaining,'plan_status',v_new_status,
+    'execution_price',v_execution,'fee_usd',v_fee,'slippage_usd',v_slippage,
+    'gross_pnl_usd',v_gross,'net_pnl_usd',v_net);
 end
 $function$;
 revoke all on function nexus.nexus_paper_mvp_record_exit(text,jsonb) from public,anon,authenticated;

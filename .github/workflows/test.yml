@@ -225,6 +225,10 @@ jobs:
         run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/20261211_0011_paper_mvp_staged_exits.sql
       - name: Verify paper MVP virtual account, staged exits, idempotency and safety gates
         run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261211_0011_paper_mvp_staged_exits_smoke.sql
+      - name: Apply Paper MVP worker, virtual account and monitor migration (disposable PostgreSQL only)
+        run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/20261216_0024_paper_mvp_worker_account_monitor.sql
+      - name: Verify proposal worker, persistent fills, account state and fenced monitor
+        run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261216_0024_paper_mvp_worker_account_monitor_smoke.sql
       - name: Apply additive Paper Trading learning persistence migration (disposable PostgreSQL only)
         run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/20261218_0024_paper_trading_learning.sql
       - name: Verify Paper Trading learning persistence, NEXUS read access and append-only boundaries
