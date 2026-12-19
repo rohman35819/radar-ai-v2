@@ -1,0 +1,28 @@
+{
+  "generated_at": "2026-12-17T19:52:17.884Z",
+  "source": "https://data-api.binance.vision/api/v3/klines",
+  "threshold": 0.65,
+  "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "XRPUSDT",
+    "BNBUSDT",
+    "ADAUSDT",
+    "AVAXUSDT",
+    "LINKUSDT",
+    "DOGEUSDT",
+    "TRXUSDT"
+  ],
+  "timeframes": [
+    "M5",
+    "M15",
+    "M30",
+    "H1",
+    "H4",
+    "D1",
+    "W1"
+  ],
+  "count": 0,
+  "candidates": []
+}

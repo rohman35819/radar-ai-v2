@@ -229,6 +229,16 @@ jobs:
         run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/20261216_0024_paper_mvp_worker_account_monitor.sql
       - name: Verify proposal worker, persistent fills, account state and fenced monitor
         run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261216_0024_paper_mvp_worker_account_monitor_smoke.sql
+      - name: Apply additive Paper Trading learning persistence migration (disposable PostgreSQL only)
+        run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/20261218_0024_paper_trading_learning.sql
+      - name: Verify Paper Trading learning persistence, NEXUS read access and append-only boundaries
+        run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261218_0024_paper_trading_learning_smoke.sql
+      - name: Prove paper engine fails closed without a genuine Quant signal
+        run: |
+          set -euo pipefail
+          OUT=$(node scripts/paper-trading-real-signal-proof.mjs)
+          echo "$OUT"
+          printf '%s' "$OUT" | grep -q 'NO_REAL_SIGNAL_FIXTURE'
       - name: Apply market-data storage schema (disposable PostgreSQL only)
         run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < db/migrations/003_market_data.sql
       - name: Verify market-data provenance, idempotency, RLS and OHLCV partitions

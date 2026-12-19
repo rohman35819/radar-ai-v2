@@ -168,6 +168,14 @@ Deno.serve(async(req:Request)=>{
   if(error)return reply({error:"evaluation_report_unavailable"},503);
   return reply({report:data??null});
  }
+ if(action==="paper_learning_report"){
+  const symbol=typeof body.symbol==="string"&&/^[A-Z0-9]{5,20}$/.test(body.symbol.trim())?body.symbol.trim():null;
+  const timeframe=typeof body.timeframe==="string"&&["M5","M15","M30","H1","H4","D1","W1"].includes(body.timeframe)?body.timeframe:null;
+  const limit=typeof body.limit==="number"?Math.max(1,Math.min(500,Math.floor(body.limit))):100;
+  const {data,error}=await db.rpc("nexus_paper_learning_report",{p_owner_subject:owner,p_symbol:symbol,p_timeframe:timeframe,p_limit:limit});
+  if(error)return reply({error:"paper_learning_report_unavailable"},error.code==="42501"?403:503);
+  return reply({report:data??null,execution_mode:"SIMULATION_READ_ONLY"});
+ }
  if(action==="skill_catalog"){
   const {data,error}=await db.rpc("nexus_skill_catalog",{p_owner_subject:owner});
   if(error)return reply({error:"skill_catalog_unavailable"},503);

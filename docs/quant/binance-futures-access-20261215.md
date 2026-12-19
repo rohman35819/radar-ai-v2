@@ -75,8 +75,8 @@ URL, so there is no silent fallback to a hardcoded exchange host.
 
 ## 4. Validation evidence
 
-Local: `cargo test --offline` 5/5; `node --test` proxy + access 10/10 pass,
-1 live test skipped without env. Deterministic cases prove success on all six
+Local: `cargo test --offline` 6/6; `node --test` proxy + access 10 pass / 0 fail
+with 2 live tests cleanly skipped without env. Deterministic cases prove success on all six
 endpoints, 429-then-200 retry without fabricated data, and rejection of
 malformed / stale / duplicate payloads with explicit reason codes.
 
@@ -97,12 +97,14 @@ symbol/schema/ordering validation. Mark price and exchangeInfo are already
 covered by deterministic tests but remain HTTP 400 live until the updated
 allowlist is deployed.
 
-A real non-local gap was found by the first GitHub Actions live run
-(`49503241871`): BF-05 failed with `VALIDATION_KLINE_TIMESTAMP_FUTURE` because a
-returned row can be the still-open candle, whose `closeTime` is ahead of the
-runner clock. This is not an acceptable rejection of valid market data, and
-accepting it would violate the closed-candle-only rule. Fix: the Rust validator
-now excludes rows with `closeTime >= now` and requires at least one closed bar
+The first GitHub Actions live attempt (`49503241871`) stopped before any test at
+the workflow guard `A valid https LIVE_PROBE_BASE is required` (PR-body marker
+parsing), not at a market-data assertion. A subsequent non-local live run exposed
+a real validator gap: a returned row can be the still-open candle whose
+`closeTime` is ahead of the runner clock, producing
+`VALIDATION_KLINE_TIMESTAMP_FUTURE`. Accepting it would violate the
+closed-candle-only rule. Fix: the Rust validator excludes rows with
+`closeTime >= now` and requires at least one closed bar
 (`KLINE_NO_CLOSED_CANDLES` otherwise); regression BF-07 and a Rust unit test
 cover both cases. The first successful live CI run is `49503695313`: **7/7 pass**
 (BF-01…BF-07) from the GitHub Actions runner, including real klines/bookTicker/
@@ -119,14 +121,13 @@ autonomy-stage, threshold, production migration, `main` write or Hostless deploy
 was performed. `execute_trade=false`, `withdraw=false`, `paper_trade` not
 activated in production.
 
-## 6. Remaining blockers
+## 6. Resolution status (16 December 2026)
 
-- Hostless must deploy the updated allowlist before mark price / exchangeInfo /
-  ticker-24hr become available live. This requires separate BOS approval.
-- The Supabase Edge Function environment could not be invoked directly here
-  (no credentials in this workspace). Its URL construction and fail-closed
-  config are tested, and Deno type-check runs in CI, but live Quant Agent
-  execution through the configured base remains to be verified after deploy.
-- `data.binance.vision` contains official historical USDM kline archives and is
-  reachable, but it does not provide live mark price, exchangeInfo or order
-  book; it is not used as a substitute for the live feed.
+- BOS deployed the updated Hostless allowlist. Direct read-only probes now return
+  HTTP 200 for `klines`, `premiumIndex`, `exchangeInfo`, `ticker/24hr` and
+  `ticker/price` (bookTicker/depth remain valid with their own bounded limits).
+- GitHub Actions run [`49520714620`](https://github.com/rohman35819/radar-ai-v2/actions/runs/49520714620) executed BF-01…BF-08 **8/8 PASS** from the runner with `LIVE_PROBE_ALL_ENDPOINTS=1`, covering real klines, mark price, symbol filters, tickers, retry/replay and rejection cases. The base URL came from a PR-body marker; no URL/secret is stored in source.
+- Re-verified on the latest code after the bridge release: run [`49869785404`](https://github.com/rohman35819/radar-ai-v2/actions/runs/49869785404), again **8/8 PASS** (BF-01…BF-08) from the GitHub runner. Evidence PR #440 merged to `develop` as `65486fd4bf8521ed494c9b03fab9454aff368859`; exact-head tests `49869785259` and security `49869785334` SUCCESS.
+- `nexus-quant-agent` was deployed from pinned `main` `527e36db` (v2.4.0): run `49605079200` reported `status=ACTIVE`, `verify_jwt=true`, `updated_at=1797356410066`, metadata changed; idempotent re-run `49605671654` confirmed no drift.
+- Selective release into `main`: PR #427 (`527e36db`, tag `v2.4.0`) and final bridge PR #438 (`55d2af78`). Exact-head and post-merge CI passed.
+- The public Futures path is therefore verified from the deployed RADAR AI V2 environment and from a non-local GitHub runner. `data.binance.vision` remains historical-only and is not substituted for the live feed.

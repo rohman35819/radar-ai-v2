@@ -290,59 +290,10 @@
 - Root cause: production `main` lacks bridge migrations (only 1 vs 56 on develop), `nexus_enqueue_due_ict_quant_tasks`, `nexus_record_ict_quant_decision`, and runtime/Quant Agent on main do not call the bridge; Risk Engine is only wired in the disposable driver. Deploying Quant Agent alone cannot close the chain.
 - Work on `fix/ict-quant-risk-ledger-closure-20261216`: additive 0023 ledger hardening (virtual size cap/consistency, provenance, as_of freshness, formula+market gates, explicit reason codes), real public W1 ICT SIGNAL_READY fixture with checksum, labelled Quant fixture proof on disposable PostgreSQL: ACCEPTED persisted with size, replay idempotent, 7 negative reason codes, no duplicate, 8 audit events. npm test 821/821, TS clean. PR #434 MERGED develop `af09c54f`; exact-head tests 49706773072 + security 49706773237 and post-merge tests 49707038072 + security 49707038099 green; CI log shows ICT_RISK_LEDGER_PROOF PASS. GitHub issue comment blocked by token (addComment 403); recorded in master context. Manifest/audit/rollback/runbook added: real migration hashes 0021 ab9c3f0f…, 0022 0114d607…, 0023 9dcb6ce2…; clean disposable PG 67 migrations → proof → rollback → 0021 smoke → reapply → proof all PASS. Production runbook BOS-gated, not executed. Independent QA (separate session) verdict PASS; four low findings fixed (CI label, rollback wired into CI, source token aligned, test count corrected). Selective bridge release PR #438 MERGED to main `55d2af78` from head `48dc11e7`; exact-head proof 49855037540 (30 migrations, 2× proof PASS, npm 300/298 pass), tests/security green; post-merge main tests 49855326019/security 49855325920 green. Issue comment still 403 addComment; draft at docs/quant/issue-373-comment-20261216.md. Production migration/deploy and record verification still pending; Hambatan 1 OPEN. No threshold/control/order/withdraw change; Rp0.
 
-## 15. Paper Trading Engine continuation — 16 Dec 2026
-- BOS requested completion of Paper Trading Engine (Issue #315; audit #405). Work is tracked in draft PR #433: https://github.com/rohman35819/radar-ai-v2/pull/433.
-- PR #433 hardens ICT→Quant provenance/safety/direction gates, fee+slippage-inclusive risk sizing, SQL task/lease/fencing admission, server-derived staged exit values, TP ordering/target crossing, and final-event replay. Exact-head CI #5453 (run 49620792561) passed: npm 820/820 (2 skipped), Quant 9/9, Rust, strict TS, Deno, Python 60, disposable PostgreSQL migration + staged-exit smoke.
-- Production read-only state: no paper_mvp tables or migration 20261211_0011; no paper.cycle/paper.monitor tasks; only Division 04 Quant approved with paper_trade=false; runtime controls remain Stage 1, worker enabled, unpaused, Kill Switch OFF, concurrency 1, budget USD 0. Deployed worker v23 has an opt-in dormant paper.cycle branch using the older atomic RPC; it is not activated and production queue does not admit it.
-- PR #433 is not the complete engine. Remaining: canonical Edge worker adapter to the staged SQL RPC, persistent virtual cash/equity + entry/exit fills/fees/PnL ledger, independently fenced paper.monitor task for ongoing TP/SL, worker fault/restart tests, independent Divisi 01/05 reviews, and separate BOS approval for production migration/deploy/queue/capability changes.
-- Safety invariant: execute_trade=false, withdraw=false, LIVE OFF, autonomy_stage=1, daily_budget_usd=0. No Binance/Testnet orders or paid resources.
-- NEXT: finish worker + account/fill + monitor vertical slice on develop, then exact-head CI and Divisi 01/05 review. Do not activate production while any of these gates are open.
+## 16 Dec 2026 — Hambatan 2 (public Futures access) verified
+- Root cause: *.binance.com egress timeout; fixed via env-configured allowlisted Hostless proxy + Rust client + Edge helper. Released to main (PR #427 v2.4.0, #438) and deployed by BOS at 527e36db. Live endpoints all HTTP 200. GitHub runner live probes 49520714620 and 49869785404: BF-01…BF-08 8/8 PASS each. Quant Agent deploy 49605079200 ACTIVE/verify_jwt=true, idempotent 49605671654. Evidence PR #440 merge 65486fd4. Independent QA PASS 10/10 criteria; two doc inaccuracies corrected. Hambatan 2 CLOSED. Administrative closure: PR #442 merge 38e29a43 (head 7fe8e269), exact-head/post-merge CI green; QA reviewer ses_d7fee4b44ffeJzVYChtBQzFhd0 PASS 10/10 recorded in docs/quant/binance-futures-independent-qa-20261216.md; issue #287 closure comment drafted (403 addComment => not published). Residual non-blocking: no direct live Edge invocation record, Edge per-message freshness not enforced (Rust is), pre-existing public host constant in dashboard proxy. No order/withdraw/live/threshold/control change; Rp0. Count per BOS baseline 14→13.
 
-
-## 283. PAPER TRADING ENGINE — PROPOSAL WORKER + PERSISTENT ACCOUNT + MONITOR (16 DEC 2026)
-
-### Current implementation candidate
-- Draft PR #433: https://github.com/rohman35819/radar-ai-v2/pull/433
-- Branch: `fix/paper-activation-gates-20261216`; exact code head validated in CI run #5535: `9d5354f1bcf374baea1416c90a9770efa965f11e`.
-- Quant paper enqueue now requires a persisted `ACCEPTED` ICT–Quant decision and a successfully finalized source `quant.analyze` task. Generic `SIGNAL_CONFIRMED` snapshots cannot bypass the proposal ledger.
-- Dedicated Division 04 `Paper Trading Agent` is seeded as `proposed` only. It is distinct from the Quant research agent, which remains `paper_trade=false`.
-- Paper Agent approval/claim requires `read_public_market=true`, `paper_trade=true`, `execute_trade=false`, `withdraw=false`, and `read_private_account=false`.
-- Worker entry uses proposal normalization + cost-inclusive sizing, then configured/allowlisted Binance USD-M public mark/book/depth source. It rejects price drift >0.5%, spread >20 bps, and insufficient depth; it does not use private account endpoints or exchange order endpoints.
-- New SQL migration `20261216_0024_paper_mvp_worker_account_monitor.sql` adds append-only entry/exit fills, margin movements, fee/slippage/PnL ledger, account-state reconciliation (cash, open margin/notional, realised/unrealised PnL, marked equity), independently fenced `paper.monitor` task scheduling, and partial TP1/TP2/TP3/SL evaluation.
-- Entry and exit paths are idempotent under task replay. Raw open-plan and raw exit mutation RPCs are revoked from service_role; only fenced wrappers are exposed.
-- Two activation gates: DB `runtime_controls.paper_worker_enabled` is added with default `false`; Edge `NEXUS_PAPER_WORKER_ENABLED` is also default false. Agent Runtime passes its explicit Edge flag to the three-argument claim RPC. Legacy two-argument claim callers pass false and cannot claim paper tasks. Paper claim additionally requires DB flag true and an approved Paper Agent.
-- Existing Division 01–08 orchestration task admission is preserved in the replacement claim function.
-
-### Validation evidence
-- Exact-head CI run #5535 SUCCESS.
-- Node tests: 822 total, 820 passed, 0 failed, 2 skipped.
-- Quant proposal contract: 9/9 passed.
-- Rust Binance client: 11 passed, 0 failed, 2 skipped.
-- Strict TypeScript and canonical NEXUS Edge Deno checks passed.
-- Disposable PostgreSQL applied migration 0024 and passed the worker/account/monitor smoke, including default-off DB gate, proposed-agent non-claim, explicit worker opt-in, entry fill, entry replay, stale lease rejection, Kill Switch rejection, partial TP1, margin release, fee/slippage/PnL reconciliation, marked equity, monitor reschedule/replay, RLS and preservation of division task types.
-- Gitleaks and Trivy security scans passed (run #2208).
-- No production migration/deploy was made by this work.
-
-### Production read-only verification — 16 Dec
-- Production has no `paper_mvp_*` tables and migration 0024 is not applied.
-- Only Division 04 Quant Trading Agent is approved; its `paper_trade=false`, `execute_trade=false`, `withdraw=false`.
-- No `paper.cycle` or `paper.monitor` production tasks.
-- Runtime controls remain worker_enabled=true, paused=false, kill_switch=false, autonomy_stage=1, max_concurrency=1, daily_budget_usd=0. No runtime control was changed.
-- No Paper Agent approval, paper DB flag, Edge env flag, Edge deployment, virtual fill, exchange/Testnet order, private-account read, withdrawal, paid service or spend.
-
-### Still required before #315/#405 can be closed
-1. Independent Divisi 01 Security review of RPC boundaries, RLS, claim fencing, dual activation gates and public-data-only access.
-2. Independent Divisi 05 QA/accounting review of cash/margin/PnL reconciliation, staged exits, fee/slippage and replay semantics.
-3. Worker-level fault-injection/E2E for process restart, DB outage, lease expiry, paused/Kill Switch mid-cycle and monitor continuity; SQL replay smoke is not a substitute for full deployed-worker E2E.
-4. Dashboard/NEXUS read integration for the new `paper_mvp` account/fill state.
-5. After reviews and BOS approval: apply production migration, deploy Agent Runtime, approve the Paper Agent, then enable both DB and Edge flags together. LIVE and withdrawals remain disabled.
-
-### Next task
-Request Divisi 01/05 review on PR #433 and complete worker-level fault/restart tests. Keep PR draft and production unchanged until both reviews and explicit BOS activation approval are recorded.
-
-## 16 Dec 2026 — Paper Trading P0 reconciliation
-- PR #433 reconciled to current develop via merge commit `b2260b696967ccd92a5916d1fffd93825b5f2bad` (develop `e2508e7c383810152ac1c7db9fef8a109e6955c5`; 0 behind).
-- Resolved migration version collision: ICT risk ledger is 0023; Paper worker/account/monitor is 0024. CI sequence now tests ICT 0023 before Paper 0024.
-- Exact-head Actions test #5570 and security #2222 passed. Code/CI only; production Paper Trading remains inactive.
-- Still open: independent Divisi 01/05 reviews, DB-backed Edge worker restart/fault E2E, owner-authenticated dashboard/NEXUS read-only integration. Quant page still labels the current paper view as in-memory. Paper account RPC is service_role-only and singleton/global, so must not be surfaced to arbitrary anonymous sessions.
-- Production unchanged: no migration/deploy/agent approval/flags/fills. LIVE/order/withdraw OFF; Stage 1, Kill Switch unchanged; budget USD 0. Separate BOS approval required after reviews.
+## 18 Dec 2026 — Paper Trading engine BLOCKED (one-task scope)
+- Engine components and tests complete (52 `paper-*` tests); no code/threshold/control change. BLOCKED only because no genuine Quant SIGNAL_READY exists at unchanged 0.65/0.60 gates: fresh 8-combo scan 0 candidates, 10×7 broad scan 0, official BTC/ETH/SOL 1h Jan-2025 archive 0. No fake signal, no fixture claimed as real. Added fail-closed readiness proof script + test + CI step; details docs/paper-trading-blocker-20261218.md. No production deploy/migration/order/withdrawal. Found real integration bug: Edge depth limit=100 rejected by proxy allowlist (max 50) -> HTTP 400; fixed allowlist to include 100 with regression test, no threshold change. Probe with real futures ticker/depth still NO_SIGNAL at unchanged gates. PR #449 MERGED 4624c6dd (depth limit 100 regression); exact-head/post-merge CI green. Status BLOCKED unchanged. Investigation: 25 real-data combos, 0 SIGNAL_READY; only DIRECTION_NOT_CONFIRMED and RISK_FILTER_REJECTED fail (25/25); other gates pass. Cause: strategy consensus gates + market condition, plus separate depth=100 proxy defect already fixed in code. Two BOS-gated plans prepared, not executed. Status BLOCKED, count unchanged. PR #444 MERGED develop 5e8b9116 (head b680e0d0); exact-head tests 50132513640 / security 50132565457 and post-merge 50133095366 / 50133095251 green; CI asserts NO_REAL_SIGNAL_FIXTURE. QA independent ses_d7a9d8d47ffeD8K9rmj0seNeWT final verdict PASS, status BLOCKED tetap jujur (tak ada sinyal Quant asli pada gate 0.65/0.60). Perbaikan QA: PR #446 merge 6261cae2, PR #447 merge cb83a825; CI hijau. Strategy validation: 200 formulas audited; momentum vs mean-reversion cancel, risk filters centre 0.35-0.39 < 0.60. Four composite methods: 0 real signals, 0 trades; hypothetical risk-off 3 trades is not acceptable. Proposal for BOS OOS research only; no production change. Count unchanged.
+Full USDM universe (517 eligible, public maxLeverage 20) and fail-closed leverage accounting prepared (PR #454); durable Paper Trading learning tables + NEXUS read access added additively (PR #455), disposable PG smoke and 5 contract tests PASS. No signal exists at 0.65/0.60; production migration/deploy BOS-gated. NEXUS report includes by_strategy and real owner scoping; drawdown and leverage-rule QA findings fixed. Final develop 3a53d4d7; QA re-verification blocked by provider free limit (not PASS). Status BLOCKED, Rp0.
+PR #433 worker integration updated on develop with both migration smoke chains; no duplicate ledger; production still OFF. Status BLOCKED, Rp0.
