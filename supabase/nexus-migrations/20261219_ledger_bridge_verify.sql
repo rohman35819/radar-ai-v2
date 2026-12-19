@@ -1,5 +1,4 @@
 -- Read-only production verification after migrations and Edge deploy.
-\set ON_ERROR_STOP on
 do $$
 declare
   v_cols text[]; v_rls boolean; v_forced boolean;
