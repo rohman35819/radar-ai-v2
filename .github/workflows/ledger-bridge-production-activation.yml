@@ -96,7 +96,7 @@ jobs:
           aacc5d65206f9a50150ef94a43d2e8d796459c5472ae95d8c830b54687995291  supabase/nexus-migrations/20261219_ledger_bridge_apply_gate.sql
           394c43a8efb9e637a9e856a09e633918137f6ebd80ace6c80faf9f92b245d4aa  supabase/nexus-migrations/20261219_ledger_bridge_verify.sql
           f6fdb941ef6d589008a4a97a51a7ed0ba455c708e85500b1aa10e2cdd526aa99  supabase/nexus-migrations/20261219_ledger_bridge_verify_summary.sql
-          efe1d826f412d445e96a748aae836a621ebd95d043c693d719782f7cf91019f9  supabase/nexus-migrations/20261219_ledger_bridge_signals.sql
+          d305f3d88d8c47f54f87166b7ed02002759c10a7e407f49875099b285d39268d  supabase/nexus-migrations/20261219_ledger_bridge_signals.sql
           9a14f77eb1d7aace079138d051b57b405becb7ded43828f9bdfb11c86c74807c  supabase/functions/nexus-agent-runtime/index.ts
           0e33f96c2852603109712ce58484fb87d8dc870585ef3fb149e18c646095ecd6  supabase/functions/nexus-quant-agent/index.ts
           SUMS
