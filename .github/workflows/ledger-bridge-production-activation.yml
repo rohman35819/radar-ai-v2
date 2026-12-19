@@ -1,0 +1,253 @@
+name: Ledger bridge production activation (owner-dispatched)
+
+# Narrowly scoped, BOS-authorized production activation of the already-audited
+# ICT->Quant ledger bridge and its two Edge Functions. It DOES NOT enable the
+# Paper worker/scheduler, trading flags, orders, withdrawals, thresholds,
+# Kill Switch, Autonomy Stage, permissions or secrets. No cost-incurring action.
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'preflight | apply | deploy | verify | rollback'
+        required: true
+        type: choice
+        default: preflight
+        options:
+          - preflight
+          - apply
+          - deploy
+          - verify
+          - rollback
+      expected_sha:
+        description: '40-char develop commit SHA; must equal dispatched commit'
+        required: true
+        type: string
+      confirmation:
+        description: 'Type ACTIVATE_LEDGER_BRIDGE for apply/deploy/rollback'
+        required: false
+        type: string
+      reason:
+        description: 'Bounded audit reason (10-500 chars) for mutating actions'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ledger-bridge-production-activation
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: Owner gate and pinned source integrity
+    runs-on: ubuntu-latest
+    environment: production-activation
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Enforce dispatch ref, exact SHA, confirmation and reason
+        env:
+          ACTION: ${{ inputs.action }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+          REASON: ${{ inputs.reason }}
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$REF" != "refs/heads/develop" ]; then echo "Must dispatch from develop"; exit 1; fi
+          if ! printf '%s' "$EXPECTED_SHA" | grep -Eq '^[0-9a-f]{40}$'; then echo "expected_sha must be 40 hex chars"; exit 1; fi
+          if [ "$EXPECTED_SHA" != "$SHA" ] || [ "$(git rev-parse HEAD)" != "$SHA" ]; then echo "SHA mismatch"; exit 1; fi
+          case "$ACTION" in
+            preflight|verify) ;;
+            apply|deploy|rollback)
+              if [ "$CONFIRMATION" != "ACTIVATE_LEDGER_BRIDGE" ]; then echo "Missing explicit confirmation"; exit 1; fi
+              if [ ${#REASON} -lt 10 ] || [ ${#REASON} -gt 500 ]; then echo "Reason must be 10-500 chars"; exit 1; fi
+              ;;
+            *) echo "Unsupported action"; exit 1 ;;
+          esac
+          echo "Owner gate passed: action=$ACTION sha=$SHA"
+
+      - name: Verify pinned migration and Edge source checksums
+        run: |
+          set -euo pipefail
+          cat <<'SUMS' | sha256sum --check --strict
+          ab9c3f0f3d7441512b85f7e037999f1c18dc1b3bbe10f1787d6c4dc24a61c770  supabase/nexus-migrations/20261209_0021_nexus_ict_quant_proposal_ledger.sql
+          0114d607bc80cdbc225d2ca7dac9b13829e5da55afdc7c19c806ab1e31ce3aa4  supabase/nexus-migrations/20261214_0022_quant_w1_enqueue.sql
+          9dcb6ce2432ba9054b240281d9dd327639f88c8540532e6f56efe6991995c56a  supabase/nexus-migrations/20261216_0023_ict_quant_risk_ledger.sql
+          92db6e1826075cafcc95011265b57309315f6863d21a90add9686e9b6ddc9c30  supabase/nexus-migrations/20261216_0023_ict_quant_risk_ledger_rollback.sql
+          6e64cbe33f83fe5d5360da20c5a841a7e4696952be96b6a659d2f211c96018f1  supabase/nexus-migrations/20261219_ledger_bridge_preflight.sql
+          e122b503033e46f9095b0aa569eae49ee30779679821d17c2c982e6da852aee6  supabase/nexus-migrations/20261219_ledger_bridge_apply_gate.sql
+          79c5b6307f3c3b8a04a5f3debe44c568f73bfacc87039cf09938801c497de01f  supabase/nexus-migrations/20261219_ledger_bridge_verify.sql
+          9a14f77eb1d7aace079138d051b57b405becb7ded43828f9bdfb11c86c74807c  supabase/functions/nexus-agent-runtime/index.ts
+          0e33f96c2852603109712ce58484fb87d8dc870585ef3fb149e18c646095ecd6  supabase/functions/nexus-quant-agent/index.ts
+          SUMS
+
+      - name: Assert Edge sources have no execution or withdrawal path
+        run: |
+          set -euo pipefail
+          if grep -R -iE 'placeOrder|createOrder|withdraw\(' supabase/functions/nexus-agent-runtime supabase/functions/nexus-quant-agent; then
+            echo "order/withdrawal path present"; exit 1
+          fi
+          if grep -R -E 'fapi\.binance\.com' supabase/functions/nexus-agent-runtime supabase/functions/nexus-quant-agent; then
+            echo "hardcoded exchange host present"; exit 1
+          fi
+          echo "Edge source safety assertions passed"
+
+      - name: Require production credentials (values redacted)
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          set -euo pipefail
+          for v in DB_URL TOKEN REF; do [ -n "${!v}" ] || { echo "missing secret for $v"; exit 1; }; done
+          echo "Production credentials present (values redacted)"
+
+  preflight:
+    name: Read-only production preflight
+    needs: gate
+    if: ${{ inputs.action == 'preflight' }}
+    runs-on: ubuntu-latest
+    environment: production-activation
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install PostgreSQL client
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client >/dev/null
+      - name: Run preflight
+        env:
+          PGURL: ${{ secrets.SUPABASE_DB_URL }}
+        run: psql "$PGURL" -X -v ON_ERROR_STOP=1 -f supabase/nexus-migrations/20261219_ledger_bridge_preflight.sql
+
+  apply:
+    name: Apply audited ledger migrations
+    needs: gate
+    if: ${{ inputs.action == 'apply' }}
+    runs-on: ubuntu-latest
+    environment: production-activation
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install PostgreSQL client
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client >/dev/null
+      - name: Preflight and apply gate
+        env:
+          PGURL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$PGURL" -X -v ON_ERROR_STOP=1 -f supabase/nexus-migrations/20261219_ledger_bridge_preflight.sql
+          psql "$PGURL" -X -v ON_ERROR_STOP=1 -f supabase/nexus-migrations/20261219_ledger_bridge_apply_gate.sql
+      - name: Record pre-change invariants
+        env:
+          PGURL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$PGURL" -X -At -c 'select * from nexus.runtime_controls' > "$RUNNER_TEMP/controls-before.txt"
+          echo "controls_before_sha256=$(sha256sum "$RUNNER_TEMP/controls-before.txt" | awk '{print $1}')" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Apply 0021 -> 0022 -> 0023 in pinned order
+        env:
+          PGURL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          for f in \
+            supabase/nexus-migrations/20261209_0021_nexus_ict_quant_proposal_ledger.sql \
+            supabase/nexus-migrations/20261214_0022_quant_w1_enqueue.sql \
+            supabase/nexus-migrations/20261216_0023_ict_quant_risk_ledger.sql; do
+            echo "Applying $f" | tee -a "$GITHUB_STEP_SUMMARY"
+            psql "$PGURL" -X -q -v ON_ERROR_STOP=1 -f "$f"
+          done
+      - name: Verify migration result and unchanged controls
+        env:
+          PGURL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$PGURL" -X -v ON_ERROR_STOP=1 -f supabase/nexus-migrations/20261219_ledger_bridge_verify.sql
+          psql "$PGURL" -X -At -c 'select * from nexus.runtime_controls' > "$RUNNER_TEMP/controls-after.txt"
+          diff -u "$RUNNER_TEMP/controls-before.txt" "$RUNNER_TEMP/controls-after.txt"
+          echo "runtime_controls_unchanged=true" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Deploy bridge Edge Functions
+    needs: gate
+    if: ${{ inputs.action == 'deploy' }}
+    runs-on: ubuntu-latest
+    environment: production-activation
+    steps:
+      - uses: actions/checkout@v7
+      - name: Require migrations already applied
+        env:
+          PGURL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client >/dev/null
+          psql "$PGURL" -X -v ON_ERROR_STOP=1 -f supabase/nexus-migrations/20261219_ledger_bridge_verify.sql
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Edge sources
+        run: |
+          deno check --no-lock --config supabase/functions/nexus-agent-runtime/deno.json supabase/functions/nexus-agent-runtime/index.ts
+          deno check --no-lock --config supabase/functions/nexus-quant-agent/deno.json supabase/functions/nexus-quant-agent/index.ts
+      - name: Deploy nexus-agent-runtime and nexus-quant-agent
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          set -euo pipefail
+          rm -f supabase/functions/nexus-agent-runtime/deno.lock supabase/functions/nexus-quant-agent/deno.lock
+          npx --yes supabase@2.59.10 functions deploy nexus-agent-runtime --project-ref "$SUPABASE_PROJECT_REF"
+          npx --yes supabase@2.59.10 functions deploy nexus-quant-agent --project-ref "$SUPABASE_PROJECT_REF"
+      - name: Verify deployed functions via Management API
+        env:
+          TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          set -euo pipefail
+          curl -fsS -H "Authorization: Bearer $TOKEN" \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/functions" -o "$RUNNER_TEMP/functions.json"
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const rows = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/functions.json', 'utf8'));
+          const list = Array.isArray(rows) ? rows : (rows.data ?? []);
+          for (const slug of ['nexus-agent-runtime','nexus-quant-agent']) {
+            const f = list.find((x) => x.slug === slug || x.name === slug);
+            if (!f) throw new Error(slug + ' missing after deploy');
+            if (f.verify_jwt !== true) throw new Error(slug + ' verify_jwt is not true');
+            if (f.status && f.status !== 'ACTIVE') throw new Error(slug + ' not ACTIVE');
+            console.log(slug + ' status=' + (f.status ?? 'unknown') + ' verify_jwt=' + f.verify_jwt
+              + ' updated_at=' + (f.updated_at ?? 'n/a') + ' version_id=' + (f.version_id ?? 'n/a'));
+          }
+          NODE
+
+  verify:
+    name: Read-only production verification
+    needs: gate
+    if: ${{ inputs.action == 'verify' }}
+    runs-on: ubuntu-latest
+    environment: production-activation
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install PostgreSQL client
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client >/dev/null
+      - name: Run verification
+        env:
+          PGURL: ${{ secrets.SUPABASE_DB_URL }}
+        run: psql "$PGURL" -X -v ON_ERROR_STOP=1 -f supabase/nexus-migrations/20261219_ledger_bridge_verify.sql
+
+  rollback:
+    name: Roll back additive 0023 only
+    needs: gate
+    if: ${{ inputs.action == 'rollback' }}
+    runs-on: ubuntu-latest
+    environment: production-activation
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install PostgreSQL client
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client >/dev/null
+      - name: Apply tested 0023 rollback
+        env:
+          PGURL: ${{ secrets.SUPABASE_DB_URL }}
+        run: psql "$PGURL" -X -v ON_ERROR_STOP=1 -f supabase/nexus-migrations/20261216_0023_ict_quant_risk_ledger_rollback.sql
