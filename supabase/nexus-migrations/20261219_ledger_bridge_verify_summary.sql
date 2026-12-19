@@ -16,5 +16,4 @@ select
   (select paused from nexus.runtime_controls limit 1) as paused,
   (select kill_switch from nexus.runtime_controls limit 1) as kill_switch,
   (select autonomy_stage from nexus.runtime_controls limit 1) as autonomy_stage,
-  (select daily_budget_usd from nexus.runtime_controls limit 1) as daily_budget_usd,
-  (select paper_worker_enabled from nexus.runtime_controls limit 1) as paper_worker_enabled;
+  (select daily_budget_usd from nexus.runtime_controls limit 1) as daily_budget_usd;
