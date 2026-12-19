@@ -163,7 +163,7 @@ jobs:
         run: |
           set -euo pipefail
           dbq() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table --file "$1"; }
-          dbq_sql() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output csv -c "$1"; }
+          dbq_sql() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output csv "$1"; }
           dbq supabase/nexus-migrations/20261219_ledger_bridge_preflight.sql
           dbq supabase/nexus-migrations/20261219_ledger_bridge_apply_gate.sql
       - name: Record pre-change invariants
@@ -174,7 +174,7 @@ jobs:
         run: |
           set -euo pipefail
           dbq() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table --file "$1"; }
-          dbq_sql() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output csv -c "$1"; }
+          dbq_sql() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output csv "$1"; }
           dbq_sql 'select * from nexus.runtime_controls' > "$RUNNER_TEMP/controls-before.txt"
           echo "controls_before_sha256=$(sha256sum "$RUNNER_TEMP/controls-before.txt" | awk '{print $1}')" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Apply 0021 -> 0022 -> 0023 in pinned order
@@ -185,7 +185,7 @@ jobs:
         run: |
           set -euo pipefail
           dbq() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table --file "$1"; }
-          dbq_sql() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output csv -c "$1"; }
+          dbq_sql() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output csv "$1"; }
           for f in \
             supabase/nexus-migrations/20261209_0021_nexus_ict_quant_proposal_ledger.sql \
             supabase/nexus-migrations/20261214_0022_quant_w1_enqueue.sql \
@@ -201,7 +201,7 @@ jobs:
         run: |
           set -euo pipefail
           dbq() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table --file "$1"; }
-          dbq_sql() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output csv -c "$1"; }
+          dbq_sql() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output csv "$1"; }
           dbq supabase/nexus-migrations/20261219_ledger_bridge_verify.sql
           dbq_sql 'select * from nexus.runtime_controls' > "$RUNNER_TEMP/controls-after.txt"
           diff -u "$RUNNER_TEMP/controls-before.txt" "$RUNNER_TEMP/controls-after.txt"
@@ -223,7 +223,7 @@ jobs:
         run: |
           set -euo pipefail
           dbq() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table --file "$1"; }
-          dbq_sql() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output csv -c "$1"; }
+          dbq_sql() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output csv "$1"; }
           sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client >/dev/null
           dbq supabase/nexus-migrations/20261219_ledger_bridge_verify.sql
       - uses: denoland/setup-deno@v2
