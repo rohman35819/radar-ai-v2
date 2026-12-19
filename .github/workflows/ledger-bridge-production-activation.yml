@@ -67,15 +67,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = "push" ]; then
             if [ "$REF" != "refs/heads/deploy/ledger-bridge-20261219" ]; then echo "Unexpected deploy ref"; exit 1; fi
             git merge-base --is-ancestor "$PINNED_DEVELOP_SHA" HEAD
-            node - <<'NODE'
-            const fs = require('node:fs');
-            const m = JSON.parse(fs.readFileSync('.github/ledger-bridge-activation.json','utf8'));
-            if (m.confirmation !== 'ACTIVATE_LEDGER_BRIDGE') throw new Error('missing activation marker');
-            if (!m.reason || m.reason.length < 10 || m.reason.length > 500) throw new Error('invalid marker reason');
-            const expected = ['preflight','apply','deploy','verify'];
-            if (JSON.stringify(m.actions) !== JSON.stringify(expected)) throw new Error('unexpected marker actions');
-            console.log('marker confirmation and actions verified');
-            NODE
+            node -e "const fs=require('node:fs');const m=JSON.parse(fs.readFileSync('.github/ledger-bridge-activation.json','utf8'));if(m.confirmation!=='ACTIVATE_LEDGER_BRIDGE')throw Error('missing activation marker');if(!m.reason||m.reason.length<10||m.reason.length>500)throw Error('invalid marker reason');if(JSON.stringify(m.actions)!==JSON.stringify(['preflight','apply','deploy','verify']))throw Error('unexpected marker actions');console.log('marker confirmation and actions verified');"
             echo "Owner gate passed (push): sha=$SHA pinned=$PINNED_DEVELOP_SHA"
           else
             if [ "$REF" != "refs/heads/develop" ]; then echo "Must dispatch from develop"; exit 1; fi
