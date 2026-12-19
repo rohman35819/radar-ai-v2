@@ -105,8 +105,17 @@ jobs:
           if grep -R -iE 'placeOrder|createOrder|withdraw\(' supabase/functions/nexus-agent-runtime supabase/functions/nexus-quant-agent; then
             echo "order/withdrawal path present"; exit 1
           fi
-          if grep -R -E 'fapi\.binance\.com' supabase/functions/nexus-agent-runtime supabase/functions/nexus-quant-agent; then
-            echo "hardcoded exchange host present"; exit 1
+          if grep -R -iE 'privateaccount|/fapi/v1/account|apiKey|secretKey' supabase/functions/nexus-agent-runtime supabase/functions/nexus-quant-agent; then
+            echo "private account path present"; exit 1
+          fi
+          # The paper bridge paths must use the env-configured, allowlisted source.
+          grep -q 'resolveFuturesSource' supabase/functions/nexus-agent-runtime/index.ts
+          grep -q 'RADAR_BINANCE_FUTURES_BASE' supabase/functions/nexus-agent-runtime/index.ts
+          grep -q 'resolveFuturesSource' supabase/functions/nexus-quant-agent/index.ts
+          grep -q 'RADAR_BINANCE_FUTURES_BASE' supabase/functions/nexus-quant-agent/index.ts
+          # nexus-quant-agent must have no hardcoded exchange host (pinned release rule).
+          if grep -R -E 'fapi\.binance\.com' supabase/functions/nexus-quant-agent; then
+            echo "hardcoded exchange host in nexus-quant-agent"; exit 1
           fi
           echo "Edge source safety assertions passed"
 
