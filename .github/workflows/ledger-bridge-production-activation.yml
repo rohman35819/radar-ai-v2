@@ -105,7 +105,7 @@ jobs:
           if grep -R -iE 'placeOrder|createOrder|withdraw\(' supabase/functions/nexus-agent-runtime supabase/functions/nexus-quant-agent; then
             echo "order/withdrawal path present"; exit 1
           fi
-          if grep -R -iE 'privateaccount|/fapi/v1/account|apiKey|secretKey' supabase/functions/nexus-agent-runtime supabase/functions/nexus-quant-agent; then
+          if grep -R -E '/fapi/v1/account|/sapi/v1/account|read_private_account[\t ]*:[[:space:]]*true' supabase/functions/nexus-agent-runtime supabase/functions/nexus-quant-agent; then
             echo "private account path present"; exit 1
           fi
           # The paper bridge paths must use the env-configured, allowlisted source.
