@@ -291,7 +291,6 @@ jobs:
           dbq() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table --file "$1"; }
           dbq supabase/nexus-migrations/20261219_ledger_bridge_verify.sql
           dbq supabase/nexus-migrations/20261219_ledger_bridge_verify_summary.sql
-          efe1d826f412d445e96a748aae836a621ebd95d043c693d719782f7cf91019f9  supabase/nexus-migrations/20261219_ledger_bridge_signals.sql
           dbq supabase/nexus-migrations/20261219_ledger_bridge_signals.sql
 
   rollback:
