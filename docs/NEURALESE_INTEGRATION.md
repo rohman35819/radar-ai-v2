@@ -5,7 +5,7 @@ Status: codec and validator implemented on the feature branch; no agent runtime 
 ## Import
 
 ```js
-const { createMessage, encode, decode } = require('../lib/neurales');
+import { createMessage, encode, decode } from '../lib/neurales/index.mjs';
 const request = createMessage({
   id: crypto.randomUUID(),
   src: 'nexus',
