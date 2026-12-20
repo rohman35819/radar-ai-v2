@@ -49,7 +49,7 @@ begin
    or p_envelope->>'op'<>'TASK.SUBMIT' then
   raise exception 'NEURALESE_ROUTE_OR_OPERATION_REJECTED' using errcode='22023';
  end if;
- if (p_envelope->>'ts') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{1,3})?Z
+ if (p_envelope->>'ts') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{1,3})?Z$' then
   raise exception 'NEURALESE_INVALID_TIMESTAMP' using errcode='22023';
  end if;
  begin
