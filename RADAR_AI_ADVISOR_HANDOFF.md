@@ -598,3 +598,12 @@ Request Divisi 01/05 review on PR #433 and complete worker-level fault/restart t
 - Remaining: independent Divisi 01 security review, independent Divisi 05 accounting/QA review, DB-backed Edge worker restart/fault E2E, and owner-authenticated dashboard/NEXUS read-only integration. Existing `test/paper-worker-fault-injection.test.js` validates the local durable runner, not the deployed SQL worker path.
 - UI inspection found Quant page still describes in-memory Paper Engine. Paper account RPC is service_role-only and account row is a global singleton; do not expose it through anonymous/general NEXUS session without BOS-only authorization.
 - Production remains unchanged: migration 0024 absent, Paper Agent unapproved, DB/Edge flags OFF, no paper fills; LIVE/order/withdraw OFF, Stage 1, Kill Switch untouched, budget USD 0. Separate BOS approval is required after reviews before production migration/deploy/enablement.
+
+
+## 12. NEURALESE codec pilot checkpoint — 21 December 2026
+
+- BOS approved NEURALESE N1 as the interim target for internal machine-to-machine messages; Indonesian remains the BOS-facing interface.
+- Clean integration branch `feat/neurales-codec-pilot` is based on current develop. It contains a zero-dependency Node.js codec/validator at `lib/neurales/index.js`, tests at `test/neurales-protocol.test.js`, and protocol/integration docs.
+- Implemented compact JSON encode/decode, strict envelope and operation validation, bounded payload, UTC timestamp, TTL/sequence validation, and optional checks against independently authenticated transport identity and expected destination.
+- Not wired to NEXUS, registered agents, queue, scheduler, or workers. No automatic cross-agent communication is active. Tests authored but not executed in this remote-edit session; exact-head CI is required.
+- Next: exact-head CI/review; then one read-only NEXUS → Quant Agent pilot on existing authenticated transport, with no DB migration, production deployment, trading, or autonomy changes.
