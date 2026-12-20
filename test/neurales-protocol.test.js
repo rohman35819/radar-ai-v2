@@ -38,7 +38,8 @@ test('createMessage supplies protocol version, correlation and empty body defaul
 });
 
 test('rejects unsupported versions, missing fields, unknown keys and operations', () => {
-  code('UNSUPPORTED_VERSION', () => validateEnvelope(sample({ v: 'N2' })));
+  const wrongVersion = sample(); wrongVersion.v = 'N2';
+  code('UNSUPPORTED_VERSION', () => validateEnvelope(wrongVersion));
   const missing = sample(); delete missing.cid;
   code('MISSING_FIELD', () => validateEnvelope(missing));
   code('UNKNOWN_FIELD', () => validateEnvelope({ ...sample(), secret: 'nope' }));
@@ -68,7 +69,7 @@ test('enforces transport identity, destination and TTL without trusting src', ()
   }));
 });
 
-test('rejects invalid TTL, sequence and unsafe authorization fields', () => {
+test('rejects invalid TTL, sequence and empty authorization references', () => {
   code('INVALID_TTL', () => validateEnvelope(sample({ ttl_ms: 0 })));
   code('INVALID_SEQUENCE', () => validateEnvelope(sample({ seq: -1 })));
   code('INVALID_FIELD', () => validateEnvelope(sample({ authz: 'Bearer secret' }).authz = ''));
