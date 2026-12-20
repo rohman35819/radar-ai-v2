@@ -1,0 +1,34 @@
+name: Persist Quant strategy research evaluations (idempotent)
+on:
+  push:
+    branches: ['deploy/quant-research-persist-20261221']
+permissions:
+  contents: read
+concurrency:
+  group: quant-research-persist
+  cancel-in-progress: false
+jobs:
+  persist:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production-activation
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Verify evidence completeness
+        run: |
+          node -e "const fs=require('node:fs');const e=JSON.parse(fs.readFileSync('docs/quant/quant-strategy-research-evidence.json','utf8'));const ms=Object.keys(e.report||{});if(ms.length<4)throw Error('too few methods');for(const m of ms){for(const s of ['train','oos']){if(!e.report[m][s])throw Error(m+':'+s+' missing');if(!(e.report[m][s].bars>0))throw Error(m+':'+s+' no bars');}}console.log('methods='+ms.length);"
+      - name: Generate persistence SQL
+        run: node scripts/quant-research-sql.mjs
+      - name: Apply to Supabase
+        run: |
+          set -euo pipefail
+          dbq() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table --file "$1"; }
+          dbq_sql() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table "$1"; }
+          dbq docs/quant/quant-research-persist.sql
+          dbq_sql "select count(*) evaluations from nexus.paper_learning_evaluations where provenance_ref like 'quant-research:%'"
