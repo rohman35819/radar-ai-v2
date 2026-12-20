@@ -1,6 +1,6 @@
 # NEURALESE Runtime Integration Guide
 
-Status: first production-backed queue path implemented in the hotfix branch; deployment is pending CI, review and release.
+Status: first production-backed NEXUS → Division 04 Quant queue path deployed; first N1 end-to-end task is not yet observed.
 
 ## Shared import
 
@@ -38,3 +38,11 @@ Never derive `authenticatedSource` from the untrusted message's `src` field. The
 - Only NEXUS `quant.analyze` requests are migrated in this first production pilot. Scheduler-created Quant tasks and all other task/message types retain their existing contracts.
 - The NEXUS-to-Division-06 result handoff and broader multi-agent rollout are future phases requiring the corresponding approved agents, runtime wiring, tests and release gates.
 - No database migration is required for this first path. Production activation requires deploying both `nexus-chat` and `nexus-agent-runtime` with the shared codec dependency and then verifying one safe read-only Quant request end to end.
+
+
+## Production deployment record — 21 December 2026 (Jakarta)
+
+- `nexus-agent-runtime` deployed as version 30, `verify_jwt=true`, shared codec included; deployed bundle SHA `bcd2f385757344e22bddafe17dbcb3fb944f0b73a560aec5c7165671a283da6f`.
+- `nexus-chat` deployed as version 36, `verify_jwt=true`, shared codec included; deployed bundle SHA `8e02d8acc990a4486a8ffa58de80ab7bd2655a023b84d775ca50cd7347f72a08`.
+- Worker deployed first, then NEXUS producer. No database migration, permission grant, secret change, scheduler change, agent promotion, Kill Switch change, autonomy-stage change or trading action was performed.
+- Post-deploy logs show a version-30 worker POST returned HTTP 200 and one legacy Quant task was updated. Production query observed zero N1 Quant tasks and one legacy Quant task in the post-deploy window; no post-deploy NEXUS chat invocation was observed. Therefore deployment is verified, legacy worker compatibility is observed, but the N1 request path has not yet been exercised end to end by an authenticated NEXUS request.
