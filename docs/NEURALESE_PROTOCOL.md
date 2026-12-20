@@ -1,10 +1,18 @@
 # NEURALESE — RADAR AI Agent Communication Protocol
 
-**Status:** Proposed internal protocol v0.1  
+**Status:** BOS-approved interim internal communication standard (architecture decision); runtime adoption pending. Protocol version: v0.1  
 **Scope:** Machine-to-machine messages between NEXUS, registered agents, workers, and services.  
 **Human interface:** Indonesian remains the default language for BOS-facing reports.
 
 ## 1. Purpose and limits
+
+## 0. Architecture decision
+
+BOS has directed that NEURALESE v0.1 be the default target protocol for all internal RADAR AI V2 machine-to-machine communication: NEXUS, registered AI agents, sub-agents, workers, and internal services. Indonesian remains the BOS-facing language; NEXUS is responsible for the human-readable translation boundary. New internal integrations should implement this contract unless a documented compatibility constraint requires an adapter. The protocol is intentionally replaceable through versioned adapters if a demonstrably smaller, faster, safer alternative is validated.
+
+This is an architecture decision, not evidence of runtime rollout. Existing agents/services are not considered NEURALESE-capable until their encoder/decoder, schema validation, authenticated routing, and integration tests are implemented. No global agent migration, deployment, database permission change, autonomy-stage change, or trading-control change is implied by this decision.
+
+
 
 NEURALESE is RADAR AI's compact, typed message envelope. It is intended to reduce repetitive natural-language framing, make routing and validation deterministic, and provide consistent acknowledgements and error reporting.
 
@@ -83,7 +91,7 @@ Operation authorization must be enforced by the receiving service, not trusted f
 
 ## 8. Adoption plan
 
-- **Phase 0 — Specification:** approve this envelope and operation registry; no runtime changes.
+- **Phase 0 — Decision/specification:** BOS-approved interim standard; this document records the contract. No runtime changes are implied.
 - **Phase 1 — Library and tests:** implement encoder, decoder, schema validation, size limits, version handling, and golden tests in the shared agent-platform package.
 - **Phase 2 — One-way pilot:** NEXUS sends a read-only status request to one registered agent; compare correctness, payload size, and latency against the existing path.
 - **Phase 3 — Queue integration:** adopt for task submit/ack/progress/result with idempotency and audit verification.
@@ -100,4 +108,4 @@ NEURALESE is considered adopted by a component only when its implementation and 
 - no secret leakage;
 - measured payload/latency comparison with the prior protocol.
 
-**Important:** Documentation alone does not mean agents currently communicate using NEURALESE. Runtime adoption must be implemented and tested component by component.
+**Important:** This decision and documentation alone do not mean agents currently communicate using NEURALESE. Runtime adoption must be implemented and tested component by component.
