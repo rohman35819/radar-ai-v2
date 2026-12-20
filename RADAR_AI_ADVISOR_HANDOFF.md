@@ -314,3 +314,12 @@ Snapshot yang diverifikasi pada 22 November 2026:
 - Database now has five current shared docs and six current project-memory records. Old 28 Nov project memories and stale D06/D07 charters/status docs are superseded.
 - Remaining: authenticated BOS fresh-chat/browser E2E. No post-deploy NEXUS chat invocation was seen in edge logs yet. Do not claim user-visible closure until BOS opens a brand-new chat and confirms it knows the project from a generic opener. If it fails, inspect v32 logs and provider response.
 - Safety: Rp0; no secrets or paid services; only Division 04 approved in live registry; D06/D07 are not registered agents; live orders OFF, withdrawals prohibited; stage 1 is not full offline autonomy.
+
+
+## 12. NEURALESE codec implementation checkpoint — 21 December 2026
+
+- BOS approved NEURALESE N1 as the interim target for internal machine-to-machine messages; Indonesian remains the BOS-facing interface.
+- Feature branch `feat/neurales-agent-protocol` now contains a zero-dependency Node.js codec/validator at `lib/neurales/index.js`, tests at `test/neurales-protocol.test.js`, and integration guidance at `docs/NEURALESE_INTEGRATION.md`.
+- Implemented envelope allowlists, version checks, compact JSON encode/decode, bounded payload, UTC timestamp, TTL/sequence validation, and optional comparison against independently authenticated transport identity and expected destination.
+- Not yet integrated with NEXUS, registered agents, queue, scheduler or worker. No automatic cross-agent communication is active. Tests authored, not executed in this remote-edit session; require exact-head CI.
+- Next: validate exact branch diff/CI; then pilot one read-only NEXUS → Quant Agent message using existing authenticated transport, without DB migration, production deploy, trading, or autonomy changes.
