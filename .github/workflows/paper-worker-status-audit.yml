@@ -1,0 +1,30 @@
+name: Paper worker status audit (read-only)
+on:
+  push:
+    branches: ['audit/paper-worker-status-20261220']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    environment: production-activation
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Read-only production status
+        run: |
+          set -euo pipefail
+          dbq() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table --file "$1"; }
+          dbq_sql() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table "$1"; }
+          echo '=== controls and agents ==='
+          dbq_sql "select (select paper_worker_enabled from nexus.runtime_controls limit 1) paper_worker_enabled, (select status from nexus.agents where name='Paper Trading Agent' limit 1) paper_agent_status, (select count(*) from nexus.quant_ict_quant_decisions) decisions"
+          echo '=== task groups ==='
+          dbq_sql "select task_type, status, count(*) n from nexus.tasks group by task_type,status order by task_type,status"
+          echo '=== recent tasks ==='
+          dbq_sql "select id, task_type, status, attempt_count, available_at, deadline_at, assigned_agent_id from nexus.tasks order by created_at desc limit 20"
+          echo '=== decisions ==='
+          dbq_sql "select decision_status, count(*) n from nexus.quant_ict_quant_decisions group by decision_status"
+          echo '=== cron ==='
+          dbq_sql "select jobid, schedule, command from cron.job order by jobid" || echo 'cron.job unavailable'
