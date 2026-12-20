@@ -1,0 +1,425 @@
+{
+  "version": 1,
+  "created_at": "2026-12-20T18:08:45.070Z",
+  "updated_at": "2026-12-20T18:13:29.606Z",
+  "timeframe": "H1",
+  "thresholds": {
+    "composite": 0.65,
+    "risk": 0.6
+  },
+  "engine_version": "quant-engine-checkpoint-20261221",
+  "universe_size": 517,
+  "batch_size": 25,
+  "batches": [],
+  "terminal": {
+    "0GUSDT": {
+      "batch_id": "h1-2026-12-20T18-08-46-853Z-25",
+      "symbol": "0GUSDT",
+      "timeframe": "H1",
+      "terminal_status": "ERROR",
+      "signal_state": "EVIDENCE_FAILED",
+      "composite_alpha_score": null,
+      "risk_filter_strength": null,
+      "blockers": [],
+      "reason_codes": [],
+      "gates": {},
+      "market_context": {},
+      "closed_at": null,
+      "evaluated_at": "2026-12-20T18:08:47.475Z",
+      "duration_ms": 621,
+      "error_code": "Command failed: curl -sS --fail --max-time 20 https://radar-ai-v2.hostless.app/api/quant/binance?path=%2Ffapi%2Fv1%2Fdepth&symbol=0GUSDT&limit=100\ncurl: (22) The requested URL returned error: 400\n",
+      "engine_version": "quant-engine-checkpoint-20261221",
+      "thresholds": {
+        "composite": 0.65,
+        "risk": 0.6
+      }
+    },
+    "1000000MOGUSDT": {
+      "batch_id": "h1-2026-12-20T18-08-46-853Z-25",
+      "symbol": "1000000MOGUSDT",
+      "timeframe": "H1",
+      "terminal_status": "REJECTED",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": -0.2868443238584394,
+      "risk_filter_strength": 0.5032558902516904,
+      "blockers": [
+        "MARKET_DATA_STALE",
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED",
+        "ORDERBOOK_LIQUIDITY_REJECTED"
+      ],
+      "reason_codes": [],
+      "gates": {
+        "MARKET_DATA_STALE": false,
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false,
+        "ORDERBOOK_LIQUIDITY_REJECTED": false
+      },
+      "market_context": {
+        "price": 0.05531,
+        "closed_at": "2026-12-20T18:59:59.999Z",
+        "data_freshness_ms": -3025212,
+        "tick_size": "0.0000100",
+        "depth_limit": "100",
+        "benchmark": "BTCUSDT",
+        "ticker_time": 1797790108132
+      },
+      "closed_at": "2026-12-20T18:59:59.999Z",
+      "evaluated_at": "2026-12-20T18:09:34.787Z",
+      "duration_ms": 48049,
+      "error_code": null,
+      "engine_version": "quant-engine-checkpoint-20261221",
+      "thresholds": {
+        "composite": 0.65,
+        "risk": 0.6
+      }
+    },
+    "1INCHUSDT": {
+      "batch_id": "h1-2026-12-20T18-08-46-853Z-25",
+      "symbol": "1INCHUSDT",
+      "timeframe": "H1",
+      "terminal_status": "REJECTED",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": -0.08747780421661654,
+      "risk_filter_strength": 0.5065623368276475,
+      "blockers": [
+        "MARKET_DATA_STALE",
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED",
+        "ORDERBOOK_LIQUIDITY_REJECTED"
+      ],
+      "reason_codes": [],
+      "gates": {
+        "MARKET_DATA_STALE": false,
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false,
+        "ORDERBOOK_LIQUIDITY_REJECTED": false
+      },
+      "market_context": {
+        "price": 0.04977,
+        "closed_at": "2026-12-20T18:59:59.999Z",
+        "data_freshness_ms": -3005112,
+        "tick_size": "0.0000100",
+        "depth_limit": "100",
+        "benchmark": "BTCUSDT",
+        "ticker_time": 1797790126476
+      },
+      "closed_at": "2026-12-20T18:59:59.999Z",
+      "evaluated_at": "2026-12-20T18:09:54.887Z",
+      "duration_ms": 67521,
+      "error_code": null,
+      "engine_version": "quant-engine-checkpoint-20261221",
+      "thresholds": {
+        "composite": 0.65,
+        "risk": 0.6
+      }
+    },
+    "1000XECUSDT": {
+      "batch_id": "h1-2026-12-20T18-08-46-853Z-25",
+      "symbol": "1000XECUSDT",
+      "timeframe": "H1",
+      "terminal_status": "REJECTED",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": -0.15266299832286542,
+      "risk_filter_strength": 0.5494343320070477,
+      "blockers": [
+        "MARKET_DATA_STALE",
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "reason_codes": [],
+      "gates": {
+        "MARKET_DATA_STALE": false,
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "market_context": {
+        "price": 0.004496,
+        "closed_at": "2026-12-20T18:59:59.999Z",
+        "data_freshness_ms": -2952592,
+        "tick_size": "0.0000010",
+        "depth_limit": "100",
+        "benchmark": "BTCUSDT",
+        "ticker_time": 1797790107605
+      },
+      "closed_at": "2026-12-20T18:59:59.999Z",
+      "evaluated_at": "2026-12-20T18:10:47.407Z",
+      "duration_ms": 120124,
+      "error_code": null,
+      "engine_version": "quant-engine-checkpoint-20261221",
+      "thresholds": {
+        "composite": 0.65,
+        "risk": 0.6
+      }
+    },
+    "1000PEPEUSDT": {
+      "batch_id": "h1-2026-12-20T18-08-46-853Z-25",
+      "symbol": "1000PEPEUSDT",
+      "timeframe": "H1",
+      "terminal_status": "REJECTED",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": -0.19835547734437373,
+      "risk_filter_strength": 0.5223805676255081,
+      "blockers": [
+        "MARKET_DATA_STALE",
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "reason_codes": [],
+      "gates": {
+        "MARKET_DATA_STALE": false,
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "market_context": {
+        "price": 0.0040506,
+        "closed_at": "2026-12-20T18:59:59.999Z",
+        "data_freshness_ms": -2928968,
+        "tick_size": "0.0000001",
+        "depth_limit": "100",
+        "benchmark": "BTCUSDT",
+        "ticker_time": 1797790129042
+      },
+      "closed_at": "2026-12-20T18:59:59.999Z",
+      "evaluated_at": "2026-12-20T18:11:11.031Z",
+      "duration_ms": 143997,
+      "error_code": null,
+      "engine_version": "quant-engine-checkpoint-20261221",
+      "thresholds": {
+        "composite": 0.65,
+        "risk": 0.6
+      }
+    },
+    "1000RATSUSDT": {
+      "batch_id": "h1-2026-12-20T18-08-46-853Z-25",
+      "symbol": "1000RATSUSDT",
+      "timeframe": "H1",
+      "terminal_status": "REJECTED",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": 0.056941041126270665,
+      "risk_filter_strength": 0.4587578694326117,
+      "blockers": [
+        "MARKET_DATA_STALE",
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "reason_codes": [],
+      "gates": {
+        "MARKET_DATA_STALE": false,
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "market_context": {
+        "price": 0.00948,
+        "closed_at": "2026-12-20T18:59:59.999Z",
+        "data_freshness_ms": -2909597,
+        "tick_size": "0.0000100",
+        "depth_limit": "100",
+        "benchmark": "BTCUSDT",
+        "ticker_time": 1797790129360
+      },
+      "closed_at": "2026-12-20T18:59:59.999Z",
+      "evaluated_at": "2026-12-20T18:11:30.402Z",
+      "duration_ms": 163299,
+      "error_code": null,
+      "engine_version": "quant-engine-checkpoint-20261221",
+      "thresholds": {
+        "composite": 0.65,
+        "risk": 0.6
+      }
+    },
+    "1000SHIBUSDT": {
+      "batch_id": "h1-2026-12-20T18-08-46-853Z-25",
+      "symbol": "1000SHIBUSDT",
+      "timeframe": "H1",
+      "terminal_status": "REJECTED",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": -0.18575135015653207,
+      "risk_filter_strength": 0.5200880853913332,
+      "blockers": [
+        "MARKET_DATA_STALE",
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "reason_codes": [],
+      "gates": {
+        "MARKET_DATA_STALE": false,
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "market_context": {
+        "price": 0.003203,
+        "closed_at": "2026-12-20T18:59:59.999Z",
+        "data_freshness_ms": -2888705,
+        "tick_size": "0.000001",
+        "depth_limit": "100",
+        "benchmark": "BTCUSDT",
+        "ticker_time": 1797790129268
+      },
+      "closed_at": "2026-12-20T18:59:59.999Z",
+      "evaluated_at": "2026-12-20T18:11:51.294Z",
+      "duration_ms": 184101,
+      "error_code": null,
+      "engine_version": "quant-engine-checkpoint-20261221",
+      "thresholds": {
+        "composite": 0.65,
+        "risk": 0.6
+      }
+    },
+    "1000SATSUSDT": {
+      "batch_id": "h1-2026-12-20T18-08-46-853Z-25",
+      "symbol": "1000SATSUSDT",
+      "timeframe": "H1",
+      "terminal_status": "REJECTED",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": -0.25628545217472165,
+      "risk_filter_strength": 0.5268123206465151,
+      "blockers": [
+        "MARKET_DATA_STALE",
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "reason_codes": [],
+      "gates": {
+        "MARKET_DATA_STALE": false,
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "market_context": {
+        "price": 0.00000596,
+        "closed_at": "2026-12-20T18:59:59.999Z",
+        "data_freshness_ms": -2845407,
+        "tick_size": "0.00000001",
+        "depth_limit": "100",
+        "benchmark": "BTCUSDT",
+        "ticker_time": 1797790128449
+      },
+      "closed_at": "2026-12-20T18:59:59.999Z",
+      "evaluated_at": "2026-12-20T18:12:34.592Z",
+      "duration_ms": 227412,
+      "error_code": null,
+      "engine_version": "quant-engine-checkpoint-20261221",
+      "thresholds": {
+        "composite": 0.65,
+        "risk": 0.6
+      }
+    },
+    "1000FLOKIUSDT": {
+      "batch_id": "h1-2026-12-20T18-08-46-853Z-25",
+      "symbol": "1000FLOKIUSDT",
+      "timeframe": "H1",
+      "terminal_status": "REJECTED",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": -0.14096078570158904,
+      "risk_filter_strength": 0.5028970274577843,
+      "blockers": [
+        "MARKET_DATA_STALE",
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "reason_codes": [],
+      "gates": {
+        "MARKET_DATA_STALE": false,
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "market_context": {
+        "price": 0.01593,
+        "closed_at": "2026-12-20T18:59:59.999Z",
+        "data_freshness_ms": -2828763,
+        "tick_size": "0.0000100",
+        "depth_limit": "100",
+        "benchmark": "BTCUSDT",
+        "ticker_time": 1797790123802
+      },
+      "closed_at": "2026-12-20T18:59:59.999Z",
+      "evaluated_at": "2026-12-20T18:12:51.236Z",
+      "duration_ms": 244253,
+      "error_code": null,
+      "engine_version": "quant-engine-checkpoint-20261221",
+      "thresholds": {
+        "composite": 0.65,
+        "risk": 0.6
+      }
+    },
+    "1000LUNCUSDT": {
+      "batch_id": "h1-2026-12-20T18-08-46-853Z-25",
+      "symbol": "1000LUNCUSDT",
+      "timeframe": "H1",
+      "terminal_status": "REJECTED",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": 0.3173530431072265,
+      "risk_filter_strength": 0.463003629422965,
+      "blockers": [
+        "MARKET_DATA_STALE",
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED"
+      ],
+      "reason_codes": [],
+      "gates": {
+        "MARKET_DATA_STALE": false,
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false
+      },
+      "market_context": {
+        "price": 0.03857,
+        "closed_at": "2026-12-20T18:59:59.999Z",
+        "data_freshness_ms": -2810997,
+        "tick_size": "0.0000100",
+        "depth_limit": "100",
+        "benchmark": "BTCUSDT",
+        "ticker_time": 1797790129361
+      },
+      "closed_at": "2026-12-20T18:59:59.999Z",
+      "evaluated_at": "2026-12-20T18:13:09.002Z",
+      "duration_ms": 261958,
+      "error_code": null,
+      "engine_version": "quant-engine-checkpoint-20261221",
+      "thresholds": {
+        "composite": 0.65,
+        "risk": 0.6
+      }
+    },
+    "1000CHEEMSUSDT": {
+      "batch_id": "h1-2026-12-20T18-08-46-853Z-25",
+      "symbol": "1000CHEEMSUSDT",
+      "timeframe": "H1",
+      "terminal_status": "REJECTED",
+      "signal_state": "NO_SIGNAL",
+      "composite_alpha_score": -0.07747334747105945,
+      "risk_filter_strength": 0.47254301289712985,
+      "blockers": [
+        "MARKET_DATA_STALE",
+        "DIRECTION_NOT_CONFIRMED",
+        "RISK_FILTER_REJECTED",
+        "ORDERBOOK_LIQUIDITY_REJECTED"
+      ],
+      "reason_codes": [],
+      "gates": {
+        "MARKET_DATA_STALE": false,
+        "DIRECTION_NOT_CONFIRMED": false,
+        "RISK_FILTER_REJECTED": false,
+        "ORDERBOOK_LIQUIDITY_REJECTED": false
+      },
+      "market_context": {
+        "price": 0.000249,
+        "closed_at": "2026-12-20T18:59:59.999Z",
+        "data_freshness_ms": -2790566,
+        "tick_size": "0.0000001",
+        "depth_limit": "100",
+        "benchmark": "BTCUSDT",
+        "ticker_time": 1797790128269
+      },
+      "closed_at": "2026-12-20T18:59:59.999Z",
+      "evaluated_at": "2026-12-20T18:13:29.433Z",
+      "duration_ms": 282560,
+      "error_code": null,
+      "engine_version": "quant-engine-checkpoint-20261221",
+      "thresholds": {
+        "composite": 0.65,
+        "risk": 0.6
+      }
+    }
+  },
+  "last_batch_id": null
+}

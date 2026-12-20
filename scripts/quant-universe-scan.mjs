@@ -19,7 +19,8 @@ const { buildQuantSignal } = await import(new URL('./supabase/functions/nexus-qu
 const engineVersion = 'quant-engine-checkpoint-20261221';
 const thresholds = { composite: 0.65, risk: 0.6 };
 
-const get = async (endpoint, params = {}, timeout = 20) => {
+const REQ_TIMEOUT = Math.max(5, Math.min(30, Number(process.env.RADAR_SCAN_REQUEST_TIMEOUT || 10)));
+const get = async (endpoint, params = {}, timeout = REQ_TIMEOUT) => {
   const q = new URLSearchParams({ path: endpoint, ...params });
   const { stdout } = await run('curl', ['-sS', '--fail', '--max-time', String(timeout), `${BASE}?${q}`],
     { encoding: 'utf8', maxBuffer: 40 * 1024 * 1024 });
@@ -28,7 +29,7 @@ const get = async (endpoint, params = {}, timeout = 20) => {
 const inventory = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/quant/binance-universe-inventory-20261220.json'), 'utf8'));
 const symbols = inventory.eligible_symbols;
 const rules = Object.fromEntries(inventory.eligible_rules.map((r) => [r.symbol, r]));
-const tf = 'H1', interval = '1h', intervalMs = 3_600_000, DEPTH = '100';
+const tf = 'H1', interval = '1h', intervalMs = 3_600_000, DEPTH = process.env.RADAR_SCAN_DEPTH || '50';
 
 let cp = { version: 1, created_at: new Date().toISOString(), updated_at: null,
   timeframe: tf, thresholds, engine_version: engineVersion, universe_size: symbols.length,
