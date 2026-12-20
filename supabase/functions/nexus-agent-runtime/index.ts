@@ -4,7 +4,7 @@ import { normaliseProposalFile } from "../../../src/paper/proposal-source.mts";
 import { sizeAcceptedDecision } from "../../../src/paper/decision-sizing.mts";
 import { PAPER_MVP_CONFIG } from "../../../src/paper/mvp-config.mts";
 import { executeDivisionTask } from "./division-executors.mjs";
-import { createMessage, decode as decodeNeurales, encode as encodeNeurales } from "../../../lib/neurales/index.mjs";
+import { createMessage, decode as decodeNeurales, encode as encodeNeurales } from "../_shared/neurales/index.mjs";
 import { buildTaskEvaluation } from "./task-evaluation.mjs";
 import { selectUsdmPerpetualUniverse } from "../nexus-quant-agent/universe.js";
 import { detectIctSetup, ICT_TIMEFRAMES, parseBinanceKlines } from "../nexus-quant-agent/ict.js";
