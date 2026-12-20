@@ -58,22 +58,20 @@ jobs:
       TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
     steps:
       - uses: actions/checkout@v7
-      - name: db query helper
-        run: echo "dbq() { npx --yes supabase@3.5.0 db query --remote=\"$PROJECT_REF\" --yes --agent=no --output table --file \"\$1\"; }" >> "$GITHUB_ENV"
       - name: Read-only production preflight
         run: |
           set -euo pipefail
-          source "$GITHUB_ENV"
+          dbq() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table --file "$1"; }
           dbq supabase/nexus-migrations/20261220_paper_worker_preflight.sql
       - name: Apply audited worker migration (fail-closed defaults)
         run: |
           set -euo pipefail
-          source "$GITHUB_ENV"
+          dbq() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table --file "$1"; }
           dbq supabase/nexus-migrations/20261216_0024_paper_mvp_worker_account_monitor.sql
       - name: Enable simulation-only gates and enqueue due Quant tasks
         run: |
           set -euo pipefail
-          source "$GITHUB_ENV"
+          dbq() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table --file "$1"; }
           dbq supabase/nexus-migrations/20261220_paper_worker_activate.sql
       - name: Set audited non-sensitive Edge opt-in flag
         run: |
@@ -87,7 +85,7 @@ jobs:
       - name: Verify activation and safety invariants
         run: |
           set -euo pipefail
-          source "$GITHUB_ENV"
+          dbq() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table --file "$1"; }
           dbq supabase/nexus-migrations/20261220_paper_worker_verify.sql
           curl -fsS -H "Authorization: Bearer $TOKEN" \
             "https://api.supabase.com/v1/projects/$PROJECT_REF/functions" -o "$RUNNER_TEMP/functions.json"
