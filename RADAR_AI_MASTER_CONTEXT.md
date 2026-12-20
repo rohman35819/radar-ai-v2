@@ -3690,3 +3690,12 @@ BOS memberikan kewenangan tetap kepada AI untuk mengusulkan dan menetapkan tamba
 - Production agent registry query returned two approved Division 04 rows and no other approved divisions. Divisions 06 and 07 remain unapproved; no agent approval/status or capability manifest was changed. D04→D06 result messaging remains a later phase, not active in production.
 - At inspection, deployed Edge Function versions were `nexus-chat` v35 and `nexus-agent-runtime` v29, both `verify_jwt=true`. No Edge deployment or DB migration has been performed. Production runtime controls observed: autonomy stage 1, Kill Switch false, worker_enabled true, paper_worker_enabled true, daily budget USD 0; this NEURALESE work did not change them or submit any trading/order/withdrawal action.
 - Main hotfix includes Node protocol/message tests and a Deno check for both Edge Functions. CI and independent review must pass before merge; deploy both Edge Functions together with the shared dependency, then verify one safe read-only Quant request end to end. No claim of full activation before that verification.
+
+
+## 21 December 2026 — NEURALESE first production deployment
+
+- PR #471 merged to `main` at `472046ca0a66ced2dd327cd1055c6da09604b311`.
+- Deployed Supabase Edge Functions in safe order: `nexus-agent-runtime` v30 first (bundle SHA `bcd2f385757344e22bddafe17dbcb3fb944f0b73a560aec5c7165671a283da6f`), then `nexus-chat` v36 (bundle SHA `8e02d8acc990a4486a8ffa58de80ab7bd2655a023b84d775ca50cd7347f72a08`). Both remain `verify_jwt=true`; canonical shared codec is bundled in both.
+- No DB migration, new RPC, permission grant, secret, scheduler, agent approval, Kill Switch, autonomy-stage, worker-control or trading setting was changed.
+- Post-deploy `nexus-agent-runtime` v30 request returned HTTP 200; DB showed one legacy Quant task update and zero N1 Quant tasks in the post-deploy window. No `nexus-chat` invocation was observed after deployment. Thus code deployment and legacy compatibility are verified, but first N1 end-to-end request remains unverified until an authenticated NEXUS Quant request is submitted.
+- Keep claim precise: first NEXUS→D04 Quant queue code is deployed; do not claim every agent or every internal message uses NEURALESE. Division 06/07 remain unapproved; result/ACK/progress/error channels and other task types remain future migration work.
