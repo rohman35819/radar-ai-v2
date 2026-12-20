@@ -36,8 +36,8 @@ jobs:
           0e33f96c2852603109712ce58484fb87d8dc870585ef3fb149e18c646095ecd6  supabase/functions/nexus-quant-agent/index.ts
           cacb80884ebd060699f16cbed498ca613e0a684e7a905e3fa568e2f2f83d9675  supabase/functions/nexus-quant-agent/signal.js
           1a0974b983b411ff44bce9e7c592117fa7f782e267bc1d89d9ea9be242351f2a  src/paper/mvp-config.mts
-          4e87f7f6d764d3f2c21b1030e091e061c76cf571e35d7e20010600086278d1a7  supabase/nexus-migrations/20261220_paper_worker_preflight.sql
-          4df978e7f7d5fb39512d2f6a91ce88888faf1f079f52caecb69c897aab547444  supabase/nexus-migrations/20261220_paper_worker_activate.sql
+          de9e9ae8844dd72a4e4c6013294f3e9779daa17dbd1936e45e9a56c955b5c8a6  supabase/nexus-migrations/20261220_paper_worker_preflight.sql
+          8d9c2adb16bb2056ff210d32052c80e27d799a2d275264bf32c051c1848c6fe7  supabase/nexus-migrations/20261220_paper_worker_activate.sql
           53cdcbba11ea2e782598b994a04f97b11feedf56a4b4d34ba86c6ac70f40ee2c  supabase/nexus-migrations/20261220_paper_worker_verify.sql
           SUMS
           echo 'checksums verified'
