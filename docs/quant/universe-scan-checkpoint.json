@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-12-20T18:08:45.070Z",
-  "updated_at": "2026-12-20T18:13:29.606Z",
+  "updated_at": "2026-12-20T18:15:58.547Z",
   "timeframe": "H1",
   "thresholds": {
     "composite": 0.65,
@@ -414,6 +414,50 @@
       "evaluated_at": "2026-12-20T18:13:29.433Z",
       "duration_ms": 282560,
       "error_code": null,
+      "engine_version": "quant-engine-checkpoint-20261221",
+      "thresholds": {
+        "composite": 0.65,
+        "risk": 0.6
+      }
+    },
+    "2ZUSDT": {
+      "batch_id": "h1-2026-12-20T18-15-57-951Z-25",
+      "symbol": "2ZUSDT",
+      "timeframe": "H1",
+      "terminal_status": "ERROR",
+      "signal_state": "EVIDENCE_FAILED",
+      "composite_alpha_score": null,
+      "risk_filter_strength": null,
+      "blockers": [],
+      "reason_codes": [],
+      "gates": {},
+      "market_context": {},
+      "closed_at": null,
+      "evaluated_at": "2026-12-20T18:15:58.501Z",
+      "duration_ms": 413,
+      "error_code": "Command failed: curl -sS --fail --max-time 10 https://radar-ai-v2.hostless.app/api/quant/binance?path=%2Ffapi%2Fv1%2Fticker%2FbookTicker&symbol=2ZUSDT\ncurl: (22) The requested URL returned error: 400\n",
+      "engine_version": "quant-engine-checkpoint-20261221",
+      "thresholds": {
+        "composite": 0.65,
+        "risk": 0.6
+      }
+    },
+    "4USDT": {
+      "batch_id": "h1-2026-12-20T18-15-57-951Z-25",
+      "symbol": "4USDT",
+      "timeframe": "H1",
+      "terminal_status": "ERROR",
+      "signal_state": "EVIDENCE_FAILED",
+      "composite_alpha_score": null,
+      "risk_filter_strength": null,
+      "blockers": [],
+      "reason_codes": [],
+      "gates": {},
+      "market_context": {},
+      "closed_at": null,
+      "evaluated_at": "2026-12-20T18:15:58.547Z",
+      "duration_ms": 415,
+      "error_code": "Command failed: curl -sS --fail --max-time 10 https://radar-ai-v2.hostless.app/api/quant/binance?path=%2Ffapi%2Fv1%2Fklines&symbol=4USDT&interval=1h&limit=300\ncurl: (22) The requested URL returned err",
       "engine_version": "quant-engine-checkpoint-20261221",
       "thresholds": {
         "composite": 0.65,
