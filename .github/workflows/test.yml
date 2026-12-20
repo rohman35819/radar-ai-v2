@@ -56,6 +56,11 @@ jobs:
         with:
           node-version: 24
       - run: npm test
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check NEXUS Edge Functions and NEURALESE shared codec
+        run: deno check supabase/functions/nexus-chat/index.ts supabase/functions/nexus-agent-runtime/index.ts
       - name: Rust Binance Futures client unit tests
         run: cargo test --offline --manifest-path rust/binance-futures/Cargo.toml
       - name: Binance Futures proxy contract and deterministic integration
