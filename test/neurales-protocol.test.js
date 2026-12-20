@@ -41,39 +41,39 @@ test('createMessage supplies protocol version, correlation and empty body defaul
 
 test('rejects unsupported versions, missing fields, unknown keys and operations', () => {
   const wrongVersion = sample(); wrongVersion.v = 'N2';
-  code('UNSUPPORTED_VERSION', () => validateEnvelope(wrongVersion));
+  code('UNSUPPORTED_VERSION', () => protocol.validateEnvelope(wrongVersion));
   const missing = sample(); delete missing.cid;
-  code('MISSING_FIELD', () => validateEnvelope(missing));
-  code('UNKNOWN_FIELD', () => validateEnvelope({ ...sample(), secret: 'nope' }));
-  code('UNKNOWN_OPERATION', () => validateEnvelope(sample({ op: 'ORDER.PLACE' })));
+  code('MISSING_FIELD', () => protocol.validateEnvelope(missing));
+  code('UNKNOWN_FIELD', () => protocol.validateEnvelope({ ...sample(), secret: 'nope' }));
+  code('UNKNOWN_OPERATION', () => protocol.validateEnvelope(sample({ op: 'ORDER.PLACE' })));
 });
 
 test('rejects invalid kinds, timestamps and non-object bodies', () => {
-  code('INVALID_KIND', () => validateEnvelope(sample({ kind: 'SEND' })));
-  code('INVALID_TIMESTAMP', () => validateEnvelope(sample({ ts: 'yesterday' })));
-  code('INVALID_BODY', () => validateEnvelope(sample({ body: [] })));
+  code('INVALID_KIND', () => protocol.validateEnvelope(sample({ kind: 'SEND' })));
+  code('INVALID_TIMESTAMP', () => protocol.validateEnvelope(sample({ ts: 'yesterday' })));
+  code('INVALID_BODY', () => protocol.validateEnvelope(sample({ body: [] })));
 });
 
 test('enforces payload limits and malformed JSON handling', () => {
-  code('PAYLOAD_TOO_LARGE', () => encode(sample(), { maxBytes: 10 }));
-  code('PAYLOAD_TOO_LARGE', () => decode(JSON.stringify(sample()), { maxBytes: 10 }));
-  code('INVALID_JSON', () => decode('{'));
+  code('PAYLOAD_TOO_LARGE', () => protocol.encode(sample(), { maxBytes: 10 }));
+  code('PAYLOAD_TOO_LARGE', () => protocol.decode(JSON.stringify(sample()), { maxBytes: 10 }));
+  code('INVALID_JSON', () => protocol.decode('{'));
 });
 
 test('enforces transport identity, destination and TTL without trusting src', () => {
   const message = sample();
-  code('SENDER_MISMATCH', () => decode(JSON.stringify(message), { authenticatedSource: 'other-agent' }));
-  code('DESTINATION_MISMATCH', () => decode(JSON.stringify(message), { expectedDestination: 'other-agent' }));
-  code('MESSAGE_EXPIRED', () => decode(JSON.stringify(message), { nowMs: Date.parse(message.ts) + 6000 }));
-  assert.doesNotThrow(() => decode(JSON.stringify(message), {
+  code('SENDER_MISMATCH', () => protocol.decode(JSON.stringify(message), { authenticatedSource: 'other-agent' }));
+  code('DESTINATION_MISMATCH', () => protocol.decode(JSON.stringify(message), { expectedDestination: 'other-agent' }));
+  code('MESSAGE_EXPIRED', () => protocol.decode(JSON.stringify(message), { nowMs: Date.parse(message.ts) + 6000 }));
+  assert.doesNotThrow(() => protocol.decode(JSON.stringify(message), {
     authenticatedSource: 'nexus', expectedDestination: 'quant-agent',
     nowMs: Date.parse(message.ts) + 1000
   }));
 });
 
 test('rejects invalid TTL, sequence and empty authorization references', () => {
-  code('INVALID_TTL', () => validateEnvelope(sample({ ttl_ms: 0 })));
-  code('INVALID_SEQUENCE', () => validateEnvelope(sample({ seq: -1 })));
+  code('INVALID_TTL', () => protocol.validateEnvelope(sample({ ttl_ms: 0 })));
+  code('INVALID_SEQUENCE', () => protocol.validateEnvelope(sample({ seq: -1 })));
   const emptyAuthz = sample({ authz: '' });
-  code('INVALID_FIELD', () => validateEnvelope(emptyAuthz));
+  code('INVALID_FIELD', () => protocol.validateEnvelope(emptyAuthz));
 });
