@@ -324,3 +324,11 @@ Snapshot yang diverifikasi pada 22 November 2026:
 - Canonical code is `supabase/functions/_shared/neurales/index.mjs`; Node tests use `lib/neurales` re-export. CI includes protocol tests and Deno checks. No production deploy has happened yet.
 - Production registry: Division 04 approved (two rows); 06/07 not approved. Existing autonomy Stage 1 and Kill Switch/worker flags untouched. D04→D06 result protocol and broader agents remain future phases.
 - Next: exact-head CI green, independent review, PR merge to main, deploy `nexus-chat` + `nexus-agent-runtime` with shared module, then verify one safe read-only Quant request. Preserve all trading and withdrawal restrictions.
+
+
+## 21 December 2026 — NEURALESE deployed
+
+- PR #471 merged to main (`472046ca0a66ced2dd327cd1055c6da09604b311`).
+- `nexus-agent-runtime` v30 deployed first; `nexus-chat` v36 deployed second. Both `verify_jwt=true`, shared codec bundled, no DB migration/grant/secret/scheduler/control change.
+- Post-deploy worker v30 returned HTTP 200 and one legacy Quant task updated. No N1 Quant task or post-deploy NEXUS chat invocation observed; end-to-end N1 still needs one authenticated read-only Quant request from NEXUS.
+- Do not claim global NEURALESE adoption. Only NEXUS→D04 `quant.analyze` is deployed; D06/07 not approved; other queue/message paths remain legacy. Keep Stage 1, Kill Switch and trading flags unchanged.
