@@ -5547,3 +5547,37 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Universe: proxy Hostless kini menerima semua simbol USDT-M (deploy `6b27a8770cb81ab747f2e6bc`, run `50611139261`); DOGEUSDT/1000000MOGUSDT/ZROUSDT HTTP 200. Inventaris: spot 3773 (1393 TRADING, 800 USDT), USDT-M 977 (705 perpetual, 517 eligible, 460 excluded), COIN-M di luar engine. Rincian `docs/quant/paper-trading-production-runtime-20261220.md`.
 - Status **BLOCKED**: worker berjalan aman, tetapi kriteria sinyal nyata ACCEPTED belum tercapai. Hanya keputusan BOS untuk track riset/perubahan strategi-threshold yang dapat mengubah ini; saya tidak menurunkan threshold atau membuat fixture. Rp0.
 - Scan gate 517 simbol H1 tidak selesai dalam batas 3600 detik (SIGTERM, tanpa output), sehingga tidak ada statistik gate universe penuh yang diklaim. Rerun berikutnya perlu checkpoint tiap 25 simbol; skrip saat ini hanya menulis di akhir. Cakupan teknis 517 simbol tetap dibuktikan oleh proxy + inventaris; status BLOCKED tidak berubah.
+
+
+## 21 December 2026 — NEURALESE codec foundation (develop-based pilot)
+
+- BOS-approved interim standard: NEURALESE N1 is the target envelope for internal machine-to-machine communication; Indonesian remains the BOS-facing language. Runtime adoption remains component-by-component.
+- Added `lib/neurales/index.js`: compact JSON encode/decode, envelope and operation allowlists, timestamp/TTL/sequence checks, default 64 KiB payload limit, optional authenticated-source/destination matching. Transport identity and operation authorization must be independently enforced by the receiver.
+- Added `test/neurales-protocol.test.js`, `docs/NEURALESE_PROTOCOL.md`, and `docs/NEURALESE_INTEGRATION.md`. Existing test glob includes the new test; no dependency added.
+- Branch: `feat/neurales-codec-pilot` based on current `develop` HEAD `db6b9ec4b4a9a6783f0380d3cc828e82b810c64f`. Exact branch HEAD and CI must be rechecked before PR.
+- Validation: tests authored, not executed in this remote-edit session; exact-head CI is required. No NEXUS/agent/queue integration, deployment, DB migration, scheduler/worker activation, or runtime adoption is claimed.
+- Safety: no secret handling, trading/order/withdraw operation, Kill Switch/autonomy-stage change, or production action added. Rp0.
+- NEXT: run exact-head CI and independent review; then pilot one read-only NEXUS-to-Quant Agent message over an existing authenticated transport.
+
+
+## 21 December 2026 — NEURALESE authenticated runtime pilot wiring
+
+- CI exposed and the branch fixed an invalid ESM export declaration; codec exports now use valid named aliases. A `.d.mts` declaration was added for Deno/TypeScript consumers.
+- Feature branch now wires one existing division-result handoff: `nexus-agent-runtime` creates/validates/encodes `RES/TASK.COMPLETE` envelopes from `division:<code>` to `division:06` and passes the parsed envelope object to the existing service-role `nexus_agent_message_send` RPC. The existing RPC still checks both agents are approved, validates task ownership/reference and size, and appends its existing audit event.
+- `nexus-chat` validates N1 result messages against DB-provided sender division and destination `division:06` before exposing the decoded body. Invalid envelopes fail closed; historical messages remain tagged `LEGACY_JSON`.
+- Added `test/neurales-agent-messaging.test.js` for sender/destination mismatch rejection. Files: `lib/neurales/index.mjs`, `lib/neurales/index.d.mts`, `test/neurales-protocol.test.js`, `test/neurales-agent-messaging.test.js`, `supabase/functions/nexus-agent-runtime/index.ts`, `supabase/functions/nexus-chat/index.ts`, and protocol/integration docs.
+- Latest feature branch head at this checkpoint: see PR #470. Exact-head CI must be checked again after the final commit; earlier exact-head CI failed on the ESM export syntax, and the security scan passed. Do not cite that earlier failure as a current passing test.
+- Not yet merged or deployed. No production Edge Function, DB migration, worker, scheduler, registry, permission, trading flag, Kill Switch or autonomy-stage change. The pilot covers only the existing division-result message path; all other internal messages remain on their current contracts until migrated and tested.
+- Next: complete exact-head CI (including Deno type checks), inspect message contract compatibility, independent security/QA review, then obtain the normal release gate before deploying the two Edge Functions. Rp0.
+
+
+## 21 December 2026 — NEURALESE pilot pivot to production-backed Quant queue
+
+- Production inspection found `nexus_enqueue_task` and the `quant.analyze` worker path are present, while `public.nexus_orchestrate` / `public.nexus_orchestrate_multi` are absent from the live database. Do not deploy a wrapper that assumes those RPCs exist. The attempted additive `nexus_dispatch_neurales` migration and its CI steps were removed from the feature branch.
+- The actual first pilot now uses the existing production-backed route: NEXUS encodes `REQ/TASK.SUBMIT` (`src=nexus`, `dst=division:04`, body `{symbol,timeframe}`, correlation ID equal to the existing idempotency key, TTL 900000ms) into `nexus_enqueue_task.input_ref`; the Quant worker decodes and validates the N1 envelope before processing. Legacy JSON remains accepted for pre-existing tasks and scheduler payloads.
+- This adds no database migration, permission grant, scheduler change, worker activation, trading permission or paid service. Existing `quant.analyze` task allowlist, approved Division 04 manifest, proposal-only autonomy stage, lease/fencing and downstream Quant engine remain unchanged.
+- The separate D04→D06 N1 result handoff is included in the develop feature branch for future use, but production Division 06 is not approved; do not claim that return path is active. Live registry query returned two approved Division 04 rows and no other division rows; Divisions 06/07 remain unapproved. Do not change approval state as part of protocol installation.
+- Production Edge Functions at inspection: `nexus-chat` v35, `nexus-agent-runtime` v29, both JWT verification enabled. No production deployment has occurred. Existing production `runtime_controls` showed autonomy stage 1, Kill Switch false, worker_enabled true and paper_worker_enabled true; this task did not change them. Do not use this snapshot to claim the NEURALESE path has been exercised.
+- The codec remains zero-dependency ESM with `.d.mts` typing. Tests cover NEXUS→Division04 request envelope and sender/destination mismatch. Exact-head CI must be rerun after the latest branch pivot before review/merge.
+
+- Deployment packaging correction: canonical Deno-compatible codec now lives in `supabase/functions/_shared/neurales/index.mjs` with `.d.mts` types; Edge Functions import `../_shared/neurales/index.mjs`. `lib/neurales/index.mjs` is a thin Node/test re-export, not a separate implementation.

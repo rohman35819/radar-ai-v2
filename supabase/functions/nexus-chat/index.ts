@@ -3,6 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { askWithFreeProviderFallback } from "./providers.mjs";
 import { extractQuantRequest } from "./quant-request.mjs";
 import { buildPlatformSnapshot, guardPlatformClaims } from "./platform-status.mjs";
+import { createMessage, decode as decodeNeurales, encode as encodeNeurales } from "../_shared/neurales/index.mjs";
 const url=Deno.env.get("SUPABASE_URL")??"";
 const anonKey=Deno.env.get("SUPABASE_ANON_KEY")??"";
 const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")??"";
@@ -94,7 +95,21 @@ Deno.serve(async(req:Request)=>{
    p_owner_subject:owner,p_task_id:taskId,p_limit:typeof body.limit==="number"?body.limit:50
   });
   if(error)return reply({error:"agent_messages_unavailable"},503);
-  return reply({messages:data??[]});
+  const messages=Array.isArray(data)?data.map((row:Record<string,unknown>)=>{
+   const payload=row.payload&&typeof row.payload==="object"&&!Array.isArray(row.payload)
+    ?row.payload as Record<string,unknown>:null;
+   if(!payload||payload.v!=="N1")return {...row,protocol:"LEGACY_JSON"};
+   try{
+    const envelope=decodeNeurales(JSON.stringify(payload),{
+     authenticatedSource:"division:"+String(row.from_division_code??""),
+     expectedDestination:"division:06"
+    });
+    return {...row,protocol:"NEURALESE_N1",envelope_id:envelope.id,payload:envelope.body};
+   }catch{
+    return {...row,protocol:"NEURALESE_INVALID",payload:null,protocol_error:"message_validation_failed"};
+   }
+  }):[];
+  return reply({messages});
  }
  if(action==="forward_task"){
   const taskId=typeof body.task_id==="string"?body.task_id:"";
@@ -240,9 +255,13 @@ Deno.serve(async(req:Request)=>{
   }else{
    const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(owner+"|"+conversationId+"|"+symbol+"|"+timeframe+"|"+content));
    const idempotencyKey="quant-analyze-"+Array.from(new Uint8Array(digest)).map((v)=>v.toString(16).padStart(2,"0")).join("");
+   const envelope=createMessage({
+    id:crypto.randomUUID(),src:"nexus",dst:"division:04",kind:"REQ",op:"TASK.SUBMIT",
+    cid:idempotencyKey,ttl_ms:900000,body:{symbol,timeframe}
+   });
    const {data:taskId,error:enqueueError}=await db.rpc("nexus_enqueue_task",{
     p_task_type:"quant.analyze",p_requested_by:owner,p_idempotency_key:idempotencyKey,
-    p_input_ref:JSON.stringify({symbol,timeframe}),p_priority:50
+    p_input_ref:encodeNeurales(envelope),p_priority:50
    });
    if(enqueueError||typeof taskId!=="string"){
     quantDispatchEvidence="NOT DISPATCHED: queue rejected the Quant analysis request.";

@@ -598,3 +598,31 @@ Request Divisi 01/05 review on PR #433 and complete worker-level fault/restart t
 - Remaining: independent Divisi 01 security review, independent Divisi 05 accounting/QA review, DB-backed Edge worker restart/fault E2E, and owner-authenticated dashboard/NEXUS read-only integration. Existing `test/paper-worker-fault-injection.test.js` validates the local durable runner, not the deployed SQL worker path.
 - UI inspection found Quant page still describes in-memory Paper Engine. Paper account RPC is service_role-only and account row is a global singleton; do not expose it through anonymous/general NEXUS session without BOS-only authorization.
 - Production remains unchanged: migration 0024 absent, Paper Agent unapproved, DB/Edge flags OFF, no paper fills; LIVE/order/withdraw OFF, Stage 1, Kill Switch untouched, budget USD 0. Separate BOS approval is required after reviews before production migration/deploy/enablement.
+
+
+## 12. NEURALESE codec pilot checkpoint — 21 December 2026
+
+- BOS approved NEURALESE N1 as the interim target for internal machine-to-machine messages; Indonesian remains the BOS-facing interface.
+- Clean integration branch `feat/neurales-codec-pilot` is based on current develop. It contains a zero-dependency Node.js codec/validator at `lib/neurales/index.js`, tests at `test/neurales-protocol.test.js`, and protocol/integration docs.
+- Implemented compact JSON encode/decode, strict envelope and operation validation, bounded payload, UTC timestamp, TTL/sequence validation, and optional checks against independently authenticated transport identity and expected destination.
+- Not wired to NEXUS, registered agents, queue, scheduler, or workers. No automatic cross-agent communication is active. Tests authored but not executed in this remote-edit session; exact-head CI is required.
+- Next: exact-head CI/review; then one read-only NEXUS → Quant Agent pilot on existing authenticated transport, with no DB migration, production deployment, trading, or autonomy changes.
+
+
+## 21 December 2026 — NEURALESE runtime pilot checkpoint
+
+- NEURALESE N1 remains BOS-approved as the interim machine-to-machine envelope; Indonesian remains the BOS-facing interface.
+- PR #470 branch `feat/neurales-codec-pilot` now includes the codec, TypeScript declaration, focused protocol/handoff tests, and a narrow Division Agent → Division 06 result-message integration in `nexus-agent-runtime`, with NEXUS-side validation in `nexus-chat`.
+- The pilot uses the existing authenticated service-role DB RPC and approved-agent endpoint checks; no new transport, permission grant, migration or scheduler was introduced. Historical rows remain readable as `LEGACY_JSON`.
+- Latest code is not yet merged/deployed. Recheck exact-head CI after every final change; earlier CI exposed an invalid ESM export which was fixed. Do not report global NEURALESE adoption or offline autonomy.
+- Next: exact-head CI + Deno typecheck, independent review, disposable integration proof, then release approval for only the two Edge Functions. Preserve Rp0, Stage 1, Kill Switch and all trading/order/withdrawal flags.
+
+
+## 21 December 2026 — NEURALESE Quant queue pilot update
+
+- Production DB inspection showed the multi-division orchestration RPCs are absent; the draft `nexus_dispatch_neurales` SQL migration was removed rather than deploying a wrapper that would fail.
+- Actual existing path is NEXUS `nexus_enqueue_task` → `quant.analyze` → `nexus-agent-runtime`. Feature branch now encodes the validated NEXUS request into N1 `REQ/TASK.SUBMIT` addressed to `division:04`, and the Quant worker validates source/destination before reading body. Legacy JSON remains compatible for older/scheduled tasks.
+- No DB migration, agent promotion, permission change, scheduler change, trading flag change, worker change, or production deploy has occurred. Stage 1 and existing controls preserved. Division 04 is the only approved division (duplicate rows); Divisions 06/07 remain unapproved. The D04→D06 result-message pilot is future/dormant until approval.
+- Latest code is on PR #470 `feat/neurales-codec-pilot` → `develop`; recheck exact-head CI after the pivot, then independent review. Production deployment requires a selective hotfix from `main` preserving main-only NEXUS actions, followed by release verification.
+
+- Packaging: canonical codec is in `supabase/functions/_shared/neurales/index.mjs`; both Edge Functions import `../_shared/neurales/index.mjs`. `lib/neurales/index.mjs` re-exports it for Node tests.
