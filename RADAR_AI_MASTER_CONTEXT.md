@@ -5547,3 +5547,14 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Universe: proxy Hostless kini menerima semua simbol USDT-M (deploy `6b27a8770cb81ab747f2e6bc`, run `50611139261`); DOGEUSDT/1000000MOGUSDT/ZROUSDT HTTP 200. Inventaris: spot 3773 (1393 TRADING, 800 USDT), USDT-M 977 (705 perpetual, 517 eligible, 460 excluded), COIN-M di luar engine. Rincian `docs/quant/paper-trading-production-runtime-20261220.md`.
 - Status **BLOCKED**: worker berjalan aman, tetapi kriteria sinyal nyata ACCEPTED belum tercapai. Hanya keputusan BOS untuk track riset/perubahan strategi-threshold yang dapat mengubah ini; saya tidak menurunkan threshold atau membuat fixture. Rp0.
 - Scan gate 517 simbol H1 tidak selesai dalam batas 3600 detik (SIGTERM, tanpa output), sehingga tidak ada statistik gate universe penuh yang diklaim. Rerun berikutnya perlu checkpoint tiap 25 simbol; skrip saat ini hanya menulis di akhir. Cakupan teknis 517 simbol tetap dibuktikan oleh proxy + inventaris; status BLOCKED tidak berubah.
+
+
+## 21 December 2026 — NEURALESE codec foundation (develop-based pilot)
+
+- BOS-approved interim standard: NEURALESE N1 is the target envelope for internal machine-to-machine communication; Indonesian remains the BOS-facing language. Runtime adoption remains component-by-component.
+- Added `lib/neurales/index.js`: compact JSON encode/decode, envelope and operation allowlists, timestamp/TTL/sequence checks, default 64 KiB payload limit, optional authenticated-source/destination matching. Transport identity and operation authorization must be independently enforced by the receiver.
+- Added `test/neurales-protocol.test.js`, `docs/NEURALESE_PROTOCOL.md`, and `docs/NEURALESE_INTEGRATION.md`. Existing test glob includes the new test; no dependency added.
+- Branch: `feat/neurales-codec-pilot` based on current `develop` HEAD `db6b9ec4b4a9a6783f0380d3cc828e82b810c64f`. Exact branch HEAD and CI must be rechecked before PR.
+- Validation: tests authored, not executed in this remote-edit session; exact-head CI is required. No NEXUS/agent/queue integration, deployment, DB migration, scheduler/worker activation, or runtime adoption is claimed.
+- Safety: no secret handling, trading/order/withdraw operation, Kill Switch/autonomy-stage change, or production action added. Rp0.
+- NEXT: run exact-head CI and independent review; then pilot one read-only NEXUS-to-Quant Agent message over an existing authenticated transport.
