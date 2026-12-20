@@ -51,3 +51,12 @@ The current feature branch also wires the N1 envelope into one existing internal
 - A TypeScript declaration file accompanies the ESM codec for Deno Edge Function type checking.
 
 This is a narrow division-result handoff pilot, not a claim that every internal request, queue task, worker, or agent has migrated. It requires exact-head CI, disposable integration tests, and independent review before merge. Production Edge Functions are not deployed by this branch.
+
+
+## NEXUS orchestration ingress (feature branch)
+
+- The authenticated NEXUS `orchestrate` and `orchestrate_multi` actions now create an N1 `REQ / TASK.SUBMIT` envelope (`src=nexus`, `dst=nexus-orchestrator`) and send it through the service-role-only `nexus_dispatch_neurales` RPC.
+- The additive SQL RPC independently checks envelope version, exact route/operation, required and unknown fields, UTC timestamp, TTL, body shape, size and division-list bounds, then delegates to the existing owner-scoped orchestration functions. Existing routing, owner-approval, approved-agent, queue, audit and `OBSERVE_PROPOSE_ONLY` rules remain the authority; the wrapper grants no new agent permissions.
+- The disposable PostgreSQL smoke verifies a valid N1 request reaches the already-approved Division 04 Quant Agent as a queued `quant.analyze` proposal task, and rejects a forged source, expired message and unknown envelope field. CI applies the existing 0026 migration and this additive 0027 migration before running the smoke.
+- Current registry boundary from the project master context: Division 04 is the only production-approved agent; Divisions 06 and 07 remain proposed pending BOS agent-approval decisions. This protocol rollout does not promote them.
+- Queue task input payloads outside this NEXUS ingress and all other legacy inter-agent message types are not yet migrated. No claim of global adoption is made.
