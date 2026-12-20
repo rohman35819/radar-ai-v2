@@ -19,7 +19,7 @@ jobs:
     env:
       HOSTLESS_API_KEY: ${{ secrets.HOSTLESS_API_KEY }}
       HOSTLESS_APP_NAME: radar-ai-v2
-      EXPECTED_FIX_SHA: 4e0564edb6c1a5e5dfcca65d3e603327c0007a27
+      EXPECTED_FIX_SHA: 4624c6dd0eac7e7089fea664634e7b3c1b2d18c9
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
