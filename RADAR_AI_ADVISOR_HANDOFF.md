@@ -616,3 +616,11 @@ Request Divisi 01/05 review on PR #433 and complete worker-level fault/restart t
 - The pilot uses the existing authenticated service-role DB RPC and approved-agent endpoint checks; no new transport, permission grant, migration or scheduler was introduced. Historical rows remain readable as `LEGACY_JSON`.
 - Latest code is not yet merged/deployed. Recheck exact-head CI after every final change; earlier CI exposed an invalid ESM export which was fixed. Do not report global NEURALESE adoption or offline autonomy.
 - Next: exact-head CI + Deno typecheck, independent review, disposable integration proof, then release approval for only the two Edge Functions. Preserve Rp0, Stage 1, Kill Switch and all trading/order/withdrawal flags.
+
+
+## 21 December 2026 — NEURALESE Quant queue pilot update
+
+- Production DB inspection showed the multi-division orchestration RPCs are absent; the draft `nexus_dispatch_neurales` SQL migration was removed rather than deploying a wrapper that would fail.
+- Actual existing path is NEXUS `nexus_enqueue_task` → `quant.analyze` → `nexus-agent-runtime`. Feature branch now encodes the validated NEXUS request into N1 `REQ/TASK.SUBMIT` addressed to `division:04`, and the Quant worker validates source/destination before reading body. Legacy JSON remains compatible for older/scheduled tasks.
+- No DB migration, agent promotion, permission change, scheduler change, trading flag change, worker change, or production deploy has occurred. Stage 1 and existing controls preserved. Division 04 is the only approved division (duplicate rows); Divisions 06/07 remain unapproved. The D04→D06 result-message pilot is future/dormant until approval.
+- Latest code is on PR #470 `feat/neurales-codec-pilot` → `develop`; recheck exact-head CI after the pivot, then independent review. Production deployment requires a selective hotfix from `main` preserving main-only NEXUS actions, followed by release verification.
