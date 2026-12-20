@@ -45,6 +45,8 @@ test('klines request is built from allowlisted symbol, interval and bounded limi
     `${BASE_URL}/fapi/v1/klines?symbol=DOGEUSDT&interval=5m&limit=5`);
   assert.equal(buildPublicFuturesRequest(params({ path: '/fapi/v1/klines', symbol: '1000000MOGUSDT', interval: '5m', limit: '5' })).url,
     `${BASE_URL}/fapi/v1/klines?symbol=1000000MOGUSDT&interval=5m&limit=5`);
+  assert.equal(buildPublicFuturesRequest(params({ path: '/fapi/v1/klines', symbol: '4USDT', interval: '5m', limit: '5' })).url,
+    `${BASE_URL}/fapi/v1/klines?symbol=4USDT&interval=5m&limit=5`);
   assert.throws(() => buildPublicFuturesRequest(params({ path: '/fapi/v1/klines', symbol: 'DOGE', interval: '5m' })), /INVALID_QUANT_BINANCE_SYMBOL/);
   assert.throws(() => buildPublicFuturesRequest(params({ path: '/fapi/v1/klines', symbol: 'BTC-USD', interval: '5m' })), /INVALID_QUANT_BINANCE_SYMBOL/);
   assert.throws(() => buildPublicFuturesRequest(params({ path: '/fapi/v1/klines', symbol: 'BTCUSDT', interval: '3s' })), /INVALID_QUANT_BINANCE_INTERVAL/);
