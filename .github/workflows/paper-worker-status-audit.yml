@@ -27,6 +27,6 @@ jobs:
           echo '=== decisions ==='
           dbq_sql "select decision_status, count(*) n from nexus.quant_ict_quant_decisions group by decision_status"
           echo '=== recent quant outputs ==='
-          dbq_sql "select id, task_type, status, output_ref, error_code from nexus.tasks where task_type='quant.analyze' and status='succeeded' order by created_at desc limit 5"
-          echo '=== cron ==="
+          dbq_sql "select id, task_type, status, output_ref from nexus.tasks where task_type='quant.analyze' and status='succeeded' order by created_at desc limit 5"
+          echo '=== cron ==='
           dbq_sql "select jobid, schedule, command from cron.job order by jobid" || echo 'cron.job unavailable'
