@@ -3679,3 +3679,14 @@ BOS memberikan kewenangan tetap kepada AI untuk mengusulkan dan menetapkan tamba
 - Changes carried selectively: proxy allowlist + premiumIndex/exchangeInfo/ticker-24hr/ticker-price; new std-only Rust client `rust/binance-futures/` with env-configured base (`RADAR_BINANCE_FUTURES_BASE`), bounded retry/backoff, 429/5xx handling, closed-candle-only validation and reason logging; Edge helper `quant/futures-source.mts` replacing the hardcoded `fapi.binance.com`; `fetchJson` retry; deterministic + opt-in live tests BF-01…BF-08; opt-in live workflow with URL supplied by PR-body marker (no URL/secret in code).
 - Safety: no private Binance API, order, withdrawal, live trading, Kill Switch, autonomy stage, threshold, production migration, scheduler or worker activation. `paper_trade=false`, `execute_trade=false`, `withdraw=false` remain unchanged. Rp0.
 - NEXT: after exact-head main CI passes, merge this hotfix, verify Hostless serves a new bundle hash, then run BF-08 with `LIVE_PROBE_ALL_ENDPOINTS=1` from the GitHub runner.
+
+
+## 21 December 2026 — NEURALESE codec foundation (feature branch)
+
+- BOS-approved interim architecture standard: NEURALESE N1 is the target envelope for internal machine-to-machine communication; Indonesian remains the BOS-facing language. Runtime adoption is component-by-component, not assumed globally.
+- Added `lib/neurales/index.js`: compact JSON encode/decode, N1 envelope validation, operation/kind allowlists, strict required/unknown-field handling, timestamp/TTL/sequence checks, configurable payload cap (default 64 KiB), and optional authenticated transport-source/destination matching. Authentication and operation authorization remain the receiving transport/service responsibility.
+- Added `test/neurales-protocol.test.js` and integration guide `docs/NEURALESE_INTEGRATION.md`. Existing `npm test` glob already includes all `test/*.test.js`; no new runtime dependencies.
+- Branch: `feat/neurales-agent-protocol`. Latest recorded feature work is in commits following the protocol decision commit `1f8bec9220779d154788c18a81f354af2138ab92`; exact current HEAD and CI must be rechecked before PR.
+- Validation: tests have been authored but not executed in this remote-edit session; exact-head GitHub CI is required. No deployment, runtime agent integration, queue routing, DB migration, scheduler/worker activation, or live behavior is claimed.
+- Safety: no secrets, trading operation codes, order paths, withdrawal paths, Kill Switch/autonomy-stage changes, or production changes added. Rp0.
+- NEXT: inspect diff and exact branch HEAD, run exact-head CI; then implement one read-only NEXUS-to-Quant Agent transport adapter only after identifying the current authenticated route/transport contract. Require independent QA before wider rollout.
