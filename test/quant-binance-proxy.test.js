@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const {
   BASE_URL,
   ENDPOINTS,
-  SYMBOLS,
+  SYMBOL_PATTERN,
   INTERVALS,
   buildPublicFuturesRequest
 } = require('../lib/quant-binance-proxy');
@@ -33,11 +33,13 @@ test('klines request is built from allowlisted symbol, interval and bounded limi
   }));
   assert.equal(request.url, `${BASE_URL}/fapi/v1/klines?symbol=ETHUSDT&interval=15m&limit=120`);
   assert.equal(request.cacheSeconds, 30);
-  assert.throws(() => buildPublicFuturesRequest(params({ path: '/fapi/v1/klines', symbol: 'DOGEUSDT', interval: '5m' })), /INVALID_QUANT_BINANCE_SYMBOL/);
+  assert.equal(buildPublicFuturesRequest(params({ path: '/fapi/v1/klines', symbol: '4USDT', interval: '5m', limit: '5' })).url,
+    `${BASE_URL}/fapi/v1/klines?symbol=4USDT&interval=5m&limit=5`);
+  assert.throws(() => buildPublicFuturesRequest(params({ path: '/fapi/v1/klines', symbol: 'DOGE', interval: '5m' })), /INVALID_QUANT_BINANCE_SYMBOL/);
   assert.throws(() => buildPublicFuturesRequest(params({ path: '/fapi/v1/klines', symbol: 'BTCUSDT', interval: '3s' })), /INVALID_QUANT_BINANCE_INTERVAL/);
   assert.throws(() => buildPublicFuturesRequest(params({ path: '/fapi/v1/klines', symbol: 'BTCUSDT', interval: '5m', limit: '5000' })), /INVALID_QUANT_BINANCE_LIMIT/);
   assert.throws(() => buildPublicFuturesRequest(params({ path: '/fapi/v1/klines', symbol: 'BTCUSDT', interval: '5m', limit: '1.5' })), /INVALID_QUANT_BINANCE_LIMIT/);
-  assert.equal(SYMBOLS.length, 5);
+  assert.ok(SYMBOL_PATTERN.test('BTCUSDT') && SYMBOL_PATTERN.test('ASTERUSDT'));
   assert.equal(INTERVALS.length, 6);
 });
 
@@ -66,6 +68,6 @@ test('mark price, exchange filters and tickers stay public and bounded', () => {
   assert.equal(ticker.url, `${BASE_URL}/fapi/v1/ticker/24hr?symbol=ETHUSDT`);
   const price = buildPublicFuturesRequest(params({ path: '/fapi/v1/ticker/price', symbol: 'BNBUSDT' }));
   assert.equal(price.url, `${BASE_URL}/fapi/v1/ticker/price?symbol=BNBUSDT`);
-  assert.throws(() => buildPublicFuturesRequest(params({ path: '/fapi/v1/premiumIndex', symbol: 'DOGEUSDT' })), /INVALID_QUANT_BINANCE_SYMBOL/);
+  assert.throws(() => buildPublicFuturesRequest(params({ path: '/fapi/v1/premiumIndex', symbol: 'DOGE' })), /INVALID_QUANT_BINANCE_SYMBOL/);
   assert.doesNotMatch(mark.url + info.url + ticker.url + price.url, /DO_NOT_FORWARD|apiKey|recvWindow/i);
 });
