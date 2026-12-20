@@ -3,6 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { askWithFreeProviderFallback } from "./providers.mjs";
 import { extractQuantRequest } from "./quant-request.mjs";
 import { buildPlatformSnapshot, guardPlatformClaims } from "./platform-status.mjs";
+import { decode as decodeNeurales } from "../../../lib/neurales/index.mjs";
 const url=Deno.env.get("SUPABASE_URL")??"";
 const anonKey=Deno.env.get("SUPABASE_ANON_KEY")??"";
 const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")??"";
@@ -94,7 +95,21 @@ Deno.serve(async(req:Request)=>{
    p_owner_subject:owner,p_task_id:taskId,p_limit:typeof body.limit==="number"?body.limit:50
   });
   if(error)return reply({error:"agent_messages_unavailable"},503);
-  return reply({messages:data??[]});
+  const messages=Array.isArray(data)?data.map((row:Record<string,unknown>)=>{
+   const payload=row.payload&&typeof row.payload==="object"&&!Array.isArray(row.payload)
+    ?row.payload as Record<string,unknown>:null;
+   if(!payload||payload.v!=="N1")return {...row,protocol:"LEGACY_JSON"};
+   try{
+    const envelope=decodeNeurales(JSON.stringify(payload),{
+     authenticatedSource:"division:"+String(row.from_division_code??""),
+     expectedDestination:"division:06"
+    });
+    return {...row,protocol:"NEURALESE_N1",envelope_id:envelope.id,payload:envelope.body};
+   }catch{
+    return {...row,protocol:"NEURALESE_INVALID",payload:null,protocol_error:"message_validation_failed"};
+   }
+  }):[];
+  return reply({messages});
  }
  if(action==="forward_task"){
   const taskId=typeof body.task_id==="string"?body.task_id:"";
