@@ -58,7 +58,7 @@ begin
   raise exception 'NEURALESE_INVALID_TIMESTAMP' using errcode='22023';
  end;
  if p_envelope ? 'ttl_ms' then
-  if jsonb_typeof(p_envelope->'ttl_ms')<>'number'
+  if jsonb_typeof(p_envelope->'ttl_ms') is distinct from 'number'
     or (p_envelope->>'ttl_ms') !~ '^[0-9]+$' then
    raise exception 'NEURALESE_INVALID_TTL' using errcode='22023';
   end if;
@@ -72,7 +72,7 @@ begin
  if exists (
   select 1 from jsonb_object_keys(p_envelope->'body') as item(key)
   where item.key not in ('goal','division_codes')
- ) or jsonb_typeof(p_envelope->'body'->'goal')<>'string' then
+ ) or jsonb_typeof(p_envelope->'body'->'goal') is distinct from 'string' then
   raise exception 'NEURALESE_INVALID_TASK_BODY' using errcode='22023';
  end if;
  v_goal:=p_envelope->'body'->>'goal';
@@ -82,10 +82,10 @@ begin
  v_corr:=p_envelope->>'cid';
 
  if p_envelope->'body' ? 'division_codes' then
-  if jsonb_typeof(p_envelope->'body'->'division_codes')<>'array'
+  if jsonb_typeof(p_envelope->'body'->'division_codes') is distinct from 'array'
     or jsonb_array_length(p_envelope->'body'->'division_codes') not between 1 and 4
     or exists(select 1 from jsonb_array_elements(p_envelope->'body'->'division_codes') as item(value)
-      where jsonb_typeof(item.value)<>'string') then
+      where jsonb_typeof(item.value) is distinct from 'string') then
    raise exception 'NEURALESE_INVALID_DIVISION_LIST' using errcode='22023';
   end if;
   select array_agg(item.value #>> '{}') into v_divisions
