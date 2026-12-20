@@ -2,7 +2,7 @@
 begin;
 do $$
 declare
- v_owner constant text:='neurales-smoke-owner';
+ v_owner constant text:='owner-C';
  v_envelope jsonb;
  v_result jsonb;
  v_task uuid;
