@@ -3,6 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { askWithFreeProviderFallback } from "./providers.mjs";
 import { extractQuantRequest } from "./quant-request.mjs";
 import { buildPlatformSnapshot, guardPlatformClaims } from "./platform-status.mjs";
+import { createMessage, encode as encodeNeurales } from "../_shared/neurales/index.mjs";
 const url=Deno.env.get("SUPABASE_URL")??"";
 const anonKey=Deno.env.get("SUPABASE_ANON_KEY")??"";
 const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")??"";
@@ -37,9 +38,13 @@ if(action==="quant_task_status"){
   const requestBucket=Math.floor(Date.now()/300000);
   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(owner+"|quant-ui|"+symbol+"|"+timeframe+"|"+requestBucket));
   const idempotencyKey="quant-ui-"+Array.from(new Uint8Array(digest)).map((v)=>v.toString(16).padStart(2,"0")).join("");
+  const envelope=createMessage({
+   id:crypto.randomUUID(),src:"nexus",dst:"division:04",kind:"REQ",op:"TASK.SUBMIT",
+   cid:idempotencyKey,ttl_ms:900000,body:{symbol,timeframe}
+  });
   const {data:taskId,error:enqueueError}=await db.rpc("nexus_enqueue_task",{
    p_task_type:"quant.analyze",p_requested_by:owner,p_idempotency_key:idempotencyKey,
-   p_input_ref:JSON.stringify({symbol,timeframe}),p_priority:50
+   p_input_ref:encodeNeurales(envelope),p_priority:50
   });
   if(enqueueError||typeof taskId!=="string")return reply({error:"quant_task_enqueue_failed"},503);
   let workerTriggered=false;
