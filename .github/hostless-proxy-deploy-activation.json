@@ -1,0 +1,7 @@
+{
+  "confirmation": "ACTIVATE_HOSTLESS_PROXY_DEPTH",
+  "reason": "BOS-authorized redeploy of main hotfix 1e6402ac carrying proxy depth=100 and full USDT-M symbols",
+  "pinned_sha": "1e6402ac652e49a0201abf39be2e309f8a3efa5b",
+  "rollback_sha": "55d2af78a62afd34bed2fed6ab377738d0e4f2aa",
+  "rollback_deployment_id": "6b22c5e257b4e5940aa1810d"
+}
