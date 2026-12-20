@@ -72,5 +72,6 @@ test('enforces transport identity, destination and TTL without trusting src', ()
 test('rejects invalid TTL, sequence and empty authorization references', () => {
   code('INVALID_TTL', () => validateEnvelope(sample({ ttl_ms: 0 })));
   code('INVALID_SEQUENCE', () => validateEnvelope(sample({ seq: -1 })));
-  code('INVALID_FIELD', () => validateEnvelope(sample({ authz: 'Bearer secret' }).authz = ''));
+  const emptyAuthz = sample({ authz: '' });
+  code('INVALID_FIELD', () => validateEnvelope(emptyAuthz));
 });
