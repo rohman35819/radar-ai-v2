@@ -36,9 +36,14 @@ function tickSize(info, symbol) {
   return typeof filter?.tickSize === 'string' ? filter.tickSize : null;
 }
 
-const SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'XRPUSDT', 'BNBUSDT'];
-const TFS = [['M5', '5m', 300_000], ['M15', '15m', 900_000], ['M30', '30m', 1_800_000],
-  ['H1', '1h', 3_600_000], ['H4', '4h', 14_400_000]];
+const SYMBOLS = process.env.RADAR_QUANT_SYMBOLS
+  ? process.env.RADAR_QUANT_SYMBOLS.split(',').map((x) => x.trim()).filter(Boolean)
+  : ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'XRPUSDT', 'BNBUSDT'];
+const ALL_TFS = { M5: ['M5', '5m', 300_000], M15: ['M15', '15m', 900_000],
+  M30: ['M30', '30m', 1_800_000], H1: ['H1', '1h', 3_600_000], H4: ['H4', '4h', 14_400_000] };
+const TFS = process.env.RADAR_QUANT_TIMEFRAMES
+  ? process.env.RADAR_QUANT_TIMEFRAMES.split(',').map((x) => x.trim()).filter((x) => ALL_TFS[x]).map((x) => ALL_TFS[x])
+  : Object.values(ALL_TFS);
 const DEPTH_LIMIT = '50'; // current proxy allowlist max; 100 probe recorded separately.
 const depthProbe = { limit_50: null, limit_100: null };
 try { get('/fapi/v1/depth', { symbol: 'BTCUSDT', limit: DEPTH_LIMIT }); depthProbe.limit_50 = 'HTTP_200'; } catch { depthProbe.limit_50 = 'FAILED'; }
@@ -110,7 +115,8 @@ const evidence = {
 };
 const outDir = path.join(ROOT, 'docs/quant');
 fs.mkdirSync(outDir, { recursive: true });
-fs.writeFileSync(path.join(outDir, 'quant-gate-evidence-20261218.json'), `${JSON.stringify(evidence, null, 2)}\n`);
+const outFile = process.env.RADAR_QUANT_EVIDENCE_OUT || 'quant-gate-evidence-20261218.json';
+fs.writeFileSync(path.join(outDir, outFile), `${JSON.stringify(evidence, null, 2)}\n`);
 console.log(JSON.stringify({ combinations: evidence.combinations,
   qualifying_signals: evidence.qualifying_signals, failed_gate_counts: failedGates,
   depth_probe: depthProbe }, null, 2));
