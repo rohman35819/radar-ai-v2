@@ -1,0 +1,112 @@
+name: Hostless proxy depth production redeploy (BOS-authorized)
+
+# Deploys ONLY the already-audited PR #449 proxy allowlist fix to the live
+# Hostless app. No worker, scheduler, trading flag, order, withdrawal,
+# threshold, permission or secret change. Rollback is documented, not automatic.
+on:
+  push:
+    branches: ['deploy/hostless-proxy-depth-20261220']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hostless-proxy-depth-redeploy
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Verify owner marker, pinned source and successful CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PINNED: '4624c6dd0eac7e7089fea664634e7b3c1b2d18c9'
+        run: |
+          set -euo pipefail
+          node -e "const fs=require('node:fs');const m=JSON.parse(fs.readFileSync('.github/hostless-proxy-deploy-activation.json','utf8'));if(m.confirmation!=='ACTIVATE_HOSTLESS_PROXY_DEPTH')throw Error('missing activation marker');if(m.pinned_sha!==process.env.PINNED)throw Error('pinned sha mismatch');if(!m.reason||m.reason.length<10)throw Error('invalid reason');console.log('owner marker verified');"
+          git cat-file -e "$PINNED^{commit}"
+          grep -q 'DEPTH_LIMITS = Object.freeze(\[5, 10, 20, 50, 100\])' <(git show "$PINNED:lib/quant-binance-proxy.js")
+          echo 'pinned source contains depth=100 allowlist'
+          gh api "repos/rohman35819/radar-ai-v2/commits/$PINNED/check-runs?per_page=100" \
+            --jq '[.check_runs[] | select(.name=="test" or (.name|test("security"))) | .conclusion] | unique' > "$RUNNER_TEMP/checks.json"
+          cat "$RUNNER_TEMP/checks.json"
+          grep -q 'success' "$RUNNER_TEMP/checks.json"
+          if grep -q 'failure' "$RUNNER_TEMP/checks.json"; then echo 'pinned commit has failing required check'; exit 1; fi
+      - name: Verify Hostless deploy scope (no secret printed)
+        env:
+          HOSTLESS_API_KEY: ${{ secrets.HOSTLESS_API_KEY }}
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 25 -H "Authorization: $HOSTLESS_API_KEY" \
+            "https://api.hostless.cloud/v1/api-keys/current" -o "$RUNNER_TEMP/scopes.json"
+          node -e "const fs=require('node:fs');const b=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/scopes.json','utf8'));const s=b.scopes??b.data?.scopes??[];if(!s.includes('deployments:write'))throw Error('missing deployments:write scope');console.log('deploy scope verified');"
+
+  deploy:
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HOSTLESS_API_KEY: ${{ secrets.HOSTLESS_API_KEY }}
+      APP: radar-ai-v2
+      PINNED: '4624c6dd0eac7e7089fea664634e7b3c1b2d18c9'
+      PREVIOUS: '55d2af78a62afd34bed2fed6ab377738d0e4f2aa'
+    steps:
+      - uses: actions/checkout@v7
+      - name: Trigger deployment of pinned audited commit
+        run: |
+          set -euo pipefail
+          LIVE100=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 \
+            "https://radar-ai-v2.hostless.app/api/quant/binance?path=/fapi/v1/depth&symbol=BTCUSDT&limit=100")
+          if [ "$LIVE100" = "200" ]; then
+            echo 'DEPLOY_ALREADY_ACTIVE=true' | tee -a "$GITHUB_STEP_SUMMARY"
+            DEPID=$(curl -fsS --max-time 25 -H "Authorization: $HOSTLESS_API_KEY" \
+              "https://api.hostless.cloud/v1/apps/$APP/deployments" | node -e "let b='';process.stdin.on('data',c=>b+=c).on('end',()=>{const j=JSON.parse(b);const c=[j,j.deployments,j.data,j.items].find(Array.isArray);const r=[...c].sort((a,z)=>Date.parse(z.createdAt||z.created_at||0)-Date.parse(a.createdAt||a.created_at||0))[0];process.stdout.write(r.id||'');});")
+            echo "DEPLOY_ID=$DEPID" >> "$GITHUB_ENV"
+            echo "already_active_deployment_id=$DEPID" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          curl -fsS -X POST --max-time 30 \
+            -H "Authorization: $HOSTLESS_API_KEY" -H "Content-Type: application/json" \
+            "https://api.hostless.cloud/v1/apps/$APP/deployments" \
+            -d "{\"commit\":\"$PINNED\"}" -o "$RUNNER_TEMP/deploy.json"
+          DEPLOY_ID=$(node -e "const fs=require('node:fs');const d=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/deploy.json','utf8'));process.stdout.write(String(d.deployment?.id??d.id??''));")
+          echo "DEPLOY_ID=$DEPLOY_ID" >> "$GITHUB_ENV"
+          node -e "const fs=require('node:fs');const d=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/deploy.json','utf8'));console.log('started='+d.started+' outcome='+(d.outcome??'n/a')+' id='+(d.deployment?.id??d.id??''));"
+          test -n "$DEPLOY_ID"
+      - name: Wait for deployment to finish
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 90); do
+            curl -fsS --max-time 25 -H "Authorization: $HOSTLESS_API_KEY" \
+              "https://api.hostless.cloud/v1/apps/$APP/deployments/$DEPLOY_ID" -o "$RUNNER_TEMP/current.json"
+            STATUS=$(node -e "const fs=require('node:fs');const d=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/current.json','utf8'));process.stdout.write((d.status??d.deployment?.status??'UNKNOWN'))")
+            echo "poll=$i status=$STATUS"
+            case "$STATUS" in
+              DEPLOYMENT_SUCCESSFUL|SUCCEEDED|READY|COMPLETED) echo "DEPLOY_STATUS=$STATUS" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0 ;;
+              *FAILED*|*ERROR*|*CANCELLED*|CRASHED) echo "DEPLOY_FAILED_STATUS=$STATUS" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo 'DEPLOY_TIMEOUT=true' | tee -a "$GITHUB_STEP_SUMMARY"
+          exit 1
+      - name: Verify live proxy depth and endpoints
+        run: |
+          set -euo pipefail
+          for n in 5 10 20 50 100 500; do
+            code=$(curl -sS -o "$RUNNER_TEMP/depth-$n.json" -w '%{http_code}' --max-time 20 \
+              "https://radar-ai-v2.hostless.app/api/quant/binance?path=/fapi/v1/depth&symbol=BTCUSDT&limit=$n")
+            echo "depth_limit=$n http=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+            if [ "$n" = "100" ] && [ "$code" != "200" ]; then echo 'DEPTH_100_STILL_FAILED=true' | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; fi
+            if [ "$n" = "500" ] && [ "$code" != "400" ]; then echo 'ARBITRARY_LIMIT_ACCEPTED=true' | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; fi
+          done
+          for ep in "path=/fapi/v1/klines&symbol=BTCUSDT&interval=1h&limit=5" "path=/fapi/v1/ticker/bookTicker&symbol=BTCUSDT" "path=/fapi/v1/exchangeInfo&symbol=BTCUSDT"; do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "https://radar-ai-v2.hostless.app/api/quant/binance?$ep")
+            echo "endpoint=$ep http=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+            test "$code" = "200"
+          done
+          echo "HOSTLESS_PROXY_DEPTH_VERIFIED=true" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "rollback_source_commit=$PREVIOUS rollback_deployment_id=6b22c5e257b4e5940aa1810d" | tee -a "$GITHUB_STEP_SUMMARY"
