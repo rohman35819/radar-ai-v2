@@ -4,6 +4,7 @@ import { normaliseProposalFile } from "../../../src/paper/proposal-source.mts";
 import { sizeAcceptedDecision } from "../../../src/paper/decision-sizing.mts";
 import { PAPER_MVP_CONFIG } from "../../../src/paper/mvp-config.mts";
 import { executeDivisionTask } from "./division-executors.mjs";
+import { createMessage, encode as encodeNeurales } from "../../../lib/neurales/index.mjs";
 import { buildTaskEvaluation } from "./task-evaluation.mjs";
 import { selectUsdmPerpetualUniverse } from "../nexus-quant-agent/universe.js";
 import { detectIctSetup, ICT_TIMEFRAMES, parseBinanceKlines } from "../nexus-quant-agent/ict.js";
@@ -668,12 +669,14 @@ Deno.serve(async (req: Request) => {
       const { data: orchestratorId, error: orchestratorError } = await db.rpc("nexus_orchestrator_agent_id");
       if (orchestratorError || typeof orchestratorId !== "string") throw new Error("orchestrator_not_available");
       if (orchestratorId === task.assigned_agent_id) throw new Error("orchestrator_self_message");
-      const { error: messageError } = await db.rpc("nexus_agent_message_send", {
-        p_from_agent_id: task.assigned_agent_id,
-        p_to_agent_id: orchestratorId,
-        p_task_id: task.id,
-        p_message_type: "result",
-        p_payload: {
+      const neuralesResult = createMessage({
+        id: crypto.randomUUID(),
+        src: "division:" + divisionCode,
+        dst: "division:06",
+        kind: "RES",
+        op: "TASK.COMPLETE",
+        cid: correlationId || task.id,
+        body: {
           task_id: task.id,
           division_code: divisionCode,
           correlation_id: correlationId,
@@ -685,6 +688,15 @@ Deno.serve(async (req: Request) => {
           evaluation_recorded: evaluationRecorded,
           mode: "OBSERVE_PROPOSE_ONLY",
         },
+      });
+      const neuralesPayload = JSON.parse(encodeNeurales(neuralesResult));
+      const { error: messageError } = await db.rpc("nexus_agent_message_send", {
+        p_from_agent_id: task.assigned_agent_id,
+        p_to_agent_id: orchestratorId,
+        p_task_id: task.id,
+        p_message_type: "result",
+        p_payload: neuralesPayload,
+        p_correlation_id: correlationId || task.id,
       });
       if (messageError) throw new Error("division_result_message_failed");
       if (executionStatus === "INSUFFICIENT_DATA") {
