@@ -2,12 +2,14 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {
-  VERSION, NeuralesError, createMessage, encode, decode, validateEnvelope
-} = require('../lib/neurales');
+let protocol;
+test.before(async () => {
+  protocol = await import('../lib/neurales/index.mjs');
+});
+
 
 function sample(overrides = {}) {
-  return createMessage({
+  return protocol.createMessage({
     id: 'msg-1', ts: '2026-12-21T00:00:00.000Z',
     src: 'nexus', dst: 'quant-agent', kind: 'REQ',
     op: 'SYS.STATUS', cid: 'corr-1', ttl_ms: 5000,
@@ -16,25 +18,25 @@ function sample(overrides = {}) {
 }
 
 function code(expected, fn) {
-  assert.throws(fn, (error) => error instanceof NeuralesError && error.code === expected);
+  assert.throws(fn, (error) => error instanceof protocol.NeuralesError && error.code === expected);
 }
 
 test('NEURALESE N1 envelope encodes and decodes as compact JSON', () => {
   const message = sample();
-  const encoded = encode(message);
+  const encoded = protocol.encode(message);
   assert.equal(encoded.includes('\n'), false);
-  assert.deepEqual(decode(encoded), message);
-  assert.equal(message.v, VERSION);
+  assert.deepEqual(protocol.decode(encoded), message);
+  assert.equal(message.v, protocol.VERSION);
 });
 
 test('createMessage supplies protocol version, correlation and empty body defaults', () => {
-  const message = createMessage({
+  const message = protocol.createMessage({
     id: 'm2', src: 'nexus', dst: 'agent', kind: 'EVT', op: 'SYS.PING'
   });
   assert.equal(message.v, 'N1');
   assert.equal(message.cid, 'm2');
   assert.deepEqual(message.body, {});
-  assert.doesNotThrow(() => validateEnvelope(message));
+  assert.doesNotThrow(() => protocol.validateEnvelope(message));
 });
 
 test('rejects unsupported versions, missing fields, unknown keys and operations', () => {
