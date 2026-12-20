@@ -3,7 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { askWithFreeProviderFallback } from "./providers.mjs";
 import { extractQuantRequest } from "./quant-request.mjs";
 import { buildPlatformSnapshot, guardPlatformClaims } from "./platform-status.mjs";
-import { decode as decodeNeurales } from "../../../lib/neurales/index.mjs";
+import { createMessage, decode as decodeNeurales, encode as encodeNeurales } from "../../../lib/neurales/index.mjs";
 const url=Deno.env.get("SUPABASE_URL")??"";
 const anonKey=Deno.env.get("SUPABASE_ANON_KEY")??"";
 const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")??"";
@@ -60,10 +60,15 @@ Deno.serve(async(req:Request)=>{
  if(action==="orchestrate"){
   const goal=goalFrom(body.goal??body.message);
   if(goal.length<3||goal.length>4000)return reply({error:"goal_required_or_too_long"},400);
-  const {data,error}=await db.rpc("nexus_orchestrate",{
-   p_owner_subject:owner,p_goal:goal,
-   p_priority:typeof body.priority==="number"?body.priority:0,
-   p_correlation_id:typeof body.correlation_id==="string"?body.correlation_id:null
+  const correlationId=typeof body.correlation_id==="string"&&body.correlation_id.trim()
+   ?body.correlation_id.trim():crypto.randomUUID();
+  const envelope=createMessage({
+   id:crypto.randomUUID(),src:"nexus",dst:"nexus-orchestrator",kind:"REQ",op:"TASK.SUBMIT",
+   cid:correlationId,ttl_ms:10000,body:{goal}
+  });
+  const {data,error}=await db.rpc("nexus_dispatch_neurales",{
+   p_owner_subject:owner,p_envelope:JSON.parse(encodeNeurales(envelope)),
+   p_priority:typeof body.priority==="number"?body.priority:0
   });
   if(error)return reply({error:"orchestration_failed"},503);
   const result=(data??{}) as Record<string,unknown>;
@@ -153,10 +158,15 @@ Deno.serve(async(req:Request)=>{
   const divisions=Array.isArray(body.division_codes)?body.division_codes.filter((c):c is string=>typeof c==="string"):[];
   if(goal.length<3||goal.length>4000)return reply({error:"goal_required_or_too_long"},400);
   if(divisions.length<1||divisions.length>4||divisions.some((c)=>!/^0[1-8]$/.test(c)))return reply({error:"invalid_division_codes"},400);
-  const {data,error}=await db.rpc("nexus_orchestrate_multi",{
-   p_owner_subject:owner,p_goal:goal,p_division_codes:divisions,
-   p_priority:typeof body.priority==="number"?body.priority:0,
-   p_correlation_id:typeof body.correlation_id==="string"?body.correlation_id:null
+  const correlationId=typeof body.correlation_id==="string"&&body.correlation_id.trim()
+   ?body.correlation_id.trim():crypto.randomUUID();
+  const envelope=createMessage({
+   id:crypto.randomUUID(),src:"nexus",dst:"nexus-orchestrator",kind:"REQ",op:"TASK.SUBMIT",
+   cid:correlationId,ttl_ms:10000,body:{goal,division_codes:divisions}
+  });
+  const {data,error}=await db.rpc("nexus_dispatch_neurales",{
+   p_owner_subject:owner,p_envelope:JSON.parse(encodeNeurales(envelope)),
+   p_priority:typeof body.priority==="number"?body.priority:0
   });
   if(error)return reply({error:"multi_orchestration_failed"},503);
   const result=(data??{}) as Record<string,unknown>;
