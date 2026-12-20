@@ -60,15 +60,10 @@ Deno.serve(async(req:Request)=>{
  if(action==="orchestrate"){
   const goal=goalFrom(body.goal??body.message);
   if(goal.length<3||goal.length>4000)return reply({error:"goal_required_or_too_long"},400);
-  const correlationId=typeof body.correlation_id==="string"&&body.correlation_id.trim()
-   ?body.correlation_id.trim():crypto.randomUUID();
-  const envelope=createMessage({
-   id:crypto.randomUUID(),src:"nexus",dst:"nexus-orchestrator",kind:"REQ",op:"TASK.SUBMIT",
-   cid:correlationId,ttl_ms:10000,body:{goal}
-  });
-  const {data,error}=await db.rpc("nexus_dispatch_neurales",{
-   p_owner_subject:owner,p_envelope:JSON.parse(encodeNeurales(envelope)),
-   p_priority:typeof body.priority==="number"?body.priority:0
+  const {data,error}=await db.rpc("nexus_orchestrate",{
+   p_owner_subject:owner,p_goal:goal,
+   p_priority:typeof body.priority==="number"?body.priority:0,
+   p_correlation_id:typeof body.correlation_id==="string"?body.correlation_id:null
   });
   if(error)return reply({error:"orchestration_failed"},503);
   const result=(data??{}) as Record<string,unknown>;
@@ -158,15 +153,10 @@ Deno.serve(async(req:Request)=>{
   const divisions=Array.isArray(body.division_codes)?body.division_codes.filter((c):c is string=>typeof c==="string"):[];
   if(goal.length<3||goal.length>4000)return reply({error:"goal_required_or_too_long"},400);
   if(divisions.length<1||divisions.length>4||divisions.some((c)=>!/^0[1-8]$/.test(c)))return reply({error:"invalid_division_codes"},400);
-  const correlationId=typeof body.correlation_id==="string"&&body.correlation_id.trim()
-   ?body.correlation_id.trim():crypto.randomUUID();
-  const envelope=createMessage({
-   id:crypto.randomUUID(),src:"nexus",dst:"nexus-orchestrator",kind:"REQ",op:"TASK.SUBMIT",
-   cid:correlationId,ttl_ms:10000,body:{goal,division_codes:divisions}
-  });
-  const {data,error}=await db.rpc("nexus_dispatch_neurales",{
-   p_owner_subject:owner,p_envelope:JSON.parse(encodeNeurales(envelope)),
-   p_priority:typeof body.priority==="number"?body.priority:0
+  const {data,error}=await db.rpc("nexus_orchestrate_multi",{
+   p_owner_subject:owner,p_goal:goal,p_division_codes:divisions,
+   p_priority:typeof body.priority==="number"?body.priority:0,
+   p_correlation_id:typeof body.correlation_id==="string"?body.correlation_id:null
   });
   if(error)return reply({error:"multi_orchestration_failed"},503);
   const result=(data??{}) as Record<string,unknown>;
@@ -265,9 +255,13 @@ Deno.serve(async(req:Request)=>{
   }else{
    const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(owner+"|"+conversationId+"|"+symbol+"|"+timeframe+"|"+content));
    const idempotencyKey="quant-analyze-"+Array.from(new Uint8Array(digest)).map((v)=>v.toString(16).padStart(2,"0")).join("");
+   const envelope=createMessage({
+    id:crypto.randomUUID(),src:"nexus",dst:"division:04",kind:"REQ",op:"TASK.SUBMIT",
+    cid:idempotencyKey,ttl_ms:10000,body:{symbol,timeframe}
+   });
    const {data:taskId,error:enqueueError}=await db.rpc("nexus_enqueue_task",{
     p_task_type:"quant.analyze",p_requested_by:owner,p_idempotency_key:idempotencyKey,
-    p_input_ref:JSON.stringify({symbol,timeframe}),p_priority:50
+    p_input_ref:encodeNeurales(envelope),p_priority:50
    });
    if(enqueueError||typeof taskId!=="string"){
     quantDispatchEvidence="NOT DISPATCHED: queue rejected the Quant analysis request.";
