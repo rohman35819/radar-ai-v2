@@ -135,26 +135,7 @@ Deno.serve(async (req: Request) => {
     if (!ALLOWED_WORKER_TASKS.has(task.task_type)) throw new Error("task_type_not_allowed");
 
     if (task.task_type === "system.healthcheck") {
-      const rawInput = task.input_ref ?? "{}";
-      const rawParsed = JSON.parse(rawInput) as unknown;
-      if (!rawParsed || typeof rawParsed !== "object" || Array.isArray(rawParsed)) {
-        throw new Error("quant_task_input_invalid");
-      }
-      const rawRecord = rawParsed as Record<string, unknown>;
-      let parsed: Record<string, unknown>;
-      if (rawRecord.v === "N1") {
-        const envelope = decodeNeurales(rawInput, {
-          authenticatedSource: "nexus",
-          expectedDestination: "division:04",
-        });
-        if (envelope.kind !== "REQ" || envelope.op !== "TASK.SUBMIT") {
-          throw new Error("quant_task_envelope_operation_invalid");
-        }
-        parsed = envelope.body;
-      } else {
-        // Backward compatibility for tasks already queued with legacy JSON.
-        parsed = rawRecord;
-      }
+      const parsed = JSON.parse(task.input_ref ?? "{}") as Record<string, unknown>;
       if (parsed.kind === "exchange_preflight") {
         const upstream = await fetch(EXCHANGE_STATUS_URL, {
           method: "GET",
@@ -208,7 +189,26 @@ Deno.serve(async (req: Request) => {
       detail = "proposed:" + data;
     } else if (task.task_type === "quant.analyze") {
       if (!task.assigned_agent_id) throw new Error("quant_agent_not_assigned");
-      const parsed = JSON.parse(task.input_ref ?? "{}") as Record<string, unknown>;
+      const rawInput = task.input_ref ?? "{}";
+      const rawParsed = JSON.parse(rawInput) as unknown;
+      if (!rawParsed || typeof rawParsed !== "object" || Array.isArray(rawParsed)) {
+        throw new Error("quant_task_input_invalid");
+      }
+      const rawRecord = rawParsed as Record<string, unknown>;
+      let parsed: Record<string, unknown>;
+      if (rawRecord.v === "N1") {
+        const envelope = decodeNeurales(rawInput, {
+          authenticatedSource: "nexus",
+          expectedDestination: "division:04",
+        });
+        if (envelope.kind !== "REQ" || envelope.op !== "TASK.SUBMIT") {
+          throw new Error("quant_task_envelope_operation_invalid");
+        }
+        parsed = envelope.body;
+      } else {
+        // Backward compatibility for tasks already queued with legacy JSON.
+        parsed = rawRecord;
+      }
       const symbol = typeof parsed.symbol === "string" ? parsed.symbol.toUpperCase() : "";
       const timeframe = typeof parsed.timeframe === "string" ? parsed.timeframe.toUpperCase() : "";
       const ictResultId = parsed.ict_result_id === undefined ? null : Number(parsed.ict_result_id);
