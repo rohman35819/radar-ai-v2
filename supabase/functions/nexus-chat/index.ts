@@ -257,7 +257,7 @@ Deno.serve(async(req:Request)=>{
    const idempotencyKey="quant-analyze-"+Array.from(new Uint8Array(digest)).map((v)=>v.toString(16).padStart(2,"0")).join("");
    const envelope=createMessage({
     id:crypto.randomUUID(),src:"nexus",dst:"division:04",kind:"REQ",op:"TASK.SUBMIT",
-    cid:idempotencyKey,ttl_ms:10000,body:{symbol,timeframe}
+    cid:idempotencyKey,ttl_ms:900000,body:{symbol,timeframe}
    });
    const {data:taskId,error:enqueueError}=await db.rpc("nexus_enqueue_task",{
     p_task_type:"quant.analyze",p_requested_by:owner,p_idempotency_key:idempotencyKey,
