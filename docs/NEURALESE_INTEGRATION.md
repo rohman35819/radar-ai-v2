@@ -62,3 +62,6 @@ This is a narrow division-result handoff pilot, not a claim that every internal 
 - The feature branch additionally encodes division result handoffs as N1 `RES / TASK.COMPLETE` envelopes for Division 06 and validates them in NEXUS. That return path is dormant in production until Division 06 is separately approved and the matching runtime release is deployed.
 - Current production registry evidence: Division 04 is approved (two registry rows at the same division); Divisions 06 and 07 are not approved. NEURALESE adoption does not change agent approval state.
 - This is the first live-capable internal queue path, not global protocol adoption. Other task types, legacy messages, and queue producers/consumers remain on their existing contracts until migrated and tested.
+
+
+Canonical Edge runtime implementation lives at `supabase/functions/_shared/neurales/index.mjs` with adjacent `.d.mts` declarations. `lib/neurales/index.mjs` and `lib/neurales/index.d.mts` are thin re-exports for Node tests and non-Edge consumers; both Edge Functions import the shared runtime path so deployment bundles can include the dependency normally.
