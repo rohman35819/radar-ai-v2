@@ -1,0 +1,15 @@
+{
+  "confirmation": "ACTIVATE_PAPER_WORKER_SIMULATION",
+  "reason": "BOS-authorized production activation of enqueue/worker for Paper Trading simulation only",
+  "pinned_develop_sha": "a0a944f0d096115455979273a65de6dc17c694d7",
+  "forbidden": [
+    "live_trading",
+    "order_submission",
+    "withdrawal",
+    "testnet_order",
+    "private_binance_account",
+    "threshold_change",
+    "kill_switch_change",
+    "autonomy_stage_change"
+  ]
+}
