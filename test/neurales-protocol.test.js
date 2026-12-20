@@ -1,0 +1,75 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {
+  VERSION, NeuralesError, createMessage, encode, decode, validateEnvelope
+} = require('../lib/neurales');
+
+function sample(overrides = {}) {
+  return createMessage({
+    id: 'msg-1', ts: '2026-12-21T00:00:00.000Z',
+    src: 'nexus', dst: 'quant-agent', kind: 'REQ',
+    op: 'SYS.STATUS', cid: 'corr-1', ttl_ms: 5000,
+    body: { scope: 'health' }, ...overrides
+  });
+}
+
+function code(expected, fn) {
+  assert.throws(fn, (error) => error instanceof NeuralesError && error.code === expected);
+}
+
+test('NEURALESE N1 envelope encodes and decodes as compact JSON', () => {
+  const message = sample();
+  const encoded = encode(message);
+  assert.equal(encoded.includes('\n'), false);
+  assert.deepEqual(decode(encoded), message);
+  assert.equal(message.v, VERSION);
+});
+
+test('createMessage supplies protocol version, correlation and empty body defaults', () => {
+  const message = createMessage({
+    id: 'm2', src: 'nexus', dst: 'agent', kind: 'EVT', op: 'SYS.PING'
+  });
+  assert.equal(message.v, 'N1');
+  assert.equal(message.cid, 'm2');
+  assert.deepEqual(message.body, {});
+  assert.doesNotThrow(() => validateEnvelope(message));
+});
+
+test('rejects unsupported versions, missing fields, unknown keys and operations', () => {
+  code('UNSUPPORTED_VERSION', () => validateEnvelope(sample({ v: 'N2' })));
+  const missing = sample(); delete missing.cid;
+  code('MISSING_FIELD', () => validateEnvelope(missing));
+  code('UNKNOWN_FIELD', () => validateEnvelope({ ...sample(), secret: 'nope' }));
+  code('UNKNOWN_OPERATION', () => validateEnvelope(sample({ op: 'ORDER.PLACE' })));
+});
+
+test('rejects invalid kinds, timestamps and non-object bodies', () => {
+  code('INVALID_KIND', () => validateEnvelope(sample({ kind: 'SEND' })));
+  code('INVALID_TIMESTAMP', () => validateEnvelope(sample({ ts: 'yesterday' })));
+  code('INVALID_BODY', () => validateEnvelope(sample({ body: [] })));
+});
+
+test('enforces payload limits and malformed JSON handling', () => {
+  code('PAYLOAD_TOO_LARGE', () => encode(sample(), { maxBytes: 10 }));
+  code('PAYLOAD_TOO_LARGE', () => decode(JSON.stringify(sample()), { maxBytes: 10 }));
+  code('INVALID_JSON', () => decode('{'));
+});
+
+test('enforces transport identity, destination and TTL without trusting src', () => {
+  const message = sample();
+  code('SENDER_MISMATCH', () => decode(JSON.stringify(message), { authenticatedSource: 'other-agent' }));
+  code('DESTINATION_MISMATCH', () => decode(JSON.stringify(message), { expectedDestination: 'other-agent' }));
+  code('MESSAGE_EXPIRED', () => decode(JSON.stringify(message), { nowMs: Date.parse(message.ts) + 6000 }));
+  assert.doesNotThrow(() => decode(JSON.stringify(message), {
+    authenticatedSource: 'nexus', expectedDestination: 'quant-agent',
+    nowMs: Date.parse(message.ts) + 1000
+  }));
+});
+
+test('rejects invalid TTL, sequence and unsafe authorization fields', () => {
+  code('INVALID_TTL', () => validateEnvelope(sample({ ttl_ms: 0 })));
+  code('INVALID_SEQUENCE', () => validateEnvelope(sample({ seq: -1 })));
+  code('INVALID_FIELD', () => validateEnvelope(sample({ authz: 'Bearer secret' }).authz = ''));
+});
