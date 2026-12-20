@@ -5558,3 +5558,14 @@ Divisi 06/07 deliver N0 contracts/taxonomy; Divisi 01 reviews threat/privacy mod
 - Validation: tests authored, not executed in this remote-edit session; exact-head CI is required. No NEXUS/agent/queue integration, deployment, DB migration, scheduler/worker activation, or runtime adoption is claimed.
 - Safety: no secret handling, trading/order/withdraw operation, Kill Switch/autonomy-stage change, or production action added. Rp0.
 - NEXT: run exact-head CI and independent review; then pilot one read-only NEXUS-to-Quant Agent message over an existing authenticated transport.
+
+
+## 21 December 2026 — NEURALESE authenticated runtime pilot wiring
+
+- CI exposed and the branch fixed an invalid ESM export declaration; codec exports now use valid named aliases. A `.d.mts` declaration was added for Deno/TypeScript consumers.
+- Feature branch now wires one existing division-result handoff: `nexus-agent-runtime` creates/validates/encodes `RES/TASK.COMPLETE` envelopes from `division:<code>` to `division:06` and passes the parsed envelope object to the existing service-role `nexus_agent_message_send` RPC. The existing RPC still checks both agents are approved, validates task ownership/reference and size, and appends its existing audit event.
+- `nexus-chat` validates N1 result messages against DB-provided sender division and destination `division:06` before exposing the decoded body. Invalid envelopes fail closed; historical messages remain tagged `LEGACY_JSON`.
+- Added `test/neurales-agent-messaging.test.js` for sender/destination mismatch rejection. Files: `lib/neurales/index.mjs`, `lib/neurales/index.d.mts`, `test/neurales-protocol.test.js`, `test/neurales-agent-messaging.test.js`, `supabase/functions/nexus-agent-runtime/index.ts`, `supabase/functions/nexus-chat/index.ts`, and protocol/integration docs.
+- Latest feature branch head at this checkpoint: see PR #470. Exact-head CI must be checked again after the final commit; earlier exact-head CI failed on the ESM export syntax, and the security scan passed. Do not cite that earlier failure as a current passing test.
+- Not yet merged or deployed. No production Edge Function, DB migration, worker, scheduler, registry, permission, trading flag, Kill Switch or autonomy-stage change. The pilot covers only the existing division-result message path; all other internal messages remain on their current contracts until migrated and tested.
+- Next: complete exact-head CI (including Deno type checks), inspect message contract compatibility, independent security/QA review, then obtain the normal release gate before deploying the two Edge Functions. Rp0.
