@@ -3,7 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { askWithFreeProviderFallback } from "./providers.mjs";
 import { extractQuantRequest } from "./quant-request.mjs";
 import { buildPlatformSnapshot, guardPlatformClaims } from "./platform-status.mjs";
-import { createMessage, decode as decodeNeurales, encode as encodeNeurales } from "../../../lib/neurales/index.mjs";
+import { createMessage, decode as decodeNeurales, encode as encodeNeurales } from "../_shared/neurales/index.mjs";
 const url=Deno.env.get("SUPABASE_URL")??"";
 const anonKey=Deno.env.get("SUPABASE_ANON_KEY")??"";
 const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")??"";
