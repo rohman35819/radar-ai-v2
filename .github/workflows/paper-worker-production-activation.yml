@@ -31,6 +31,7 @@ jobs:
           node -e "const fs=require('node:fs');const m=JSON.parse(fs.readFileSync('.github/paper-worker-activation.json','utf8'));if(m.confirmation!=='ACTIVATE_PAPER_WORKER_SIMULATION')throw Error('missing BOS activation marker');if(m.pinned_develop_sha!==process.env.PINNED)throw Error('pinned sha mismatch');if(!m.reason||m.reason.length<10)throw Error('invalid reason');console.log('BOS marker verified');"
           git merge-base --is-ancestor "$PINNED" HEAD
           cat <<'SUMS' | sha256sum --check --strict
+          8b6e8bc8abbfacdf9e83704dfdb0cbc0d04f7bcca2c86921a5b06e52ed2e29e7  supabase/nexus-migrations/20261211_0011_paper_mvp_staged_exits.sql
           ef5a18defdd1e2195f92f1764c59c40bfe931b50ad8bed82ba0a935cf59316d3  supabase/nexus-migrations/20261216_0024_paper_mvp_worker_account_monitor.sql
           9a14f77eb1d7aace079138d051b57b405becb7ded43828f9bdfb11c86c74807c  supabase/functions/nexus-agent-runtime/index.ts
           0e33f96c2852603109712ce58484fb87d8dc870585ef3fb149e18c646095ecd6  supabase/functions/nexus-quant-agent/index.ts
@@ -63,6 +64,14 @@ jobs:
           set -euo pipefail
           dbq() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table --file "$1"; }
           dbq supabase/nexus-migrations/20261220_paper_worker_preflight.sql
+      - name: Apply prerequisite staged-exit migration
+        run: |
+          set -euo pipefail
+          dbq() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table --file "$1"; }
+          dbq_sql() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output csv "$1"; }
+          PRESENT=$(dbq_sql "select case when to_regclass('nexus.paper_mvp_accounts') is null then 'NO' else 'YES' end" | grep -E '^(YES|NO)' | head -1)
+          echo "PAPER_MVP_PRESENT=$PRESENT" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$PRESENT" = "NO" ]; then dbq supabase/nexus-migrations/20261211_0011_paper_mvp_staged_exits.sql; else echo 'staged-exit migration already applied'; fi
       - name: Apply audited worker migration (fail-closed defaults)
         run: |
           set -euo pipefail
