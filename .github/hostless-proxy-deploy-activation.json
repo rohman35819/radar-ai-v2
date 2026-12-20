@@ -1,7 +1,7 @@
 {
   "confirmation": "ACTIVATE_HOSTLESS_PROXY_DEPTH",
-  "reason": "BOS-authorized production redeploy of audited depth=100 allowlist fix (PR #449) to resolve HTTP 400",
-  "pinned_sha": "4624c6dd0eac7e7089fea664634e7b3c1b2d18c9",
+  "reason": "BOS-authorized proxy fix for short-base USDT-M symbols exposed by universe scan",
+  "pinned_sha": "db6b9ec4b4a9a6783f0380d3cc828e82b810c64f",
   "rollback_sha": "55d2af78a62afd34bed2fed6ab377738d0e4f2aa",
   "rollback_deployment_id": "6b22c5e257b4e5940aa1810d"
 }
