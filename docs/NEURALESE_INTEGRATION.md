@@ -39,3 +39,15 @@ Never derive `authenticatedSource` from the untrusted message's `src` field. The
 - No secrets, bearer tokens, API keys, or credentials may be placed in `body` or `authz`; `authz` is only a non-secret authorization-context reference.
 - Trading operations are intentionally absent from the operation registry. This codec cannot enable orders, paper trading, live trading, withdrawals, or alter autonomy controls.
 - Use minified UTF-8 JSON first. Do not claim token or latency savings until measured against the previous message path.
+
+
+## Runtime pilot wiring (feature branch only)
+
+The current feature branch also wires the N1 envelope into one existing internal handoff path:
+
+- `nexus-agent-runtime` wraps a completed division result as `RES / TASK.COMPLETE`, with `src=division:<code>` and `dst=division:06`, then validates/encodes it before passing the JSON object to the existing service-role `nexus_agent_message_send` RPC.
+- The message keeps the existing task ID, correlation ID, execution status, evaluation verdict and proposal-only mode. The existing database RPC remains responsible for approved-agent endpoint checks, task reference checks, payload bounds and audit insertion.
+- `nexus-chat` validates N1 payloads returned by the owner-scoped `agent_messages` action against the database-provided source division and the NEXUS destination (`division:06`) before exposing the decoded body. Invalid N1 payloads fail closed; historical non-N1 rows remain tagged `LEGACY_JSON`.
+- A TypeScript declaration file accompanies the ESM codec for Deno Edge Function type checking.
+
+This is a narrow division-result handoff pilot, not a claim that every internal request, queue task, worker, or agent has migrated. It requires exact-head CI, disposable integration tests, and independent review before merge. Production Edge Functions are not deployed by this branch.
