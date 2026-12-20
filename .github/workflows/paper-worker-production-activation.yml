@@ -1,0 +1,112 @@
+name: Paper Trading worker production activation (BOS-authorized simulation)
+
+# Narrow activation of the audited enqueue/worker path for internal simulation.
+# No order, testnet order, live execution, withdrawal, private account access,
+# threshold, Kill Switch, Autonomy Stage, permission or secret beyond the one
+# audited non-sensitive opt-in flag NEXUS_PAPER_WORKER_ENABLED.
+on:
+  push:
+    branches: ['deploy/paper-worker-activation-20261220']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: paper-worker-production-activation
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Verify owner marker, pinned source and safety checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PINNED: 'a0a944f0d096115455979273a65de6dc17c694d7'
+        run: |
+          set -euo pipefail
+          node -e "const fs=require('node:fs');const m=JSON.parse(fs.readFileSync('.github/paper-worker-activation.json','utf8'));if(m.confirmation!=='ACTIVATE_PAPER_WORKER_SIMULATION')throw Error('missing BOS activation marker');if(m.pinned_develop_sha!==process.env.PINNED)throw Error('pinned sha mismatch');if(!m.reason||m.reason.length<10)throw Error('invalid reason');console.log('BOS marker verified');"
+          git merge-base --is-ancestor "$PINNED" HEAD
+          cat <<'SUMS' | sha256sum --check --strict
+          8b6e8bc8abbfacdf9e83704dfdb0cbc0d04f7bcca2c86921a5b06e52ed2e29e7  supabase/nexus-migrations/20261211_0011_paper_mvp_staged_exits.sql
+          ef5a18defdd1e2195f92f1764c59c40bfe931b50ad8bed82ba0a935cf59316d3  supabase/nexus-migrations/20261216_0024_paper_mvp_worker_account_monitor.sql
+          9a14f77eb1d7aace079138d051b57b405becb7ded43828f9bdfb11c86c74807c  supabase/functions/nexus-agent-runtime/index.ts
+          0e33f96c2852603109712ce58484fb87d8dc870585ef3fb149e18c646095ecd6  supabase/functions/nexus-quant-agent/index.ts
+          cacb80884ebd060699f16cbed498ca613e0a684e7a905e3fa568e2f2f83d9675  supabase/functions/nexus-quant-agent/signal.js
+          1a0974b983b411ff44bce9e7c592117fa7f782e267bc1d89d9ea9be242351f2a  src/paper/mvp-config.mts
+          de9e9ae8844dd72a4e4c6013294f3e9779daa17dbd1936e45e9a56c955b5c8a6  supabase/nexus-migrations/20261220_paper_worker_preflight.sql
+          8d9c2adb16bb2056ff210d32052c80e27d799a2d275264bf32c051c1848c6fe7  supabase/nexus-migrations/20261220_paper_worker_activate.sql
+          53cdcbba11ea2e782598b994a04f97b11feedf56a4b4d34ba86c6ac70f40ee2c  supabase/nexus-migrations/20261220_paper_worker_verify.sql
+          SUMS
+          echo 'checksums verified'
+          gh api "repos/rohman35819/radar-ai-v2/commits/$PINNED/check-runs?per_page=100" \
+            --jq '[.check_runs[] | select(.name=="test" or (.name|test("security"))) | .conclusion] | unique' > "$RUNNER_TEMP/checks.json"
+          cat "$RUNNER_TEMP/checks.json"
+          grep -q 'success' "$RUNNER_TEMP/checks.json"
+          if grep -q 'failure' "$RUNNER_TEMP/checks.json"; then echo 'required check failed'; exit 1; fi
+
+  activate:
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: production-activation
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Read-only production preflight
+        run: |
+          set -euo pipefail
+          dbq() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table --file "$1"; }
+          dbq supabase/nexus-migrations/20261220_paper_worker_preflight.sql
+      - name: Apply prerequisite staged-exit migration
+        run: |
+          set -euo pipefail
+          dbq() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table --file "$1"; }
+          dbq_sql() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output csv "$1"; }
+          PRESENT=$(dbq_sql "select case when to_regclass('nexus.paper_mvp_accounts') is null then 'NO' else 'YES' end" | grep -E '^(YES|NO)' | head -1)
+          echo "PAPER_MVP_PRESENT=$PRESENT" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$PRESENT" = "NO" ]; then dbq supabase/nexus-migrations/20261211_0011_paper_mvp_staged_exits.sql; else echo 'staged-exit migration already applied'; fi
+      - name: Apply audited worker migration (fail-closed defaults)
+        run: |
+          set -euo pipefail
+          dbq() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table --file "$1"; }
+          dbq_sql() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output csv "$1"; }
+          PRESENT=$(dbq_sql "select case when to_regclass('nexus.paper_mvp_fills') is null then 'NO' else 'YES' end" | grep -E '^(YES|NO)' | head -1)
+          echo "WORKER_MIGRATION_PRESENT=$PRESENT" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$PRESENT" = "NO" ]; then dbq supabase/nexus-migrations/20261216_0024_paper_mvp_worker_account_monitor.sql; else echo 'worker migration already applied'; fi
+      - name: Enable simulation-only gates and enqueue due Quant tasks
+        run: |
+          set -euo pipefail
+          dbq() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table --file "$1"; }
+          dbq supabase/nexus-migrations/20261220_paper_worker_activate.sql
+      - name: Set audited non-sensitive Edge opt-in flag
+        run: |
+          set -euo pipefail
+          npx --yes supabase@2.59.10 secrets set NEXUS_PAPER_WORKER_ENABLED=true --project-ref "$PROJECT_REF"
+          echo 'NEXUS_PAPER_WORKER_ENABLED=true (non-sensitive simulation flag)' | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Redeploy Edge worker from pinned source (JWT preserved)
+        run: |
+          set -euo pipefail
+          npx --yes supabase@2.59.10 functions deploy nexus-agent-runtime --project-ref "$PROJECT_REF"
+      - name: Verify activation and safety invariants
+        run: |
+          set -euo pipefail
+          dbq() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table --file "$1"; }
+          dbq supabase/nexus-migrations/20261220_paper_worker_verify.sql
+          curl -fsS -H "Authorization: Bearer $TOKEN" \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/functions" -o "$RUNNER_TEMP/functions.json"
+          node - <<'NODE'
+          const fs=require('node:fs');
+          const rows=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/functions.json','utf8'));
+          const list=Array.isArray(rows)?rows:(rows.data??[]);
+          const f=list.find((x)=>x.slug==='nexus-agent-runtime'||x.name==='nexus-agent-runtime');
+          if(!f||f.verify_jwt!==true) throw new Error('verify_jwt disabled');
+          console.log('agent-runtime status='+(f.status??'unknown')+' verify_jwt='+f.verify_jwt+' updated_at='+(f.updated_at??'n/a'));
+          NODE
+          echo "ACTIVATION_SAFETY_VERIFIED=true" | tee -a "$GITHUB_STEP_SUMMARY"
