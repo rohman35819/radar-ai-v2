@@ -4,7 +4,7 @@ import { normaliseProposalFile } from "../../../src/paper/proposal-source.mts";
 import { sizeAcceptedDecision } from "../../../src/paper/decision-sizing.mts";
 import { PAPER_MVP_CONFIG } from "../../../src/paper/mvp-config.mts";
 import { executeDivisionTask } from "./division-executors.mjs";
-import { createMessage, encode as encodeNeurales } from "../../../lib/neurales/index.mjs";
+import { createMessage, decode as decodeNeurales, encode as encodeNeurales } from "../../../lib/neurales/index.mjs";
 import { buildTaskEvaluation } from "./task-evaluation.mjs";
 import { selectUsdmPerpetualUniverse } from "../nexus-quant-agent/universe.js";
 import { detectIctSetup, ICT_TIMEFRAMES, parseBinanceKlines } from "../nexus-quant-agent/ict.js";
@@ -428,7 +428,26 @@ Deno.serve(async (req: Request) => {
       succeeded = true;
     } else if (task.task_type === "quant.analyze" || task.task_type === "quant.universe_scan") {
       if (!task.assigned_agent_id) throw new Error("quant_agent_not_assigned");
-      const parsed = JSON.parse(task.input_ref ?? "{}") as Record<string, unknown>;
+      const rawInput = task.input_ref ?? "{}";
+      const rawParsed = JSON.parse(rawInput) as unknown;
+      if (!rawParsed || typeof rawParsed !== "object" || Array.isArray(rawParsed)) {
+        throw new Error("quant_task_input_invalid");
+      }
+      const rawRecord = rawParsed as Record<string, unknown>;
+      let parsed: Record<string, unknown>;
+      if (rawRecord.v === "N1") {
+        const envelope = decodeNeurales(rawInput, {
+          authenticatedSource: "nexus",
+          expectedDestination: "division:04",
+        });
+        if (envelope.kind !== "REQ" || envelope.op !== "TASK.SUBMIT") {
+          throw new Error("quant_task_envelope_operation_invalid");
+        }
+        parsed = envelope.body;
+      } else {
+        // Backward compatibility for scheduler-created legacy task payloads.
+        parsed = rawRecord;
+      }
       const isUniverseScanTask = task.task_type === "quant.universe_scan";
       if (isUniverseScanTask !== (parsed.schema_version === "ict-universe-scan.v1")) {
         throw new Error("universe_scan_task_contract_mismatch");
