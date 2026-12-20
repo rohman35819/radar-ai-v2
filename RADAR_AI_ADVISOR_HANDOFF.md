@@ -314,3 +314,13 @@ Snapshot yang diverifikasi pada 22 November 2026:
 - Database now has five current shared docs and six current project-memory records. Old 28 Nov project memories and stale D06/D07 charters/status docs are superseded.
 - Remaining: authenticated BOS fresh-chat/browser E2E. No post-deploy NEXUS chat invocation was seen in edge logs yet. Do not claim user-visible closure until BOS opens a brand-new chat and confirms it knows the project from a generic opener. If it fails, inspect v32 logs and provider response.
 - Safety: Rp0; no secrets or paid services; only Division 04 approved in live registry; D06/D07 are not registered agents; live orders OFF, withdrawals prohibited; stage 1 is not full offline autonomy.
+
+
+## 21 December 2026 — NEURALESE production hotfix handoff
+
+- BOS-approved interim protocol: NEURALESE v0.1 for internal machine-to-machine envelopes; Indonesian for BOS. Rollout remains incremental; no global adoption claim.
+- Production supports `nexus_enqueue_task` for `quant.analyze` and the approved Division 04 Quant agent. Production does not currently expose `nexus_orchestrate` / `nexus_orchestrate_multi`; do not use that unverified path.
+- Branch `hotfix/neurales-quant-queue-main` from main encodes NEXUS Quant requests into N1 `REQ/TASK.SUBMIT` in the existing task `input_ref`; worker verifies `src=nexus`, `dst=division:04`, operation and TTL before decoding. Legacy JSON remains compatible. No DB migration or grants needed.
+- Canonical code is `supabase/functions/_shared/neurales/index.mjs`; Node tests use `lib/neurales` re-export. CI includes protocol tests and Deno checks. No production deploy has happened yet.
+- Production registry: Division 04 approved (two rows); 06/07 not approved. Existing autonomy Stage 1 and Kill Switch/worker flags untouched. D04→D06 result protocol and broader agents remain future phases.
+- Next: exact-head CI green, independent review, PR merge to main, deploy `nexus-chat` + `nexus-agent-runtime` with shared module, then verify one safe read-only Quant request. Preserve all trading and withdrawal restrictions.
