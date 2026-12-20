@@ -53,10 +53,12 @@ The current feature branch also wires the N1 envelope into one existing internal
 This is a narrow division-result handoff pilot, not a claim that every internal request, queue task, worker, or agent has migrated. It requires exact-head CI, disposable integration tests, and independent review before merge. Production Edge Functions are not deployed by this branch.
 
 
-## NEXUS orchestration ingress (feature branch)
+## Quant task queue pilot (feature branch)
 
-- The authenticated NEXUS `orchestrate` and `orchestrate_multi` actions now create an N1 `REQ / TASK.SUBMIT` envelope (`src=nexus`, `dst=nexus-orchestrator`) and send it through the service-role-only `nexus_dispatch_neurales` RPC.
-- The additive SQL RPC independently checks envelope version, exact route/operation, required and unknown fields, UTC timestamp, TTL, body shape, size and division-list bounds, then delegates to the existing owner-scoped orchestration functions. Existing routing, owner-approval, approved-agent, queue, audit and `OBSERVE_PROPOSE_ONLY` rules remain the authority; the wrapper grants no new agent permissions.
-- The disposable PostgreSQL smoke verifies a valid N1 request reaches the already-approved Division 04 Quant Agent as a queued `quant.analyze` proposal task, and rejects a forged source, expired message and unknown envelope field. CI applies the existing 0026 migration and this additive 0027 migration before running the smoke.
-- Current registry boundary from the project master context: Division 04 is the only production-approved agent; Divisions 06 and 07 remain proposed pending BOS agent-approval decisions. This protocol rollout does not promote them.
-- Queue task input payloads outside this NEXUS ingress and all other legacy inter-agent message types are not yet migrated. No claim of global adoption is made.
+- The NEXUS chat request parser now wraps a valid Quant request as an N1 `REQ / TASK.SUBMIT` envelope with `src=nexus`, `dst=division:04`, `cid=<existing idempotency key>`, a 15-minute TTL matching the queue task deadline, and a body containing only the validated symbol/timeframe.
+- The envelope is encoded into the existing `nexus_enqueue_task` `input_ref` field. No new database RPC, migration, permission, table, scheduler or paid dependency is required.
+- The Quant worker decodes N1 payloads with the trusted queue source/destination expectations before reading the body. Legacy JSON input remains accepted for already-enqueued tasks and scheduler-created tasks. Invalid N1 envelopes fail closed; the existing Quant task type, approved-agent check, proposal-only stage, lease/fencing and downstream Quant engine path remain unchanged.
+- Unit coverage proves NEXUS→Division 04 request encoding, body preservation, sender mismatch rejection and destination mismatch rejection. The protocol codec also tests version, TTL, payload size and strict field validation.
+- The feature branch additionally encodes division result handoffs as N1 `RES / TASK.COMPLETE` envelopes for Division 06 and validates them in NEXUS. That return path is dormant in production until Division 06 is separately approved and the matching runtime release is deployed.
+- Current production registry evidence: Division 04 is approved (two registry rows at the same division); Divisions 06 and 07 are not approved. NEURALESE adoption does not change agent approval state.
+- This is the first live-capable internal queue path, not global protocol adoption. Other task types, legacy messages, and queue producers/consumers remain on their existing contracts until migrated and tested.
