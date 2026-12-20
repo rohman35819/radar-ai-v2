@@ -607,3 +607,12 @@ Request Divisi 01/05 review on PR #433 and complete worker-level fault/restart t
 - Implemented compact JSON encode/decode, strict envelope and operation validation, bounded payload, UTC timestamp, TTL/sequence validation, and optional checks against independently authenticated transport identity and expected destination.
 - Not wired to NEXUS, registered agents, queue, scheduler, or workers. No automatic cross-agent communication is active. Tests authored but not executed in this remote-edit session; exact-head CI is required.
 - Next: exact-head CI/review; then one read-only NEXUS → Quant Agent pilot on existing authenticated transport, with no DB migration, production deployment, trading, or autonomy changes.
+
+
+## 21 December 2026 — NEURALESE runtime pilot checkpoint
+
+- NEURALESE N1 remains BOS-approved as the interim machine-to-machine envelope; Indonesian remains the BOS-facing interface.
+- PR #470 branch `feat/neurales-codec-pilot` now includes the codec, TypeScript declaration, focused protocol/handoff tests, and a narrow Division Agent → Division 06 result-message integration in `nexus-agent-runtime`, with NEXUS-side validation in `nexus-chat`.
+- The pilot uses the existing authenticated service-role DB RPC and approved-agent endpoint checks; no new transport, permission grant, migration or scheduler was introduced. Historical rows remain readable as `LEGACY_JSON`.
+- Latest code is not yet merged/deployed. Recheck exact-head CI after every final change; earlier CI exposed an invalid ESM export which was fixed. Do not report global NEURALESE adoption or offline autonomy.
+- Next: exact-head CI + Deno typecheck, independent review, disposable integration proof, then release approval for only the two Edge Functions. Preserve Rp0, Stage 1, Kill Switch and all trading/order/withdrawal flags.
