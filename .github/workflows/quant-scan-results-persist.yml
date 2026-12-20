@@ -28,6 +28,11 @@ jobs:
           set -euo pipefail
           git merge-base --is-ancestor "$PINNED" HEAD
           node -e "const fs=require('node:fs');const d=JSON.parse(fs.readFileSync('docs/quant/universe-scan-checkpoint.json','utf8'));const n=Object.keys(d.terminal||{}).length;if(n!==d.universe_size)throw Error('checkpoint incomplete '+n+'/'+d.universe_size);const bad=Object.values(d.terminal).filter(r=>!['PASS','REJECTED','ERROR'].includes(r.terminal_status));if(bad.length)throw Error('non-terminal rows');console.log('checkpoint_complete='+n);"
+      - name: Align production symbol check constraint
+        run: |
+          set -euo pipefail
+          dbq() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table --file "$1"; }
+          dbq supabase/nexus-migrations/20261221_0027_quant_scan_symbol_check_fix.sql
       - name: Generate idempotent SQL
         run: node scripts/quant-universe-scan-sql.mjs
       - name: Apply to Supabase
