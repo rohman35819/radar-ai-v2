@@ -34,7 +34,7 @@ Recent succeeded Quant task outputs are real and consistent: e.g. ETHUSDT M5 `co
 
 - Proxy allowlist was widened from 5 hardcoded symbols to any syntactically valid USDT-M symbol (PR #464, merge `a0a944f`), deployed to Hostless as deployment `6b27a8770cb81ab747f2e6bc` `DEPLOYMENT_SUCCESSFUL` (run `50611139261`). Live: DOGEUSDT, 1000000MOGUSDT, ZROUSDT klines/depth/bookTicker all HTTP 200; depth 100→200, 500→400.
 - Inventory `docs/quant/binance-universe-inventory-20261220.json`: spot 3773 symbols (1393 TRADING, 800 USDT-quote), USDT-M 977 symbols (705 perpetual, **517 eligible** USDT-M perpetuals), 460 excluded with reasons, COIN-M explicitly out of engine scope.
-- A full 517-symbol H1 gate scan was launched; its result will be recorded when complete. No silent Top-N restriction is claimed.
+- A full 517-symbol H1 gate scan was launched, but the single-run process hit the 3600-second timeout before finishing (`SIGTERM`, no output file); therefore no full-universe gate statistic is claimed. A future rerun should add incremental checkpoints every 25 symbols so progress can be measured; the current single-run script emits output only at completion. Full-universe *technical* coverage is proven by the deployed proxy and the 517-symbol inventory, not by a completed 517-symbol gate scan.
 
 ## Status
 
