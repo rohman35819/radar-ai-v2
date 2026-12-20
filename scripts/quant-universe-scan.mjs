@@ -45,7 +45,7 @@ const save = () => {
   fs.writeFileSync(CHECKPOINT, `${JSON.stringify(cp, null, 2)}\n`);
 };
 const benchRaw = await get('/fapi/v1/klines', { symbol: 'BTCUSDT', interval, limit: '300' });
-const bench = benchRaw.map((r) => ({ openTime: +r[0], open: +r[1], high: +r[2], low: +r[3], close: +r[4], volume: +r[5], closeTime: +r[6] }));
+const bench = benchRaw.map((r) => ({ openTime: +r[0], open: +r[1], high: +r[2], low: +r[3], close: +r[4], volume: +r[5], closeTime: +r[6] })).filter((c) => c.closeTime < Date.now());
 
 const pending = symbols.filter((s) => !cp.terminal[s]);
 const batch = pending.slice(0, BATCH_SIZE);
@@ -64,27 +64,29 @@ const worker = async () => {
         get('/fapi/v1/depth', { symbol, limit: DEPTH }),
       ]);
       const candles = kl.map((r) => ({ openTime: +r[0], open: +r[1], high: +r[2], low: +r[3], close: +r[4], volume: +r[5], closeTime: +r[6] }));
+      const closed = candles.filter((c) => c.closeTime < Date.now());
+      if (closed.length < 160) throw new Error('INSUFFICIENT_CLOSED_CANDLES');
       if (candles.length < 160) throw new Error('INSUFFICIENT_CANDLES');
       const orderBook = { bids: (depth.bids || []).map((l) => ({ price: +l[0], qty: +l[1] })),
         asks: (depth.asks || []).map((l) => ({ price: +l[0], qty: +l[1] })) };
       const eng = createDefaultEngine();
-      for (let i = 140; i < candles.length; i++) eng.evaluateAll({ symbol, timeframe: tf,
-        candles: candles.slice(0, i), benchmarkCandles: bench.slice(0, i),
-        peerCandles: { BTCUSDT: bench.slice(0, i) }, ticker, orderBook, now: candles[i - 1].closeTime });
+      for (let i = 140; i < closed.length; i++) eng.evaluateAll({ symbol, timeframe: tf,
+        candles: closed.slice(0, i), benchmarkCandles: bench.slice(0, i),
+        peerCandles: { BTCUSDT: bench.slice(0, i) }, ticker, orderBook, now: closed[i - 1].closeTime });
       const now = Date.now();
-      const snap = eng.evaluateAll({ symbol, timeframe: tf, candles,
+      const snap = eng.evaluateAll({ symbol, timeframe: tf, candles: closed,
         benchmarkCandles: bench, peerCandles: { BTCUSDT: bench }, ticker, orderBook, now });
-      const signal = buildQuantSignal({ snapshot: snap, candles, ticker, now, intervalMs, tickSize: rules[symbol]?.tickSize });
+      const signal = buildQuantSignal({ snapshot: snap, candles: closed, ticker, now, intervalMs, tickSize: rules[symbol]?.tickSize });
       const gates = Object.fromEntries((signal.gate_reasons || []).map((g) => [g.code, g.passed]));
       const ready = signal.signal_state === 'SIGNAL_READY';
       const rec = { batch_id: batchId, symbol, timeframe: tf, terminal_status: ready ? 'PASS' : 'REJECTED',
         signal_state: signal.signal_state, composite_alpha_score: signal.composite_alpha_score,
         risk_filter_strength: signal.risk_filter_strength, blockers: signal.blockers || [],
         reason_codes: signal.reason_codes || [], gates,
-        market_context: { price: candles.at(-1).close, closed_at: new Date(candles.at(-1).closeTime).toISOString(),
+        market_context: { price: closed.at(-1).close, closed_at: new Date(closed.at(-1).closeTime).toISOString(),
           data_freshness_ms: now - candles.at(-1).closeTime, tick_size: rules[symbol]?.tickSize,
           depth_limit: DEPTH, benchmark: 'BTCUSDT', ticker_time: ticker?.time ?? null },
-        closed_at: new Date(candles.at(-1).closeTime).toISOString(), evaluated_at: new Date(now).toISOString(),
+        closed_at: new Date(closed.at(-1).closeTime).toISOString(), evaluated_at: new Date(now).toISOString(),
         duration_ms: Date.now() - t0, error_code: null, engine_version: engineVersion, thresholds };
       results.push(rec);
     } catch (e) {
