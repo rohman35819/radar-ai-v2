@@ -82,8 +82,10 @@ begin
  v_corr:=p_envelope->>'cid';
 
  if p_envelope->'body' ? 'division_codes' then
-  if jsonb_typeof(p_envelope->'body'->'division_codes') is distinct from 'array'
-    or jsonb_array_length(p_envelope->'body'->'division_codes') not between 1 and 4
+  if jsonb_typeof(p_envelope->'body'->'division_codes') is distinct from 'array' then
+   raise exception 'NEURALESE_INVALID_DIVISION_LIST' using errcode='22023';
+  end if;
+  if jsonb_array_length(p_envelope->'body'->'division_codes') not between 1 and 4
     or exists(select 1 from jsonb_array_elements(p_envelope->'body'->'division_codes') as item(value)
       where jsonb_typeof(item.value) is distinct from 'string') then
    raise exception 'NEURALESE_INVALID_DIVISION_LIST' using errcode='22023';
