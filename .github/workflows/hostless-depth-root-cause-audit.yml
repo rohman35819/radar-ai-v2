@@ -1,0 +1,74 @@
+name: Hostless depth root-cause audit (read-only)
+
+# Push-triggered read-only audit. Never attempts a deployment or changes secrets.
+on:
+  push:
+    branches: ['audit/hostless-depth-root-cause-20261220']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hostless-depth-root-cause-audit
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      HOSTLESS_API_KEY: ${{ secrets.HOSTLESS_API_KEY }}
+      HOSTLESS_APP_NAME: radar-ai-v2
+      EXPECTED_FIX_SHA: 4e0564edb6c1a5e5dfcca65d3e603327c0007a27
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Read current key scopes (no secret values printed)
+        run: |
+          set -euo pipefail
+          code=$(curl -sS -o "$RUNNER_TEMP/scopes.json" -w '%{http_code}' --max-time 25 \
+            -H "Authorization: $HOSTLESS_API_KEY" "https://api.hostless.cloud/v1/api-keys/current")
+          echo "scopes_http=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const b = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/scopes.json','utf8'));
+          const scopes = b.scopes ?? b.data?.scopes ?? [];
+          console.log('key_kind=' + (b.kind ?? b.type ?? 'unknown'));
+          console.log('key_scopes=' + JSON.stringify(scopes));
+          console.log('can_deploy=' + String(scopes.includes('deployments:write')));
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+            'key_scopes=' + JSON.stringify(scopes) + '\ncan_deploy=' + String(scopes.includes('deployments:write')) + '\n');
+          NODE
+      - name: Read latest Hostless deployment
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 25 -H "Authorization: $HOSTLESS_API_KEY" \
+            "https://api.hostless.cloud/v1/apps/$HOSTLESS_APP_NAME/deployments" -o "$RUNNER_TEMP/deployments.json"
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const b = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/deployments.json','utf8'));
+          const candidates=[b,b.deployments,b.data,b.items,b.results,b.data?.deployments];
+          const rows=candidates.find(Array.isArray);
+          if(!rows||!rows.length) throw new Error('deployment list unavailable');
+          const timeOf=(x)=>Date.parse(x.createdAt||x.created_at||x.startedAt||x.started_at||x.queuedAt||'')||0;
+          const latest=[...rows].sort((a,b)=>timeOf(b)-timeOf(a))[0];
+          const commit=latest.gitCommitHash||latest.commit||latest.gitCommit||'unknown';
+          const line='latest_deployment_id='+latest.id+' status='+(latest.status||'unknown')+' commit='+commit
+            +' expected_fix_commit='+process.env.EXPECTED_FIX_SHA
+            +' fix_deployed='+String(String(commit).startsWith(process.env.EXPECTED_FIX_SHA.slice(0,7)));
+          console.log(line);
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, line+'\n');
+          NODE
+      - name: Probe depth allowlist on live proxy
+        run: |
+          set -euo pipefail
+          for n in 5 10 20 50 100 500; do
+            code=$(curl -sS -o "$RUNNER_TEMP/depth-$n.json" -w '%{http_code}' --max-time 20 \
+              "https://radar-ai-v2.hostless.app/api/quant/binance?path=/fapi/v1/depth&symbol=BTCUSDT&limit=$n")
+            echo "limit=$n http=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          if [ "$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 'https://radar-ai-v2.hostless.app/api/quant/binance?path=/fapi/v1/depth&symbol=BTCUSDT&limit=100')" != "200" ]; then
+            echo "DEPTH_100_STILL_REJECTED=true" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
