@@ -233,6 +233,12 @@ jobs:
         run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/20261218_0024_paper_trading_learning.sql
       - name: Verify Paper Trading learning persistence, NEXUS read access and append-only boundaries
         run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261218_0024_paper_trading_learning_smoke.sql
+      - name: Apply durable Quant universe scan results migration (disposable PostgreSQL only)
+        run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/20261221_0026_quant_universe_scan_results.sql
+      - name: Apply NEURALESE N1 orchestration ingress migration (disposable PostgreSQL only)
+        run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/20261221_0027_nexus_neurales_orchestration_rpc.sql
+      - name: Verify NEURALESE N1 ingress, authenticated route and proposal-only dispatch
+        run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261221_0027_nexus_neurales_orchestration_rpc_smoke.sql
       - name: Prove paper engine fails closed without a genuine Quant signal
         run: |
           set -euo pipefail
