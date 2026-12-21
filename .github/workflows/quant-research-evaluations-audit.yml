@@ -1,0 +1,22 @@
+name: Quant research evaluations audit (read-only)
+on:
+  push:
+    branches: ['audit/quant-research-evaluations-20261221']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    environment: production-activation
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Read 12 research evaluations
+        run: |
+          set -euo pipefail
+          npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table \
+            "select provenance_ref, scope->>'method' method, scope->>'split' split, (metrics->>'bars')::int bars, (metrics->>'signals')::int signals, metrics->'metrics'->>'expectancy' expectancy, metrics->'metrics'->>'profit_factor' profit_factor, metrics->'metrics'->>'win_rate' win_rate, metrics->'metrics'->>'max_drawdown' max_drawdown from nexus.quant_research_evaluations where provenance_ref like 'quant-research:%' order by method, split"
+          npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table \
+            "select count(*) rows, count(distinct provenance_ref) unique_refs from nexus.quant_research_evaluations"
