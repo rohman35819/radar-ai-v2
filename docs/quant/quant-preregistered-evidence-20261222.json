@@ -1,0 +1,2257 @@
+{
+  "protocol_sha": "4519df8e8b2cd96c8cc5d04032c72ab67e3f914f",
+  "dataset": {
+    "survivors": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "SOLUSDT"
+    ],
+    "delisted": [
+      "1000000BOBUSDT",
+      "1000WHYUSDT",
+      "1000XUSDT",
+      "42USDT",
+      "A2ZUSDT",
+      "ACXUSDT"
+    ],
+    "availability": {
+      "BTCUSDT": {
+        "2025-01": 120,
+        "2025-02": 120,
+        "2025-03": 120,
+        "2025-04": 120,
+        "2025-05": 120,
+        "2025-06": 120,
+        "2025-07": 120,
+        "2025-08": 120,
+        "2025-09": 120,
+        "2025-10": 120,
+        "2025-11": 120,
+        "2025-12": 120
+      },
+      "ETHUSDT": {
+        "2025-01": 120,
+        "2025-02": 120,
+        "2025-03": 120,
+        "2025-04": 120,
+        "2025-05": 120,
+        "2025-06": 120,
+        "2025-07": 120,
+        "2025-08": 120,
+        "2025-09": 120,
+        "2025-10": 120,
+        "2025-11": 120,
+        "2025-12": 120
+      },
+      "SOLUSDT": {
+        "2025-01": 120,
+        "2025-02": 120,
+        "2025-03": 120,
+        "2025-04": 120,
+        "2025-05": 120,
+        "2025-06": 120,
+        "2025-07": 120,
+        "2025-08": 120,
+        "2025-09": 120,
+        "2025-10": 120,
+        "2025-11": 120,
+        "2025-12": 120
+      },
+      "1000000BOBUSDT": {
+        "2025-01": 0,
+        "2025-02": 0,
+        "2025-03": 0,
+        "2025-04": 0,
+        "2025-05": 0,
+        "2025-06": 120,
+        "2025-07": 120,
+        "2025-08": 120,
+        "2025-09": 120,
+        "2025-10": 120,
+        "2025-11": 120,
+        "2025-12": 120
+      },
+      "1000WHYUSDT": {
+        "2025-01": 120,
+        "2025-02": 120,
+        "2025-03": 120,
+        "2025-04": 120,
+        "2025-05": 120,
+        "2025-06": 120,
+        "2025-07": 120,
+        "2025-08": 120,
+        "2025-09": 120,
+        "2025-10": 120,
+        "2025-11": 120,
+        "2025-12": 120
+      },
+      "1000XUSDT": {
+        "2025-01": 120,
+        "2025-02": 120,
+        "2025-03": 120,
+        "2025-04": 120,
+        "2025-05": 120,
+        "2025-06": 120,
+        "2025-07": 120,
+        "2025-08": 120,
+        "2025-09": 120,
+        "2025-10": 120,
+        "2025-11": 120,
+        "2025-12": 120
+      },
+      "42USDT": {
+        "2025-01": 0,
+        "2025-02": 0,
+        "2025-03": 0,
+        "2025-04": 0,
+        "2025-05": 0,
+        "2025-06": 0,
+        "2025-07": 0,
+        "2025-08": 0,
+        "2025-09": 0,
+        "2025-10": 110,
+        "2025-11": 120,
+        "2025-12": 120
+      },
+      "A2ZUSDT": {
+        "2025-01": 0,
+        "2025-02": 0,
+        "2025-03": 0,
+        "2025-04": 0,
+        "2025-05": 0,
+        "2025-06": 0,
+        "2025-07": 40,
+        "2025-08": 120,
+        "2025-09": 120,
+        "2025-10": 120,
+        "2025-11": 120,
+        "2025-12": 120
+      },
+      "ACXUSDT": {
+        "2025-01": 120,
+        "2025-02": 120,
+        "2025-03": 120,
+        "2025-04": 120,
+        "2025-05": 120,
+        "2025-06": 120,
+        "2025-07": 120,
+        "2025-08": 120,
+        "2025-09": 120,
+        "2025-10": 120,
+        "2025-11": 120,
+        "2025-12": 120
+      }
+    },
+    "folds": [
+      [
+        "2025-01",
+        "2025-02",
+        "2025-03"
+      ],
+      [
+        "2025-04",
+        "2025-05",
+        "2025-06"
+      ],
+      [
+        "2025-07",
+        "2025-08",
+        "2025-09"
+      ],
+      [
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ]
+    ],
+    "bars_per_month": 120,
+    "warmup": 140,
+    "horizon": 12,
+    "fees": 0.0006,
+    "delisting_shock": 0.02
+  },
+  "fold_results": {
+    "current:0:train": {
+      "trades": [],
+      "signals": 0,
+      "bars": 528
+    },
+    "category_balanced:0:train": {
+      "trades": [],
+      "signals": 0,
+      "bars": 528
+    },
+    "median_direction:0:train": {
+      "trades": [],
+      "signals": 0,
+      "bars": 528
+    },
+    "momentum_regime:0:train": {
+      "trades": [],
+      "signals": 0,
+      "bars": 528
+    },
+    "vol_scaled:0:train": {
+      "trades": [],
+      "signals": 0,
+      "bars": 528
+    },
+    "risk_percentile:0:train": {
+      "trades": [],
+      "signals": 0,
+      "bars": 528
+    },
+    "current:0:oos": {
+      "trades": [],
+      "signals": 0,
+      "bars": 648
+    },
+    "category_balanced:0:oos": {
+      "trades": [],
+      "signals": 0,
+      "bars": 648
+    },
+    "median_direction:0:oos": {
+      "trades": [],
+      "signals": 0,
+      "bars": 648
+    },
+    "momentum_regime:0:oos": {
+      "trades": [
+        -0.006706032423812685,
+        -0.010511310979720075,
+        -0.007152925059813333,
+        -0.006012036368884399,
+        -0.01037806468953545,
+        -0.015599221099807038,
+        -0.00892414580013391,
+        -0.009353009147809305
+      ],
+      "signals": 8,
+      "bars": 648
+    },
+    "vol_scaled:0:oos": {
+      "trades": [],
+      "signals": 0,
+      "bars": 648
+    },
+    "risk_percentile:0:oos": {
+      "trades": [],
+      "signals": 0,
+      "bars": 648
+    },
+    "current:1:train": {
+      "trades": [],
+      "signals": 0,
+      "bars": 528
+    },
+    "category_balanced:1:train": {
+      "trades": [],
+      "signals": 0,
+      "bars": 528
+    },
+    "median_direction:1:train": {
+      "trades": [],
+      "signals": 0,
+      "bars": 528
+    },
+    "momentum_regime:1:train": {
+      "trades": [
+        -0.03002891300349463
+      ],
+      "signals": 1,
+      "bars": 528
+    },
+    "vol_scaled:1:train": {
+      "trades": [],
+      "signals": 0,
+      "bars": 528
+    },
+    "risk_percentile:1:train": {
+      "trades": [],
+      "signals": 0,
+      "bars": 528
+    },
+    "current:1:oos": {
+      "trades": [],
+      "signals": 0,
+      "bars": 648
+    },
+    "category_balanced:1:oos": {
+      "trades": [],
+      "signals": 0,
+      "bars": 648
+    },
+    "median_direction:1:oos": {
+      "trades": [
+        -0.0018771062340304087,
+        -0.01677357001972392
+      ],
+      "signals": 2,
+      "bars": 648
+    },
+    "momentum_regime:1:oos": {
+      "trades": [
+        -0.0014056689287490617,
+        -0.003118776801563073,
+        -0.0029387522496059134,
+        -0.00213223749495,
+        0.006197528239252251,
+        -0.00392441620687728,
+        -0.0038683647328146597,
+        -0.0013399083438539049,
+        -0.0018771062340304087,
+        0.004150734385127584,
+        0.0034930220501031006,
+        -0.004808568003961414,
+        -0.007078638128775024,
+        -0.011078937216561741,
+        -0.00957421239368885,
+        -0.016062743438155048,
+        -0.00927730955462867,
+        -0.007271955712400368,
+        -0.00492232423162089,
+        0.017950571178399148,
+        0.015020872802044878,
+        0.025615930906022967,
+        -0.019100599760095954,
+        0.025563778457356398,
+        0.025606520999251203,
+        0.02380848517813418,
+        0.028092444322995062,
+        0.027676050937970667,
+        0.020317081147373392,
+        0.008380418636056803,
+        0.003558004158003998,
+        -0.01677357001972392,
+        -0.010586112029627797,
+        -0.0029237285885008253,
+        0.003932728969470593,
+        -0.0005337792199190826,
+        0.0030479405717316636,
+        0.005506059600451424,
+        0.007369185814849173,
+        0.003108118130049015,
+        0.009643193232884031,
+        0.010086720759944618,
+        0.004275477665041568,
+        0.0011798286090969694,
+        -0.01793499051481655,
+        -0.019853361180002537,
+        0.00981286079649253,
+        0.03029014805337227,
+        0.02310964800291816
+      ],
+      "signals": 49,
+      "bars": 648
+    },
+    "vol_scaled:1:oos": {
+      "trades": [],
+      "signals": 0,
+      "bars": 648
+    },
+    "risk_percentile:1:oos": {
+      "trades": [],
+      "signals": 0,
+      "bars": 648
+    },
+    "current:2:train": {
+      "trades": [],
+      "signals": 0,
+      "bars": 624
+    },
+    "category_balanced:2:train": {
+      "trades": [],
+      "signals": 0,
+      "bars": 624
+    },
+    "median_direction:2:train": {
+      "trades": [],
+      "signals": 0,
+      "bars": 624
+    },
+    "momentum_regime:2:train": {
+      "trades": [
+        0.012282705390674081,
+        0.004382767462640441,
+        0.002646264887132811,
+        0.0013783283125759146,
+        -0.0013312043693919067
+      ],
+      "signals": 5,
+      "bars": 624
+    },
+    "vol_scaled:2:train": {
+      "trades": [],
+      "signals": 0,
+      "bars": 624
+    },
+    "risk_percentile:2:train": {
+      "trades": [],
+      "signals": 0,
+      "bars": 624
+    },
+    "current:2:oos": {
+      "trades": [],
+      "signals": 0,
+      "bars": 864
+    },
+    "category_balanced:2:oos": {
+      "trades": [],
+      "signals": 0,
+      "bars": 864
+    },
+    "median_direction:2:oos": {
+      "trades": [
+        0.011006530140499099,
+        0.000771988552163273,
+        -0.001203818954206951,
+        0.003337457001249571
+      ],
+      "signals": 4,
+      "bars": 864
+    },
+    "momentum_regime:2:oos": {
+      "trades": [
+        -0.0026739274819125736,
+        -0.0029481162139569444,
+        0.01660928368724573,
+        0.01601878352577502,
+        0.01374296217295602,
+        0.013439512171208515,
+        0.011579158634765899,
+        0.01330076504080006,
+        0.011006530140499099,
+        0.010790212486720092,
+        0.000771988552163273,
+        -0.001203818954206951,
+        -0.0027263474590770906,
+        0.011631587100975218,
+        0.01968725732110428,
+        0.01669687286203735,
+        0.0157539819207785,
+        0.019990868397493287,
+        0.020729091234988298,
+        0.020774630192067597,
+        0.018651384630490014,
+        0.01788283666473598,
+        0.01806382707531314,
+        0.019079256059686626,
+        0.01077157909340171,
+        0.003337457001249571,
+        0.004406505380125185,
+        0.0034235886184387776,
+        -0.0018561392490007607,
+        -0.001650369472068658,
+        -0.0053502340092237725,
+        -0.0074403358253722586,
+        -0.012672295322149836,
+        -0.011547558792526448,
+        -0.01156999661290203,
+        -0.01083462843810591,
+        -0.01270628410962617,
+        -0.009520368721567325,
+        -0.009317413677605298,
+        -0.03818541854773997,
+        0.016831351244567288,
+        -0.004495440470454971,
+        -0.009939201940312174,
+        -0.007767720291653669,
+        0.012610428287288502,
+        0.0178689572617964,
+        0.00984986613005415,
+        0.004869364757084537,
+        -0.014217019262176675,
+        -0.003252654466388733,
+        0.003851213497041748,
+        -0.054897958154776966,
+        0.019505406988092937,
+        0.009203921568627501,
+        0.01279220728807798,
+        0.009413544891640833,
+        0.004131099739306837,
+        -0.014494857470276448,
+        -0.018255434266729945,
+        -0.01924957918898243,
+        -0.0036572274768320186,
+        0.011898807365709401,
+        -0.0016942480612778428,
+        -0.0071247416297566535,
+        -0.029593275509209573,
+        -0.018773866563001163,
+        -0.05179453924914685,
+        0.022811371237458085,
+        0.019602020202020235,
+        0.022889932885906045,
+        0.019602020202020235,
+        -0.011238297872340361
+      ],
+      "signals": 72,
+      "bars": 864
+    },
+    "vol_scaled:2:oos": {
+      "trades": [],
+      "signals": 0,
+      "bars": 864
+    },
+    "risk_percentile:2:oos": {
+      "trades": [],
+      "signals": 0,
+      "bars": 864
+    },
+    "current:3:train": {
+      "trades": [],
+      "signals": 0,
+      "bars": 782
+    },
+    "category_balanced:3:train": {
+      "trades": [],
+      "signals": 0,
+      "bars": 782
+    },
+    "median_direction:3:train": {
+      "trades": [],
+      "signals": 0,
+      "bars": 782
+    },
+    "momentum_regime:3:train": {
+      "trades": [],
+      "signals": 0,
+      "bars": 782
+    },
+    "vol_scaled:3:train": {
+      "trades": [],
+      "signals": 0,
+      "bars": 782
+    },
+    "risk_percentile:3:train": {
+      "trades": [],
+      "signals": 0,
+      "bars": 782
+    },
+    "current:3:oos": {
+      "trades": [],
+      "signals": 0,
+      "bars": 972
+    },
+    "category_balanced:3:oos": {
+      "trades": [],
+      "signals": 0,
+      "bars": 972
+    },
+    "median_direction:3:oos": {
+      "trades": [],
+      "signals": 0,
+      "bars": 972
+    },
+    "momentum_regime:3:oos": {
+      "trades": [
+        -0.040001071030673616,
+        -0.04784896355372033,
+        -0.04849231088533759,
+        0.024302720542649762,
+        0.02312219067715769,
+        0.020781893870092785,
+        0.02021621625953162,
+        0.023143707093821478,
+        0.01965735815562276,
+        0.017927406162221146,
+        0.012012091806888892,
+        -0.0007968927150613197,
+        -0.022763646904532708,
+        -0.02684165419010241,
+        -0.03270604762836123,
+        -0.038614571398847525,
+        -0.04572422236135721,
+        -0.05619149327811203,
+        -0.0545855513683413,
+        -0.05147275733610891,
+        -0.05907104292901842,
+        0.016259332975636743,
+        -0.026332857549714404,
+        -0.025668092053645602,
+        -0.03062506265664158,
+        -0.022197188947452505,
+        -0.026373394274717337,
+        -0.02226732830488295,
+        -0.03709826334070101,
+        -0.01398235294117655,
+        -0.02786216412490924,
+        -0.02785163161711387
+      ],
+      "signals": 32,
+      "bars": 972
+    },
+    "vol_scaled:3:oos": {
+      "trades": [],
+      "signals": 0,
+      "bars": 972
+    },
+    "risk_percentile:3:oos": {
+      "trades": [],
+      "signals": 0,
+      "bars": 972
+    }
+  },
+  "calibration": {
+    "samples_train": 2462,
+    "samples_oos": 3132,
+    "logistic": {
+      "intercept": -0.202989,
+      "slope": -0.035287
+    },
+    "reliability_curve": [
+      {
+        "n": 3132,
+        "pred": 0.4482,
+        "obs": 0.4422
+      }
+    ],
+    "brier": 0.246661,
+    "brier_baseline": 0.25,
+    "ece": 0.006
+  },
+  "formula_contribution": {
+    "BTCUSDT:160": [
+      {
+        "id": "adx_dmi_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 1.4,
+        "normalized": 1,
+        "contribution": 1.4
+      },
+      {
+        "id": "rolling_momentum",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1.2,
+        "normalized": -0.938715892951558,
+        "contribution": -1.1264590715418696
+      },
+      {
+        "id": "ppo_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": -0.8593584467231425,
+        "contribution": -0.8593584467231425
+      },
+      {
+        "id": "orderbook_spread_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.9,
+        "normalized": 0.9090909090907956,
+        "contribution": 0.8181818181817161
+      },
+      {
+        "id": "cross_sectional_momentum_signal",
+        "category": "return_momentum_volatility",
+        "role": "RET",
+        "weight": 1.1,
+        "normalized": -0.736010788788545,
+        "contribution": -0.8096118676673996
+      },
+      {
+        "id": "orderbook_depth_liquidity_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.8,
+        "normalized": 1,
+        "contribution": 0.8
+      },
+      {
+        "id": "realised_volatility",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.7992069552952311,
+        "contribution": 0.7992069552952311
+      },
+      {
+        "id": "black_scholes_greeks",
+        "category": "simulation_greeks_risk",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.7989080167076751,
+        "contribution": 0.7989080167076751
+      },
+      {
+        "id": "amihud_illiquidity_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.8,
+        "normalized": 0.9958450167851997,
+        "contribution": 0.7966760134281597
+      },
+      {
+        "id": "arch_lm_heteroskedasticity_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.8,
+        "normalized": 0.9868413961574092,
+        "contribution": 0.7894731169259274
+      },
+      {
+        "id": "roc_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": -0.7645571618993473,
+        "contribution": -0.7645571618993473
+      },
+      {
+        "id": "trix_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 0.9,
+        "normalized": -0.8427634031869533,
+        "contribution": -0.758487062868258
+      },
+      {
+        "id": "bid_ask_spread_filter",
+        "category": "simulation_greeks_risk",
+        "role": "SIGNAL",
+        "weight": 1.5,
+        "normalized": -0.5044494467790902,
+        "contribution": -0.7566741701686353
+      },
+      {
+        "id": "mean_reversion_zscore",
+        "category": "mean_reversion_statarb",
+        "role": "SIGNAL",
+        "weight": 1.2,
+        "normalized": 0.6190914272490443,
+        "contribution": 0.7429097126988532
+      },
+      {
+        "id": "pca_market_factor",
+        "category": "simulation_greeks_risk",
+        "role": "SIGNAL",
+        "weight": 0.9,
+        "normalized": -0.7822644505557708,
+        "contribution": -0.7040380055001937
+      }
+    ],
+    "BTCUSDT:200": [
+      {
+        "id": "adx_dmi_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 1.4,
+        "normalized": 0.9058881111545293,
+        "contribution": 1.2682433556163408
+      },
+      {
+        "id": "bid_ask_spread_filter",
+        "category": "simulation_greeks_risk",
+        "role": "SIGNAL",
+        "weight": 1.5,
+        "normalized": -0.6748857788427761,
+        "contribution": -1.0123286682641641
+      },
+      {
+        "id": "rolling_momentum",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1.2,
+        "normalized": 0.8091962190358489,
+        "contribution": 0.9710354628430187
+      },
+      {
+        "id": "supertrend_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.9683948075749353,
+        "contribution": 0.9683948075749353
+      },
+      {
+        "id": "mean_reversion_zscore",
+        "category": "mean_reversion_statarb",
+        "role": "SIGNAL",
+        "weight": 1.2,
+        "normalized": -0.7673360770197762,
+        "contribution": -0.9208032924237315
+      },
+      {
+        "id": "stochastic_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.9132493175968652,
+        "contribution": 0.9132493175968652
+      },
+      {
+        "id": "vol_regime_ratio_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.9,
+        "normalized": 1,
+        "contribution": 0.9
+      },
+      {
+        "id": "sma_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.8792384053213498,
+        "contribution": 0.8792384053213498
+      },
+      {
+        "id": "hma_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.8593065246248988,
+        "contribution": 0.8593065246248988
+      },
+      {
+        "id": "macd_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1.1,
+        "normalized": 0.7736237851673095,
+        "contribution": 0.8509861636840405
+      },
+      {
+        "id": "roc_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.8418852502230916,
+        "contribution": 0.8418852502230916
+      },
+      {
+        "id": "wma_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.8379375596453424,
+        "contribution": 0.8379375596453424
+      },
+      {
+        "id": "ema_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.823441900099295,
+        "contribution": 0.823441900099295
+      },
+      {
+        "id": "williams_r_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 0.9,
+        "normalized": 0.9132493175968652,
+        "contribution": 0.8219243858371788
+      },
+      {
+        "id": "dema_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.818689866227711,
+        "contribution": 0.818689866227711
+      }
+    ],
+    "ETHUSDT:160": [
+      {
+        "id": "adx_dmi_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 1.4,
+        "normalized": 1,
+        "contribution": 1.4
+      },
+      {
+        "id": "rolling_momentum",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1.2,
+        "normalized": -0.9244763468630517,
+        "contribution": -1.109371616235662
+      },
+      {
+        "id": "hma_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.8222845273379623,
+        "contribution": 0.8222845273379623
+      },
+      {
+        "id": "orderbook_spread_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.9,
+        "normalized": 0.9090909090908325,
+        "contribution": 0.8181818181817492
+      },
+      {
+        "id": "kalman_pair_spread_signal",
+        "category": "mean_reversion_statarb",
+        "role": "SIGNAL",
+        "weight": 0.9,
+        "normalized": -0.8990329514443354,
+        "contribution": -0.8091296562999019
+      },
+      {
+        "id": "stoch_rsi_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.807933705259533,
+        "contribution": 0.807933705259533
+      },
+      {
+        "id": "zivot_andrews_stationarity_risk_filter",
+        "category": "mean_reversion_statarb",
+        "role": "RISK_FILTER",
+        "weight": 0.8,
+        "normalized": 0.9975248261630226,
+        "contribution": 0.7980198609304181
+      },
+      {
+        "id": "arch_lm_heteroskedasticity_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.8,
+        "normalized": 0.9946599757832657,
+        "contribution": 0.7957279806266127
+      },
+      {
+        "id": "amihud_illiquidity_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.8,
+        "normalized": 0.9890841605194888,
+        "contribution": 0.7912673284155911
+      },
+      {
+        "id": "dema_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.7747467391768712,
+        "contribution": 0.7747467391768712
+      },
+      {
+        "id": "black_scholes_greeks",
+        "category": "simulation_greeks_risk",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.755571295711399,
+        "contribution": 0.755571295711399
+      },
+      {
+        "id": "realised_volatility",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.755553235754295,
+        "contribution": 0.755553235754295
+      },
+      {
+        "id": "trix_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 0.9,
+        "normalized": -0.8204996418712922,
+        "contribution": -0.738449677684163
+      },
+      {
+        "id": "parabolic_sar_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 0.9,
+        "normalized": 0.7979407180012872,
+        "contribution": 0.7181466462011585
+      },
+      {
+        "id": "tema_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.6903595015057198,
+        "contribution": 0.6903595015057198
+      }
+    ],
+    "ETHUSDT:200": [
+      {
+        "id": "adx_dmi_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 1.4,
+        "normalized": 0.8836199473623223,
+        "contribution": 1.237067926307251
+      },
+      {
+        "id": "bid_ask_spread_filter",
+        "category": "simulation_greeks_risk",
+        "role": "SIGNAL",
+        "weight": 1.5,
+        "normalized": 0.693459211157676,
+        "contribution": 1.0401888167365139
+      },
+      {
+        "id": "rolling_momentum",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1.2,
+        "normalized": 0.838013948143564,
+        "contribution": 1.0056167377722767
+      },
+      {
+        "id": "mean_reversion_zscore",
+        "category": "mean_reversion_statarb",
+        "role": "SIGNAL",
+        "weight": 1.2,
+        "normalized": -0.7729093579172834,
+        "contribution": -0.92749122950074
+      },
+      {
+        "id": "vol_regime_ratio_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.9,
+        "normalized": 1,
+        "contribution": 0.9
+      },
+      {
+        "id": "stochastic_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.8762754924002777,
+        "contribution": 0.8762754924002777
+      },
+      {
+        "id": "orderbook_spread_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.9,
+        "normalized": 0.9090909090908661,
+        "contribution": 0.8181818181817795
+      },
+      {
+        "id": "hma_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.8161763759594554,
+        "contribution": 0.8161763759594554
+      },
+      {
+        "id": "zivot_andrews_stationarity_risk_filter",
+        "category": "mean_reversion_statarb",
+        "role": "RISK_FILTER",
+        "weight": 0.8,
+        "normalized": 0.9968933426951103,
+        "contribution": 0.7975146741560883
+      },
+      {
+        "id": "arch_lm_heteroskedasticity_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.8,
+        "normalized": 0.99481761825077,
+        "contribution": 0.7958540946006161
+      },
+      {
+        "id": "parabolic_sar_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 0.9,
+        "normalized": 0.8814499780795509,
+        "contribution": 0.7933049802715959
+      },
+      {
+        "id": "stoch_rsi_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.793292551682337,
+        "contribution": 0.793292551682337
+      },
+      {
+        "id": "amihud_illiquidity_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.8,
+        "normalized": 0.9896052957377898,
+        "contribution": 0.7916842365902319
+      },
+      {
+        "id": "williams_r_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 0.9,
+        "normalized": 0.8762754924002777,
+        "contribution": 0.7886479431602499
+      },
+      {
+        "id": "order_book_imbalance_signal",
+        "category": "simulation_greeks_risk",
+        "role": "SIGNAL",
+        "weight": 0.9,
+        "normalized": -0.8329602647230786,
+        "contribution": -0.7496642382507708
+      }
+    ],
+    "SOLUSDT:160": [
+      {
+        "id": "bid_ask_spread_filter",
+        "category": "simulation_greeks_risk",
+        "role": "SIGNAL",
+        "weight": 1.5,
+        "normalized": -0.9395012650362449,
+        "contribution": -1.4092518975543673
+      },
+      {
+        "id": "adx_dmi_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 1.4,
+        "normalized": 1,
+        "contribution": 1.4
+      },
+      {
+        "id": "return_zscore",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1.1,
+        "normalized": 0.936796530654846,
+        "contribution": 1.0304761837203307
+      },
+      {
+        "id": "rolling_momentum",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1.2,
+        "normalized": -0.8095546206302033,
+        "contribution": -0.9714655447562439
+      },
+      {
+        "id": "spread_zscore",
+        "category": "mean_reversion_statarb",
+        "role": "SIGNAL",
+        "weight": 1.3,
+        "normalized": -0.7342165333754619,
+        "contribution": -0.9544814933881005
+      },
+      {
+        "id": "log_return",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.9421020292548598,
+        "contribution": 0.9421020292548598
+      },
+      {
+        "id": "stochastic_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.8793238527278967,
+        "contribution": 0.8793238527278967
+      },
+      {
+        "id": "roc_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.8741014111219195,
+        "contribution": 0.8741014111219195
+      },
+      {
+        "id": "adf_tstat",
+        "category": "mean_reversion_statarb",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": -0.8539252373254173,
+        "contribution": -0.8539252373254173
+      },
+      {
+        "id": "tema_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.839207510054506,
+        "contribution": 0.839207510054506
+      },
+      {
+        "id": "sma_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.8376282393189105,
+        "contribution": 0.8376282393189105
+      },
+      {
+        "id": "macd_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1.1,
+        "normalized": 0.7495231306422436,
+        "contribution": 0.8244754437064681
+      },
+      {
+        "id": "orderbook_spread_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.9,
+        "normalized": 0.9090909090907354,
+        "contribution": 0.8181818181816619
+      },
+      {
+        "id": "connors_rsi_signal",
+        "category": "mean_reversion_statarb",
+        "role": "SIGNAL",
+        "weight": 0.9,
+        "normalized": -0.9076645692196629,
+        "contribution": -0.8168981122976966
+      },
+      {
+        "id": "vwma_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.8138815013530301,
+        "contribution": 0.8138815013530301
+      }
+    ],
+    "SOLUSDT:200": [
+      {
+        "id": "bid_ask_spread_filter",
+        "category": "simulation_greeks_risk",
+        "role": "SIGNAL",
+        "weight": 1.5,
+        "normalized": 0.941357522000278,
+        "contribution": 1.412036283000417
+      },
+      {
+        "id": "vol_regime_ratio_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.9,
+        "normalized": 1,
+        "contribution": 0.9
+      },
+      {
+        "id": "wma_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.8953886618024205,
+        "contribution": 0.8953886618024205
+      },
+      {
+        "id": "sma_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.8866276791632738,
+        "contribution": 0.8866276791632738
+      },
+      {
+        "id": "ichimoku_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.8839326772442248,
+        "contribution": 0.8839326772442248
+      },
+      {
+        "id": "vwma_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.869587690414164,
+        "contribution": 0.869587690414164
+      },
+      {
+        "id": "cross_sectional_momentum_signal",
+        "category": "return_momentum_volatility",
+        "role": "RET",
+        "weight": 1.1,
+        "normalized": 0.7804588511175812,
+        "contribution": 0.8585047362293393
+      },
+      {
+        "id": "order_book_imbalance_signal",
+        "category": "simulation_greeks_risk",
+        "role": "SIGNAL",
+        "weight": 0.9,
+        "normalized": -0.9454416850997157,
+        "contribution": -0.8508975165897441
+      },
+      {
+        "id": "rolling_momentum",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1.2,
+        "normalized": 0.6897122764892315,
+        "contribution": 0.8276547317870778
+      },
+      {
+        "id": "orderbook_spread_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.9,
+        "normalized": 0.909090909090914,
+        "contribution": 0.8181818181818226
+      },
+      {
+        "id": "tsmom_signal",
+        "category": "return_momentum_volatility",
+        "role": "RET",
+        "weight": 1.1,
+        "normalized": 0.742132761132928,
+        "contribution": 0.8163460372462209
+      },
+      {
+        "id": "cci_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 0.9,
+        "normalized": 0.9037551555685237,
+        "contribution": 0.8133796400116714
+      },
+      {
+        "id": "zivot_andrews_stationarity_risk_filter",
+        "category": "mean_reversion_statarb",
+        "role": "RISK_FILTER",
+        "weight": 0.8,
+        "normalized": 0.999963587737482,
+        "contribution": 0.7999708701899856
+      },
+      {
+        "id": "roc_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.7981266595047873,
+        "contribution": 0.7981266595047873
+      },
+      {
+        "id": "arch_lm_heteroskedasticity_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.8,
+        "normalized": 0.9961546569807738,
+        "contribution": 0.7969237255846191
+      }
+    ],
+    "1000WHYUSDT:160": [
+      {
+        "id": "adx_dmi_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 1.4,
+        "normalized": 0.9880426507550362,
+        "contribution": 1.3832597110570506
+      },
+      {
+        "id": "bid_ask_spread_filter",
+        "category": "simulation_greeks_risk",
+        "role": "SIGNAL",
+        "weight": 1.5,
+        "normalized": 0.9009700276408107,
+        "contribution": 1.351455041461216
+      },
+      {
+        "id": "macd_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1.1,
+        "normalized": 0.8831125100259151,
+        "contribution": 0.9714237610285067
+      },
+      {
+        "id": "rolling_momentum",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1.2,
+        "normalized": -0.7961385003654073,
+        "contribution": -0.9553662004384887
+      },
+      {
+        "id": "vol_regime_ratio_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.9,
+        "normalized": 1,
+        "contribution": 0.9
+      },
+      {
+        "id": "linear_regression_slope_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": -0.8398317853795164,
+        "contribution": -0.8398317853795164
+      },
+      {
+        "id": "order_book_imbalance_signal",
+        "category": "simulation_greeks_risk",
+        "role": "SIGNAL",
+        "weight": 0.9,
+        "normalized": -0.9180625059958503,
+        "contribution": -0.8262562553962652
+      },
+      {
+        "id": "orderbook_spread_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.9,
+        "normalized": 0.9090909090909134,
+        "contribution": 0.8181818181818221
+      },
+      {
+        "id": "arch_lm_heteroskedasticity_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.8,
+        "normalized": 0.9876591087898343,
+        "contribution": 0.7901272870318675
+      },
+      {
+        "id": "hma_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.7802036568029791,
+        "contribution": 0.7802036568029791
+      },
+      {
+        "id": "dema_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.7766780094540953,
+        "contribution": 0.7766780094540953
+      },
+      {
+        "id": "kst_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 0.9,
+        "normalized": -0.8624413952502098,
+        "contribution": -0.7761972557251888
+      },
+      {
+        "id": "roc_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.770768693697443,
+        "contribution": 0.770768693697443
+      },
+      {
+        "id": "vwma_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.7612251970146527,
+        "contribution": 0.7612251970146527
+      },
+      {
+        "id": "adf_tstat",
+        "category": "mean_reversion_statarb",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": -0.7541257639356743,
+        "contribution": -0.7541257639356743
+      }
+    ],
+    "1000WHYUSDT:200": [
+      {
+        "id": "bid_ask_spread_filter",
+        "category": "simulation_greeks_risk",
+        "role": "SIGNAL",
+        "weight": 1.5,
+        "normalized": -0.9082311427653024,
+        "contribution": -1.3623467141479535
+      },
+      {
+        "id": "macd_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1.1,
+        "normalized": 0.868601374432888,
+        "contribution": 0.9554615118761769
+      },
+      {
+        "id": "adx_dmi_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 1.4,
+        "normalized": 0.6557759852251591,
+        "contribution": 0.9180863793152227
+      },
+      {
+        "id": "spread_zscore",
+        "category": "mean_reversion_statarb",
+        "role": "SIGNAL",
+        "weight": 1.3,
+        "normalized": 0.6813295937485209,
+        "contribution": 0.8857284718730771
+      },
+      {
+        "id": "rsi_wilder_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.8820194045531909,
+        "contribution": 0.8820194045531909
+      },
+      {
+        "id": "rolling_momentum",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1.2,
+        "normalized": 0.7286829211302736,
+        "contribution": 0.8744195053563283
+      },
+      {
+        "id": "keltner_breakout_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.8717953100450082,
+        "contribution": 0.8717953100450082
+      },
+      {
+        "id": "vortex_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 0.9,
+        "normalized": 0.9626689001143021,
+        "contribution": 0.8664020101028719
+      },
+      {
+        "id": "tsmom_signal",
+        "category": "return_momentum_volatility",
+        "role": "RET",
+        "weight": 1.1,
+        "normalized": 0.7585113085398655,
+        "contribution": 0.8343624393938521
+      },
+      {
+        "id": "orderbook_spread_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.9,
+        "normalized": 0.9090909090907551,
+        "contribution": 0.8181818181816796
+      },
+      {
+        "id": "heikin_ashi_trend_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 0.9,
+        "normalized": 0.9089819431058193,
+        "contribution": 0.8180837487952374
+      },
+      {
+        "id": "ppo_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.8137854564742253,
+        "contribution": 0.8137854564742253
+      },
+      {
+        "id": "tema_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.7987683146655409,
+        "contribution": 0.7987683146655409
+      },
+      {
+        "id": "return_zscore",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1.1,
+        "normalized": -0.7202533675805346,
+        "contribution": -0.7922787043385882
+      },
+      {
+        "id": "arch_lm_heteroskedasticity_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.8,
+        "normalized": 0.987413569743864,
+        "contribution": 0.7899308557950913
+      }
+    ],
+    "1000XUSDT:160": [
+      {
+        "id": "adx_dmi_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 1.4,
+        "normalized": 1,
+        "contribution": 1.4
+      },
+      {
+        "id": "rolling_momentum",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1.2,
+        "normalized": -0.8427423254291948,
+        "contribution": -1.0112907905150337
+      },
+      {
+        "id": "macd_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1.1,
+        "normalized": 0.8819580390664905,
+        "contribution": 0.9701538429731397
+      },
+      {
+        "id": "cross_sectional_momentum_signal",
+        "category": "return_momentum_volatility",
+        "role": "RET",
+        "weight": 1.1,
+        "normalized": 0.8633961146379527,
+        "contribution": 0.9497357261017481
+      },
+      {
+        "id": "roc_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.9103526010950785,
+        "contribution": 0.9103526010950785
+      },
+      {
+        "id": "rolling_zscore_reversion_signal",
+        "category": "mean_reversion_statarb",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": -0.9085537211812925,
+        "contribution": -0.9085537211812925
+      },
+      {
+        "id": "vol_regime_ratio_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.9,
+        "normalized": 1,
+        "contribution": 0.9
+      },
+      {
+        "id": "sma_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.8991192078566329,
+        "contribution": 0.8991192078566329
+      },
+      {
+        "id": "wma_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.8968118916358935,
+        "contribution": 0.8968118916358935
+      },
+      {
+        "id": "supertrend_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.8936511980318292,
+        "contribution": 0.8936511980318292
+      },
+      {
+        "id": "vwma_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.8651745858794433,
+        "contribution": 0.8651745858794433
+      },
+      {
+        "id": "stochastic_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.8501945130513725,
+        "contribution": 0.8501945130513725
+      },
+      {
+        "id": "bollinger_bands_signal",
+        "category": "mean_reversion_statarb",
+        "role": "SIGNAL",
+        "weight": 0.9,
+        "normalized": 0.917252119031319,
+        "contribution": 0.8255269071281871
+      },
+      {
+        "id": "orderbook_spread_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.9,
+        "normalized": 0.909090909090816,
+        "contribution": 0.8181818181817344
+      },
+      {
+        "id": "cci_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 0.9,
+        "normalized": 0.8984081022254491,
+        "contribution": 0.8085672920029042
+      }
+    ],
+    "1000XUSDT:200": [
+      {
+        "id": "vol_regime_ratio_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.9,
+        "normalized": 0.9853093591309255,
+        "contribution": 0.886778423217833
+      },
+      {
+        "id": "rolling_momentum",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1.2,
+        "normalized": 0.7104687539283305,
+        "contribution": 0.8525625047139966
+      },
+      {
+        "id": "ichimoku_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.8475317700081115,
+        "contribution": 0.8475317700081115
+      },
+      {
+        "id": "cross_sectional_momentum_signal",
+        "category": "return_momentum_volatility",
+        "role": "RET",
+        "weight": 1.1,
+        "normalized": 0.7701691009268169,
+        "contribution": 0.8471860110194986
+      },
+      {
+        "id": "return_zscore",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1.1,
+        "normalized": -0.7519690559139386,
+        "contribution": -0.8271659615053325
+      },
+      {
+        "id": "order_book_imbalance_signal",
+        "category": "simulation_greeks_risk",
+        "role": "SIGNAL",
+        "weight": 0.9,
+        "normalized": -0.9129190378747986,
+        "contribution": -0.8216271340873187
+      },
+      {
+        "id": "orderbook_spread_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.9,
+        "normalized": 0.9090909090908257,
+        "contribution": 0.8181818181817432
+      },
+      {
+        "id": "zivot_andrews_stationarity_risk_filter",
+        "category": "mean_reversion_statarb",
+        "role": "RISK_FILTER",
+        "weight": 0.8,
+        "normalized": 0.9999729869959884,
+        "contribution": 0.7999783895967907
+      },
+      {
+        "id": "arch_lm_heteroskedasticity_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.8,
+        "normalized": 0.996379695506217,
+        "contribution": 0.7971037564049737
+      },
+      {
+        "id": "supertrend_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.7623605869619272,
+        "contribution": 0.7623605869619272
+      },
+      {
+        "id": "cornish_fisher_var_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.8,
+        "normalized": 0.9332780579025135,
+        "contribution": 0.7466224463220108
+      },
+      {
+        "id": "tsmom_signal",
+        "category": "return_momentum_volatility",
+        "role": "RET",
+        "weight": 1.1,
+        "normalized": 0.6699520386612057,
+        "contribution": 0.7369472425273264
+      },
+      {
+        "id": "log_return",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": -0.7192517633011871,
+        "contribution": -0.7192517633011871
+      },
+      {
+        "id": "mean_reversion_zscore",
+        "category": "mean_reversion_statarb",
+        "role": "SIGNAL",
+        "weight": 1.2,
+        "normalized": -0.5879842208857087,
+        "contribution": -0.7055810650628503
+      },
+      {
+        "id": "sharpe_ratio",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1.1,
+        "normalized": 0.6399388789379918,
+        "contribution": 0.7039327668317911
+      }
+    ],
+    "ACXUSDT:160": [
+      {
+        "id": "adx_dmi_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 1.4,
+        "normalized": 1,
+        "contribution": 1.4
+      },
+      {
+        "id": "bid_ask_spread_filter",
+        "category": "simulation_greeks_risk",
+        "role": "SIGNAL",
+        "weight": 1.5,
+        "normalized": 0.8927070891779059,
+        "contribution": 1.339060633766859
+      },
+      {
+        "id": "rolling_momentum",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1.2,
+        "normalized": -0.8621630788263629,
+        "contribution": -1.0345956945916355
+      },
+      {
+        "id": "orderbook_spread_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.9,
+        "normalized": 0.9090909090909055,
+        "contribution": 0.818181818181815
+      },
+      {
+        "id": "hma_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.8104268535385256,
+        "contribution": 0.8104268535385256
+      },
+      {
+        "id": "zivot_andrews_stationarity_risk_filter",
+        "category": "mean_reversion_statarb",
+        "role": "RISK_FILTER",
+        "weight": 0.8,
+        "normalized": 0.9999983092371832,
+        "contribution": 0.7999986473897467
+      },
+      {
+        "id": "arch_lm_heteroskedasticity_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.8,
+        "normalized": 0.9958657561318275,
+        "contribution": 0.796692604905462
+      },
+      {
+        "id": "gbm_touch_probability",
+        "category": "simulation_greeks_risk",
+        "role": "SIGNAL",
+        "weight": 1.4,
+        "normalized": 0.5496557282634635,
+        "contribution": 0.7695180195688489
+      },
+      {
+        "id": "vol_regime_ratio_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.9,
+        "normalized": 0.8408078284766749,
+        "contribution": 0.7567270456290074
+      },
+      {
+        "id": "black_scholes_greeks",
+        "category": "simulation_greeks_risk",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.7534678783354453,
+        "contribution": 0.7534678783354453
+      },
+      {
+        "id": "trix_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 0.9,
+        "normalized": -0.8081545939201997,
+        "contribution": -0.7273391345281798
+      },
+      {
+        "id": "historical_var_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.9,
+        "normalized": 0.8062002439846522,
+        "contribution": 0.725580219586187
+      },
+      {
+        "id": "sharpe_ratio",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1.1,
+        "normalized": -0.6546430100606832,
+        "contribution": -0.7201073110667515
+      },
+      {
+        "id": "ppo_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": -0.7170544154985052,
+        "contribution": -0.7170544154985052
+      },
+      {
+        "id": "kalman_pair_spread_signal",
+        "category": "mean_reversion_statarb",
+        "role": "SIGNAL",
+        "weight": 0.9,
+        "normalized": -0.7784601234196142,
+        "contribution": -0.7006141110776528
+      }
+    ],
+    "ACXUSDT:200": [
+      {
+        "id": "vol_regime_ratio_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.9,
+        "normalized": 1,
+        "contribution": 0.9
+      },
+      {
+        "id": "rolling_momentum",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1.2,
+        "normalized": 0.7090091113447815,
+        "contribution": 0.8508109336137378
+      },
+      {
+        "id": "ichimoku_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.8305637604861903,
+        "contribution": 0.8305637604861903
+      },
+      {
+        "id": "spread_zscore",
+        "category": "mean_reversion_statarb",
+        "role": "SIGNAL",
+        "weight": 1.3,
+        "normalized": -0.6325688143962706,
+        "contribution": -0.8223394587151518
+      },
+      {
+        "id": "orderbook_spread_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.9,
+        "normalized": 0.9090909090907917,
+        "contribution": 0.8181818181817125
+      },
+      {
+        "id": "order_book_imbalance_signal",
+        "category": "simulation_greeks_risk",
+        "role": "SIGNAL",
+        "weight": 0.9,
+        "normalized": 0.9063430770880714,
+        "contribution": 0.8157087693792643
+      },
+      {
+        "id": "cornish_fisher_var_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.8,
+        "normalized": 1,
+        "contribution": 0.8
+      },
+      {
+        "id": "zivot_andrews_stationarity_risk_filter",
+        "category": "mean_reversion_statarb",
+        "role": "RISK_FILTER",
+        "weight": 0.8,
+        "normalized": 0.9999931961619222,
+        "contribution": 0.7999945569295378
+      },
+      {
+        "id": "arch_lm_heteroskedasticity_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.8,
+        "normalized": 0.9964280405712228,
+        "contribution": 0.7971424324569782
+      },
+      {
+        "id": "supertrend_signal",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1,
+        "normalized": 0.7896493956128995,
+        "contribution": 0.7896493956128995
+      },
+      {
+        "id": "bid_ask_spread_filter",
+        "category": "simulation_greeks_risk",
+        "role": "SIGNAL",
+        "weight": 1.5,
+        "normalized": -0.5244126337296106,
+        "contribution": -0.7866189505944159
+      },
+      {
+        "id": "sharpe_ratio",
+        "category": "return_momentum_volatility",
+        "role": "SIGNAL",
+        "weight": 1.1,
+        "normalized": 0.6907274892833565,
+        "contribution": 0.7598002382116922
+      },
+      {
+        "id": "mean_reversion_zscore",
+        "category": "mean_reversion_statarb",
+        "role": "SIGNAL",
+        "weight": 1.2,
+        "normalized": -0.5926844661049753,
+        "contribution": -0.7112213593259703
+      },
+      {
+        "id": "historical_var_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.9,
+        "normalized": 0.7874903068702719,
+        "contribution": 0.7087412761832447
+      },
+      {
+        "id": "granger_causality_risk_filter",
+        "category": "simulation_greeks_risk",
+        "role": "RISK_FILTER",
+        "weight": 0.7,
+        "normalized": 0.9897976940783403,
+        "contribution": 0.6928583858548382
+      }
+    ]
+  },
+  "data_unavailable": {
+    "1000000BOBUSDT:0": [
+      "NO_MONTHLY_DATA",
+      "2025-01",
+      "2025-02",
+      "2025-03"
+    ],
+    "42USDT:0": [
+      "NO_MONTHLY_DATA",
+      "2025-01",
+      "2025-02",
+      "2025-03"
+    ],
+    "A2ZUSDT:0": [
+      "NO_MONTHLY_DATA",
+      "2025-01",
+      "2025-02",
+      "2025-03"
+    ],
+    "1000000BOBUSDT:1": [
+      "NO_MONTHLY_DATA",
+      "2025-04",
+      "2025-05"
+    ],
+    "42USDT:1": [
+      "NO_MONTHLY_DATA",
+      "2025-04",
+      "2025-05",
+      "2025-06"
+    ],
+    "A2ZUSDT:1": [
+      "NO_MONTHLY_DATA",
+      "2025-04",
+      "2025-05",
+      "2025-06"
+    ],
+    "42USDT:2": [
+      "NO_MONTHLY_DATA",
+      "2025-07",
+      "2025-08",
+      "2025-09"
+    ]
+  },
+  "summary": {
+    "current": {
+      "train": {
+        "bars": 2462,
+        "signals": 0,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0,
+        "folds_with_signals": 0
+      },
+      "oos": {
+        "bars": 3132,
+        "signals": 0,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0,
+        "folds_with_signals": 0
+      }
+    },
+    "category_balanced": {
+      "train": {
+        "bars": 2462,
+        "signals": 0,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0,
+        "folds_with_signals": 0
+      },
+      "oos": {
+        "bars": 3132,
+        "signals": 0,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0,
+        "folds_with_signals": 0
+      }
+    },
+    "median_direction": {
+      "train": {
+        "bars": 2462,
+        "signals": 0,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0,
+        "folds_with_signals": 0
+      },
+      "oos": {
+        "bars": 3132,
+        "signals": 6,
+        "trades": 6,
+        "win_rate": 0.5,
+        "expectancy": -0.00078975,
+        "profit_factor": 0.7613,
+        "max_drawdown": 0.01865068,
+        "folds_with_signals": 2
+      }
+    },
+    "momentum_regime": {
+      "train": {
+        "bars": 2462,
+        "signals": 6,
+        "trades": 6,
+        "win_rate": 0.6667,
+        "expectancy": -0.00177834,
+        "profit_factor": 0.6598,
+        "max_drawdown": 0.03002891,
+        "folds_with_signals": 2
+      },
+      "oos": {
+        "bars": 3132,
+        "signals": 161,
+        "trades": 161,
+        "win_rate": 0.4658,
+        "expectancy": -0.00236617,
+        "profit_factor": 0.7375,
+        "max_drawdown": 0.79331123,
+        "folds_with_signals": 4
+      }
+    },
+    "vol_scaled": {
+      "train": {
+        "bars": 2462,
+        "signals": 0,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0,
+        "folds_with_signals": 0
+      },
+      "oos": {
+        "bars": 3132,
+        "signals": 0,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0,
+        "folds_with_signals": 0
+      }
+    },
+    "risk_percentile": {
+      "train": {
+        "bars": 2462,
+        "signals": 0,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0,
+        "folds_with_signals": 0
+      },
+      "oos": {
+        "bars": 3132,
+        "signals": 0,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0,
+        "folds_with_signals": 0
+      }
+    }
+  }
+}
