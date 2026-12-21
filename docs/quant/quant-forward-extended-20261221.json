@@ -1,0 +1,45 @@
+{
+  "generated_at": "2026-12-21T10:07:50.081Z",
+  "source": "real public USD-M via allowlisted Hostless proxy",
+  "lookback_bars_per_combo": 24,
+  "horizon_bars": 12,
+  "combinations": 30,
+  "thresholds": {
+    "composite": 0.65,
+    "risk": 0.6
+  },
+  "costs": {
+    "fee_plus_slippage_per_trade": 0.0006000000000000001
+  },
+  "summary": {
+    "current": {
+      "samples": 0,
+      "combos": 0,
+      "win_rate": null,
+      "expectancy": null,
+      "total_return": 0
+    },
+    "category_balanced": {
+      "samples": 0,
+      "combos": 0,
+      "win_rate": null,
+      "expectancy": null,
+      "total_return": 0
+    },
+    "median_direction": {
+      "samples": 0,
+      "combos": 0,
+      "win_rate": null,
+      "expectancy": null,
+      "total_return": 0
+    },
+    "momentum_regime": {
+      "samples": 0,
+      "combos": 0,
+      "win_rate": null,
+      "expectancy": null,
+      "total_return": 0
+    }
+  },
+  "rows": []
+}
