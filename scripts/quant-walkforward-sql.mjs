@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 const ROOT=path.resolve(path.dirname(new URL(import.meta.url).pathname),'..');
 const ev=JSON.parse(fs.readFileSync(path.join(ROOT,'docs/quant/quant-walkforward-evidence-20261221.json'),'utf8'));
-const stamp=ev.generated_at.slice(0,10), lines=['-- Walk-forward validation results (idempotent)',''];
+const stamp=(ev.generated_at||'2026-12-21T00:00:00.000Z').slice(0,10), lines=['-- Walk-forward validation results (idempotent)',''];
 for(const [method,splits] of Object.entries(ev.summary)) for(const [split,m] of Object.entries(splits)){
   const ref=`quant-wf:${method}:${split}:${stamp}`;
   const scope={kind:'quant_walk_forward',method,split,dataset:ev.dataset,archive_audit:ev.archive_audit};
