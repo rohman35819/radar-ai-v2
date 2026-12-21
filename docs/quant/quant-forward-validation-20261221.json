@@ -1,0 +1,172 @@
+{
+  "generated_at": "2026-12-21T00:01:08.683Z",
+  "source": "real public USD-M via allowlisted Hostless proxy",
+  "thresholds": {
+    "composite": 0.65,
+    "risk": 0.6
+  },
+  "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "XRPUSDT",
+    "BNBUSDT"
+  ],
+  "results": [
+    {
+      "symbol": "BTCUSDT",
+      "as_of": "2026-12-20T22:59:59.999Z",
+      "risk": 0.50258953341134,
+      "scores": {
+        "current": {
+          "score": -0.22264,
+          "pass_direction": false,
+          "pass_risk": false,
+          "signal_ready": false
+        },
+        "category_balanced": {
+          "score": -0.038105,
+          "pass_direction": false,
+          "pass_risk": false,
+          "signal_ready": false
+        },
+        "median_direction": {
+          "score": -0.24112,
+          "pass_direction": false,
+          "pass_risk": false,
+          "signal_ready": false
+        },
+        "momentum_regime": {
+          "score": -0.627118,
+          "pass_direction": false,
+          "pass_risk": false,
+          "signal_ready": false
+        }
+      }
+    },
+    {
+      "symbol": "ETHUSDT",
+      "as_of": "2026-12-20T22:59:59.999Z",
+      "risk": 0.4662754499674794,
+      "scores": {
+        "current": {
+          "score": -0.169375,
+          "pass_direction": false,
+          "pass_risk": false,
+          "signal_ready": false
+        },
+        "category_balanced": {
+          "score": -0.015812,
+          "pass_direction": false,
+          "pass_risk": false,
+          "signal_ready": false
+        },
+        "median_direction": {
+          "score": -0.118058,
+          "pass_direction": false,
+          "pass_risk": false,
+          "signal_ready": false
+        },
+        "momentum_regime": {
+          "score": -0.606197,
+          "pass_direction": false,
+          "pass_risk": false,
+          "signal_ready": false
+        }
+      }
+    },
+    {
+      "symbol": "SOLUSDT",
+      "as_of": "2026-12-20T23:59:59.999Z",
+      "risk": 0.5223399563916324,
+      "scores": {
+        "current": {
+          "score": -0.047718,
+          "pass_direction": false,
+          "pass_risk": false,
+          "signal_ready": false
+        },
+        "category_balanced": {
+          "score": 0.063195,
+          "pass_direction": false,
+          "pass_risk": false,
+          "signal_ready": false
+        },
+        "median_direction": {
+          "score": 0,
+          "pass_direction": false,
+          "pass_risk": false,
+          "signal_ready": false
+        },
+        "momentum_regime": {
+          "score": -0.433794,
+          "pass_direction": false,
+          "pass_risk": false,
+          "signal_ready": false
+        }
+      }
+    },
+    {
+      "symbol": "XRPUSDT",
+      "as_of": "2026-12-20T23:59:59.999Z",
+      "risk": 0.5441057256395396,
+      "scores": {
+        "current": {
+          "score": -0.126325,
+          "pass_direction": false,
+          "pass_risk": false,
+          "signal_ready": false
+        },
+        "category_balanced": {
+          "score": 0.029465,
+          "pass_direction": false,
+          "pass_risk": false,
+          "signal_ready": false
+        },
+        "median_direction": {
+          "score": -0.023209,
+          "pass_direction": false,
+          "pass_risk": false,
+          "signal_ready": false
+        },
+        "momentum_regime": {
+          "score": -0.463997,
+          "pass_direction": false,
+          "pass_risk": false,
+          "signal_ready": false
+        }
+      }
+    },
+    {
+      "symbol": "BNBUSDT",
+      "as_of": "2026-12-20T23:59:59.999Z",
+      "risk": 0.5428634339560547,
+      "scores": {
+        "current": {
+          "score": -0.054247,
+          "pass_direction": false,
+          "pass_risk": false,
+          "signal_ready": false
+        },
+        "category_balanced": {
+          "score": 0.075343,
+          "pass_direction": false,
+          "pass_risk": false,
+          "signal_ready": false
+        },
+        "median_direction": {
+          "score": -0.057587,
+          "pass_direction": false,
+          "pass_risk": false,
+          "signal_ready": false
+        },
+        "momentum_regime": {
+          "score": -0.201426,
+          "pass_direction": false,
+          "pass_risk": false,
+          "signal_ready": false
+        }
+      }
+    }
+  ]
+}

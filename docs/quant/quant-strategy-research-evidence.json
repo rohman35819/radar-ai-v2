@@ -1,0 +1,4448 @@
+{
+  "generated_at": "2026-12-20T23:58:01.137Z",
+  "dataset": {
+    "symbols": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "SOLUSDT"
+    ],
+    "months": [
+      "2025-01",
+      "2025-02",
+      "2025-03"
+    ],
+    "checksums": {
+      "BTCUSDT-1h-2025-01.zip": "9ebc05c9b3d5ab3591edf65bc5c7e5dbc2f96c1efc4adc4ea198c651a99a41b1",
+      "BTCUSDT-1h-2025-02.zip": "077d761098eb5f2dbde65457833b9edab41ea6475284a77fcce0d4bec1bfb5cf",
+      "BTCUSDT-1h-2025-03.zip": "08043384c3336b0fa3eeee06e113a6f1eceb6d3fbe7b2971e9b9fa83625fdfb9",
+      "ETHUSDT-1h-2025-01.zip": "99928eb8fdc5d565d317b0e9685e07fc5f9487510a39b8675d7374cfdfcbec82",
+      "ETHUSDT-1h-2025-02.zip": "d7466620f50bb4048080ece1deab8eb0298274413a3eb2a9f4c728536ab3c647",
+      "ETHUSDT-1h-2025-03.zip": "9dbad1e542ff8344fe8610450cf71d5cb98e1af2e8f2d7a31dbe8679ef263535",
+      "SOLUSDT-1h-2025-01.zip": "372c98abd2da7bbf5e3cbe39e77296efe8ef4e94790c3566da3e7313049be7b8",
+      "SOLUSDT-1h-2025-02.zip": "863aeb10c3a31a5a9da82bfbcd120740c0dfad5078a579366caf166f58aa9b34",
+      "SOLUSDT-1h-2025-03.zip": "04b504d8b18dd7e1dce1783add7bf40df0132e6aeb9932a46aa950abb36534c8"
+    }
+  },
+  "methodology": {
+    "warmup": 140,
+    "threshold": 0.65,
+    "risk": 0.6,
+    "fee_bps": 4,
+    "slippage_bps": 1,
+    "funding_per_bar_usd_pct": 0.000033333333333333335,
+    "leverage": 3,
+    "horizon": 12,
+    "train": "2025-01..02",
+    "oos": "2025-03"
+  },
+  "formula_audit_sample": [
+    {
+      "symbol": "BTCUSDT",
+      "month": "2025-01",
+      "formulas": [
+        {
+          "id": "log_return",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.11466737508716014
+        },
+        {
+          "id": "return_zscore",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1.1,
+          "normalized": -0.023474145524081814
+        },
+        {
+          "id": "sample_stddev",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0.8420773577291678
+        },
+        {
+          "id": "realised_volatility",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.8420773577291689
+        },
+        {
+          "id": "rolling_momentum",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1.2,
+          "normalized": -0.9154793690897163
+        },
+        {
+          "id": "sharpe_ratio",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1.1,
+          "normalized": -0.8401662756834853
+        },
+        {
+          "id": "mean_reversion_zscore",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 1.2,
+          "normalized": 0.6781611349911993
+        },
+        {
+          "id": "ornstein_uhlenbeck_kappa",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "pearson_correlation",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "hedge_ratio_beta",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "pair_spread",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "spread_zscore",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 1.3,
+          "normalized": 0
+        },
+        {
+          "id": "spread_half_life",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0
+        },
+        {
+          "id": "adf_tstat",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0
+        },
+        {
+          "id": "gbm_touch_probability",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 1.4,
+          "normalized": -0.4250815773831949
+        },
+        {
+          "id": "pca_market_factor",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": 0.7298447276426977
+        },
+        {
+          "id": "black_scholes_greeks",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.8690327229398758
+        },
+        {
+          "id": "bid_ask_spread_filter",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 1.5,
+          "normalized": -0.20726428258838278
+        },
+        {
+          "id": "orderbook_liquidity",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 1.4,
+          "normalized": 0
+        },
+        {
+          "id": "fractional_kelly",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0
+        },
+        {
+          "id": "sma_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.5907089238951019
+        },
+        {
+          "id": "ema_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.581483939212228
+        },
+        {
+          "id": "wma_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.5611261730534884
+        },
+        {
+          "id": "dema_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.6779493266478067
+        },
+        {
+          "id": "tema_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.780954782708055
+        },
+        {
+          "id": "hma_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.7587309960149338
+        },
+        {
+          "id": "kama_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.989494292674367
+        },
+        {
+          "id": "vwma_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.6261816520355328
+        },
+        {
+          "id": "macd_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1.1,
+          "normalized": 0.3452291504345016
+        },
+        {
+          "id": "ppo_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.4033859554453941
+        },
+        {
+          "id": "adx_dmi_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 1.4,
+          "normalized": 1
+        },
+        {
+          "id": "aroon_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": -0.07621484621482763
+        },
+        {
+          "id": "parabolic_sar_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": -0.6715520328935228
+        },
+        {
+          "id": "supertrend_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.6740194128612458
+        },
+        {
+          "id": "ichimoku_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.33666405373522146
+        },
+        {
+          "id": "donchian_breakout_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.6483147927767197
+        },
+        {
+          "id": "keltner_breakout_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.7263016967562156
+        },
+        {
+          "id": "rsi_wilder_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.5251351366038189
+        },
+        {
+          "id": "stochastic_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.6947599322664672
+        },
+        {
+          "id": "stoch_rsi_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.7833323944060746
+        },
+        {
+          "id": "cci_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": -0.629585364063418
+        },
+        {
+          "id": "williams_r_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": -0.6947599322664672
+        },
+        {
+          "id": "roc_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.07716213949266323
+        },
+        {
+          "id": "trix_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": -0.4446665925209033
+        },
+        {
+          "id": "awesome_oscillator_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": -0.5824686757543476
+        },
+        {
+          "id": "vortex_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": -0.50589109271307
+        },
+        {
+          "id": "coppock_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0.13134501655149208
+        },
+        {
+          "id": "kst_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": -0.5997052526152069
+        },
+        {
+          "id": "linear_regression_slope_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.5260510460971675
+        },
+        {
+          "id": "kalman_filter_trend_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": -0.5812707856735831
+        },
+        {
+          "id": "tsmom_signal",
+          "category": "return_momentum_volatility",
+          "role": "RET",
+          "weight": 1.1,
+          "normalized": -0.5116598861495864
+        },
+        {
+          "id": "cross_sectional_momentum_signal",
+          "category": "return_momentum_volatility",
+          "role": "RET",
+          "weight": 1.1,
+          "normalized": -0.09362849299251504
+        },
+        {
+          "id": "heikin_ashi_trend_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": -0.9156035162768084
+        },
+        {
+          "id": "rolling_zscore_reversion_signal",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.7910468856047611
+        },
+        {
+          "id": "bollinger_bands_signal",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": -0.8100142793442137
+        },
+        {
+          "id": "bollinger_percent_b_signal",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": -0.8100142793442141
+        },
+        {
+          "id": "connors_rsi_signal",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": 0.6540056984074244
+        },
+        {
+          "id": "percentile_rank_reversion_signal",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": 0.632529228041109
+        },
+        {
+          "id": "parkinson_volatility_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.604683356019125
+        },
+        {
+          "id": "garman_klass_volatility_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.5855513401308597
+        },
+        {
+          "id": "rogers_satchell_volatility_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.5624778749516918
+        },
+        {
+          "id": "yang_zhang_volatility_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0.5732568548545739
+        },
+        {
+          "id": "ewma_volatility_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0.6632915225149777
+        },
+        {
+          "id": "historical_vol_percentile_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.7894736842105263
+        },
+        {
+          "id": "vol_regime_ratio_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 1
+        },
+        {
+          "id": "bollinger_bandwidth_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.25576979594481775
+        },
+        {
+          "id": "atr_natr_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0.5580689055841591
+        },
+        {
+          "id": "chaikin_volatility_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.8021446632575464
+        },
+        {
+          "id": "hurst_rs_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "lo_mackinlay_variance_ratio_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.8194554302029322
+        },
+        {
+          "id": "vol_of_vol_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.43509277019020276
+        },
+        {
+          "id": "dfa_exponent_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "volatility_cone_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.17743055555555554
+        },
+        {
+          "id": "rolling_correlation_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "garch_11_qmle_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0.6602003885575853
+        },
+        {
+          "id": "egarch_11_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0.6498972253846252
+        },
+        {
+          "id": "gjr_garch_11_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0.6338780632152573
+        },
+        {
+          "id": "spearman_rank_correlation_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "kendall_tau_correlation_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "close_to_close_historical_volatility_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.6766839217839613
+        },
+        {
+          "id": "natr_volatility_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.5580689055841591
+        },
+        {
+          "id": "obv_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0.09542984217808854
+        },
+        {
+          "id": "accumulation_distribution_line_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0.5208426467656155
+        },
+        {
+          "id": "chaikin_money_flow_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0.5208426467656153
+        },
+        {
+          "id": "chaikin_oscillator_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0.22017805813585453
+        },
+        {
+          "id": "money_flow_index_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": -0.33738895347144343
+        },
+        {
+          "id": "force_index_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": -0.277182734580263
+        },
+        {
+          "id": "ease_of_movement_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": -0.5396176874372035
+        },
+        {
+          "id": "volume_oscillator_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0.42554110409618495
+        },
+        {
+          "id": "amihud_illiquidity_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.9944841853891915
+        },
+        {
+          "id": "roll_spread_estimator_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.18923387700272376
+        },
+        {
+          "id": "corwin_schultz_spread_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.809150853916258
+        },
+        {
+          "id": "parametric_var_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0.44540803431953135
+        },
+        {
+          "id": "historical_var_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0.5045779306612734
+        },
+        {
+          "id": "cornish_fisher_var_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.4267968242157639
+        },
+        {
+          "id": "monte_carlo_var_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.4402753665087239
+        },
+        {
+          "id": "cvar_expected_shortfall_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0.1642914651865397
+        },
+        {
+          "id": "evt_pot_gpd_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.48600794088575583
+        },
+        {
+          "id": "tail_ratio_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.9690883421786477
+        },
+        {
+          "id": "ljung_box_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.7102339451505588
+        },
+        {
+          "id": "jarque_bera_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.03405569722560206
+        },
+        {
+          "id": "block_bootstrap_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.35259903456129793
+        },
+        {
+          "id": "filtered_historical_simulation_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.5045779306612733
+        },
+        {
+          "id": "kpss_level_stationarity_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.3127516157337562
+        },
+        {
+          "id": "distance_correlation_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "mutual_information_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "granger_causality_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "lead_lag_correlation_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "downside_deviation_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.7024933954457379
+        },
+        {
+          "id": "sortino_ratio_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "omega_ratio_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "gain_to_pain_ratio_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": -0.8059825730479853
+        },
+        {
+          "id": "upside_potential_ratio_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": -0.8007233723054394
+        },
+        {
+          "id": "chandelier_exit_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.7795906489475214
+        },
+        {
+          "id": "augmented_adf_stationarity_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.13492581530580933
+        },
+        {
+          "id": "arch_lm_heteroskedasticity_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.6840118333033282
+        },
+        {
+          "id": "engle_granger_cointegration_risk_filter",
+          "category": "mean_reversion_statarb",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "cointegrated_pair_spread_zscore_signal",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0
+        },
+        {
+          "id": "ou_pair_half_life_risk_filter",
+          "category": "mean_reversion_statarb",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "kalman_pair_spread_signal",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "rolling_ols_hedge_stability_risk_filter",
+          "category": "mean_reversion_statarb",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "order_book_imbalance_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": -0.3935003918121295
+        },
+        {
+          "id": "microprice_deviation_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "orderbook_spread_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0.9090909090908155
+        },
+        {
+          "id": "orderbook_depth_liquidity_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 1
+        },
+        {
+          "id": "continuous_kelly_thorp_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "fractional_kelly_equity_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "volatility_targeting_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.8,
+          "normalized": 0.25
+        },
+        {
+          "id": "atr_position_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.9,
+          "normalized": 0.25
+        },
+        {
+          "id": "maximum_drawdown_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "average_drawdown_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "calmar_ratio_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "ulcer_index_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "equity_sharpe_ratio_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "inverse_volatility_portfolio_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "risk_parity_portfolio_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "minimum_variance_portfolio_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "markowitz_mean_variance_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "cumulative_volume_delta_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "trade_count_imbalance_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "vpin_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "kyle_lambda_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "aggtrade_vwap_deviation_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "rolling_volume_profile_poc_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "funding_rate_raw_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "funding_rate_zscore_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "open_interest_delta_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "oi_volume_ratio_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "long_short_account_ratio_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "order_flow_imbalance_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "depth_to_slippage_curve_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "paper_profit_factor_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "paper_expectancy_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "paper_risk_of_ruin_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "hierarchical_risk_parity_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "beta_adjusted_exposure_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.7,
+          "normalized": 0.25
+        },
+        {
+          "id": "discrete_kelly_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "optimal_f_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "probabilistic_sharpe_ratio_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "vasicek_model_signal",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": -0.4307736315409382
+        },
+        {
+          "id": "merton_jump_diffusion_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 1,
+          "normalized": 0
+        },
+        {
+          "id": "kou_double_exponential_jump_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 1,
+          "normalized": 0
+        },
+        {
+          "id": "geometric_brownian_motion_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.6,
+          "normalized": -0.8677532664029959
+        },
+        {
+          "id": "fixed_fractional_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.7,
+          "normalized": 0.01
+        },
+        {
+          "id": "realized_variance_trade_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "realized_semivariance_trade_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "bipower_variation_trade_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "information_ratio_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "fixed_ratio_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "variance_gamma_process_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.3631373309054752
+        },
+        {
+          "id": "two_scale_realized_variance_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "realized_kernel_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "bns_jump_test_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "cppi_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "transfer_entropy_directional_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.6,
+          "normalized": 0
+        },
+        {
+          "id": "ledoit_wolf_covariance_reliability_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.55,
+          "normalized": 0
+        },
+        {
+          "id": "copula_tail_dependence_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.65,
+          "normalized": 0
+        },
+        {
+          "id": "pca_market_factor_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.55,
+          "normalized": 0
+        },
+        {
+          "id": "marchenko_pastur_denoising_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.55,
+          "normalized": 0
+        },
+        {
+          "id": "hawkes_trade_flow_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.65,
+          "normalized": 0
+        },
+        {
+          "id": "markov_regime_switching_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.06521739130434778
+        },
+        {
+          "id": "hidden_markov_regime_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.30799181818956967
+        },
+        {
+          "id": "cir_variance_state_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.65,
+          "normalized": 0
+        },
+        {
+          "id": "monte_carlo_path_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.85,
+          "normalized": 0.3156930465701119
+        },
+        {
+          "id": "antithetic_variates_drawdown_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.6397890145907443
+        },
+        {
+          "id": "sobol_qmc_expected_drawdown_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.6436907483609753
+        },
+        {
+          "id": "total_least_squares_hedge_ratio_sizing",
+          "category": "mean_reversion_statarb",
+          "role": "SIZING",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "rolling_beta_hedge_ratio_sizing",
+          "category": "mean_reversion_statarb",
+          "role": "SIZING",
+          "weight": 0.6,
+          "normalized": 0
+        },
+        {
+          "id": "phillips_perron_stationarity_risk_filter",
+          "category": "mean_reversion_statarb",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.12144260225278344
+        },
+        {
+          "id": "zivot_andrews_stationarity_risk_filter",
+          "category": "mean_reversion_statarb",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.7329471228848817
+        },
+        {
+          "id": "har_realized_volatility_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": -0.3710670431188022
+        },
+        {
+          "id": "dcc_garch_correlation_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.85,
+          "normalized": 0
+        },
+        {
+          "id": "dynamic_time_warping_pair_signal",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "johansen_basket_weights_sizing",
+          "category": "mean_reversion_statarb",
+          "role": "SIZING",
+          "weight": 0.6,
+          "normalized": 0
+        },
+        {
+          "id": "kalman_filter_dynamic_hedge_ratio_sizing",
+          "category": "mean_reversion_statarb",
+          "role": "SIZING",
+          "weight": 0.6,
+          "normalized": 0
+        },
+        {
+          "id": "distance_method_pair_selection_signal",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "square_root_impact_law_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.6,
+          "normalized": 0
+        },
+        {
+          "id": "vwap_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": -0.5971713332495034
+        },
+        {
+          "id": "johansen_trace_test_risk_filter",
+          "category": "mean_reversion_statarb",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "almgren_chriss_market_impact_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.6,
+          "normalized": 0
+        }
+      ]
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2025-01",
+      "formulas": [
+        {
+          "id": "log_return",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.9090347476276602
+        },
+        {
+          "id": "return_zscore",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1.1,
+          "normalized": 0.893009287477524
+        },
+        {
+          "id": "sample_stddev",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0.9207651241183442
+        },
+        {
+          "id": "realised_volatility",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.9207651241183384
+        },
+        {
+          "id": "rolling_momentum",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1.2,
+          "normalized": 0.8339658364951985
+        },
+        {
+          "id": "sharpe_ratio",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1.1,
+          "normalized": 0.9660086365560071
+        },
+        {
+          "id": "mean_reversion_zscore",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 1.2,
+          "normalized": -0.8048767914323918
+        },
+        {
+          "id": "ornstein_uhlenbeck_kappa",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "pearson_correlation",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "hedge_ratio_beta",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "pair_spread",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "spread_zscore",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 1.3,
+          "normalized": 0
+        },
+        {
+          "id": "spread_half_life",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0
+        },
+        {
+          "id": "adf_tstat",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0
+        },
+        {
+          "id": "gbm_touch_probability",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 1.4,
+          "normalized": 0.4207710418324641
+        },
+        {
+          "id": "pca_market_factor",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": -0.7922648753276347
+        },
+        {
+          "id": "black_scholes_greeks",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.9245424838622769
+        },
+        {
+          "id": "bid_ask_spread_filter",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 1.5,
+          "normalized": -0.4434292773316855
+        },
+        {
+          "id": "orderbook_liquidity",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 1.4,
+          "normalized": 0
+        },
+        {
+          "id": "fractional_kelly",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0
+        },
+        {
+          "id": "sma_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.6363831112231412
+        },
+        {
+          "id": "ema_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.6075819305401113
+        },
+        {
+          "id": "wma_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.5871962910311243
+        },
+        {
+          "id": "dema_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.8819810673439281
+        },
+        {
+          "id": "tema_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.9343749981305249
+        },
+        {
+          "id": "hma_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.8273857410760821
+        },
+        {
+          "id": "kama_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.5361208709890617
+        },
+        {
+          "id": "vwma_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.634332841126681
+        },
+        {
+          "id": "macd_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1.1,
+          "normalized": 0.9286765093608905
+        },
+        {
+          "id": "ppo_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.8934188192530156
+        },
+        {
+          "id": "adx_dmi_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 1.4,
+          "normalized": 0.9706027034819197
+        },
+        {
+          "id": "aroon_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": 0.8254178065786689
+        },
+        {
+          "id": "parabolic_sar_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": 0.6648659057066345
+        },
+        {
+          "id": "supertrend_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.6639988602495885
+        },
+        {
+          "id": "ichimoku_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.6086617853551641
+        },
+        {
+          "id": "donchian_breakout_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.829316745932202
+        },
+        {
+          "id": "keltner_breakout_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.8332926345698828
+        },
+        {
+          "id": "rsi_wilder_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.9426978122180811
+        },
+        {
+          "id": "stochastic_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.8510804672182141
+        },
+        {
+          "id": "stoch_rsi_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.8565082957277809
+        },
+        {
+          "id": "cci_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": 0.6517418329587823
+        },
+        {
+          "id": "williams_r_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": 0.8510804672182141
+        },
+        {
+          "id": "roc_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.8997031845876169
+        },
+        {
+          "id": "trix_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": 0.7773712597636713
+        },
+        {
+          "id": "awesome_oscillator_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": 0.556143315479312
+        },
+        {
+          "id": "vortex_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": 0.952273562607017
+        },
+        {
+          "id": "coppock_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0.7314968840230409
+        },
+        {
+          "id": "kst_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": 0.5438301234550862
+        },
+        {
+          "id": "linear_regression_slope_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.7159059453251445
+        },
+        {
+          "id": "kalman_filter_trend_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": 0.6072072524421717
+        },
+        {
+          "id": "tsmom_signal",
+          "category": "return_momentum_volatility",
+          "role": "RET",
+          "weight": 1.1,
+          "normalized": 0.7379402475124972
+        },
+        {
+          "id": "cross_sectional_momentum_signal",
+          "category": "return_momentum_volatility",
+          "role": "RET",
+          "weight": 1.1,
+          "normalized": 0.9184441638265786
+        },
+        {
+          "id": "heikin_ashi_trend_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": 0.9274776706093447
+        },
+        {
+          "id": "rolling_zscore_reversion_signal",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.8920270488352721
+        },
+        {
+          "id": "bollinger_bands_signal",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": 0.8415256056058994
+        },
+        {
+          "id": "bollinger_percent_b_signal",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0.8415256056058996
+        },
+        {
+          "id": "connors_rsi_signal",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": -0.9148226887385571
+        },
+        {
+          "id": "percentile_rank_reversion_signal",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": -0.5884773254715192
+        },
+        {
+          "id": "parkinson_volatility_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.6672654544392352
+        },
+        {
+          "id": "garman_klass_volatility_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.6781903174981987
+        },
+        {
+          "id": "rogers_satchell_volatility_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.6839216940346132
+        },
+        {
+          "id": "yang_zhang_volatility_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0.6798438750071601
+        },
+        {
+          "id": "ewma_volatility_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0.6281564993080347
+        },
+        {
+          "id": "historical_vol_percentile_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.736842105263158
+        },
+        {
+          "id": "vol_regime_ratio_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 1
+        },
+        {
+          "id": "bollinger_bandwidth_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.16059940935374478
+        },
+        {
+          "id": "atr_natr_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0.609249827855413
+        },
+        {
+          "id": "chaikin_volatility_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.8017058108304516
+        },
+        {
+          "id": "hurst_rs_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.7994231505278142
+        },
+        {
+          "id": "lo_mackinlay_variance_ratio_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.9026761663287104
+        },
+        {
+          "id": "vol_of_vol_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.3588241389996114
+        },
+        {
+          "id": "dfa_exponent_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.8648582114037269
+        },
+        {
+          "id": "volatility_cone_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.2790608833783176
+        },
+        {
+          "id": "rolling_correlation_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "garch_11_qmle_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0.6698295512219586
+        },
+        {
+          "id": "egarch_11_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0.7009775625088841
+        },
+        {
+          "id": "gjr_garch_11_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0.717043655923708
+        },
+        {
+          "id": "spearman_rank_correlation_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "kendall_tau_correlation_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "close_to_close_historical_volatility_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.630696801249
+        },
+        {
+          "id": "natr_volatility_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.609249827855413
+        },
+        {
+          "id": "obv_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0.8919148840113482
+        },
+        {
+          "id": "accumulation_distribution_line_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0.9896340883747888
+        },
+        {
+          "id": "chaikin_money_flow_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0.9896340883747888
+        },
+        {
+          "id": "chaikin_oscillator_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0.9947637997952637
+        },
+        {
+          "id": "money_flow_index_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0.8823356482227939
+        },
+        {
+          "id": "force_index_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0.9716852264642261
+        },
+        {
+          "id": "ease_of_movement_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0.846339285679627
+        },
+        {
+          "id": "volume_oscillator_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0.9098123733263671
+        },
+        {
+          "id": "amihud_illiquidity_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.9960247517567481
+        },
+        {
+          "id": "roll_spread_estimator_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.12958101727303023
+        },
+        {
+          "id": "corwin_schultz_spread_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.8709184206258077
+        },
+        {
+          "id": "parametric_var_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0.4591053228166193
+        },
+        {
+          "id": "historical_var_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0.4830801995312285
+        },
+        {
+          "id": "cornish_fisher_var_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.4967477100692539
+        },
+        {
+          "id": "monte_carlo_var_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.45397265500581185
+        },
+        {
+          "id": "cvar_expected_shortfall_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0.21491089628371496
+        },
+        {
+          "id": "evt_pot_gpd_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.49760262944007805
+        },
+        {
+          "id": "tail_ratio_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.9536890840925474
+        },
+        {
+          "id": "ljung_box_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.760521851541319
+        },
+        {
+          "id": "jarque_bera_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.0537574095941384
+        },
+        {
+          "id": "block_bootstrap_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.49269022089995174
+        },
+        {
+          "id": "filtered_historical_simulation_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.4830801995312285
+        },
+        {
+          "id": "kpss_level_stationarity_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.18824041082988746
+        },
+        {
+          "id": "distance_correlation_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "mutual_information_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "granger_causality_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "lead_lag_correlation_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "downside_deviation_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.7870657270976581
+        },
+        {
+          "id": "sortino_ratio_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "omega_ratio_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "gain_to_pain_ratio_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0.934721786392594
+        },
+        {
+          "id": "upside_potential_ratio_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0.8479528603560558
+        },
+        {
+          "id": "chandelier_exit_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.9771154417696174
+        },
+        {
+          "id": "augmented_adf_stationarity_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.08664189260022094
+        },
+        {
+          "id": "arch_lm_heteroskedasticity_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.6040848288649079
+        },
+        {
+          "id": "engle_granger_cointegration_risk_filter",
+          "category": "mean_reversion_statarb",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "cointegrated_pair_spread_zscore_signal",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0
+        },
+        {
+          "id": "ou_pair_half_life_risk_filter",
+          "category": "mean_reversion_statarb",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "kalman_pair_spread_signal",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "rolling_ols_hedge_stability_risk_filter",
+          "category": "mean_reversion_statarb",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 1
+        },
+        {
+          "id": "order_book_imbalance_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": 0.27927015350432605
+        },
+        {
+          "id": "microprice_deviation_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "orderbook_spread_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0.9090909090907989
+        },
+        {
+          "id": "orderbook_depth_liquidity_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 1
+        },
+        {
+          "id": "continuous_kelly_thorp_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.8,
+          "normalized": 0.25
+        },
+        {
+          "id": "fractional_kelly_equity_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "volatility_targeting_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.8,
+          "normalized": 0.25
+        },
+        {
+          "id": "atr_position_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.9,
+          "normalized": 0.25
+        },
+        {
+          "id": "maximum_drawdown_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "average_drawdown_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "calmar_ratio_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "ulcer_index_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "equity_sharpe_ratio_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "inverse_volatility_portfolio_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "risk_parity_portfolio_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "minimum_variance_portfolio_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "markowitz_mean_variance_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "cumulative_volume_delta_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "trade_count_imbalance_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "vpin_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "kyle_lambda_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "aggtrade_vwap_deviation_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "rolling_volume_profile_poc_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "funding_rate_raw_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "funding_rate_zscore_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "open_interest_delta_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "oi_volume_ratio_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "long_short_account_ratio_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "order_flow_imbalance_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "depth_to_slippage_curve_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "paper_profit_factor_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "paper_expectancy_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "paper_risk_of_ruin_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "hierarchical_risk_parity_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "beta_adjusted_exposure_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.7,
+          "normalized": 0.25
+        },
+        {
+          "id": "discrete_kelly_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "optimal_f_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "probabilistic_sharpe_ratio_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "vasicek_model_signal",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "merton_jump_diffusion_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 1,
+          "normalized": 0.6121679427860403
+        },
+        {
+          "id": "kou_double_exponential_jump_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 1,
+          "normalized": 0.46943561882662005
+        },
+        {
+          "id": "geometric_brownian_motion_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.6,
+          "normalized": 0.9634707494783746
+        },
+        {
+          "id": "fixed_fractional_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.7,
+          "normalized": 0.01
+        },
+        {
+          "id": "realized_variance_trade_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "realized_semivariance_trade_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "bipower_variation_trade_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "information_ratio_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "fixed_ratio_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "variance_gamma_process_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.4637981717447749
+        },
+        {
+          "id": "two_scale_realized_variance_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "realized_kernel_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "bns_jump_test_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "cppi_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "transfer_entropy_directional_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.6,
+          "normalized": 0
+        },
+        {
+          "id": "ledoit_wolf_covariance_reliability_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.55,
+          "normalized": 0
+        },
+        {
+          "id": "copula_tail_dependence_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.65,
+          "normalized": 0
+        },
+        {
+          "id": "pca_market_factor_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.55,
+          "normalized": 0
+        },
+        {
+          "id": "marchenko_pastur_denoising_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.55,
+          "normalized": 0
+        },
+        {
+          "id": "hawkes_trade_flow_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.65,
+          "normalized": 0
+        },
+        {
+          "id": "markov_regime_switching_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.046875
+        },
+        {
+          "id": "hidden_markov_regime_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.2938308347804819
+        },
+        {
+          "id": "cir_variance_state_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.65,
+          "normalized": 0.7995639436508988
+        },
+        {
+          "id": "monte_carlo_path_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.85,
+          "normalized": 0.3749801426698568
+        },
+        {
+          "id": "antithetic_variates_drawdown_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.6681866037052473
+        },
+        {
+          "id": "sobol_qmc_expected_drawdown_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.6722584225305998
+        },
+        {
+          "id": "total_least_squares_hedge_ratio_sizing",
+          "category": "mean_reversion_statarb",
+          "role": "SIZING",
+          "weight": 0.7,
+          "normalized": 0.5
+        },
+        {
+          "id": "rolling_beta_hedge_ratio_sizing",
+          "category": "mean_reversion_statarb",
+          "role": "SIZING",
+          "weight": 0.6,
+          "normalized": 0.5
+        },
+        {
+          "id": "phillips_perron_stationarity_risk_filter",
+          "category": "mean_reversion_statarb",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.07615628463952293
+        },
+        {
+          "id": "zivot_andrews_stationarity_risk_filter",
+          "category": "mean_reversion_statarb",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.6478946295126878
+        },
+        {
+          "id": "har_realized_volatility_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0.8771842614455491
+        },
+        {
+          "id": "dcc_garch_correlation_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.85,
+          "normalized": 0
+        },
+        {
+          "id": "dynamic_time_warping_pair_signal",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "johansen_basket_weights_sizing",
+          "category": "mean_reversion_statarb",
+          "role": "SIZING",
+          "weight": 0.6,
+          "normalized": 0
+        },
+        {
+          "id": "kalman_filter_dynamic_hedge_ratio_sizing",
+          "category": "mean_reversion_statarb",
+          "role": "SIZING",
+          "weight": 0.6,
+          "normalized": 0
+        },
+        {
+          "id": "distance_method_pair_selection_signal",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "square_root_impact_law_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.6,
+          "normalized": 0
+        },
+        {
+          "id": "vwap_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0.494256917738158
+        },
+        {
+          "id": "johansen_trace_test_risk_filter",
+          "category": "mean_reversion_statarb",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "almgren_chriss_market_impact_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.6,
+          "normalized": 0
+        }
+      ]
+    },
+    {
+      "symbol": "BTCUSDT",
+      "month": "2025-01",
+      "formulas": [
+        {
+          "id": "log_return",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.2952560604000603
+        },
+        {
+          "id": "return_zscore",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1.1,
+          "normalized": -0.2986137532492017
+        },
+        {
+          "id": "sample_stddev",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": -0.9859424003366739
+        },
+        {
+          "id": "realised_volatility",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.9859424003366751
+        },
+        {
+          "id": "rolling_momentum",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1.2,
+          "normalized": 0.4616292812776872
+        },
+        {
+          "id": "sharpe_ratio",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1.1,
+          "normalized": -0.46005188604675507
+        },
+        {
+          "id": "mean_reversion_zscore",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 1.2,
+          "normalized": -0.12544490217401344
+        },
+        {
+          "id": "ornstein_uhlenbeck_kappa",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "pearson_correlation",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "hedge_ratio_beta",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "pair_spread",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "spread_zscore",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 1.3,
+          "normalized": 0
+        },
+        {
+          "id": "spread_half_life",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0
+        },
+        {
+          "id": "adf_tstat",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0
+        },
+        {
+          "id": "gbm_touch_probability",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 1.4,
+          "normalized": 0.6281391424246034
+        },
+        {
+          "id": "pca_market_factor",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": -0.8018127963271673
+        },
+        {
+          "id": "black_scholes_greeks",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.9857548701988202
+        },
+        {
+          "id": "bid_ask_spread_filter",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 1.5,
+          "normalized": -0.5774537682647999
+        },
+        {
+          "id": "orderbook_liquidity",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 1.4,
+          "normalized": 0
+        },
+        {
+          "id": "fractional_kelly",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.0910343600688345
+        },
+        {
+          "id": "sma_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.24463187419877616
+        },
+        {
+          "id": "ema_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.6741835792950351
+        },
+        {
+          "id": "wma_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.10167600360309344
+        },
+        {
+          "id": "dema_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.7630964667252059
+        },
+        {
+          "id": "tema_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.801826935310307
+        },
+        {
+          "id": "hma_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.8490254354997494
+        },
+        {
+          "id": "kama_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0
+        },
+        {
+          "id": "vwma_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.19854673702923611
+        },
+        {
+          "id": "macd_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1.1,
+          "normalized": 0.11618728189326642
+        },
+        {
+          "id": "ppo_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.08076664834025551
+        },
+        {
+          "id": "adx_dmi_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 1.4,
+          "normalized": 0.2757093285801081
+        },
+        {
+          "id": "aroon_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": 0.6421881326160077
+        },
+        {
+          "id": "parabolic_sar_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": -0.7653529758635064
+        },
+        {
+          "id": "supertrend_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.7257983945062723
+        },
+        {
+          "id": "ichimoku_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.3260548520342448
+        },
+        {
+          "id": "donchian_breakout_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.11792344307153185
+        },
+        {
+          "id": "keltner_breakout_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.5644237841070443
+        },
+        {
+          "id": "rsi_wilder_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.42546670771176504
+        },
+        {
+          "id": "stochastic_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.6616716955297633
+        },
+        {
+          "id": "stoch_rsi_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.8676353678695592
+        },
+        {
+          "id": "cci_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": -0.10441113295978602
+        },
+        {
+          "id": "williams_r_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": -0.6616716955297633
+        },
+        {
+          "id": "roc_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": -0.11185818658962358
+        },
+        {
+          "id": "trix_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": 0.041829152508957815
+        },
+        {
+          "id": "awesome_oscillator_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": 0.12648870173393598
+        },
+        {
+          "id": "vortex_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": -0.30375128883763747
+        },
+        {
+          "id": "coppock_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0.27811896592703556
+        },
+        {
+          "id": "kst_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": -0.37730287644829547
+        },
+        {
+          "id": "linear_regression_slope_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.00928193189530944
+        },
+        {
+          "id": "kalman_filter_trend_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": -0.6740840555490735
+        },
+        {
+          "id": "tsmom_signal",
+          "category": "return_momentum_volatility",
+          "role": "RET",
+          "weight": 1.1,
+          "normalized": -0.004517769882196346
+        },
+        {
+          "id": "cross_sectional_momentum_signal",
+          "category": "return_momentum_volatility",
+          "role": "RET",
+          "weight": 1.1,
+          "normalized": 0.00717523370270158
+        },
+        {
+          "id": "heikin_ashi_trend_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": -0.9506164613896794
+        },
+        {
+          "id": "rolling_zscore_reversion_signal",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0.2440410964612367
+        },
+        {
+          "id": "bollinger_bands_signal",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": -0.2451186859914642
+        },
+        {
+          "id": "bollinger_percent_b_signal",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": -0.2451186859914587
+        },
+        {
+          "id": "connors_rsi_signal",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": 0.7966936585074667
+        },
+        {
+          "id": "percentile_rank_reversion_signal",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": 0.3601292786668693
+        },
+        {
+          "id": "parkinson_volatility_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.8233674631616144
+        },
+        {
+          "id": "garman_klass_volatility_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.8106375125808056
+        },
+        {
+          "id": "rogers_satchell_volatility_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.8045476029498838
+        },
+        {
+          "id": "yang_zhang_volatility_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0.8110033427973637
+        },
+        {
+          "id": "ewma_volatility_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0.7675820313168917
+        },
+        {
+          "id": "historical_vol_percentile_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 1
+        },
+        {
+          "id": "vol_regime_ratio_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 1
+        },
+        {
+          "id": "bollinger_bandwidth_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.49968593710873177
+        },
+        {
+          "id": "atr_natr_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0.747601442545954
+        },
+        {
+          "id": "chaikin_volatility_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.9862405291886542
+        },
+        {
+          "id": "hurst_rs_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.8088226319500715
+        },
+        {
+          "id": "lo_mackinlay_variance_ratio_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.925631319152533
+        },
+        {
+          "id": "vol_of_vol_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.2536383136751978
+        },
+        {
+          "id": "dfa_exponent_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.8624789075350783
+        },
+        {
+          "id": "volatility_cone_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.8486362683926243
+        },
+        {
+          "id": "rolling_correlation_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "garch_11_qmle_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0.7624908416694064
+        },
+        {
+          "id": "egarch_11_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0.778991453305705
+        },
+        {
+          "id": "gjr_garch_11_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0.7694171232688919
+        },
+        {
+          "id": "spearman_rank_correlation_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "kendall_tau_correlation_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "close_to_close_historical_volatility_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.7839160650535582
+        },
+        {
+          "id": "natr_volatility_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.747601442545954
+        },
+        {
+          "id": "obv_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0.4531233982941483
+        },
+        {
+          "id": "accumulation_distribution_line_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0.2792457657802413
+        },
+        {
+          "id": "chaikin_money_flow_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0.2792457657802418
+        },
+        {
+          "id": "chaikin_oscillator_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": -0.519345570649134
+        },
+        {
+          "id": "money_flow_index_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0.738413620551208
+        },
+        {
+          "id": "force_index_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": -0.025470194222593247
+        },
+        {
+          "id": "ease_of_movement_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": -0.8861070263804969
+        },
+        {
+          "id": "volume_oscillator_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": -0.41032639743581484
+        },
+        {
+          "id": "amihud_illiquidity_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.9952732686659683
+        },
+        {
+          "id": "roll_spread_estimator_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.2941158750012344
+        },
+        {
+          "id": "corwin_schultz_spread_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.9182636722562595
+        },
+        {
+          "id": "parametric_var_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0.46091654892437295
+        },
+        {
+          "id": "historical_var_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0.5235583319897564
+        },
+        {
+          "id": "cornish_fisher_var_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.5827090577102447
+        },
+        {
+          "id": "monte_carlo_var_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.4557838811135657
+        },
+        {
+          "id": "cvar_expected_shortfall_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0.21630323111537686
+        },
+        {
+          "id": "evt_pot_gpd_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.5040573595606275
+        },
+        {
+          "id": "tail_ratio_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.9125479313374947
+        },
+        {
+          "id": "ljung_box_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.4432954465245118
+        },
+        {
+          "id": "jarque_bera_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.004923536916256192
+        },
+        {
+          "id": "block_bootstrap_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.5149262301127797
+        },
+        {
+          "id": "filtered_historical_simulation_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.5235583319897565
+        },
+        {
+          "id": "kpss_level_stationarity_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.19418426803271852
+        },
+        {
+          "id": "distance_correlation_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "mutual_information_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "granger_causality_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "lead_lag_correlation_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "downside_deviation_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.7780863638241463
+        },
+        {
+          "id": "sortino_ratio_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "omega_ratio_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "gain_to_pain_ratio_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0.9012736356909833
+        },
+        {
+          "id": "upside_potential_ratio_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0.8536223872900217
+        },
+        {
+          "id": "chandelier_exit_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.5072909500492534
+        },
+        {
+          "id": "augmented_adf_stationarity_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.5116709474352155
+        },
+        {
+          "id": "arch_lm_heteroskedasticity_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.69222211975638
+        },
+        {
+          "id": "engle_granger_cointegration_risk_filter",
+          "category": "mean_reversion_statarb",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "cointegrated_pair_spread_zscore_signal",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 1,
+          "normalized": 0
+        },
+        {
+          "id": "ou_pair_half_life_risk_filter",
+          "category": "mean_reversion_statarb",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "kalman_pair_spread_signal",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "rolling_ols_hedge_stability_risk_filter",
+          "category": "mean_reversion_statarb",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 1
+        },
+        {
+          "id": "order_book_imbalance_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": 0.13902643916360546
+        },
+        {
+          "id": "microprice_deviation_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "orderbook_spread_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0.9090909090907978
+        },
+        {
+          "id": "orderbook_depth_liquidity_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 1
+        },
+        {
+          "id": "continuous_kelly_thorp_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.8,
+          "normalized": 0.25
+        },
+        {
+          "id": "fractional_kelly_equity_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "volatility_targeting_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.8,
+          "normalized": 0.25
+        },
+        {
+          "id": "atr_position_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.9,
+          "normalized": 0.25
+        },
+        {
+          "id": "maximum_drawdown_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "average_drawdown_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "calmar_ratio_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "ulcer_index_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "equity_sharpe_ratio_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "inverse_volatility_portfolio_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "risk_parity_portfolio_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "minimum_variance_portfolio_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "markowitz_mean_variance_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "cumulative_volume_delta_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "trade_count_imbalance_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "vpin_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "kyle_lambda_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "aggtrade_vwap_deviation_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "rolling_volume_profile_poc_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "funding_rate_raw_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "funding_rate_zscore_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "open_interest_delta_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "oi_volume_ratio_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "long_short_account_ratio_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "order_flow_imbalance_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "depth_to_slippage_curve_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "paper_profit_factor_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "paper_expectancy_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "paper_risk_of_ruin_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "hierarchical_risk_parity_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "beta_adjusted_exposure_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.7,
+          "normalized": 0.25
+        },
+        {
+          "id": "discrete_kelly_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "optimal_f_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "probabilistic_sharpe_ratio_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "vasicek_model_signal",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "merton_jump_diffusion_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 1,
+          "normalized": 0.5823555481912076
+        },
+        {
+          "id": "kou_double_exponential_jump_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 1,
+          "normalized": 0.46278853886529076
+        },
+        {
+          "id": "geometric_brownian_motion_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.6,
+          "normalized": -0.44799742531815806
+        },
+        {
+          "id": "fixed_fractional_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.7,
+          "normalized": 0.01
+        },
+        {
+          "id": "realized_variance_trade_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "realized_semivariance_trade_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "bipower_variation_trade_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "information_ratio_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0
+        },
+        {
+          "id": "fixed_ratio_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "variance_gamma_process_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.20693970456931243
+        },
+        {
+          "id": "two_scale_realized_variance_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "realized_kernel_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "bns_jump_test_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.9,
+          "normalized": 0
+        },
+        {
+          "id": "cppi_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "transfer_entropy_directional_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.6,
+          "normalized": 0
+        },
+        {
+          "id": "ledoit_wolf_covariance_reliability_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.55,
+          "normalized": 0
+        },
+        {
+          "id": "copula_tail_dependence_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.65,
+          "normalized": 0
+        },
+        {
+          "id": "pca_market_factor_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.55,
+          "normalized": 0
+        },
+        {
+          "id": "marchenko_pastur_denoising_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.55,
+          "normalized": 0
+        },
+        {
+          "id": "hawkes_trade_flow_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.65,
+          "normalized": 0
+        },
+        {
+          "id": "markov_regime_switching_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.9381443298969072
+        },
+        {
+          "id": "hidden_markov_regime_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0.32798928440332675
+        },
+        {
+          "id": "cir_variance_state_signal",
+          "category": "simulation_greeks_risk",
+          "role": "SIGNAL",
+          "weight": 0.65,
+          "normalized": 0.028460304110601825
+        },
+        {
+          "id": "monte_carlo_path_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.85,
+          "normalized": 0.3816984424587161
+        },
+        {
+          "id": "antithetic_variates_drawdown_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.6717612060542475
+        },
+        {
+          "id": "sobol_qmc_expected_drawdown_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.6758360980662248
+        },
+        {
+          "id": "total_least_squares_hedge_ratio_sizing",
+          "category": "mean_reversion_statarb",
+          "role": "SIZING",
+          "weight": 0.7,
+          "normalized": 0.5
+        },
+        {
+          "id": "rolling_beta_hedge_ratio_sizing",
+          "category": "mean_reversion_statarb",
+          "role": "SIZING",
+          "weight": 0.6,
+          "normalized": 0.5
+        },
+        {
+          "id": "phillips_perron_stationarity_risk_filter",
+          "category": "mean_reversion_statarb",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.5794230293472808
+        },
+        {
+          "id": "zivot_andrews_stationarity_risk_filter",
+          "category": "mean_reversion_statarb",
+          "role": "RISK_FILTER",
+          "weight": 0.8,
+          "normalized": 0.704855427062124
+        },
+        {
+          "id": "har_realized_volatility_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": -0.40111982942156105
+        },
+        {
+          "id": "dcc_garch_correlation_risk_filter",
+          "category": "simulation_greeks_risk",
+          "role": "RISK_FILTER",
+          "weight": 0.85,
+          "normalized": 0
+        },
+        {
+          "id": "dynamic_time_warping_pair_signal",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "johansen_basket_weights_sizing",
+          "category": "mean_reversion_statarb",
+          "role": "SIZING",
+          "weight": 0.6,
+          "normalized": 0
+        },
+        {
+          "id": "kalman_filter_dynamic_hedge_ratio_sizing",
+          "category": "mean_reversion_statarb",
+          "role": "SIZING",
+          "weight": 0.6,
+          "normalized": 0
+        },
+        {
+          "id": "distance_method_pair_selection_signal",
+          "category": "mean_reversion_statarb",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "square_root_impact_law_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.6,
+          "normalized": 0
+        },
+        {
+          "id": "vwap_signal",
+          "category": "return_momentum_volatility",
+          "role": "SIGNAL",
+          "weight": 0.7,
+          "normalized": 0.06103386996030515
+        },
+        {
+          "id": "johansen_trace_test_risk_filter",
+          "category": "mean_reversion_statarb",
+          "role": "RISK_FILTER",
+          "weight": 0.7,
+          "normalized": 0
+        },
+        {
+          "id": "almgren_chriss_market_impact_sizing",
+          "category": "simulation_greeks_risk",
+          "role": "SIZING",
+          "weight": 0.6,
+          "normalized": 0
+        }
+      ]
+    }
+  ],
+  "methods": {
+    "current": "current",
+    "category_balanced": "category_balanced",
+    "majority_consensus": "majority_consensus",
+    "median_direction": "median_direction",
+    "momentum_regime": "momentum_regime",
+    "risk_max": "risk_max"
+  },
+  "report": {
+    "current": {
+      "train": {
+        "bars": 3756,
+        "signals": 0,
+        "metrics": {
+          "samples": 0,
+          "win_rate": null,
+          "profit_factor": null,
+          "expectancy": null,
+          "total_pnl": null,
+          "max_drawdown": null
+        },
+        "max_abs_score": 0.390922,
+        "pct_pass_direction": 0
+      },
+      "oos": {
+        "bars": 2196,
+        "signals": 0,
+        "metrics": {
+          "samples": 0,
+          "win_rate": null,
+          "profit_factor": null,
+          "expectancy": null,
+          "total_pnl": null,
+          "max_drawdown": null
+        },
+        "max_abs_score": 0.383025,
+        "pct_pass_direction": 0
+      }
+    },
+    "category_balanced": {
+      "train": {
+        "bars": 3756,
+        "signals": 0,
+        "metrics": {
+          "samples": 0,
+          "win_rate": null,
+          "profit_factor": null,
+          "expectancy": null,
+          "total_pnl": null,
+          "max_drawdown": null
+        },
+        "max_abs_score": 0.404299,
+        "pct_pass_direction": 0
+      },
+      "oos": {
+        "bars": 2196,
+        "signals": 0,
+        "metrics": {
+          "samples": 0,
+          "win_rate": null,
+          "profit_factor": null,
+          "expectancy": null,
+          "total_pnl": null,
+          "max_drawdown": null
+        },
+        "max_abs_score": 0.386988,
+        "pct_pass_direction": 0
+      }
+    },
+    "majority_consensus": {
+      "train": {
+        "bars": 3756,
+        "signals": 0,
+        "metrics": {
+          "samples": 0,
+          "win_rate": null,
+          "profit_factor": null,
+          "expectancy": null,
+          "total_pnl": null,
+          "max_drawdown": null
+        },
+        "max_abs_score": 0.536572,
+        "pct_pass_direction": 0
+      },
+      "oos": {
+        "bars": 2196,
+        "signals": 0,
+        "metrics": {
+          "samples": 0,
+          "win_rate": null,
+          "profit_factor": null,
+          "expectancy": null,
+          "total_pnl": null,
+          "max_drawdown": null
+        },
+        "max_abs_score": 0.49357,
+        "pct_pass_direction": 0
+      }
+    },
+    "median_direction": {
+      "train": {
+        "bars": 3756,
+        "signals": 0,
+        "metrics": {
+          "samples": 0,
+          "win_rate": null,
+          "profit_factor": null,
+          "expectancy": null,
+          "total_pnl": null,
+          "max_drawdown": null
+        },
+        "max_abs_score": 0.66405,
+        "pct_pass_direction": 0
+      },
+      "oos": {
+        "bars": 2196,
+        "signals": 0,
+        "metrics": {
+          "samples": 0,
+          "win_rate": null,
+          "profit_factor": null,
+          "expectancy": null,
+          "total_pnl": null,
+          "max_drawdown": null
+        },
+        "max_abs_score": 0.687094,
+        "pct_pass_direction": 0
+      }
+    },
+    "momentum_regime": {
+      "train": {
+        "bars": 3756,
+        "signals": 5,
+        "metrics": {
+          "samples": 0,
+          "win_rate": null,
+          "profit_factor": null,
+          "expectancy": null,
+          "total_pnl": null,
+          "max_drawdown": null
+        },
+        "max_abs_score": 0.748852,
+        "pct_pass_direction": 0.001331
+      },
+      "oos": {
+        "bars": 2196,
+        "signals": 0,
+        "metrics": {
+          "samples": 0,
+          "win_rate": null,
+          "profit_factor": null,
+          "expectancy": null,
+          "total_pnl": null,
+          "max_drawdown": null
+        },
+        "max_abs_score": 0.734532,
+        "pct_pass_direction": 0
+      }
+    },
+    "risk_max": {
+      "train": {
+        "bars": 3756,
+        "signals": 0,
+        "metrics": {
+          "samples": 0,
+          "win_rate": null,
+          "profit_factor": null,
+          "expectancy": null,
+          "total_pnl": null,
+          "max_drawdown": null
+        },
+        "max_abs_score": 0.493007,
+        "pct_pass_direction": 0
+      },
+      "oos": {
+        "bars": 2196,
+        "signals": 0,
+        "metrics": {
+          "samples": 0,
+          "win_rate": null,
+          "profit_factor": null,
+          "expectancy": null,
+          "total_pnl": null,
+          "max_drawdown": null
+        },
+        "max_abs_score": 0.491705,
+        "pct_pass_direction": 0
+      }
+    }
+  }
+}
