@@ -11,7 +11,7 @@ for (const [method, splits] of Object.entries(ev.report)) {
     const scope = { kind:'quant_strategy_research', method, split, symbols:ev.dataset.symbols,
       thresholds:ev.methodology };
     const metrics = { ...r, generated_at:ev.generated_at };
-    lines.push(`select nexus.nexus_record_paper_evaluation('system:quant-research','${ref}',`+
+    lines.push(`select public.nexus_record_paper_evaluation('${ref}',`+
       `'${JSON.stringify(scope).replace(/'/g,"''")}'::jsonb,`+
       `'${JSON.stringify(metrics).replace(/'/g,"''")}'::jsonb,${r.bars});`);
   }
