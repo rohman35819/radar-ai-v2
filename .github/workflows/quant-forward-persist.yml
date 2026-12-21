@@ -1,0 +1,34 @@
+name: Persist extended Quant forward validation (idempotent)
+on:
+  push:
+    branches: ['deploy/quant-forward-persist-20261221']
+permissions:
+  contents: read
+concurrency:
+  group: quant-forward-persist
+  cancel-in-progress: false
+jobs:
+  persist:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment: production-activation
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Verify forward evidence
+        run: |
+          node -e "const fs=require('node:fs');const e=JSON.parse(fs.readFileSync('docs/quant/quant-forward-extended-20261221.json','utf8'));if(e.combinations<20)throw Error('too few combinations');if(!Object.keys(e.summary||{}).length)throw Error('no summary');console.log('combinations='+e.combinations);"
+      - name: Generate SQL
+        run: node scripts/quant-forward-sql.mjs
+      - name: Apply to Supabase
+        run: |
+          set -euo pipefail
+          npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table \
+            --file docs/quant/quant-forward-persist.sql
+          npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table \
+            "select count(*) total, count(*) filter (where provenance_ref like 'quant-forward:%') forward from nexus.quant_research_evaluations"
