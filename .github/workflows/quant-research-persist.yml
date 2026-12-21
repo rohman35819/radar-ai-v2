@@ -23,6 +23,11 @@ jobs:
       - name: Verify evidence completeness
         run: |
           node -e "const fs=require('node:fs');const e=JSON.parse(fs.readFileSync('docs/quant/quant-strategy-research-evidence.json','utf8'));const ms=Object.keys(e.report||{});if(ms.length<4)throw Error('too few methods');for(const m of ms){for(const s of ['train','oos']){if(!e.report[m][s])throw Error(m+':'+s+' missing');if(!(e.report[m][s].bars>0))throw Error(m+':'+s+' no bars');}}console.log('methods='+ms.length);"
+      - name: Apply research table migration
+        run: |
+          set -euo pipefail
+          npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table \
+            --file supabase/nexus-migrations/20261221_0028_quant_research_evaluations.sql
       - name: Generate persistence SQL
         run: node scripts/quant-research-sql.mjs
       - name: Discover evaluation RPC
@@ -36,4 +41,4 @@ jobs:
           dbq() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table --file "$1"; }
           dbq_sql() { npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table "$1"; }
           dbq docs/quant/quant-research-persist.sql
-          dbq_sql "select count(*) evaluations from nexus.paper_learning_evaluations where provenance_ref like 'quant-research:%'"
+          dbq_sql "select count(*) evaluations from nexus.quant_research_evaluations where provenance_ref like 'quant-research:%'"
