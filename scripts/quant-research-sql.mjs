@@ -11,9 +11,11 @@ for (const [method, splits] of Object.entries(ev.report)) {
     const scope = { kind:'quant_strategy_research', method, split, symbols:ev.dataset.symbols,
       thresholds:ev.methodology };
     const metrics = { ...r, generated_at:ev.generated_at };
-    lines.push(`select public.nexus_record_paper_evaluation('${ref}',`+
+    lines.push(`insert into nexus.paper_learning_evaluations(provenance_ref,scope,metrics,sample_count) values (`+
+      `'${ref}',`+
       `'${JSON.stringify(scope).replace(/'/g,"''")}'::jsonb,`+
-      `'${JSON.stringify(metrics).replace(/'/g,"''")}'::jsonb,${r.bars});`);
+      `'${JSON.stringify(metrics).replace(/'/g,"''")}'::jsonb,${r.bars})`+
+      ` on conflict (provenance_ref) do nothing;`);
   }
 }
 const out = path.join(ROOT,'docs/quant/quant-research-persist.sql');
