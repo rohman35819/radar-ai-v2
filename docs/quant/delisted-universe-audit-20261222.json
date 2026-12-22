@@ -1,0 +1,5546 @@
+{
+  "generated_at": "2026-12-22T00:00:00.000Z",
+  "source": "data.binance.vision S3 public listing",
+  "total_keys": 333419,
+  "cohort_size": 418,
+  "counts": {
+    "FULL_12": 104,
+    "PARTIAL": 44,
+    "NO_2025_DATA": 270
+  },
+  "ambiguous_identity": 44,
+  "symbols": [
+    {
+      "symbol": "1000000BOBUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-06",
+      "last_month": "2025-12",
+      "identity_flags": [
+        "NUMERIC_PREFIX_SCALED_UNIT"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "1000BTTCUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "NUMERIC_PREFIX_SCALED_UNIT"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "1000WHYUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [
+        "NUMERIC_PREFIX_SCALED_UNIT"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "1000XUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [
+        "NUMERIC_PREFIX_SCALED_UNIT"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "42USDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-10",
+      "last_month": "2025-12",
+      "identity_flags": [
+        "NUMERIC_PREFIX_SCALED_UNIT"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "A2ZUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-07",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "AAOIUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "AAPLUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "EQUITY_LIKE_TOKEN"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "ABBVUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "ACNUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "ACXUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "ADBEUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "AERGOUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "AGIXUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "AGPUUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "AI16ZUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "AIUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [
+        "SHORT_BASE_AMBIGUOUS"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "AKAMUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "AKROUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "ALABUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "ALPACAUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "ALPHAUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "AMATUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "AMBUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "AMCUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "AMDLUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "AMDUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "EQUITY_LIKE_TOKEN"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "AMGNUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "AMZNUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "EQUITY_LIKE_TOKEN"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "ANCUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "ANETUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "ANTHROPICUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "ANTUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "APLDUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "APPUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "ARMUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "EQUITY_LIKE_TOKEN"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "ARTYUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "ASMLUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "ASTSUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "ATAUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "AUDIOUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "AVGOUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "EQUITY_LIKE_TOKEN"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "AXTIUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "B3USDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-02",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "BABAUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "EQUITY_LIKE_TOKEN"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "BACUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "BADGERUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "BAKEUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "BALUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "BBXUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "BDXNUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-06",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "BEUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "SHORT_BASE_AMBIGUOUS"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "BIDUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-03",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "BITOUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "BLUEBIRDUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "BLZUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "BMNRUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "BNCUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "BNXUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "BOBUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-11",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "BONDUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "BOTUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "BRKBUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "BSPUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "BSWUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "BTCSTUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "BTSUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "BTTUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "BWETUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "BXUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "SHORT_BASE_AMBIGUOUS"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "BYDUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "BZRXUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "BZUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "SHORT_BASE_AMBIGUOUS"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "CATUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "CBRSUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "CCJUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "CEGUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "CHESSUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "CIENUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "CLUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "SHORT_BASE_AMBIGUOUS"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "COCOSUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "COHRUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "COINUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "EQUITY_LIKE_TOKEN"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "COMBOUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "COMMONUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-10",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "COPPERUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "COSTUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "COSUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "CRCLUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "CRDOUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "CRMLUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "CRMUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "CRWDUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "CRWVUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "CSCOUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "CSOPSAMSUNG2LUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "CSOPSKHYNIX2LUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "CUDISUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-08",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "CVNAUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "CXMTUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "CYPHUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "DAMUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-08",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "DARUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "DDOGUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "DEFIUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "DEGENUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "DEGOUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "DELLUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "DENTUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "DFUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [
+        "SHORT_BASE_AMBIGUOUS"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "DGBUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "DISUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "EQUITY_LIKE_TOKEN"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "DJTUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "DKNGUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "DMCUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-06",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "DODOUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "DOTECOUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "DRAMUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "DUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [
+        "SHORT_BASE_AMBIGUOUS"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "EBAYUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "EIDOUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "EOSUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-05",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "EPICUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-03",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "EPTUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-04",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "EQTUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "ETNUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "EWJUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "EWTUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "EWYUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "EWZSUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "EWZUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "FIOUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "FISUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-04",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "FLEXUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "FLMUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "FLNCUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "FOOTBALLUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "FORTHUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-04",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "FRHCUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "FRONTUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "FTMUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "FTTUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "FUNUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-03",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "FWDIUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "FXSUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "GALUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "GDXUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "GEVUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "GHSTUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "GIGADEVUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "GLMRUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "GLWUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "GMEUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "GOOGLUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "EQUITY_LIKE_TOKEN"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "GPROUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "GSUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "SHORT_BASE_AMBIGUOUS"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "GTLBUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "GUAUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-12"
+      ],
+      "first_month": "2025-12",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "HANMIUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "HDUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "SHORT_BASE_AMBIGUOUS"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "HEIUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-02",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "HFTUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "HIFIUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "HIGHUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "HIMSUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "HIPPOUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "HK0625USDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "HK0700USDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "HK0992USDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "HK1810USDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "HK1888USDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "HNTUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "HOODUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "HOOKUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "HPEUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "HUTUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "HYUNDAIUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "IBITUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "IBKRUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "IBMUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "ICXUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "IDEXUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "IGVUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "INTCUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "EQUITY_LIKE_TOKEN"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "INTWUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "IONQUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "IPUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-02",
+      "last_month": "2025-12",
+      "identity_flags": [
+        "SHORT_BASE_AMBIGUOUS"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "IRENUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "IRUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-12"
+      ],
+      "first_month": "2025-12",
+      "last_month": "2025-12",
+      "identity_flags": [
+        "SHORT_BASE_AMBIGUOUS"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "IWMUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "JNJUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "JPMUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "KDAUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "KEEPUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "KEYUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "KLACUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "KLAYUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "KODEX200USDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "KORUUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "KOUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "SHORT_BASE_AMBIGUOUS"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "KSTRUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "KUAISHOUUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "LENDUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "LEVERUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "LGELECTRONICSUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "LINAUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "LITEUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "LLYUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "LOKAUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "LOOMUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "LRCUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "LRCXUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "LUNAUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "LYNUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-10",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "LYTEUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "MARAUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "MATICUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "MBLUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "MBOXUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "MCDUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "MDBUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "MDTUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "MEITUANUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "MELIUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "MEMEFIUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-04",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "METAUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "EQUITY_LIKE_TOKEN"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "MILKUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-05",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "MINIMAXUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "MITOUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-08",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "MKRUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "MLNUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-03",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "MOONSHOTUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "MOVRUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "MPUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "SHORT_BASE_AMBIGUOUS"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "MRKUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "MRNAUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "MRVLUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "MSFTUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "EQUITY_LIKE_TOKEN"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "MSTRUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "EQUITY_LIKE_TOKEN"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "MSTUUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "MUUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "SHORT_BASE_AMBIGUOUS"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "MUUUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "MVLLUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "MYROUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "NATGASUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "NAVERUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "NBISUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "NEIROETHUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "NETUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "NFLXUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "EQUITY_LIKE_TOKEN"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "NFPUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "NIOUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "NKEUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "NKNUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "NOKUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "NOWUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "NTRNUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "NULSUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "NUUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "SHORT_BASE_AMBIGUOUS"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "NVDAUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "EQUITY_LIKE_TOKEN"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "NVDLUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "NVOUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "OBOLUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-05",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "OCEANUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "OKLOUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "OLUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-06",
+      "last_month": "2025-12",
+      "identity_flags": [
+        "SHORT_BASE_AMBIGUOUS"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "OMGUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "OMNIUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "OMUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [
+        "SHORT_BASE_AMBIGUOUS"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "ONDSUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "OPENAIUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "ORBSUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "ORCLUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "OURAUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "OXTUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "OXYUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "PANWUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "PATHUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "PAYPUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "PDDUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "PENGUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "PERPUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "PFEUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "PHBUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "PLTRUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "EQUITY_LIKE_TOKEN"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "PNUTUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "PONKEUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "POPMARTUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "PORT3USDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-06",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "PROMPTUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-04",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "PTBUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-09",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "PUFFERUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-06",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "PUMPBTCUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-06",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "PYPLUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "QCOMUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "QNTXUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "QQQUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "QUICKUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "RADUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "RAMUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "RAYUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "RDDTUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "RDNTUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "RDWUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "REEFUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "REIUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "RENUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "RIVNUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "RKLBUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "RLSUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-12"
+      ],
+      "first_month": "2025-12",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "RNDRUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "RUMUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "RVVUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-10",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SAMSUNGEMUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SAMSUNGUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SCRTUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SCUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [
+        "SHORT_BASE_AMBIGUOUS"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SECZUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SHAZUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SHOPUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SKATEUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-06",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SKDDUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SKHYNIXUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SKHYUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SKUUUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SLERFUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SMCIUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SMHUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SMRUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SNDKUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SNOWUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SNPSUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SNTUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SNXXUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SOFIUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SONYUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SOXLUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SOXSUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SOXXUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SPCXUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SPYUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SQQQUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SRMUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "STGUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "STMUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "STMXUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "STORJUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "STPTUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "STRAXUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "STRCUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "STXXUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SWELLUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SXPUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "SYSUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "TANSSIUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-07",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "TBTUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "TEAMUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "TEMUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "TENCENTUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "TERUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "TMFUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "TOKENUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "TOMOUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "TONUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "TQQQUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "TROYUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "TRUUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "TSLAUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "EQUITY_LIKE_TOKEN"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "TSLLUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "TSMUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "EQUITY_LIKE_TOKEN"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "TTWOUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "TWSTUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "TXNUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "TZAUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "UBERUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "UNFIUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "UNHUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "UNITREEUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "URNMUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "USARUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "USDBRLUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "USDEXUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "UVXYUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "UXLINKUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "VANRYUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "VELODROMEUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "VFYUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-09",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "VICUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-03",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "VIDTUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "VINEUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "VKTXUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "VOXELUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "VRTUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "VSTUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "VUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "SHORT_BASE_AMBIGUOUS"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "WAVESUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "WDCUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "WENUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "WMTUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "XAGUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "XAUUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-12"
+      ],
+      "first_month": "2025-12",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "XBIUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "XCNUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-04",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "XEMUSDT",
+      "category": "FULL_12",
+      "months_2025": [
+        "2025-01",
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-01",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "XIAOMIUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "XLEUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "XOMUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "XPDUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "XPTUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "YALAUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-08",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "YFIIUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "ZCSHUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "ZHIPUUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "ZHONGJIUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "ZKJUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-05",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "ZMUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "SHORT_BASE_AMBIGUOUS"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "ZRCUSDT",
+      "category": "PARTIAL",
+      "months_2025": [
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12"
+      ],
+      "first_month": "2025-07",
+      "last_month": "2025-12",
+      "identity_flags": [],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    },
+    {
+      "symbol": "ZSUSDT",
+      "category": "NO_2025_DATA",
+      "months_2025": [],
+      "first_month": null,
+      "last_month": null,
+      "identity_flags": [
+        "SHORT_BASE_AMBIGUOUS"
+      ],
+      "provenance": "Binance USD-M public kline archive data.binance.vision (monthly 1h zip)"
+    }
+  ]
+}
