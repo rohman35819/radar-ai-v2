@@ -1,0 +1,295 @@
+{
+  "generated_at": "2026-12-22T11:45:59.801Z",
+  "protocol_sha": "8022ea8adef867588a9a5dfdc2c694c26cb6a35f",
+  "split": {
+    "train": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "SOLUSDT",
+      "REEFUSDT",
+      "KEYUSDT",
+      "QUICKUSDT",
+      "ALPHAUSDT",
+      "CHESSUSDT",
+      "MDTUSDT",
+      "LOKAUSDT",
+      "WAVESUSDT",
+      "REIUSDT"
+    ],
+    "validation": [
+      "PERPUSDT",
+      "BADGERUSDT",
+      "ATAUSDT",
+      "AIUSDT",
+      "OMNIUSDT",
+      "XEMUSDT",
+      "DEGENUSDT",
+      "NFPUSDT",
+      "MOVRUSDT",
+      "DFUSDT",
+      "AMBUSDT",
+      "SWELLUSDT"
+    ],
+    "oos": [
+      "MBOXUSDT",
+      "HOOKUSDT",
+      "HIFIUSDT",
+      "SLERFUSDT",
+      "FTMUSDT",
+      "DEGOUSDT",
+      "SNTUSDT",
+      "BSWUSDT",
+      "STPTUSDT",
+      "COMBOUSDT",
+      "FTTUSDT",
+      "HIGHUSDT"
+    ],
+    "full_cohort_split_sizes": [
+      64,
+      21,
+      22
+    ],
+    "symbol_disjoint": true
+  },
+  "dataset": {
+    "months": [
+      "2025-05",
+      "2025-06",
+      "2025-07",
+      "2025-08",
+      "2025-09",
+      "2025-10",
+      "2025-11",
+      "2025-12"
+    ],
+    "bars_per_month": 60,
+    "warmup": 140,
+    "horizon": 12,
+    "costs": {
+      "fee_slippage": 0.0006,
+      "funding_per_bar": 0.000033333333333333335,
+      "delisting_shock": 0.02
+    },
+    "unavailable": [],
+    "completed_parts": 36,
+    "avg_part_ms": 71564
+  },
+  "samples": {
+    "train": 480,
+    "validation": 1440,
+    "oos": 2016
+  },
+  "calibration": {
+    "chosen_on_validation": "logistic",
+    "train_logistic": {
+      "intercept": -0.635286,
+      "slope": -0.073212
+    },
+    "val_brier_logistic": 0.224562,
+    "val_brier_constant": 0.25,
+    "oos_brier": 0.230327,
+    "oos_brier_baseline": 0.25,
+    "oos_ece": 0.0138,
+    "reliability_curve": [
+      {
+        "n": 2016,
+        "pred": 0.3453,
+        "obs": 0.3591
+      }
+    ]
+  },
+  "summary": {
+    "current": {
+      "train": {
+        "bars": 480,
+        "symbols": 12,
+        "signals": 0,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0
+      },
+      "validation": {
+        "bars": 1440,
+        "symbols": 12,
+        "signals": 0,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0
+      },
+      "oos": {
+        "bars": 2016,
+        "symbols": 12,
+        "signals": 0,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0
+      }
+    },
+    "category_balanced": {
+      "train": {
+        "bars": 480,
+        "symbols": 12,
+        "signals": 0,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0
+      },
+      "validation": {
+        "bars": 1440,
+        "symbols": 12,
+        "signals": 0,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0
+      },
+      "oos": {
+        "bars": 2016,
+        "symbols": 12,
+        "signals": 0,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0
+      }
+    },
+    "median_direction": {
+      "train": {
+        "bars": 480,
+        "symbols": 12,
+        "signals": 0,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0
+      },
+      "validation": {
+        "bars": 1440,
+        "symbols": 12,
+        "signals": 0,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0
+      },
+      "oos": {
+        "bars": 2016,
+        "symbols": 12,
+        "signals": 0,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0
+      }
+    },
+    "momentum_regime": {
+      "train": {
+        "bars": 480,
+        "symbols": 12,
+        "signals": 1,
+        "trades": 1,
+        "win_rate": 0,
+        "expectancy": -0.01102158,
+        "profit_factor": 0,
+        "max_drawdown": 0.01102158
+      },
+      "validation": {
+        "bars": 1440,
+        "symbols": 12,
+        "signals": 0,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0
+      },
+      "oos": {
+        "bars": 2016,
+        "symbols": 12,
+        "signals": 0,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0
+      }
+    },
+    "vol_scaled": {
+      "train": {
+        "bars": 480,
+        "symbols": 12,
+        "signals": 0,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0
+      },
+      "validation": {
+        "bars": 1440,
+        "symbols": 12,
+        "signals": 0,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0
+      },
+      "oos": {
+        "bars": 2016,
+        "symbols": 12,
+        "signals": 0,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0
+      }
+    },
+    "risk_percentile": {
+      "train": {
+        "bars": 480,
+        "symbols": 12,
+        "signals": 0,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0
+      },
+      "validation": {
+        "bars": 1440,
+        "symbols": 12,
+        "signals": 0,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0
+      },
+      "oos": {
+        "bars": 2016,
+        "symbols": 12,
+        "signals": 0,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0
+      }
+    }
+  }
+}
