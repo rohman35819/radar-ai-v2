@@ -1,0 +1,661 @@
+{
+  "generated_at": "2026-12-22T17:18:20.819Z",
+  "source": "real public USD-M via allowlisted Hostless proxy",
+  "combinations": 30,
+  "bars_evaluated": 720,
+  "lookback_bars_per_combo": 24,
+  "horizon_available": 0,
+  "thresholds": {
+    "composite": 0.65,
+    "risk": 0.6
+  },
+  "gate_failure_counts": {
+    "DIRECTION_NOT_CONFIRMED": 720,
+    "RISK_FILTER_REJECTED": 720,
+    "ORDERBOOK_LIQUIDITY_REJECTED": 648
+  },
+  "method_counts": {
+    "current": {
+      "bars": 720,
+      "pass_direction": 0,
+      "pass_risk": 0,
+      "signal_ready": 0
+    },
+    "category_balanced": {
+      "bars": 720,
+      "pass_direction": 0,
+      "pass_risk": 0,
+      "signal_ready": 0
+    },
+    "median_direction": {
+      "bars": 720,
+      "pass_direction": 0,
+      "pass_risk": 0,
+      "signal_ready": 0
+    },
+    "momentum_regime": {
+      "bars": 720,
+      "pass_direction": 43,
+      "pass_risk": 0,
+      "signal_ready": 0
+    }
+  },
+  "warmup_adequacy": {
+    "min_bars_available": 276,
+    "avg_formula_count": 200,
+    "avg_evaluated_count": 147.66,
+    "avg_history_ready_count": 0,
+    "avg_history_ready_at_140_count": 0,
+    "min_history_ready_at_140_count": 0,
+    "engine_warmupBars": 20,
+    "lookback_bars": 24,
+    "blockers_FORMULA_HISTORY_WARMUP_REQUIRED": 0
+  },
+  "conflict_stats": {
+    "total_bars": 720,
+    "pos": 23374,
+    "neg": 25748,
+    "flat": 17838,
+    "all_methods_neutral": 0,
+    "category_sign_split": 720
+  },
+  "failure_matrix": [
+    {
+      "symbol": "BTCUSDT",
+      "timeframe": "M30",
+      "error": null,
+      "bars": 24,
+      "signal_ready_current": 0,
+      "gate_fail": {
+        "DIRECTION_NOT_CONFIRMED": 24,
+        "RISK_FILTER_REJECTED": 24
+      },
+      "method_signal": {
+        "current": 0,
+        "category_balanced": 0,
+        "median_direction": 0,
+        "momentum_regime": 0
+      },
+      "risk_pass": 0,
+      "direction_pass": 0
+    },
+    {
+      "symbol": "BTCUSDT",
+      "timeframe": "H1",
+      "error": null,
+      "bars": 24,
+      "signal_ready_current": 0,
+      "gate_fail": {
+        "DIRECTION_NOT_CONFIRMED": 24,
+        "RISK_FILTER_REJECTED": 24
+      },
+      "method_signal": {
+        "current": 0,
+        "category_balanced": 0,
+        "median_direction": 0,
+        "momentum_regime": 0
+      },
+      "risk_pass": 0,
+      "direction_pass": 0
+    },
+    {
+      "symbol": "BTCUSDT",
+      "timeframe": "H4",
+      "error": null,
+      "bars": 24,
+      "signal_ready_current": 0,
+      "gate_fail": {
+        "DIRECTION_NOT_CONFIRMED": 24,
+        "RISK_FILTER_REJECTED": 24
+      },
+      "method_signal": {
+        "current": 0,
+        "category_balanced": 0,
+        "median_direction": 0,
+        "momentum_regime": 0
+      },
+      "risk_pass": 0,
+      "direction_pass": 0
+    },
+    {
+      "symbol": "ETHUSDT",
+      "timeframe": "M30",
+      "error": null,
+      "bars": 24,
+      "signal_ready_current": 0,
+      "gate_fail": {
+        "DIRECTION_NOT_CONFIRMED": 24,
+        "RISK_FILTER_REJECTED": 24,
+        "ORDERBOOK_LIQUIDITY_REJECTED": 24
+      },
+      "method_signal": {
+        "current": 0,
+        "category_balanced": 0,
+        "median_direction": 0,
+        "momentum_regime": 0
+      },
+      "risk_pass": 0,
+      "direction_pass": 0
+    },
+    {
+      "symbol": "ETHUSDT",
+      "timeframe": "H1",
+      "error": null,
+      "bars": 24,
+      "signal_ready_current": 0,
+      "gate_fail": {
+        "DIRECTION_NOT_CONFIRMED": 24,
+        "RISK_FILTER_REJECTED": 24,
+        "ORDERBOOK_LIQUIDITY_REJECTED": 24
+      },
+      "method_signal": {
+        "current": 0,
+        "category_balanced": 0,
+        "median_direction": 0,
+        "momentum_regime": 0
+      },
+      "risk_pass": 0,
+      "direction_pass": 0
+    },
+    {
+      "symbol": "ETHUSDT",
+      "timeframe": "H4",
+      "error": null,
+      "bars": 24,
+      "signal_ready_current": 0,
+      "gate_fail": {
+        "DIRECTION_NOT_CONFIRMED": 24,
+        "RISK_FILTER_REJECTED": 24,
+        "ORDERBOOK_LIQUIDITY_REJECTED": 24
+      },
+      "method_signal": {
+        "current": 0,
+        "category_balanced": 0,
+        "median_direction": 0,
+        "momentum_regime": 0
+      },
+      "risk_pass": 0,
+      "direction_pass": 0
+    },
+    {
+      "symbol": "SOLUSDT",
+      "timeframe": "M30",
+      "error": null,
+      "bars": 24,
+      "signal_ready_current": 0,
+      "gate_fail": {
+        "DIRECTION_NOT_CONFIRMED": 24,
+        "RISK_FILTER_REJECTED": 24,
+        "ORDERBOOK_LIQUIDITY_REJECTED": 24
+      },
+      "method_signal": {
+        "current": 0,
+        "category_balanced": 0,
+        "median_direction": 0,
+        "momentum_regime": 0
+      },
+      "risk_pass": 0,
+      "direction_pass": 0
+    },
+    {
+      "symbol": "SOLUSDT",
+      "timeframe": "H1",
+      "error": null,
+      "bars": 24,
+      "signal_ready_current": 0,
+      "gate_fail": {
+        "DIRECTION_NOT_CONFIRMED": 24,
+        "RISK_FILTER_REJECTED": 24,
+        "ORDERBOOK_LIQUIDITY_REJECTED": 24
+      },
+      "method_signal": {
+        "current": 0,
+        "category_balanced": 0,
+        "median_direction": 0,
+        "momentum_regime": 0
+      },
+      "risk_pass": 0,
+      "direction_pass": 0
+    },
+    {
+      "symbol": "SOLUSDT",
+      "timeframe": "H4",
+      "error": null,
+      "bars": 24,
+      "signal_ready_current": 0,
+      "gate_fail": {
+        "DIRECTION_NOT_CONFIRMED": 24,
+        "RISK_FILTER_REJECTED": 24,
+        "ORDERBOOK_LIQUIDITY_REJECTED": 24
+      },
+      "method_signal": {
+        "current": 0,
+        "category_balanced": 0,
+        "median_direction": 0,
+        "momentum_regime": 0
+      },
+      "risk_pass": 0,
+      "direction_pass": 0
+    },
+    {
+      "symbol": "XRPUSDT",
+      "timeframe": "M30",
+      "error": null,
+      "bars": 24,
+      "signal_ready_current": 0,
+      "gate_fail": {
+        "DIRECTION_NOT_CONFIRMED": 24,
+        "RISK_FILTER_REJECTED": 24,
+        "ORDERBOOK_LIQUIDITY_REJECTED": 24
+      },
+      "method_signal": {
+        "current": 0,
+        "category_balanced": 0,
+        "median_direction": 0,
+        "momentum_regime": 0
+      },
+      "risk_pass": 0,
+      "direction_pass": 0
+    },
+    {
+      "symbol": "XRPUSDT",
+      "timeframe": "H1",
+      "error": null,
+      "bars": 24,
+      "signal_ready_current": 0,
+      "gate_fail": {
+        "DIRECTION_NOT_CONFIRMED": 24,
+        "RISK_FILTER_REJECTED": 24,
+        "ORDERBOOK_LIQUIDITY_REJECTED": 24
+      },
+      "method_signal": {
+        "current": 0,
+        "category_balanced": 0,
+        "median_direction": 0,
+        "momentum_regime": 0
+      },
+      "risk_pass": 0,
+      "direction_pass": 0
+    },
+    {
+      "symbol": "XRPUSDT",
+      "timeframe": "H4",
+      "error": null,
+      "bars": 24,
+      "signal_ready_current": 0,
+      "gate_fail": {
+        "DIRECTION_NOT_CONFIRMED": 24,
+        "RISK_FILTER_REJECTED": 24,
+        "ORDERBOOK_LIQUIDITY_REJECTED": 24
+      },
+      "method_signal": {
+        "current": 0,
+        "category_balanced": 0,
+        "median_direction": 0,
+        "momentum_regime": 0
+      },
+      "risk_pass": 0,
+      "direction_pass": 0
+    },
+    {
+      "symbol": "BNBUSDT",
+      "timeframe": "M30",
+      "error": null,
+      "bars": 24,
+      "signal_ready_current": 0,
+      "gate_fail": {
+        "DIRECTION_NOT_CONFIRMED": 24,
+        "RISK_FILTER_REJECTED": 24,
+        "ORDERBOOK_LIQUIDITY_REJECTED": 24
+      },
+      "method_signal": {
+        "current": 0,
+        "category_balanced": 0,
+        "median_direction": 0,
+        "momentum_regime": 0
+      },
+      "risk_pass": 0,
+      "direction_pass": 0
+    },
+    {
+      "symbol": "BNBUSDT",
+      "timeframe": "H1",
+      "error": null,
+      "bars": 24,
+      "signal_ready_current": 0,
+      "gate_fail": {
+        "DIRECTION_NOT_CONFIRMED": 24,
+        "RISK_FILTER_REJECTED": 24,
+        "ORDERBOOK_LIQUIDITY_REJECTED": 24
+      },
+      "method_signal": {
+        "current": 0,
+        "category_balanced": 0,
+        "median_direction": 0,
+        "momentum_regime": 0
+      },
+      "risk_pass": 0,
+      "direction_pass": 0
+    },
+    {
+      "symbol": "BNBUSDT",
+      "timeframe": "H4",
+      "error": null,
+      "bars": 24,
+      "signal_ready_current": 0,
+      "gate_fail": {
+        "DIRECTION_NOT_CONFIRMED": 24,
+        "RISK_FILTER_REJECTED": 24,
+        "ORDERBOOK_LIQUIDITY_REJECTED": 24
+      },
+      "method_signal": {
+        "current": 0,
+        "category_balanced": 0,
+        "median_direction": 0,
+        "momentum_regime": 0
+      },
+      "risk_pass": 0,
+      "direction_pass": 0
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "timeframe": "M30",
+      "error": null,
+      "bars": 24,
+      "signal_ready_current": 0,
+      "gate_fail": {
+        "DIRECTION_NOT_CONFIRMED": 24,
+        "RISK_FILTER_REJECTED": 24,
+        "ORDERBOOK_LIQUIDITY_REJECTED": 24
+      },
+      "method_signal": {
+        "current": 0,
+        "category_balanced": 0,
+        "median_direction": 0,
+        "momentum_regime": 0
+      },
+      "risk_pass": 0,
+      "direction_pass": 0
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "timeframe": "H1",
+      "error": null,
+      "bars": 24,
+      "signal_ready_current": 0,
+      "gate_fail": {
+        "DIRECTION_NOT_CONFIRMED": 24,
+        "RISK_FILTER_REJECTED": 24,
+        "ORDERBOOK_LIQUIDITY_REJECTED": 24
+      },
+      "method_signal": {
+        "current": 0,
+        "category_balanced": 0,
+        "median_direction": 0,
+        "momentum_regime": 0
+      },
+      "risk_pass": 0,
+      "direction_pass": 0
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "timeframe": "H4",
+      "error": null,
+      "bars": 24,
+      "signal_ready_current": 0,
+      "gate_fail": {
+        "DIRECTION_NOT_CONFIRMED": 24,
+        "RISK_FILTER_REJECTED": 24,
+        "ORDERBOOK_LIQUIDITY_REJECTED": 24
+      },
+      "method_signal": {
+        "current": 0,
+        "category_balanced": 0,
+        "median_direction": 0,
+        "momentum_regime": 0
+      },
+      "risk_pass": 0,
+      "direction_pass": 0
+    },
+    {
+      "symbol": "ADAUSDT",
+      "timeframe": "M30",
+      "error": null,
+      "bars": 24,
+      "signal_ready_current": 0,
+      "gate_fail": {
+        "DIRECTION_NOT_CONFIRMED": 24,
+        "RISK_FILTER_REJECTED": 24,
+        "ORDERBOOK_LIQUIDITY_REJECTED": 24
+      },
+      "method_signal": {
+        "current": 0,
+        "category_balanced": 0,
+        "median_direction": 0,
+        "momentum_regime": 0
+      },
+      "risk_pass": 0,
+      "direction_pass": 0
+    },
+    {
+      "symbol": "ADAUSDT",
+      "timeframe": "H1",
+      "error": null,
+      "bars": 24,
+      "signal_ready_current": 0,
+      "gate_fail": {
+        "DIRECTION_NOT_CONFIRMED": 24,
+        "RISK_FILTER_REJECTED": 24,
+        "ORDERBOOK_LIQUIDITY_REJECTED": 24
+      },
+      "method_signal": {
+        "current": 0,
+        "category_balanced": 0,
+        "median_direction": 0,
+        "momentum_regime": 0
+      },
+      "risk_pass": 0,
+      "direction_pass": 0
+    },
+    {
+      "symbol": "ADAUSDT",
+      "timeframe": "H4",
+      "error": null,
+      "bars": 24,
+      "signal_ready_current": 0,
+      "gate_fail": {
+        "DIRECTION_NOT_CONFIRMED": 24,
+        "RISK_FILTER_REJECTED": 24,
+        "ORDERBOOK_LIQUIDITY_REJECTED": 24
+      },
+      "method_signal": {
+        "current": 0,
+        "category_balanced": 0,
+        "median_direction": 0,
+        "momentum_regime": 0
+      },
+      "risk_pass": 0,
+      "direction_pass": 0
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "timeframe": "M30",
+      "error": null,
+      "bars": 24,
+      "signal_ready_current": 0,
+      "gate_fail": {
+        "DIRECTION_NOT_CONFIRMED": 24,
+        "RISK_FILTER_REJECTED": 24,
+        "ORDERBOOK_LIQUIDITY_REJECTED": 24
+      },
+      "method_signal": {
+        "current": 0,
+        "category_balanced": 0,
+        "median_direction": 0,
+        "momentum_regime": 0
+      },
+      "risk_pass": 0,
+      "direction_pass": 0
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "timeframe": "H1",
+      "error": null,
+      "bars": 24,
+      "signal_ready_current": 0,
+      "gate_fail": {
+        "DIRECTION_NOT_CONFIRMED": 24,
+        "RISK_FILTER_REJECTED": 24,
+        "ORDERBOOK_LIQUIDITY_REJECTED": 24
+      },
+      "method_signal": {
+        "current": 0,
+        "category_balanced": 0,
+        "median_direction": 0,
+        "momentum_regime": 0
+      },
+      "risk_pass": 0,
+      "direction_pass": 0
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "timeframe": "H4",
+      "error": null,
+      "bars": 24,
+      "signal_ready_current": 0,
+      "gate_fail": {
+        "DIRECTION_NOT_CONFIRMED": 24,
+        "RISK_FILTER_REJECTED": 24,
+        "ORDERBOOK_LIQUIDITY_REJECTED": 24
+      },
+      "method_signal": {
+        "current": 0,
+        "category_balanced": 0,
+        "median_direction": 0,
+        "momentum_regime": 0
+      },
+      "risk_pass": 0,
+      "direction_pass": 0
+    },
+    {
+      "symbol": "LINKUSDT",
+      "timeframe": "M30",
+      "error": null,
+      "bars": 24,
+      "signal_ready_current": 0,
+      "gate_fail": {
+        "DIRECTION_NOT_CONFIRMED": 24,
+        "RISK_FILTER_REJECTED": 24,
+        "ORDERBOOK_LIQUIDITY_REJECTED": 24
+      },
+      "method_signal": {
+        "current": 0,
+        "category_balanced": 0,
+        "median_direction": 0,
+        "momentum_regime": 0
+      },
+      "risk_pass": 0,
+      "direction_pass": 0
+    },
+    {
+      "symbol": "LINKUSDT",
+      "timeframe": "H1",
+      "error": null,
+      "bars": 24,
+      "signal_ready_current": 0,
+      "gate_fail": {
+        "DIRECTION_NOT_CONFIRMED": 24,
+        "RISK_FILTER_REJECTED": 24,
+        "ORDERBOOK_LIQUIDITY_REJECTED": 24
+      },
+      "method_signal": {
+        "current": 0,
+        "category_balanced": 0,
+        "median_direction": 0,
+        "momentum_regime": 0
+      },
+      "risk_pass": 0,
+      "direction_pass": 0
+    },
+    {
+      "symbol": "LINKUSDT",
+      "timeframe": "H4",
+      "error": null,
+      "bars": 24,
+      "signal_ready_current": 0,
+      "gate_fail": {
+        "DIRECTION_NOT_CONFIRMED": 24,
+        "RISK_FILTER_REJECTED": 24,
+        "ORDERBOOK_LIQUIDITY_REJECTED": 24
+      },
+      "method_signal": {
+        "current": 0,
+        "category_balanced": 0,
+        "median_direction": 0,
+        "momentum_regime": 0
+      },
+      "risk_pass": 0,
+      "direction_pass": 0
+    },
+    {
+      "symbol": "DOTUSDT",
+      "timeframe": "M30",
+      "error": null,
+      "bars": 24,
+      "signal_ready_current": 0,
+      "gate_fail": {
+        "DIRECTION_NOT_CONFIRMED": 24,
+        "RISK_FILTER_REJECTED": 24,
+        "ORDERBOOK_LIQUIDITY_REJECTED": 24
+      },
+      "method_signal": {
+        "current": 0,
+        "category_balanced": 0,
+        "median_direction": 0,
+        "momentum_regime": 0
+      },
+      "risk_pass": 0,
+      "direction_pass": 0
+    },
+    {
+      "symbol": "DOTUSDT",
+      "timeframe": "H1",
+      "error": null,
+      "bars": 24,
+      "signal_ready_current": 0,
+      "gate_fail": {
+        "DIRECTION_NOT_CONFIRMED": 24,
+        "RISK_FILTER_REJECTED": 24,
+        "ORDERBOOK_LIQUIDITY_REJECTED": 24
+      },
+      "method_signal": {
+        "current": 0,
+        "category_balanced": 0,
+        "median_direction": 0,
+        "momentum_regime": 0
+      },
+      "risk_pass": 0,
+      "direction_pass": 0
+    },
+    {
+      "symbol": "DOTUSDT",
+      "timeframe": "H4",
+      "error": null,
+      "bars": 24,
+      "signal_ready_current": 0,
+      "gate_fail": {
+        "DIRECTION_NOT_CONFIRMED": 24,
+        "RISK_FILTER_REJECTED": 24,
+        "ORDERBOOK_LIQUIDITY_REJECTED": 24
+      },
+      "method_signal": {
+        "current": 0,
+        "category_balanced": 0,
+        "median_direction": 0,
+        "momentum_regime": 0
+      },
+      "risk_pass": 0,
+      "direction_pass": 0
+    }
+  ]
+}
