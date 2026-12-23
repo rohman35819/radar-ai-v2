@@ -63,6 +63,7 @@ jobs:
         run: |
           deno check --config supabase/functions/nexus-chat/deno.json supabase/functions/nexus-chat/index.ts
           deno check --config supabase/functions/nexus-agent-runtime/deno.json supabase/functions/nexus-agent-runtime/index.ts
+          deno check --config supabase/functions/nexus-scheduled-worker/deno.json supabase/functions/nexus-scheduled-worker/index.ts
       - name: Rust Binance Futures client unit tests
         run: cargo test --offline --manifest-path rust/binance-futures/Cargo.toml
       - name: Binance Futures proxy contract and deterministic integration
@@ -93,7 +94,8 @@ jobs:
             "20261128_0004_nexus_runtime_controls_memory_adapter.sql|20261128_0004_nexus_runtime_controls_memory_adapter_smoke.sql" \
             "20261128_0005_nexus_worker_token_validation.sql|20261128_0005_nexus_worker_token_validation_smoke.sql" \
             "20261128_0006_nexus_sql_worker_tick.sql|20261128_0006_nexus_sql_worker_tick_smoke.sql" \
-            "20261204_0007_nexus_worker_lifecycle_edge_scheduler.sql|20261204_0007_nexus_worker_lifecycle_smoke.sql"; do
+            "20261204_0007_nexus_worker_lifecycle_edge_scheduler.sql|20261204_0007_nexus_worker_lifecycle_smoke.sql" \
+            "20261204_0008_nexus_quant_agent_dispatch.sql|20261204_0008_nexus_quant_agent_dispatch_smoke.sql"; do
             migration="${pair%%|*}"
             smoke="${pair##*|}"
             docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -q -U radar_test -d radar_test < "supabase/nexus-migrations/$migration"
@@ -109,6 +111,10 @@ jobs:
         run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261223_stage0_healthcheck_proof.sql
       - name: Prove Stage 0 restart/session recovery in a new connection
         run: docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261223_stage0_restart_recovery.sql
+      - name: Verify additive task cancellation, fencing, error sanitization and least privilege (disposable PostgreSQL only)
+        run: |
+          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -q -U radar_test -d radar_test < supabase/nexus-migrations/20261223_0025_nexus_task_cancellation.sql
+          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20261223_0025_nexus_task_cancellation_smoke.sql
       - name: Hostless LIVE readiness and News probe (diagnostic only)
         if: github.head_ref == 'ops/hostless-live-check'
         run: npm run hostless-check

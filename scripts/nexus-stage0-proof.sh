@@ -43,6 +43,7 @@ supabase/nexus-migrations/20261128_0004_nexus_runtime_controls_memory_adapter.sq
 supabase/nexus-migrations/20261128_0005_nexus_worker_token_validation.sql|supabase/nexus-migrations/tests/20261128_0005_nexus_worker_token_validation_smoke.sql
 supabase/nexus-migrations/20261128_0006_nexus_sql_worker_tick.sql|supabase/nexus-migrations/tests/20261128_0006_nexus_sql_worker_tick_smoke.sql
 supabase/nexus-migrations/20261204_0007_nexus_worker_lifecycle_edge_scheduler.sql|supabase/nexus-migrations/tests/20261204_0007_nexus_worker_lifecycle_smoke.sql
+supabase/nexus-migrations/20261204_0008_nexus_quant_agent_dispatch.sql|supabase/nexus-migrations/tests/20261204_0008_nexus_quant_agent_dispatch_smoke.sql
 CHAIN
 fi
 
@@ -74,6 +75,10 @@ fi
 
 step "Restart/session recovery, stale-fencing rejection, final Stage 0 assertions (NEW session 2)"
 psql_q "$REPO/supabase/nexus-migrations/tests/20261223_stage0_restart_recovery.sql"
+
+step "Additive cancellation, fencing, error sanitization and privilege smoke"
+psql_q "$REPO/supabase/nexus-migrations/20261223_0025_nexus_task_cancellation.sql"
+psql_q "$REPO/supabase/nexus-migrations/tests/20261223_0025_nexus_task_cancellation_smoke.sql"
 
 step "Evidence summary"
 psql -v ON_ERROR_STOP=1 -c "select action, outcome, count(*) from nexus.audit_events where actor_id like 'stage0-%' group by 1,2 order by 1,2;"

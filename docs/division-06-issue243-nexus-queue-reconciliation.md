@@ -56,6 +56,7 @@ is schema `nexus`, installed by `supabase/nexus-migrations/*`.
 | `public.nexus_enqueue_task` | Not applied in main CI | Applied (0002 → 0008 → 0018) | Service-role-only; allowlist; idempotent per `(requested_by, idempotency_key)`; `system.healthcheck` forced to `observe`, `max_attempts=1` |
 | `public.nexus_claim_task` | Not applied in main CI | Applied (0004 → 0007 → 0008 → 0009) | Runtime controls gate; expired-lease recovery + audit; `max_concurrency=1`; Stage 0 allowlist `system.healthcheck` + `observe`; `FOR UPDATE SKIP LOCKED`; increments `fencing_token` + `attempt_count` |
 | `public.nexus_start_task` / `nexus_heartbeat_task` / `nexus_finish_task` | Not applied in main CI | Applied (0007) | Require matching `lease_owner` + `fencing_token` + unexpired lease; start re-checks controls; finish atomically writes retry/dead-letter + audit |
+| `public.nexus_cancel_task` (additive, PR #491) | Applied in disposable CI only | Not yet on `develop` | Service-role-only cancellation of `queued`/`claimed`/`running` with optional fencing, sanitized reason, `task.cancel` audit; operator safety action works even with Kill Switch ON |
 | `public.nexus_record_worker_tick` | Not applied in main CI | Applied (0007) | Append-only `worker.tick` audit for every scheduled invocation |
 | `public.nexus_set_runtime_controls` | Not applied in main CI | Applied (0004) | Invariant: `worker_enabled` cannot be true while paused, kill-switched, or `max_concurrency<>1`; `daily_budget_usd` must be exactly 0 |
 | `public.nexus_validate_worker_token` / `nexus_set_worker_token` | Not applied in main CI | Applied (0005) | SHA-256 hash-only allowlist `nexus.worker_tokens`; 64-hex token; service-role-only |
@@ -63,11 +64,21 @@ is schema `nexus`, installed by `supabase/nexus-migrations/*`.
 | `pg_cron` → `nexus-scheduled-worker` → `nexus-agent-runtime` | Contract only; **source missing from `main`** | Source present (`supabase/functions/nexus-scheduled-worker/index.ts`) | Cron `nexus-edge-worker-tick` `* * * * *`, Vault `nexus_project_url` + `nexus_worker_token`, `x-nexus-worker-token`, service-role POST `worker_tick` |
 | `public.nexus_orchestrate` / `nexus_orchestrate_multi` | Not in main | On `develop` branches | **Not present in production** (verified 21 Dec 2026); do not build code assuming they exist |
 
-**Critical source drift:** `main` has no `supabase/functions/nexus-scheduled-worker/index.ts`
-(introduced on `develop` in `f527da5b`, updated through `76189bcd`), while production
-runs `nexus-scheduled-worker` v14/v15. Deployed source is therefore not represented
-in `main`. `main` CI also validated `radar_agent` + a minimal `nexus` fixture
-instead of the canonical `nexus` queue chain that production executes.
+**Critical source drift (status in this PR):** `main` had no
+`supabase/functions/nexus-scheduled-worker/index.ts` (introduced on `develop` in
+`f527da5b`, canonical worker transport finalized in `76189bcd`), while production
+runs `nexus-scheduled-worker` v14/v15. This PR ports the canonical `76189bcd`
+transport (`x-nexus-worker-token` → `nexus_validate_worker_token` → HTTP forward
+`worker_tick` to `nexus-agent-runtime`), `supabase/config.toml`
+(`verify_jwt=false`), `deno.json`, `test/nexus-scheduled-worker.test.js` and CI
+`deno check`. **Exact parity with deployed v15 is NOT verified**: deployed source
+could not be fetched without authorized Supabase Management access. `develop`
+additionally layers quant/ICT scheduler RPC calls in six later commits
+(`c4f88d8f`..`70155d0b`); those are deliberately NOT ported to `main` because
+they belong to the active Paper/Quant work stream and are outside Stage 0 scope.
+`main` CI previously validated `radar_agent` + a minimal `nexus` fixture instead
+of the canonical `nexus` queue chain; this PR applies 0001..0008 + smoke tests
+and the Stage 0/cancellation proofs.
 
 ## 3. Root cause of unconsumed `system.healthcheck` — re-verified
 

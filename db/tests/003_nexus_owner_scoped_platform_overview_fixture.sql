@@ -100,7 +100,7 @@ insert into nexus.agents (id, division_code, name, version, status, prompt_revis
 values
   ('00000000-0000-4000-8000-000000000001', '04', 'Quant Trading Agent', '1.0.0', 'approved', 'fixture'),
   ('00000000-0000-4000-8000-000000000002', '01', 'Security Agent', '1.0.0', 'approved', 'fixture')
-on conflict (id) do nothing;
+on conflict (division_code, name, version) do nothing;
 
 insert into nexus.runtime_controls
   (id, worker_enabled, paused, kill_switch, autonomy_stage, max_concurrency, daily_budget_usd)
