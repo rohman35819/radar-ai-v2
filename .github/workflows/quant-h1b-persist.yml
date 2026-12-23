@@ -1,0 +1,34 @@
+name: Persist H1b experiment (idempotent)
+on:
+  push:
+    branches: ['deploy/quant-h1b-20261223']
+permissions:
+  contents: read
+concurrency:
+  group: quant-h1b
+  cancel-in-progress: false
+jobs:
+  persist:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production-activation
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Verify H1b evidence
+        run: |
+          node -e "const fs=require('node:fs');const e=JSON.parse(fs.readFileSync('docs/quant/quant-h1b-evidence-20261223.json','utf8'));if(e.protocol_sha!=='7df47b7f079c1db9a93e36d6da360a719288c124')throw Error('protocol mismatch');if(e.phaseA.completed<140)throw Error('incomplete phaseA');if(!e.leakage.symbol_disjoint||!e.leakage.past_only_rolling_z)throw Error('leakage flag');console.log('samples='+e.phaseA.totals.samples+', real_eligible='+e.phaseB.eligible_count);"
+      - name: Generate SQL
+        run: node scripts/quant-h1b-sql.mjs
+      - name: Apply to Supabase
+        run: |
+          set -euo pipefail
+          npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table \
+            --file docs/quant/quant-h1b-persist.sql
+          npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table \
+            "select count(*) total, count(*) filter (where provenance_ref like 'quant-h1b:%') h1b from nexus.quant_research_evaluations"
