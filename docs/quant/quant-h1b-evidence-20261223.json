@@ -1,0 +1,522 @@
+{
+  "generated_at": "2026-12-23T02:02:55.180Z",
+  "protocol_sha": "7df47b7f079c1db9a93e36d6da360a719288c124",
+  "source": "official Binance USD-M monthly archive + real public proxy forward check",
+  "split": {
+    "train": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "SOLUSDT",
+      "REEFUSDT",
+      "KEYUSDT",
+      "QUICKUSDT",
+      "ALPHAUSDT",
+      "CHESSUSDT",
+      "MDTUSDT",
+      "LOKAUSDT",
+      "WAVESUSDT",
+      "REIUSDT"
+    ],
+    "validation": [
+      "PERPUSDT",
+      "BADGERUSDT",
+      "ATAUSDT",
+      "AIUSDT",
+      "OMNIUSDT",
+      "XEMUSDT",
+      "DEGENUSDT",
+      "NFPUSDT",
+      "MOVRUSDT",
+      "DFUSDT",
+      "AMBUSDT",
+      "SWELLUSDT"
+    ],
+    "oos": [
+      "MBOXUSDT",
+      "HOOKUSDT",
+      "HIFIUSDT",
+      "SLERFUSDT",
+      "FTMUSDT",
+      "DEGOUSDT",
+      "SNTUSDT",
+      "BSWUSDT",
+      "STPTUSDT",
+      "COMBOUSDT",
+      "FTTUSDT",
+      "HIGHUSDT"
+    ],
+    "full_cohort_split_sizes": [
+      64,
+      21,
+      22
+    ],
+    "symbol_disjoint": true
+  },
+  "leakage": {
+    "symbol_disjoint": true,
+    "time_windows_disjoint": true,
+    "past_only_rolling_z": true,
+    "no_liquidity_selection_in_historical_folds": true,
+    "no_oos_parameter_fitting": true
+  },
+  "phaseA": {
+    "tasks": 144,
+    "completed": 144,
+    "errors": [],
+    "score_distribution": {
+      "raw_abs": {
+        "min": 0.000144,
+        "max": 0.329567,
+        "mean": 0.08877820000000022,
+        "p95": 0.223713
+      },
+      "h1b_abs": {
+        "min": 0,
+        "max": 0.65219,
+        "mean": 0.287544821666667,
+        "p95": 0.491841
+      }
+    },
+    "totals": {
+      "samples": 3600,
+      "confidence_pass": 1,
+      "risk_pass": 1525,
+      "signals": 1,
+      "raw_conf_pass": 0,
+      "conflict_pos": 67788,
+      "conflict_neg": 70956,
+      "conflict_flat": 196056,
+      "cat_sign_split": 2370,
+      "trades": 1,
+      "win_rate": 0,
+      "expectancy": -0.00227711,
+      "profit_factor": 0,
+      "max_drawdown": 0.00227711
+    },
+    "by_split": {
+      "train:2025-03": {
+        "samples": 300,
+        "confidence_pass": 0,
+        "risk_pass": 100,
+        "signals": 0,
+        "raw_conf_pass": 0,
+        "conflict_pos": 7128,
+        "conflict_neg": 5662,
+        "conflict_flat": 15110,
+        "cat_sign_split": 177,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0
+      },
+      "train:2025-06": {
+        "samples": 300,
+        "confidence_pass": 1,
+        "risk_pass": 125,
+        "signals": 1,
+        "raw_conf_pass": 0,
+        "conflict_pos": 6614,
+        "conflict_neg": 6217,
+        "conflict_flat": 15069,
+        "cat_sign_split": 189,
+        "trades": 1,
+        "win_rate": 0,
+        "expectancy": -0.00227711,
+        "profit_factor": 0,
+        "max_drawdown": 0.00227711
+      },
+      "train:2025-09": {
+        "samples": 300,
+        "confidence_pass": 0,
+        "risk_pass": 150,
+        "signals": 0,
+        "raw_conf_pass": 0,
+        "conflict_pos": 5360,
+        "conflict_neg": 4944,
+        "conflict_flat": 17596,
+        "cat_sign_split": 218,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0
+      },
+      "train:2025-12": {
+        "samples": 300,
+        "confidence_pass": 0,
+        "risk_pass": 200,
+        "signals": 0,
+        "raw_conf_pass": 0,
+        "conflict_pos": 4036,
+        "conflict_neg": 3669,
+        "conflict_flat": 20195,
+        "cat_sign_split": 218,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0
+      },
+      "validation:2025-03": {
+        "samples": 300,
+        "confidence_pass": 0,
+        "risk_pass": 50,
+        "signals": 0,
+        "raw_conf_pass": 0,
+        "conflict_pos": 7288,
+        "conflict_neg": 8142,
+        "conflict_flat": 12470,
+        "cat_sign_split": 181,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0
+      },
+      "validation:2025-06": {
+        "samples": 300,
+        "confidence_pass": 0,
+        "risk_pass": 75,
+        "signals": 0,
+        "raw_conf_pass": 0,
+        "conflict_pos": 8191,
+        "conflict_neg": 6196,
+        "conflict_flat": 13513,
+        "cat_sign_split": 149,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0
+      },
+      "validation:2025-09": {
+        "samples": 300,
+        "confidence_pass": 0,
+        "risk_pass": 100,
+        "signals": 0,
+        "raw_conf_pass": 0,
+        "conflict_pos": 4298,
+        "conflict_neg": 8436,
+        "conflict_flat": 15166,
+        "cat_sign_split": 243,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0
+      },
+      "validation:2025-12": {
+        "samples": 300,
+        "confidence_pass": 0,
+        "risk_pass": 150,
+        "signals": 0,
+        "raw_conf_pass": 0,
+        "conflict_pos": 4613,
+        "conflict_neg": 5640,
+        "conflict_flat": 17647,
+        "cat_sign_split": 187,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0
+      },
+      "oos:2025-03": {
+        "samples": 300,
+        "confidence_pass": 0,
+        "risk_pass": 100,
+        "signals": 0,
+        "raw_conf_pass": 0,
+        "conflict_pos": 6520,
+        "conflict_neg": 5994,
+        "conflict_flat": 15386,
+        "cat_sign_split": 201,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0
+      },
+      "oos:2025-06": {
+        "samples": 300,
+        "confidence_pass": 0,
+        "risk_pass": 125,
+        "signals": 0,
+        "raw_conf_pass": 0,
+        "conflict_pos": 5925,
+        "conflict_neg": 5712,
+        "conflict_flat": 16263,
+        "cat_sign_split": 168,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0
+      },
+      "oos:2025-09": {
+        "samples": 300,
+        "confidence_pass": 0,
+        "risk_pass": 150,
+        "signals": 0,
+        "raw_conf_pass": 0,
+        "conflict_pos": 4254,
+        "conflict_neg": 6079,
+        "conflict_flat": 17567,
+        "cat_sign_split": 237,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0
+      },
+      "oos:2025-12": {
+        "samples": 300,
+        "confidence_pass": 0,
+        "risk_pass": 200,
+        "signals": 0,
+        "raw_conf_pass": 0,
+        "conflict_pos": 3561,
+        "conflict_neg": 4265,
+        "conflict_flat": 20074,
+        "cat_sign_split": 202,
+        "trades": 0,
+        "win_rate": null,
+        "expectancy": null,
+        "profit_factor": null,
+        "max_drawdown": 0
+      }
+    }
+  },
+  "phaseB": {
+    "probe_at": "2026-12-23T02:01:21.279Z",
+    "candidates": 36,
+    "eligible_count": 3,
+    "rejected_count": 33,
+    "requestCount": {
+      "klines": 3,
+      "bookTicker": 36,
+      "depth": 36,
+      "exchangeInfo": 3
+    },
+    "samples": 72,
+    "signals": 0,
+    "eligible": [
+      {
+        "sym": "BTCUSDT",
+        "spreadBps": 0.0212,
+        "depthUsd": 1935948.13
+      },
+      {
+        "sym": "ETHUSDT",
+        "spreadBps": 0.0656,
+        "depthUsd": 3172747.48
+      },
+      {
+        "sym": "SOLUSDT",
+        "spreadBps": 1.7005,
+        "depthUsd": 51892468.2
+      }
+    ],
+    "rejected": [
+      {
+        "sym": "REEFUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "KEYUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "QUICKUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "ALPHAUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "CHESSUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "MDTUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": 10.6929,
+        "depthUsd": 59202.64
+      },
+      {
+        "sym": "LOKAUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "WAVESUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "REIUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "PERPUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "BADGERUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "ATAUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "AIUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "OMNIUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "XEMUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "DEGENUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "NFPUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "MOVRUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "DFUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "AMBUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "SWELLUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "MBOXUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "HOOKUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "HIFIUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "SLERFUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "FTMUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "DEGOUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "SNTUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "BSWUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "STPTUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "COMBOUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "FTTUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      },
+      {
+        "sym": "HIGHUSDT",
+        "reason": "LIQUIDITY_FILTER",
+        "spreadBps": null,
+        "depthUsd": 0
+      }
+    ]
+  }
+}
