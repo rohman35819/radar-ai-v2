@@ -18,7 +18,7 @@ jobs:
 
     steps:
       - name: Checkout Kode RADAR AI-V2
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Jalankan Gemini AI (read-only review)
         uses: google-github-actions/run-gemini-cli@v0
