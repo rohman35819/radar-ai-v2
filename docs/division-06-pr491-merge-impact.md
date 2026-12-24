@@ -1,17 +1,17 @@
 # Divisi 06 — PR #491 Merge Impact, Conflict & Dependency Report
 
-> 24 December 2026. Issue #243. Head `75b332906e205ba6d187947d31a4c8ed1de0a90b` (plus documentation-only commits on branch).
+> 25 December 2026. Issue #243. Head `aacf25b58d94e0c2513ede22fda7fba17f3ec3bc`.
 > **PR #491 is NOT merged.** No production deploy or activation is authorized here.
 
 ## 1. Scope and diff impact
 
 - Target: `main` (base `1e6402ac652e49a0201abf39be2e309f8a3efa5b`), source `hotfix/issue243-nexus-queue-reconcile`.
-- Diff: **18 files, +1276 / -5** at checkpoint `75b3329` (docs-only additions after that increase file count but do not add runtime behavior).
+- Diff: **23 files, +1804 / -5** at exact head `aacf25b`.
 - Categories:
-  - **CI/workflow (1):** `.github/workflows/test.yml` — adds canonical `nexus` 0001..0008 chain, 10 smoke tests, Stage 0 proof scripts, cancellation migration+smoke, `deno check` for `nexus-scheduled-worker`. No deployment job or secret added.
+  - **CI/workflow (1):** `.github/workflows/test.yml` — adds canonical `nexus` 0001..0008 chain, 10 smoke tests, Stage 0 proof scripts, cancellation + dependency gate migrations/smokes, `deno check` for `nexus-scheduled-worker`. No deployment job or secret added.
   - **Reconciled Edge source/config/test (4):** `supabase/functions/nexus-scheduled-worker/index.ts`, `deno.json`, `supabase/config.toml`, `test/nexus-scheduled-worker.test.js`. Not deployed.
-  - **Disposable SQL migration + tests (5):** `20261223_0025_nexus_task_cancellation.sql`, `20261223_stage0_healthcheck_proof.sql`, `20261223_stage0_restart_recovery.sql`, `20261223_0025_nexus_task_cancellation_smoke.sql`; plus owner-scoped fixture compatibility fix. Migration is applied **only** in disposable CI/local DB.
-  - **Runner + docs (8):** `scripts/nexus-stage0-proof.sh` (hard-refuses non-local `PGHOST`), reconciliation/parity/drift/pilot/runbook/review packs/handoff contracts, `RADAR_AI_MASTER_CONTEXT.md`.
+  - **Disposable SQL migrations + tests (7):** `20261223_0025_nexus_task_cancellation.sql`, `20261225_0026_nexus_dependency_gate.sql`, `20261223_stage0_healthcheck_proof.sql`, `20261223_stage0_restart_recovery.sql`, `20261223_0025_nexus_task_cancellation_smoke.sql`, `20261225_0026_nexus_dependency_gate_smoke.sql`; plus owner-scoped fixture compatibility fix. Migrations applied **only** in disposable CI/local DB.
+  - **Runner + docs (11):** `scripts/nexus-stage0-proof.sh` (hard-refuses non-local `PGHOST`), reconciliation/parity/drift/pilot/runbook/review packs/handoff contracts/operator verification/merge impact, `RADAR_AI_MASTER_CONTEXT.md`.
 
 ## 2. Runtime impact of merge
 
