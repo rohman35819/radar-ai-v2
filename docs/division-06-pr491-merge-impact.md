@@ -1,12 +1,12 @@
 # Divisi 06 — PR #491 Merge Impact, Conflict & Dependency Report
 
-> 25 December 2026. Issue #243. Head `aacf25b58d94e0c2513ede22fda7fba17f3ec3bc`.
+> 25 December 2026. Issue #243. Head `3bf66baf7a89206d93d0972e9fd5335808b9ba06`.
 > **PR #491 is NOT merged.** No production deploy or activation is authorized here.
 
 ## 1. Scope and diff impact
 
 - Target: `main` (base `1e6402ac652e49a0201abf39be2e309f8a3efa5b`), source `hotfix/issue243-nexus-queue-reconcile`.
-- Diff: **23 files, +1804 / -5** at exact head `aacf25b`.
+- Diff: **25 files, +1952 / -5** at exact head `3bf66ba`.
 - Categories:
   - **CI/workflow (1):** `.github/workflows/test.yml` — adds canonical `nexus` 0001..0008 chain, 10 smoke tests, Stage 0 proof scripts, cancellation + dependency gate migrations/smokes, `deno check` for `nexus-scheduled-worker`. No deployment job or secret added.
   - **Reconciled Edge source/config/test (4):** `supabase/functions/nexus-scheduled-worker/index.ts`, `deno.json`, `supabase/config.toml`, `test/nexus-scheduled-worker.test.js`. Not deployed.
@@ -39,9 +39,9 @@ Do **not** forward-port or bulk-merge PR #491 into `develop` while Paper Trading
 | Divisi 01 Security PASS, Divisi 05 Independent QA PASS | **BLOCKED** (no separate reviewer identity) |
 | BOS approval for merge / pilot / any deploy | **PENDING** |
 
-## 5. Exact-head CI evidence (`75b332906e205ba6d187947d31a4c8ed1de0a90b`)
+## 5. Exact-head CI evidence (`3bf66baf7a89206d93d0972e9fd5335808b9ba06`)
 
-- `RADAR AI tests` (2 jobs): SUCCESS — `npm test` 311 pass / 2 skip / 0 fail, `deno check` on nexus-chat, nexus-agent-runtime and nexus-scheduled-worker, Rust offline tests, canonical chain 0001..0008 + smokes, owner-scoped overview + smoke, Stage 0 proofs, cancellation migration + smoke.
+- `RADAR AI tests` (2 jobs): SUCCESS — `npm test` 311 pass / 2 skip / 0 fail, `deno check` on nexus-chat, nexus-agent-runtime and nexus-scheduled-worker, Rust offline tests, canonical chain 0001..0008 + smokes, owner-scoped overview + smoke, Stage 0 proofs, cancellation + dependency gate migrations/smokes.
 - `proof` (ICT Quant bridge proof): SUCCESS.
 - `Branch source policy` (2): SUCCESS / 1 SKIPPED (push event).
 - `Secret detection (Gitleaks)`: SUCCESS.

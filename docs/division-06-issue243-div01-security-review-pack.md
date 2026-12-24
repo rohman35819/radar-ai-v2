@@ -5,7 +5,7 @@
 > Lead self-review and automated scans are not Divisi 01 sign-off.
 
 ### Exact artifact and change list for review
-- PR #491 exact head: **`e4c753bd8dc0bf14966e0ee64def58fc57e4e61c`** (23 files, +1804/-5).
+- PR #491 exact head: **`3bf66baf7a89206d93d0972e9fd5335808b9ba06`** (25 files, +1952/-5).
 - Reviewer must inspect: `.github/workflows/test.yml`; `supabase/config.toml`; `supabase/functions/nexus-scheduled-worker/{index.ts,deno.json}`; `test/nexus-scheduled-worker.test.js`; `supabase/nexus-migrations/20261223_0025_nexus_task_cancellation.sql`; `20261225_0026_nexus_dependency_gate.sql`; `supabase/nexus-migrations/tests/20261223_stage0_healthcheck_proof.sql`, `20261223_stage0_restart_recovery.sql`, `20261223_0025_nexus_task_cancellation_smoke.sql`, `20261225_0026_nexus_dependency_gate_smoke.sql`; `scripts/nexus-stage0-proof.sh`; `db/tests/003_nexus_owner_scoped_platform_overview_fixture.sql`; `docs/division-06-*`.
 - Cited evidence: exact-head CI, `docs/division-06-source-parity-matrix.md`, `docs/division-06-additive-migrations-justification.md`.
 

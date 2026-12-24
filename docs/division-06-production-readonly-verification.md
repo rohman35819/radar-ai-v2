@@ -60,6 +60,15 @@ from nexus.worker_tokens where id = true;
 
 ## 4. No-change / no-side-effect assertion
 
+- **Disposable validation performed (25 Dec 2026, PostgreSQL 18.7, canonical
+  `nexus` 0001..0008 + 0011 applied):** queries §3.1, §3.3, §3.4, §3.5 and §3.6
+  executed cleanly with **zero writes** (before=after: `tasks=0`,
+  `audit_events=1`, `runtime_controls=1`). Query §3.2 failed as expected with
+  `ERROR: relation "cron.job" does not exist` because plain disposable
+  PostgreSQL lacks `pg_cron`; on `radar-nexus-core` `pg_cron` is installed
+  (canonical migration `20261204_0007` guards on `pg_extension 'pg_cron'`).
+  Therefore §3.2 is **production/operator-only**; the other five queries are
+  syntax- and schema-validated.
 - Compare §3.1 and §3.2 against the pre-verification baseline in Issue #243 and
   `docs/division-06-stage0-pilot-runbook.md` §6. Any difference must be reported
   as **CONFIG_DRIFT**; do not auto-correct.
