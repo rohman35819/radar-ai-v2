@@ -50,22 +50,64 @@
 
 ## 4. Runbook for authorized verification / reconciliation (BOS-gated)
 
+Reference: `docs/division-06-source-parity-matrix.md` for per-file/function
+classification (IDENTIK / BERBEDA / TIDAK DAPAT DIVERIFIKASI).
+
+### 4.1 Approval gate (mandatory, all four before any production mutation)
+1. Authorized read-only Supabase Management access granted by BOS (no secret,
+   service-role key or worker token shared via chat).
+2. Divisi 01 Security review **PASS** on exact commit SHA.
+3. Divisi 05 Independent QA **PASS** on exact commit SHA.
+4. Explicit BOS approval naming the exact deploy action and target version(s).
+
+### 4.2 Backup (before any deploy, operator only)
+1. Record current deployed version numbers and bundle SHA-256 for
+   `nexus-scheduled-worker` (v15) and `nexus-agent-runtime` (v30) from Supabase
+   Dashboard → Edge Functions → Version History (no secret values).
+2. Export current `nexus.runtime_controls` row and `cron.job` entry for
+   `nexus-edge-worker-tick` as a read-only before-snapshot (store outside repo).
+3. Record current `nexus.worker_tokens.enabled` and `token_hash` prefix only —
+   **never** read or export the plain token (stored only in Vault).
+4. Confirm Supabase Edge Function version history retains the prior version for
+   one-click rollback.
+
+### 4.3 Verification (read-only, no side effect)
 1. **Authorized read-only fetch** (requires BOS-granted Supabase Management read
    access; no secret/token retrieval): fetch deployed source of
    `nexus-scheduled-worker` v15 and `nexus-agent-runtime` v30; compute SHA-256
    and diff against PR #491's `index.ts` and `main`'s `index.ts`.
-2. **If identical or only cosmetic:** document exact digests in Issue #243 and
-   keep PR #491 as the source-of-truth reconciliation on `main`.
-3. **If functional delta exists:** create a separate narrow PR adapting the
+2. If identical or only cosmetic: document exact digests in Issue #243 and keep
+   PR #491 as the source-of-truth reconciliation on `main`.
+3. If a functional delta exists: create a separate narrow PR adapting the
    reconciled source to the deployed contract, with Deno type-check, unit tests
    and Divisi 01 + Divisi 05 review. Do **not** deploy automatically.
-4. **Before any deploy:** obtain explicit BOS approval for deploy order
-   (`nexus-scheduled-worker` only if changed, alongside `nexus-agent-runtime`
-   if shared code changes), verify `verify_jwt=false` custom-auth contract and
-   Vault token hash unchanged, and keep Kill Switch / autonomy stage untouched.
-5. **Rollback:** revert the function to the previously recorded active version
-   via Supabase version history; no DB migration or grant rollback is required
-   for the transport-only patch.
+
+### 4.4 Deploy guardrails (only after §4.1–§4.3)
+- Deploy order: `nexus-agent-runtime` first if its shared code changed, then
+  `nexus-scheduled-worker`; if only `nexus-scheduled-worker` differs, deploy
+  that function alone with `verify_jwt=false` custom-auth contract intact.
+- Do **not** change Vault secrets, `nexus.worker_tokens`, RLS, permissions,
+  `cron.job`, Kill Switch, autonomy stage, `daily_budget_usd`, or trading flags.
+
+### 4.5 Post-deploy validation (read-only evidence)
+1. Confirm deployed versions ACTIVE with expected SHA-256 and
+   `verify_jwt=true` for `nexus-agent-runtime`, `verify_jwt=false` custom auth
+   for `nexus-scheduled-worker`.
+2. Fetch deployed source again and compute SHA-256 to confirm no bundle drift.
+3. Observe at least one scheduled `worker.tick` audit event via
+   `nexus.audit_events` (no token retrieval); confirm HTTP 200 from Cron and
+   zero `503 quant_scheduler_unavailable` or `502 worker_upstream_unavailable`.
+4. Confirm `nexus.runtime_controls` equals the §4.2 before-snapshot (zero config
+   drift) and no trading/order/withdrawal/private Binance side effect occurred.
+5. Record exact versions, digests, timestamps and audit IDs in Issue #243.
+
+### 4.6 Rollback
+1. Restore the previously recorded active version via Supabase Edge Function
+   version history (`nexus-scheduled-worker` v15 and/or `nexus-agent-runtime`
+   v30); verify ACTIVE status and digest against §4.2 snapshot.
+2. Confirm runtime controls, cron, RLS, grants and Vault token hash unchanged.
+3. Do not reverse `nexus.tasks`/`nexus.audit_events` data; transport rollback is
+   metadata-safe. Record rollback evidence in Issue #243.
 
 ## 5. Safety statement
 

@@ -41,6 +41,49 @@ It is **NOT** a zero-write operation: `enqueue`, `claim`, `start`, `heartbeat`,
 control drift, stale fencing acceptance, repeated `task.finish.denied`, missing
 audit event, unexpected external call, or cron/worker error spike.
 
+## 3.1 Mandatory gates BEFORE pilot (all four, no exceptions)
+
+1. **Source parity verified:** deployed `nexus-scheduled-worker` v15 and
+   `nexus-agent-runtime` v30 source/digest checked against canonical patch
+   (`docs/division-06-source-parity-matrix.md`,
+   `docs/division-06-production-readonly-verification.md`).
+2. **Divisi 01 Security PASS** on the exact reviewed commit SHA
+   (`docs/division-06-issue243-div01-security-review-pack.md`).
+3. **Divisi 05 Independent QA PASS** on the exact reviewed commit SHA
+   (`docs/division-06-issue243-div05-independent-qa-pack.md`).
+4. **Explicit BOS approval** naming the production pilot, its 3-cycle window,
+   and the operator authorized to enqueue/observe/stop.
+
+## 3.2 Business-data boundary
+
+- Pilot does **not read or modify business data** (no market/price/account/
+  order/position/knowledge/memory reads or writes, no LLM call, no external
+  HTTP fetch for plain `system.healthcheck`).
+- Only permitted writes: `nexus.tasks` metadata (`status`, `attempt_count`,
+  `fencing_token`, `lease_owner`, `lease_expires_at`, `available_at`,
+  `output_ref`, `updated_at`) and append-only `nexus.audit_events`.
+- Do not reuse an existing queued task from another owner/workstream; enqueue
+  dedicated pilot tasks with a unique requester and idempotency key.
+
+## 3.3 Per-cycle evidence template (record all three cycles)
+
+| Cycle | Timestamp UTC | Task ID | Idempotency key | Status / attempt | fencing_token | `task.claim` event | `task.start` event | `task.heartbeat` event | `task.finish` event | `worker.tick` event | `output_ref` |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | _fill_ | _fill_ | `stage0-pilot-cycle-1` | `succeeded` / 1 | _fill_ | _fill_ | _fill_ | _fill_ | _fill_ | _fill_ | `NEXUS Edge worker healthcheck OK` |
+| 2 | _fill_ | _fill_ | `stage0-pilot-cycle-2` | `succeeded` / 1 | _fill_ | _fill_ | _fill_ | _fill_ | _fill_ | _fill_ | `NEXUS Edge worker healthcheck OK` |
+| 3 | _fill_ | _fill_ | `stage0-pilot-cycle-3` | `succeeded` / 1 | _fill_ | _fill_ | _fill_ | _fill_ | _fill_ | _fill_ | `NEXUS Edge worker healthcheck OK` |
+
+## 3.4 Failure handling matrix
+
+| Failure | Detection | Immediate action |
+|---|---|---|
+| Non-healthcheck task claimed / budget drift / control drift | Monitoring §4 | STOP (§5), report, no retry |
+| Stale fencing acceptance or duplicate finalization | `task.finish.denied` unexpected / two finish events per ID | STOP (§5), preserve audit evidence |
+| Lease expiry / crash | `task.lease_expired`, task `dead_letter` | Do NOT approve retry until root cause identified; cancel active lease if needed |
+| Cron/worker HTTP 503/502 or missing `worker.tick` | Edge logs / audit gap | STOP observation, report; do not rotate secrets |
+| Any trading/order/withdrawal/private Binance activity | Audit / Exchange status | P0 escalation to BOS, Kill Switch via authorized operator |
+| BOS or operator stop instruction | Directive | Execute §5 immediately, report partial cycle count truthfully |
+
 ## 4. Monitoring queries (read-only, service-role only, no secrets)
 
 - Controls: `select * from nexus.runtime_controls where id=true;`

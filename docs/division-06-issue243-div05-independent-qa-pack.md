@@ -1,8 +1,13 @@
 # Divisi 05 — Independent QA Package (Issue #243 / PR #491)
 
-> Reviewer role: Divisi 05 QA, Testing & DevOps. **Status: REQUESTED — NOT PERFORMED.**
+> Reviewer role: Divisi 05 QA, Testing & DevOps. **Status: BLOCKED — NO INDEPENDENT REVIEWER AVAILABLE.**
 > Lead self-review and green CI are **not** independent QA. Record reviewer
 > identity/role, exact SHA and commands before marking approved.
+
+### Reviewer availability verification (24 December 2026)
+- `gh api repos/rohman35819/radar-ai-v2/collaborators` → only `rohman35819` (BOS/lead; not independent).
+- `gh api repos/rohman35819/radar-ai-v2/teams` → `403`; `CODEOWNERS` absent; recent PR review history contains no separate reviewer identity.
+- **Conclusion:** no authorized independent Divisi 05 reviewer identity exists in available GitHub access. Reviewer role, reviewed SHA, findings and verdict: **NOT RECORDED / BLOCKED**. Do not substitute lead self-review.
 
 ## Exact artifact under test
 

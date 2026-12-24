@@ -1,0 +1,53 @@
+# Divisi 06 — PR #491 Merge Impact, Conflict & Dependency Report
+
+> 24 December 2026. Issue #243. Head `75b332906e205ba6d187947d31a4c8ed1de0a90b` (plus documentation-only commits on branch).
+> **PR #491 is NOT merged.** No production deploy or activation is authorized here.
+
+## 1. Scope and diff impact
+
+- Target: `main` (base `1e6402ac652e49a0201abf39be2e309f8a3efa5b`), source `hotfix/issue243-nexus-queue-reconcile`.
+- Diff: **18 files, +1276 / -5** at checkpoint `75b3329` (docs-only additions after that increase file count but do not add runtime behavior).
+- Categories:
+  - **CI/workflow (1):** `.github/workflows/test.yml` — adds canonical `nexus` 0001..0008 chain, 10 smoke tests, Stage 0 proof scripts, cancellation migration+smoke, `deno check` for `nexus-scheduled-worker`. No deployment job or secret added.
+  - **Reconciled Edge source/config/test (4):** `supabase/functions/nexus-scheduled-worker/index.ts`, `deno.json`, `supabase/config.toml`, `test/nexus-scheduled-worker.test.js`. Not deployed.
+  - **Disposable SQL migration + tests (5):** `20261223_0025_nexus_task_cancellation.sql`, `20261223_stage0_healthcheck_proof.sql`, `20261223_stage0_restart_recovery.sql`, `20261223_0025_nexus_task_cancellation_smoke.sql`; plus owner-scoped fixture compatibility fix. Migration is applied **only** in disposable CI/local DB.
+  - **Runner + docs (8):** `scripts/nexus-stage0-proof.sh` (hard-refuses non-local `PGHOST`), reconciliation/parity/drift/pilot/runbook/review packs/handoff contracts, `RADAR_AI_MASTER_CONTEXT.md`.
+
+## 2. Runtime impact of merge
+
+- **Zero production runtime change on merge alone.** No Edge Function deploy, no DB migration applied to `radar-nexus-core`, no Vault/secret/RLS/permission/cron/runtime_controls mutation, no worker/scheduler activation, no trading/paper trading/order/withdrawal/private Binance access.
+- CI implications: `main` CI runtime increases by the canonical chain + proofs on an ephemeral `postgres:16` service; all checks remained SUCCESS on exact head.
+- Hostless implication: a push to `main` triggers `.github/workflows/hostless-deployment-monitor.yml` and may coincide with an external Hostless build; therefore merge itself is held pending explicit BOS approval.
+
+## 3. Conflict analysis (`git merge-tree --write-tree`, read-only)
+
+| Base | Exit | Result |
+|---|---:|---|
+| `origin/main` `1e6402ac` | 0 | **Clean merge** (tree `a7655167d1b9c47c592f1d83ac360cdbef71484c`) |
+| `origin/develop` `f564377f` | 1 | **26 conflicts** — pre-existing main/develop divergence plus add/add conflicts on `supabase/functions/nexus-scheduled-worker/index.ts` and `test/nexus-scheduled-worker.test.js` (develop has six later quant/ICT scheduler commits) |
+
+Do **not** forward-port or bulk-merge PR #491 into `develop` while Paper Trading/Quant work is active; that requires deliberate reconciliation of the quant scheduler layer.
+
+## 4. Dependencies
+
+| Dependency | Status |
+|---|---|
+| Canonical `nexus` 0001..0008 migrations on production | 0001..0008 evidenced in production history; fresh state NOT re-verified |
+| `supabase/config.toml` `verify_jwt=false` custom auth | Present in PR; deployed v15 flag not directly fetched |
+| Vault `nexus_project_url` + `nexus_worker_token`, `nexus.worker_tokens` hash-only | Untouched; no token read/exposed |
+| `nexus-agent-runtime` v30 / `_shared/neurales` | Source parity by git/deploy record; byte-level digest unverified |
+| Divisi 01 Security PASS, Divisi 05 Independent QA PASS | **BLOCKED** (no separate reviewer identity) |
+| BOS approval for merge / pilot / any deploy | **PENDING** |
+
+## 5. Exact-head CI evidence (`75b332906e205ba6d187947d31a4c8ed1de0a90b`)
+
+- `RADAR AI tests` (2 jobs): SUCCESS — `npm test` 311 pass / 2 skip / 0 fail, `deno check` on nexus-chat, nexus-agent-runtime and nexus-scheduled-worker, Rust offline tests, canonical chain 0001..0008 + smokes, owner-scoped overview + smoke, Stage 0 proofs, cancellation migration + smoke.
+- `proof` (ICT Quant bridge proof): SUCCESS.
+- `Branch source policy` (2): SUCCESS / 1 SKIPPED (push event).
+- `Secret detection (Gitleaks)`: SUCCESS.
+- `Filesystem dependency and secret scan (Trivy)`: SUCCESS.
+- `mergeable=MERGEABLE`; any documentation-only follow-up commit requires rerun to remain exact-head valid.
+
+## 6. Rollback
+
+Revert PR #491 commits on `main` before any Edge deploy/migration application; no DB state, RLS, permission, secret or runtime control was changed by the merge itself. If a later authorized deploy occurs, follow `docs/division-06-scheduled-worker-source-drift.md` §4.6 version-history rollback.

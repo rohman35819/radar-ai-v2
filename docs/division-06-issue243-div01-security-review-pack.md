@@ -1,8 +1,15 @@
 # Divisi 01 — Security Review Package (Issue #243 / PR #491)
 
-> Reviewer role: Divisi 01 Security & Reliability. **Status: REQUESTED — NOT PERFORMED.**
+> Reviewer role: Divisi 01 Security & Reliability. **Status: BLOCKED — NO INDEPENDENT REVIEWER AVAILABLE.**
 > Do not mark approved until a genuinely separate reviewer/tool records findings.
 > Lead self-review and automated scans are not Divisi 01 sign-off.
+
+### Reviewer availability verification (24 December 2026)
+- `gh api repos/rohman35819/radar-ai-v2/collaborators` → only `rohman35819` (BOS/lead; not independent).
+- `gh api repos/rohman35819/radar-ai-v2/teams` → `403 Resource not accessible by personal access token`; no team identity verifiable.
+- Repository `CODEOWNERS`: absent.
+- Recent PR review history (#471, #473, #491, #380, #321): zero submitted reviews by a separate identity.
+- **Conclusion:** no authorized independent Divisi 01 reviewer identity exists in GitHub access available here. Reviewer role, reviewed SHA, findings and verdict: **NOT RECORDED / BLOCKED**. Do not invent approval.
 
 ## Scope to review
 
@@ -15,7 +22,8 @@
 | Runtime controls | `20261128_0004` | `daily_budget_usd` strictly 0, `max_concurrency` 0..1, `autonomy_stage` 0..1, `worker_enabled` cannot be true while paused/kill-switched/concurrency≠1 |
 | Stage 0 allowlist | `20261204_0007` `nexus_claim_task`, `supabase/functions/nexus-agent-runtime/index.ts` | Stage 0 claims only `system.healthcheck` + `observe`; no LLM, no external fetch, no trading/order/withdrawal/private Binance |
 | Cancellation safety | `20261223_0025_nexus_task_cancellation.sql` | Service-role-only, optional fencing check, sanitized reason (`[^[:print:]]` → space, <=500), append-only `task.cancel` audit, works under Kill Switch as operator stop |
-| Source drift | `docs/division-06-scheduled-worker-source-drift.md` | Ported `main` source is canonical `76189bcd`; exact deployed v15 parity NOT verified. Must be checked with authorized read-only fetch before any deploy |
+| Source drift | `docs/division-06-scheduled-worker-source-drift.md`, `docs/division-06-source-parity-matrix.md` | Ported `main` source is canonical `76189bcd`; exact deployed v15 parity NOT verified. Must be checked with authorized read-only fetch before any deploy |
+| Production read-only verification | `docs/division-06-production-readonly-verification.md` | Operator procedure only; **NOT EXECUTED** in this session; no secret/token request via chat |
 
 ## Required review deliverables (to be recorded in PR #491 / Issue #243)
 
