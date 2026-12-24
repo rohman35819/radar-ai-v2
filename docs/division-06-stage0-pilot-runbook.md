@@ -64,6 +64,9 @@ audit event, unexpected external call, or cron/worker error spike.
   `output_ref`, `updated_at`) and append-only `nexus.audit_events`.
 - Do not reuse an existing queued task from another owner/workstream; enqueue
   dedicated pilot tasks with a unique requester and idempotency key.
+- Additive migrations `20261223_0025` (cancellation) and `20261225_0026`
+  (dependency gate) are **disposable CI only** and NOT applied to production;
+  Stage 0 pilot tasks have no dependencies, so pilot behavior is unchanged.
 
 ## 3.3 Per-cycle evidence template (record all three cycles)
 

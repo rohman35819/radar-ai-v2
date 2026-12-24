@@ -48,7 +48,8 @@ and refuses `NEXUS_PROOF_ALLOW_REMOTE=1`.
 | 11 | Audit log & error sanitization | `output_ref` bounded to <=2000 bytes; no raw worker error `XXXX` in audit metadata; `nexus_cancel_task` reason has no control/newline chars |
 | 12 | No task loss / no double execution | Count tasks and audit before/after restart; exactly one finalization per task ID; `Stage 0` admits zero non-healthcheck tasks |
 | 13 | Least privilege | `anon`/`authenticated` cannot execute worker/cancellation/overview RPCs; `service_role` can; RLS FORCE intact |
-| 14 | CI exact-head | `npm test`, `deno check` (3 functions), canonical chain 0001..0008 + smokes, Stage 0 proofs, cancellation smoke, Gitleaks, Trivy all SUCCESS on exact head |
+| 14 | Dependency & cycle gate (additive 0026) | Child not claimed while parent `queued`/`claimed`/`dead_letter`; child released only after parent `succeeded`; cycle A→B→A rejected with `23514` |
+| 15 | CI exact-head | `npm test`, `deno check` (3 functions), canonical chain 0001..0008 + smokes, Stage 0 proofs, cancellation smoke, dependency gate smoke, Gitleaks, Trivy all SUCCESS on exact head |
 
 ## Reporting requirement
 

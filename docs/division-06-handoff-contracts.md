@@ -55,9 +55,13 @@ For a future handoff checkpoint to be safe on the canonical queue:
 
 - Director intake → plan/dependency graph → policy check → division task queue →
   division worker → evidence/artifacts → quality gate → Director integration.
-- Dependencies: `nexus.task_dependencies` exists, but `nexus_claim_task` does
-  **not** currently enforce dependency satisfaction; a future RPC/claim upgrade
-  must check `depends_on_task_id` terminal `succeeded` before claiming.
+- Dependencies: `nexus.task_dependencies` existed but was not enforced until
+  additive migration `20261225_0026_nexus_dependency_gate.sql` (PR #491,
+  disposable CI only): `nexus_claim_task` now requires every
+  `depends_on_task_id` to have status `succeeded`, and
+  `nexus.prevent_dependency_cycles()` rejects multi-hop cycles (23514). This
+  migration is **not applied to production**; production enforcement awaits
+  BOS approval.
 - Approval: production deploy, secret/permission, destructive data, paid spend
   and financial actions remain outside worker authority; no auto-merge/deploy.
 - `public.nexus_orchestrate` / `nexus_orchestrate_multi` are NOT present in
