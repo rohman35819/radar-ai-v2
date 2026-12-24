@@ -1,0 +1,66 @@
+{
+  "generated_at": "2026-12-24T17:11:25.897Z",
+  "protocol_sha": "1cdd3bafcff8be81dd00605a99b2bf3b6b0dc21a",
+  "note": "Descriptive only; H4 aggregated exactly from 4 contiguous checksum-verified 1h bars; M30 unavailable from 1h archive.",
+  "timeframe": "H4",
+  "horizon_bars": 12,
+  "warmup_bars": 140,
+  "symbols": {
+    "BTCUSDT": {
+      "decisions": 181,
+      "accuracy": 0.4696,
+      "balanced_accuracy": 0.4652,
+      "long": {
+        "n": 84,
+        "accuracy": 0.4048,
+        "expectancy": -0.00052727
+      },
+      "short": {
+        "n": 96,
+        "accuracy": 0.5313,
+        "expectancy": 0.00047028
+      },
+      "gate_signals": 0,
+      "max_abs_alpha": 0.54808193,
+      "max_risk": 0.607731
+    },
+    "ETHUSDT": {
+      "decisions": 181,
+      "accuracy": 0.4254,
+      "balanced_accuracy": 0.4187,
+      "long": {
+        "n": 76,
+        "accuracy": 0.3684,
+        "expectancy": 0.00005252
+      },
+      "short": {
+        "n": 104,
+        "accuracy": 0.4712,
+        "expectancy": 0.00022538
+      },
+      "gate_signals": 0,
+      "max_abs_alpha": 0.52309622,
+      "max_risk": 0.573783
+    },
+    "SOLUSDT": {
+      "decisions": 181,
+      "accuracy": 0.4586,
+      "balanced_accuracy": 0.4557,
+      "long": {
+        "n": 84,
+        "accuracy": 0.4167,
+        "expectancy": 0.00154698
+      },
+      "short": {
+        "n": 96,
+        "accuracy": 0.5,
+        "expectancy": -0.00022614
+      },
+      "gate_signals": 0,
+      "max_abs_alpha": 0.5363909,
+      "max_risk": 0.572946
+    }
+  },
+  "checksums": 27,
+  "violations": 0
+}
