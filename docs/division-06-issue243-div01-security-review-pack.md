@@ -4,7 +4,29 @@
 > Do not mark approved until a genuinely separate reviewer/tool records findings.
 > Lead self-review and automated scans are not Divisi 01 sign-off.
 
-### Reviewer availability verification (24 December 2026)
+### Exact artifact and change list for review
+- PR #491 exact head: **`e4c753bd8dc0bf14966e0ee64def58fc57e4e61c`** (23 files, +1804/-5).
+- Reviewer must inspect: `.github/workflows/test.yml`; `supabase/config.toml`; `supabase/functions/nexus-scheduled-worker/{index.ts,deno.json}`; `test/nexus-scheduled-worker.test.js`; `supabase/nexus-migrations/20261223_0025_nexus_task_cancellation.sql`; `20261225_0026_nexus_dependency_gate.sql`; `supabase/nexus-migrations/tests/20261223_stage0_healthcheck_proof.sql`, `20261223_stage0_restart_recovery.sql`, `20261223_0025_nexus_task_cancellation_smoke.sql`, `20261225_0026_nexus_dependency_gate_smoke.sql`; `scripts/nexus-stage0-proof.sh`; `db/tests/003_nexus_owner_scoped_platform_overview_fixture.sql`; `docs/division-06-*`.
+- Cited evidence: exact-head CI, `docs/division-06-source-parity-matrix.md`, `docs/division-06-additive-migrations-justification.md`.
+
+### Threat model (assets, boundaries, threats, mitigations)
+| Asset | Trust boundary | Threat | Mitigation / control to verify |
+|---|---|---|---|
+| `nexus.worker_tokens.token_hash`, Vault `nexus_worker_token` | pg_cron/pg_net → `nexus-scheduled-worker` → `nexus-agent-runtime` | Token theft/replay; token exposed in repo/logs/cron.job | 64-hex format + SHA-256 hash-only table; token only in Vault; `cron.job` references Vault secret; no token in repo, logs, audit; read-only operator procedure (`docs/division-06-supabase-readonly-access-procedure.md`) forbids plaintext token retrieval |
+| `nexus.tasks` / `nexus.audit_events` | `anon`/`authenticated` vs `service_role` | Privilege escalation, cross-owner task read, audit tampering | `nexus` schema revoked from public/anon/authenticated; RLS ENABLED+FORCED; RPCs `SECURITY DEFINER`, fixed `search_path`, `service_role`-only EXECUTE; owner-scoped overview guard untouched |
+| `nexus.runtime_controls` singleton | Operator controls vs worker | Worker self-enabling, budget >0, concurrency >1, stage escalation | `daily_budget_usd=0` check, `max_concurrency 0..1`, `autonomy_stage 0..1`, `worker_enabled` cannot be true while paused/kill-switched/concurrency≠1; no worker path calls `nexus_set_runtime_controls` |
+| Stage 0 execution path | Worker → task executor | Unapproved side effect (LLM, external fetch, trading, order, withdrawal, private Binance) | Stage 0 claim allowlist `system.healthcheck` + `observe`; `nexus-agent-runtime` `ALLOWED_WORKER_TASKS`; plain healthcheck is deterministic string; `daily_budget_usd=0` |
+| Lease/fencing/cancellation | Concurrent/stale workers | Duplicate execution, stale finalize, orphan active lease | `fencing_token` increments per claim; start/heartbeat/finish/cancel require matching fence + unexpired lease; `task.*.denied` audit; `nexus_cancel_task` operator stop under Kill Switch |
+| Additive 0025/0026 SQL | Production migration (NOT applied) | Overwriting newer deployed claim RPC; secret leakage in cancel reason | Disposable CI only; 0026 derived from canonical 0008 with single added dependency predicate; 0025 sanitizes reason `[^[:print:]]` and truncates <=500; BOS approval + parity verification required before apply |
+| Deployed source parity | Production v15/v30 vs `main` | Deployed code differs from reviewable source | Per-file/fungsi matrix `docs/division-06-source-parity-matrix.md`; v15 exact source and v30 byte digest **TIDAK DAPAT DIVERIFIKASI**; operator read-only fetch gate before any deploy |
+
+### Risk findings requiring reviewer judgment
+1. **HIGH (open):** deployed `nexus-scheduled-worker` v15 source not fetched; exact parity with canonical `76189bcd` unproven.
+2. **HIGH (open):** additive 0026 redefines `public.nexus_claim_task`; applying without checking deployed baseline could overwrite a newer function version. Currently disposable-only.
+3. **MEDIUM (open):** no independent reviewer identity available; Divisi 01 sign-off BLOCKED.
+4. **LOW (mitigated in disposable tests):** cancellation reason/newline sanitization and bounded worker error strings; verify in production code before pilot.
+
+### Reviewer availability verification (25 December 2026, re-checked)
 - `gh api repos/rohman35819/radar-ai-v2/collaborators` → only `rohman35819` (BOS/lead; not independent).
 - `gh api repos/rohman35819/radar-ai-v2/teams` → `403 Resource not accessible by personal access token`; no team identity verifiable.
 - Repository `CODEOWNERS`: absent.

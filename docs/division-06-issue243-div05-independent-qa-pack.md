@@ -4,7 +4,13 @@
 > Lead self-review and green CI are **not** independent QA. Record reviewer
 > identity/role, exact SHA and commands before marking approved.
 
-### Reviewer availability verification (24 December 2026)
+### Exact artifact, architecture and risk context for review
+- PR #491 exact head: **`e4c753bd8dc0bf14966e0ee64def58fc57e4e61c`** (23 files, +1804/-5; 5 structured commits).
+- Architecture under test: `pg_cron` (`nexus-edge-worker-tick`, `* * * * *`) → Vault-backed `x-nexus-worker-token` → `nexus-scheduled-worker` (canonical `76189bcd`) → `nexus-agent-runtime` (`action=worker_tick`, service-role) → canonical `nexus` RPCs (`nexus_enqueue_task`, `nexus_claim_task`, `nexus_start_task`, `nexus_heartbeat_task`, `nexus_finish_task`, `nexus_record_worker_tick`, `nexus_cancel_task`, `nexus_set_runtime_controls`) → `nexus.tasks` + `nexus.audit_events`. No ChatGPT/Grok session dependency.
+- Key risk findings for QA focus: (1) deployed v15/v30 byte-level parity unverified; (2) additive 0025/0026 disposable-only, never applied to production; (3) 3 disposable cycles ≠ 3 production cycles; (4) no independent reviewer identity available.
+- Supporting evidence: `docs/division-06-source-parity-matrix.md`, `docs/division-06-additive-migrations-justification.md`, `docs/division-06-pr491-merge-impact.md`, `docs/division-06-stage0-pilot-runbook.md`.
+
+### Reviewer availability verification (25 December 2026, re-checked)
 - `gh api repos/rohman35819/radar-ai-v2/collaborators` → only `rohman35819` (BOS/lead; not independent).
 - `gh api repos/rohman35819/radar-ai-v2/teams` → `403`; `CODEOWNERS` absent; recent PR review history contains no separate reviewer identity.
 - **Conclusion:** no authorized independent Divisi 05 reviewer identity exists in available GitHub access. Reviewer role, reviewed SHA, findings and verdict: **NOT RECORDED / BLOCKED**. Do not substitute lead self-review.
