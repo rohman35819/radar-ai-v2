@@ -1,0 +1,2403 @@
+{
+  "generated_at": "2026-12-24T17:42:28.356Z",
+  "source": "src/quant/quantEngine.ts createDefaultEngine().listFormulas()",
+  "total": 200,
+  "byRole": {
+    "UNSPECIFIED": 20,
+    "SIGNAL": 71,
+    "RISK_FILTER": 86,
+    "RET": 2,
+    "SIZING": 21
+  },
+  "byCategory": {
+    "return_momentum_volatility": 40,
+    "mean_reversion_statarb": 28,
+    "simulation_greeks_risk": 132
+  },
+  "byChannel": {
+    "candles_ohlcv": 92,
+    "peer_candles": 2,
+    "equity_curve": 3,
+    "benchmark_candles": 1,
+    "ticker_bookTicker": 1,
+    "orderbook_live": 5,
+    "trades_aggTrade": 8,
+    "derivatives_funding": 2,
+    "derivatives_openInterest": 2,
+    "orderbook_history": 1,
+    "derivatives_longShort": 1,
+    "paper_trade_history": 1
+  },
+  "alpha_only_count": 58,
+  "alpha_explicit_signal_ret": 44,
+  "alpha_unspecified_role_as_signal": 14,
+  "alpha_channels": {
+    "candles_ohlcv": 35,
+    "peer_candles": 1
+  },
+  "alpha_only": [
+    {
+      "id": "log_return",
+      "name": "Log Return r_t = ln(P_t/P_t-1)",
+      "category": "return_momentum_volatility",
+      "role": null,
+      "weight": 1,
+      "channels": []
+    },
+    {
+      "id": "return_zscore",
+      "name": "Z-Score Return",
+      "category": "return_momentum_volatility",
+      "role": null,
+      "weight": 1.1,
+      "channels": []
+    },
+    {
+      "id": "sample_stddev",
+      "name": "Sample Standard Deviation",
+      "category": "return_momentum_volatility",
+      "role": null,
+      "weight": 0.8,
+      "channels": []
+    },
+    {
+      "id": "realised_volatility",
+      "name": "Annualised Realised Volatility σ_RV",
+      "category": "return_momentum_volatility",
+      "role": null,
+      "weight": 1,
+      "channels": []
+    },
+    {
+      "id": "rolling_momentum",
+      "name": "Rolling Momentum",
+      "category": "return_momentum_volatility",
+      "role": null,
+      "weight": 1.2,
+      "channels": []
+    },
+    {
+      "id": "sharpe_ratio",
+      "name": "Rolling Sharpe Ratio",
+      "category": "return_momentum_volatility",
+      "role": null,
+      "weight": 1.1,
+      "channels": []
+    },
+    {
+      "id": "mean_reversion_zscore",
+      "name": "Mean Reversion Z-Score vs SMA (terbalik)",
+      "category": "mean_reversion_statarb",
+      "role": null,
+      "weight": 1.2,
+      "channels": []
+    },
+    {
+      "id": "ornstein_uhlenbeck_kappa",
+      "name": "Ornstein-Uhlenbeck κ (AR(1))",
+      "category": "mean_reversion_statarb",
+      "role": null,
+      "weight": 0.9,
+      "channels": []
+    },
+    {
+      "id": "pearson_correlation",
+      "name": "Pearson Correlation r vs Benchmark",
+      "category": "mean_reversion_statarb",
+      "role": null,
+      "weight": 0.8,
+      "channels": []
+    },
+    {
+      "id": "hedge_ratio_beta",
+      "name": "Hedge Ratio β (OLS)",
+      "category": "mean_reversion_statarb",
+      "role": null,
+      "weight": 0.8,
+      "channels": []
+    },
+    {
+      "id": "pair_spread",
+      "name": "Pair Spread S_t = Y_t − β·X_t",
+      "category": "mean_reversion_statarb",
+      "role": null,
+      "weight": 0.7,
+      "channels": []
+    },
+    {
+      "id": "spread_zscore",
+      "name": "Spread Z-Score (terbalik)",
+      "category": "mean_reversion_statarb",
+      "role": null,
+      "weight": 1.3,
+      "channels": []
+    },
+    {
+      "id": "spread_half_life",
+      "name": "Half-Life Mean Reversion Spread",
+      "category": "mean_reversion_statarb",
+      "role": null,
+      "weight": 1,
+      "channels": []
+    },
+    {
+      "id": "adf_tstat",
+      "name": "Simplified ADF t-statistic (stasioneritas)",
+      "category": "mean_reversion_statarb",
+      "role": null,
+      "weight": 1,
+      "channels": []
+    },
+    {
+      "id": "sma_signal",
+      "name": "Simple Moving Average (SMA)",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "ema_signal",
+      "name": "Exponential Moving Average (EMA)",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "wma_signal",
+      "name": "Weighted Moving Average (WMA)",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "dema_signal",
+      "name": "Double EMA (DEMA)",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "tema_signal",
+      "name": "Triple EMA (TEMA)",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "hma_signal",
+      "name": "Hull Moving Average (HMA)",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "kama_signal",
+      "name": "Kaufman Adaptive MA (KAMA)",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "vwma_signal",
+      "name": "Volume-Weighted MA (VWMA)",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "macd_signal",
+      "name": "MACD",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1.1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "ppo_signal",
+      "name": "Percentage Price Oscillator (PPO)",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "aroon_signal",
+      "name": "Aroon Indicator",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "parabolic_sar_signal",
+      "name": "Parabolic SAR",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "supertrend_signal",
+      "name": "Supertrend",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "ichimoku_signal",
+      "name": "Ichimoku Cloud",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "donchian_breakout_signal",
+      "name": "Donchian Channel Breakout",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "keltner_breakout_signal",
+      "name": "Keltner Channel Breakout",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "rsi_wilder_signal",
+      "name": "Relative Strength Index (RSI, Wilder)",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "stochastic_signal",
+      "name": "Stochastic Oscillator",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "stoch_rsi_signal",
+      "name": "Stochastic RSI",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "cci_signal",
+      "name": "Commodity Channel Index (CCI)",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 0.9,
+      "channels": []
+    },
+    {
+      "id": "williams_r_signal",
+      "name": "Williams %R",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "roc_signal",
+      "name": "Rate of Change (ROC)",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "trix_signal",
+      "name": "TRIX",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "awesome_oscillator_signal",
+      "name": "Awesome Oscillator",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 0.9,
+      "channels": []
+    },
+    {
+      "id": "vortex_signal",
+      "name": "Vortex Indicator",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "coppock_signal",
+      "name": "Coppock Curve",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 0.8,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "kst_signal",
+      "name": "Know Sure Thing (KST)",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "linear_regression_slope_signal",
+      "name": "Linear Regression Slope",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "kalman_filter_trend_signal",
+      "name": "Kalman Filter Trend",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "tsmom_signal",
+      "name": "Time-Series Momentum (TSMOM)",
+      "category": "return_momentum_volatility",
+      "role": "RET",
+      "weight": 1.1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "cross_sectional_momentum_signal",
+      "name": "Cross-Sectional Momentum",
+      "category": "return_momentum_volatility",
+      "role": "RET",
+      "weight": 1.1,
+      "channels": [
+        "candles_ohlcv",
+        "peer_candles"
+      ]
+    },
+    {
+      "id": "heikin_ashi_trend_signal",
+      "name": "Heikin-Ashi Trend",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "rolling_zscore_reversion_signal",
+      "name": "Rolling Z-Score Reversion",
+      "category": "mean_reversion_statarb",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "bollinger_bands_signal",
+      "name": "Bollinger Bands",
+      "category": "mean_reversion_statarb",
+      "role": "SIGNAL",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "bollinger_percent_b_signal",
+      "name": "Bollinger %B",
+      "category": "mean_reversion_statarb",
+      "role": "SIGNAL",
+      "weight": 0.8,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "connors_rsi_signal",
+      "name": "Connors RSI",
+      "category": "mean_reversion_statarb",
+      "role": "SIGNAL",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "percentile_rank_reversion_signal",
+      "name": "Percentile Rank Reversion",
+      "category": "mean_reversion_statarb",
+      "role": "SIGNAL",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "cointegrated_pair_spread_zscore_signal",
+      "name": "Cointegrated Pair Spread Z-Score",
+      "category": "mean_reversion_statarb",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": []
+    },
+    {
+      "id": "kalman_pair_spread_signal",
+      "name": "Kalman Adaptive Pair Spread Signal",
+      "category": "mean_reversion_statarb",
+      "role": "SIGNAL",
+      "weight": 0.9,
+      "channels": []
+    },
+    {
+      "id": "vasicek_model_signal",
+      "name": "Vasicek Mean-Reverting Return Model",
+      "category": "mean_reversion_statarb",
+      "role": "SIGNAL",
+      "weight": 0.8,
+      "channels": []
+    },
+    {
+      "id": "har_realized_volatility_signal",
+      "name": "HAR-RV Volatility-Scaled Momentum (research)",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 0.7,
+      "channels": []
+    },
+    {
+      "id": "dynamic_time_warping_pair_signal",
+      "name": "Dynamic Time Warping Relative-Value Pair Signal",
+      "category": "mean_reversion_statarb",
+      "role": "SIGNAL",
+      "weight": 0.7,
+      "channels": []
+    },
+    {
+      "id": "distance_method_pair_selection_signal",
+      "name": "Distance Method Pair Selection",
+      "category": "mean_reversion_statarb",
+      "role": "SIGNAL",
+      "weight": 0.7,
+      "channels": []
+    },
+    {
+      "id": "vwap_signal",
+      "name": "Volume-Weighted Average Price Deviation",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 0.7,
+      "channels": []
+    }
+  ],
+  "formulas": [
+    {
+      "id": "log_return",
+      "name": "Log Return r_t = ln(P_t/P_t-1)",
+      "category": "return_momentum_volatility",
+      "role": null,
+      "weight": 1,
+      "channels": []
+    },
+    {
+      "id": "return_zscore",
+      "name": "Z-Score Return",
+      "category": "return_momentum_volatility",
+      "role": null,
+      "weight": 1.1,
+      "channels": []
+    },
+    {
+      "id": "sample_stddev",
+      "name": "Sample Standard Deviation",
+      "category": "return_momentum_volatility",
+      "role": null,
+      "weight": 0.8,
+      "channels": []
+    },
+    {
+      "id": "realised_volatility",
+      "name": "Annualised Realised Volatility σ_RV",
+      "category": "return_momentum_volatility",
+      "role": null,
+      "weight": 1,
+      "channels": []
+    },
+    {
+      "id": "rolling_momentum",
+      "name": "Rolling Momentum",
+      "category": "return_momentum_volatility",
+      "role": null,
+      "weight": 1.2,
+      "channels": []
+    },
+    {
+      "id": "sharpe_ratio",
+      "name": "Rolling Sharpe Ratio",
+      "category": "return_momentum_volatility",
+      "role": null,
+      "weight": 1.1,
+      "channels": []
+    },
+    {
+      "id": "mean_reversion_zscore",
+      "name": "Mean Reversion Z-Score vs SMA (terbalik)",
+      "category": "mean_reversion_statarb",
+      "role": null,
+      "weight": 1.2,
+      "channels": []
+    },
+    {
+      "id": "ornstein_uhlenbeck_kappa",
+      "name": "Ornstein-Uhlenbeck κ (AR(1))",
+      "category": "mean_reversion_statarb",
+      "role": null,
+      "weight": 0.9,
+      "channels": []
+    },
+    {
+      "id": "pearson_correlation",
+      "name": "Pearson Correlation r vs Benchmark",
+      "category": "mean_reversion_statarb",
+      "role": null,
+      "weight": 0.8,
+      "channels": []
+    },
+    {
+      "id": "hedge_ratio_beta",
+      "name": "Hedge Ratio β (OLS)",
+      "category": "mean_reversion_statarb",
+      "role": null,
+      "weight": 0.8,
+      "channels": []
+    },
+    {
+      "id": "pair_spread",
+      "name": "Pair Spread S_t = Y_t − β·X_t",
+      "category": "mean_reversion_statarb",
+      "role": null,
+      "weight": 0.7,
+      "channels": []
+    },
+    {
+      "id": "spread_zscore",
+      "name": "Spread Z-Score (terbalik)",
+      "category": "mean_reversion_statarb",
+      "role": null,
+      "weight": 1.3,
+      "channels": []
+    },
+    {
+      "id": "spread_half_life",
+      "name": "Half-Life Mean Reversion Spread",
+      "category": "mean_reversion_statarb",
+      "role": null,
+      "weight": 1,
+      "channels": []
+    },
+    {
+      "id": "adf_tstat",
+      "name": "Simplified ADF t-statistic (stasioneritas)",
+      "category": "mean_reversion_statarb",
+      "role": null,
+      "weight": 1,
+      "channels": []
+    },
+    {
+      "id": "gbm_touch_probability",
+      "name": "Monte Carlo GBM P(TP) − P(SL)",
+      "category": "simulation_greeks_risk",
+      "role": null,
+      "weight": 1.4,
+      "channels": []
+    },
+    {
+      "id": "pca_market_factor",
+      "name": "Power-Iteration PCA Market Factor",
+      "category": "simulation_greeks_risk",
+      "role": null,
+      "weight": 0.9,
+      "channels": []
+    },
+    {
+      "id": "black_scholes_greeks",
+      "name": "Synthetic Black-Scholes Delta (σ_RV)",
+      "category": "simulation_greeks_risk",
+      "role": null,
+      "weight": 1,
+      "channels": []
+    },
+    {
+      "id": "bid_ask_spread_filter",
+      "name": "Microstructure: Bid-Ask Spread Filter",
+      "category": "simulation_greeks_risk",
+      "role": null,
+      "weight": 1.5,
+      "channels": []
+    },
+    {
+      "id": "orderbook_liquidity",
+      "name": "Microstructure: Orderbook Liquidity",
+      "category": "simulation_greeks_risk",
+      "role": null,
+      "weight": 1.4,
+      "channels": []
+    },
+    {
+      "id": "fractional_kelly",
+      "name": "Fractional Kelly Position Sizing",
+      "category": "simulation_greeks_risk",
+      "role": null,
+      "weight": 1,
+      "channels": []
+    },
+    {
+      "id": "sma_signal",
+      "name": "Simple Moving Average (SMA)",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "ema_signal",
+      "name": "Exponential Moving Average (EMA)",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "wma_signal",
+      "name": "Weighted Moving Average (WMA)",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "dema_signal",
+      "name": "Double EMA (DEMA)",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "tema_signal",
+      "name": "Triple EMA (TEMA)",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "hma_signal",
+      "name": "Hull Moving Average (HMA)",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "kama_signal",
+      "name": "Kaufman Adaptive MA (KAMA)",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "vwma_signal",
+      "name": "Volume-Weighted MA (VWMA)",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "macd_signal",
+      "name": "MACD",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1.1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "ppo_signal",
+      "name": "Percentage Price Oscillator (PPO)",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "adx_dmi_risk_filter",
+      "name": "ADX / Directional Movement Index (DMI)",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 1.4,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "aroon_signal",
+      "name": "Aroon Indicator",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "parabolic_sar_signal",
+      "name": "Parabolic SAR",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "supertrend_signal",
+      "name": "Supertrend",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "ichimoku_signal",
+      "name": "Ichimoku Cloud",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "donchian_breakout_signal",
+      "name": "Donchian Channel Breakout",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "keltner_breakout_signal",
+      "name": "Keltner Channel Breakout",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "rsi_wilder_signal",
+      "name": "Relative Strength Index (RSI, Wilder)",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "stochastic_signal",
+      "name": "Stochastic Oscillator",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "stoch_rsi_signal",
+      "name": "Stochastic RSI",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "cci_signal",
+      "name": "Commodity Channel Index (CCI)",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 0.9,
+      "channels": []
+    },
+    {
+      "id": "williams_r_signal",
+      "name": "Williams %R",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "roc_signal",
+      "name": "Rate of Change (ROC)",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "trix_signal",
+      "name": "TRIX",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "awesome_oscillator_signal",
+      "name": "Awesome Oscillator",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 0.9,
+      "channels": []
+    },
+    {
+      "id": "vortex_signal",
+      "name": "Vortex Indicator",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "coppock_signal",
+      "name": "Coppock Curve",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 0.8,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "kst_signal",
+      "name": "Know Sure Thing (KST)",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "linear_regression_slope_signal",
+      "name": "Linear Regression Slope",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "kalman_filter_trend_signal",
+      "name": "Kalman Filter Trend",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "tsmom_signal",
+      "name": "Time-Series Momentum (TSMOM)",
+      "category": "return_momentum_volatility",
+      "role": "RET",
+      "weight": 1.1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "cross_sectional_momentum_signal",
+      "name": "Cross-Sectional Momentum",
+      "category": "return_momentum_volatility",
+      "role": "RET",
+      "weight": 1.1,
+      "channels": [
+        "candles_ohlcv",
+        "peer_candles"
+      ]
+    },
+    {
+      "id": "heikin_ashi_trend_signal",
+      "name": "Heikin-Ashi Trend",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "rolling_zscore_reversion_signal",
+      "name": "Rolling Z-Score Reversion",
+      "category": "mean_reversion_statarb",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "bollinger_bands_signal",
+      "name": "Bollinger Bands",
+      "category": "mean_reversion_statarb",
+      "role": "SIGNAL",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "bollinger_percent_b_signal",
+      "name": "Bollinger %B",
+      "category": "mean_reversion_statarb",
+      "role": "SIGNAL",
+      "weight": 0.8,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "connors_rsi_signal",
+      "name": "Connors RSI",
+      "category": "mean_reversion_statarb",
+      "role": "SIGNAL",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "percentile_rank_reversion_signal",
+      "name": "Percentile Rank Reversion",
+      "category": "mean_reversion_statarb",
+      "role": "SIGNAL",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "parkinson_volatility_risk_filter",
+      "name": "Parkinson Volatility",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "garman_klass_volatility_risk_filter",
+      "name": "Garman-Klass Volatility",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "rogers_satchell_volatility_risk_filter",
+      "name": "Rogers-Satchell Volatility",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "yang_zhang_volatility_risk_filter",
+      "name": "Yang-Zhang Volatility",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "ewma_volatility_risk_filter",
+      "name": "EWMA Volatility (RiskMetrics)",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "historical_vol_percentile_risk_filter",
+      "name": "Historical Volatility Percentile Rank",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "vol_regime_ratio_risk_filter",
+      "name": "Volatility Regime Ratio (Short/Long)",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "bollinger_bandwidth_risk_filter",
+      "name": "Bollinger Bandwidth",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.7,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "atr_natr_risk_filter",
+      "name": "ATR / Normalized ATR (NATR)",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "chaikin_volatility_risk_filter",
+      "name": "Chaikin Volatility",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.7,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "hurst_rs_risk_filter",
+      "name": "Hurst Exponent (R/S)",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.7,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "lo_mackinlay_variance_ratio_risk_filter",
+      "name": "Lo-MacKinlay Variance Ratio",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.7,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "vol_of_vol_risk_filter",
+      "name": "Vol-of-Vol",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.7,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "dfa_exponent_risk_filter",
+      "name": "Detrended Fluctuation Analysis (DFA)",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.7,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "volatility_cone_risk_filter",
+      "name": "Volatility Cone",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "rolling_correlation_risk_filter",
+      "name": "Rolling Correlation",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.7,
+      "channels": []
+    },
+    {
+      "id": "garch_11_qmle_risk_filter",
+      "name": "GARCH(1,1)",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "egarch_11_risk_filter",
+      "name": "EGARCH(1,1)",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "gjr_garch_11_risk_filter",
+      "name": "GJR-GARCH(1,1)",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "spearman_rank_correlation_risk_filter",
+      "name": "Spearman Rank Correlation",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.7,
+      "channels": []
+    },
+    {
+      "id": "kendall_tau_correlation_risk_filter",
+      "name": "Kendall Tau-b",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.7,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "close_to_close_historical_volatility_risk_filter",
+      "name": "Close-to-Close Historical Volatility",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "natr_volatility_risk_filter",
+      "name": "Normalized Average True Range (NATR)",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "obv_signal",
+      "name": "On-Balance Volume (OBV)",
+      "category": "simulation_greeks_risk",
+      "role": "SIGNAL",
+      "weight": 0.8,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "accumulation_distribution_line_signal",
+      "name": "Accumulation/Distribution Line",
+      "category": "simulation_greeks_risk",
+      "role": "SIGNAL",
+      "weight": 0.8,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "chaikin_money_flow_signal",
+      "name": "Chaikin Money Flow (CMF)",
+      "category": "simulation_greeks_risk",
+      "role": "SIGNAL",
+      "weight": 0.8,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "chaikin_oscillator_signal",
+      "name": "Chaikin Oscillator",
+      "category": "simulation_greeks_risk",
+      "role": "SIGNAL",
+      "weight": 0.8,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "money_flow_index_signal",
+      "name": "Money Flow Index (MFI)",
+      "category": "simulation_greeks_risk",
+      "role": "SIGNAL",
+      "weight": 0.8,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "force_index_signal",
+      "name": "Force Index",
+      "category": "simulation_greeks_risk",
+      "role": "SIGNAL",
+      "weight": 0.7,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "ease_of_movement_signal",
+      "name": "Ease of Movement",
+      "category": "simulation_greeks_risk",
+      "role": "SIGNAL",
+      "weight": 0.7,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "volume_oscillator_signal",
+      "name": "Volume Oscillator",
+      "category": "simulation_greeks_risk",
+      "role": "SIGNAL",
+      "weight": 0.7,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "amihud_illiquidity_risk_filter",
+      "name": "Amihud Illiquidity",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "roll_spread_estimator_risk_filter",
+      "name": "Roll Spread Estimator",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.7,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "corwin_schultz_spread_risk_filter",
+      "name": "Corwin-Schultz Spread",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.7,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "parametric_var_risk_filter",
+      "name": "Parametric Variance-Covariance VaR Risk Score",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "historical_var_risk_filter",
+      "name": "Historical Simulation VaR Risk Score",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "cornish_fisher_var_risk_filter",
+      "name": "Cornish-Fisher VaR Risk Score",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "monte_carlo_var_risk_filter",
+      "name": "Monte Carlo VaR Risk Score",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "cvar_expected_shortfall_risk_filter",
+      "name": "CVaR / Expected Shortfall Risk Score",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "evt_pot_gpd_risk_filter",
+      "name": "EVT Peaks-over-Threshold GPD Risk Score",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.7,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "tail_ratio_risk_filter",
+      "name": "Tail Ratio Risk Balance",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.7,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "ljung_box_risk_filter",
+      "name": "Ljung-Box Autocorrelation Diagnostic",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.7,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "jarque_bera_risk_filter",
+      "name": "Jarque-Bera Normality Diagnostic",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.7,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "block_bootstrap_risk_filter",
+      "name": "Block Bootstrap Tail Risk",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "filtered_historical_simulation_risk_filter",
+      "name": "Filtered Historical Simulation Risk Score",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "kpss_level_stationarity_risk_filter",
+      "name": "KPSS Level-Stationarity Diagnostic",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.7,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "distance_correlation_risk_filter",
+      "name": "Distance Correlation Dependence",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.7,
+      "channels": []
+    },
+    {
+      "id": "mutual_information_risk_filter",
+      "name": "Histogram Mutual Information Dependence",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.7,
+      "channels": []
+    },
+    {
+      "id": "granger_causality_risk_filter",
+      "name": "One-Lag Granger Causality Diagnostic",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.7,
+      "channels": []
+    },
+    {
+      "id": "lead_lag_correlation_risk_filter",
+      "name": "Lead-Lag Cross-Correlation Diagnostic",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.7,
+      "channels": [
+        "equity_curve"
+      ]
+    },
+    {
+      "id": "downside_deviation_risk_filter",
+      "name": "Downside Deviation Risk Score",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "sortino_ratio_signal",
+      "name": "Sortino Ratio",
+      "category": "simulation_greeks_risk",
+      "role": "SIGNAL",
+      "weight": 0.8,
+      "channels": []
+    },
+    {
+      "id": "omega_ratio_signal",
+      "name": "Omega Ratio (Threshold 0)",
+      "category": "simulation_greeks_risk",
+      "role": "SIGNAL",
+      "weight": 0.7,
+      "channels": []
+    },
+    {
+      "id": "gain_to_pain_ratio_signal",
+      "name": "Gain-to-Pain Ratio",
+      "category": "simulation_greeks_risk",
+      "role": "SIGNAL",
+      "weight": 0.7,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "upside_potential_ratio_signal",
+      "name": "Upside Potential Ratio",
+      "category": "simulation_greeks_risk",
+      "role": "SIGNAL",
+      "weight": 0.7,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "chandelier_exit_risk_filter",
+      "name": "Chandelier Exit Distance Risk Filter",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "augmented_adf_stationarity_risk_filter",
+      "name": "Augmented Dickey-Fuller (1 lag) Diagnostic",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "arch_lm_heteroskedasticity_risk_filter",
+      "name": "Engle ARCH-LM (5 lags) Diagnostic",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": [
+        "candles_ohlcv",
+        "benchmark_candles"
+      ]
+    },
+    {
+      "id": "engle_granger_cointegration_risk_filter",
+      "name": "Engle-Granger Cointegration Diagnostic",
+      "category": "mean_reversion_statarb",
+      "role": "RISK_FILTER",
+      "weight": 0.9,
+      "channels": []
+    },
+    {
+      "id": "cointegrated_pair_spread_zscore_signal",
+      "name": "Cointegrated Pair Spread Z-Score",
+      "category": "mean_reversion_statarb",
+      "role": "SIGNAL",
+      "weight": 1,
+      "channels": []
+    },
+    {
+      "id": "ou_pair_half_life_risk_filter",
+      "name": "Ornstein-Uhlenbeck Pair Spread Half-Life",
+      "category": "mean_reversion_statarb",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": []
+    },
+    {
+      "id": "kalman_pair_spread_signal",
+      "name": "Kalman Adaptive Pair Spread Signal",
+      "category": "mean_reversion_statarb",
+      "role": "SIGNAL",
+      "weight": 0.9,
+      "channels": []
+    },
+    {
+      "id": "rolling_ols_hedge_stability_risk_filter",
+      "name": "Rolling OLS Hedge-Ratio Stability",
+      "category": "mean_reversion_statarb",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": [
+        "ticker_bookTicker",
+        "orderbook_live"
+      ]
+    },
+    {
+      "id": "order_book_imbalance_signal",
+      "name": "Order Book Imbalance (Top 10 Notional)",
+      "category": "simulation_greeks_risk",
+      "role": "SIGNAL",
+      "weight": 0.9,
+      "channels": [
+        "orderbook_live"
+      ]
+    },
+    {
+      "id": "microprice_deviation_signal",
+      "name": "Microprice Deviation Signal",
+      "category": "simulation_greeks_risk",
+      "role": "SIGNAL",
+      "weight": 0.8,
+      "channels": []
+    },
+    {
+      "id": "orderbook_spread_risk_filter",
+      "name": "Order Book Bid-Ask Spread Risk Filter",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.9,
+      "channels": []
+    },
+    {
+      "id": "orderbook_depth_liquidity_risk_filter",
+      "name": "Order Book Depth Liquidity Score",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": [
+        "orderbook_live"
+      ]
+    },
+    {
+      "id": "continuous_kelly_thorp_sizing",
+      "name": "Continuous Kelly (Thorp) Position Fraction",
+      "category": "simulation_greeks_risk",
+      "role": "SIZING",
+      "weight": 0.8,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "fractional_kelly_equity_sizing",
+      "name": "Fractional Kelly (Half-Kelly, Strategy EQ)",
+      "category": "simulation_greeks_risk",
+      "role": "SIZING",
+      "weight": 0.8,
+      "channels": []
+    },
+    {
+      "id": "volatility_targeting_sizing",
+      "name": "Volatility Targeting Position Fraction",
+      "category": "simulation_greeks_risk",
+      "role": "SIZING",
+      "weight": 0.8,
+      "channels": []
+    },
+    {
+      "id": "atr_position_sizing",
+      "name": "ATR-Based Fixed-Risk Position Fraction",
+      "category": "simulation_greeks_risk",
+      "role": "SIZING",
+      "weight": 0.9,
+      "channels": [
+        "candles_ohlcv"
+      ]
+    },
+    {
+      "id": "maximum_drawdown_risk_filter",
+      "name": "Maximum Drawdown (Strategy EQ)",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.9,
+      "channels": []
+    },
+    {
+      "id": "average_drawdown_risk_filter",
+      "name": "Average Underwater Drawdown (Strategy EQ)",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.7,
+      "channels": []
+    },
+    {
+      "id": "calmar_ratio_risk_filter",
+      "name": "Calmar Ratio (CAGR / Maximum Drawdown)",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": []
+    },
+    {
+      "id": "ulcer_index_risk_filter",
+      "name": "Ulcer Index (Strategy EQ)",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.7,
+      "channels": []
+    },
+    {
+      "id": "equity_sharpe_ratio_risk_filter",
+      "name": "Sharpe Ratio (Strategy EQ)",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": [
+        "candles_ohlcv",
+        "peer_candles"
+      ]
+    },
+    {
+      "id": "inverse_volatility_portfolio_sizing",
+      "name": "Inverse-Volatility Portfolio Weight",
+      "category": "simulation_greeks_risk",
+      "role": "SIZING",
+      "weight": 0.8,
+      "channels": []
+    },
+    {
+      "id": "risk_parity_portfolio_sizing",
+      "name": "Equal Risk Contribution Portfolio Weight",
+      "category": "simulation_greeks_risk",
+      "role": "SIZING",
+      "weight": 0.9,
+      "channels": []
+    },
+    {
+      "id": "minimum_variance_portfolio_sizing",
+      "name": "Long-Only Minimum Variance Portfolio Weight",
+      "category": "simulation_greeks_risk",
+      "role": "SIZING",
+      "weight": 0.9,
+      "channels": []
+    },
+    {
+      "id": "markowitz_mean_variance_sizing",
+      "name": "Long-Only Markowitz Mean-Variance Weight",
+      "category": "simulation_greeks_risk",
+      "role": "SIZING",
+      "weight": 0.9,
+      "channels": [
+        "trades_aggTrade"
+      ]
+    },
+    {
+      "id": "cumulative_volume_delta_signal",
+      "name": "Cumulative Volume Delta (Aggregate Trades)",
+      "category": "simulation_greeks_risk",
+      "role": "SIGNAL",
+      "weight": 0.9,
+      "channels": [
+        "trades_aggTrade"
+      ]
+    },
+    {
+      "id": "trade_count_imbalance_signal",
+      "name": "AggTrade Count Imbalance",
+      "category": "simulation_greeks_risk",
+      "role": "SIGNAL",
+      "weight": 0.7,
+      "channels": [
+        "trades_aggTrade"
+      ]
+    },
+    {
+      "id": "vpin_risk_filter",
+      "name": "Volume-Synchronized Probability of Informed Trading",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.9,
+      "channels": [
+        "trades_aggTrade"
+      ]
+    },
+    {
+      "id": "kyle_lambda_risk_filter",
+      "name": "Kyle's Lambda Aggregate-Trade Impact Diagnostic",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": [
+        "trades_aggTrade"
+      ]
+    },
+    {
+      "id": "aggtrade_vwap_deviation_signal",
+      "name": "Rolling Aggregate-Trade VWAP Deviation",
+      "category": "simulation_greeks_risk",
+      "role": "SIGNAL",
+      "weight": 0.7,
+      "channels": [
+        "trades_aggTrade"
+      ]
+    },
+    {
+      "id": "rolling_volume_profile_poc_signal",
+      "name": "Rolling Trade Volume Profile POC Deviation",
+      "category": "simulation_greeks_risk",
+      "role": "SIGNAL",
+      "weight": 0.7,
+      "channels": [
+        "candles_ohlcv",
+        "trades_aggTrade"
+      ]
+    },
+    {
+      "id": "funding_rate_raw_signal",
+      "name": "Perpetual Funding Rate (Raw) Contrarian Signal",
+      "category": "simulation_greeks_risk",
+      "role": "SIGNAL",
+      "weight": 0.8,
+      "channels": [
+        "derivatives_funding"
+      ]
+    },
+    {
+      "id": "funding_rate_zscore_signal",
+      "name": "Funding Rate Z-Score Contrarian Signal",
+      "category": "simulation_greeks_risk",
+      "role": "SIGNAL",
+      "weight": 0.8,
+      "channels": [
+        "derivatives_funding"
+      ]
+    },
+    {
+      "id": "open_interest_delta_signal",
+      "name": "Open Interest Delta with Price Confirmation",
+      "category": "simulation_greeks_risk",
+      "role": "SIGNAL",
+      "weight": 0.8,
+      "channels": [
+        "candles_ohlcv",
+        "derivatives_openInterest"
+      ]
+    },
+    {
+      "id": "oi_volume_ratio_signal",
+      "name": "Open Interest to Rolling Base Volume Ratio",
+      "category": "simulation_greeks_risk",
+      "role": "SIGNAL",
+      "weight": 0.7,
+      "channels": [
+        "candles_ohlcv",
+        "derivatives_openInterest"
+      ]
+    },
+    {
+      "id": "long_short_account_ratio_signal",
+      "name": "Global Long-Short Account Ratio Contrarian Signal",
+      "category": "simulation_greeks_risk",
+      "role": "SIGNAL",
+      "weight": 0.7,
+      "channels": [
+        "orderbook_live",
+        "orderbook_history",
+        "derivatives_longShort"
+      ]
+    },
+    {
+      "id": "order_flow_imbalance_signal",
+      "name": "Best-Quote Order Flow Imbalance (Rolling Depth Snapshots)",
+      "category": "simulation_greeks_risk",
+      "role": "SIGNAL",
+      "weight": 0.8,
+      "channels": []
+    },
+    {
+      "id": "depth_to_slippage_curve_risk_filter",
+      "name": "Depth-to-Slippage Curve (USD 1k / 5k / 10k)",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": [
+        "orderbook_live",
+        "equity_curve",
+        "paper_trade_history"
+      ]
+    },
+    {
+      "id": "paper_profit_factor_risk_filter",
+      "name": "Paper Strategy Profit Factor",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": []
+    },
+    {
+      "id": "paper_expectancy_risk_filter",
+      "name": "Paper Strategy Expectancy",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": []
+    },
+    {
+      "id": "paper_risk_of_ruin_risk_filter",
+      "name": "Paper Strategy Risk-of-Ruin Survival Score",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.9,
+      "channels": [
+        "trades_aggTrade",
+        "equity_curve"
+      ]
+    },
+    {
+      "id": "hierarchical_risk_parity_sizing",
+      "name": "Hierarchical Risk Parity Weight",
+      "category": "simulation_greeks_risk",
+      "role": "SIZING",
+      "weight": 0.9,
+      "channels": []
+    },
+    {
+      "id": "beta_adjusted_exposure_sizing",
+      "name": "Beta-Adjusted Exposure Fraction",
+      "category": "simulation_greeks_risk",
+      "role": "SIZING",
+      "weight": 0.7,
+      "channels": []
+    },
+    {
+      "id": "discrete_kelly_sizing",
+      "name": "Discrete Kelly Criterion (Paper Trades)",
+      "category": "simulation_greeks_risk",
+      "role": "SIZING",
+      "weight": 0.8,
+      "channels": []
+    },
+    {
+      "id": "optimal_f_sizing",
+      "name": "Optimal f (Vince, Paper Trades)",
+      "category": "simulation_greeks_risk",
+      "role": "SIZING",
+      "weight": 0.8,
+      "channels": []
+    },
+    {
+      "id": "probabilistic_sharpe_ratio_risk_filter",
+      "name": "Probabilistic Sharpe Ratio (Strategy EQ)",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": []
+    },
+    {
+      "id": "vasicek_model_signal",
+      "name": "Vasicek Mean-Reverting Return Model",
+      "category": "mean_reversion_statarb",
+      "role": "SIGNAL",
+      "weight": 0.8,
+      "channels": []
+    },
+    {
+      "id": "merton_jump_diffusion_risk_filter",
+      "name": "Merton Jump-Diffusion Risk Filter",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 1,
+      "channels": []
+    },
+    {
+      "id": "kou_double_exponential_jump_risk_filter",
+      "name": "Kou Double-Exponential Jump Risk Filter",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 1,
+      "channels": []
+    },
+    {
+      "id": "geometric_brownian_motion_signal",
+      "name": "Geometric Brownian Motion Drift Signal",
+      "category": "simulation_greeks_risk",
+      "role": "SIGNAL",
+      "weight": 0.6,
+      "channels": []
+    },
+    {
+      "id": "fixed_fractional_sizing",
+      "name": "Fixed Fractional Equity Risk Budget",
+      "category": "simulation_greeks_risk",
+      "role": "SIZING",
+      "weight": 0.7,
+      "channels": []
+    },
+    {
+      "id": "realized_variance_trade_risk_filter",
+      "name": "Trade-Level Realized Variance Safety Filter",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.9,
+      "channels": []
+    },
+    {
+      "id": "realized_semivariance_trade_risk_filter",
+      "name": "Trade-Level Downside Semivariance Safety Filter",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.9,
+      "channels": []
+    },
+    {
+      "id": "bipower_variation_trade_risk_filter",
+      "name": "Bipower Variation Diffusion-Share Filter",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.9,
+      "channels": []
+    },
+    {
+      "id": "information_ratio_risk_filter",
+      "name": "Information Ratio (Strategy vs Benchmark)",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": []
+    },
+    {
+      "id": "fixed_ratio_sizing",
+      "name": "Fixed Ratio Sizing (Ryan Jones)",
+      "category": "simulation_greeks_risk",
+      "role": "SIZING",
+      "weight": 0.7,
+      "channels": []
+    },
+    {
+      "id": "variance_gamma_process_risk_filter",
+      "name": "Variance Gamma Process Tail-Risk Filter",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": []
+    },
+    {
+      "id": "two_scale_realized_variance_risk_filter",
+      "name": "Two-Scale Realized Variance (TSRV)",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.9,
+      "channels": []
+    },
+    {
+      "id": "realized_kernel_risk_filter",
+      "name": "Bartlett Realized Kernel Risk Filter",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.9,
+      "channels": []
+    },
+    {
+      "id": "bns_jump_test_risk_filter",
+      "name": "BNS Jump Test Risk Filter",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.9,
+      "channels": []
+    },
+    {
+      "id": "cppi_sizing",
+      "name": "Constant Proportion Portfolio Insurance (CPPI) Sizing",
+      "category": "simulation_greeks_risk",
+      "role": "SIZING",
+      "weight": 0.7,
+      "channels": []
+    },
+    {
+      "id": "transfer_entropy_directional_signal",
+      "name": "Transfer Entropy Directional Signal (Circular-Shift Corrected)",
+      "category": "simulation_greeks_risk",
+      "role": "SIGNAL",
+      "weight": 0.6,
+      "channels": []
+    },
+    {
+      "id": "ledoit_wolf_covariance_reliability_filter",
+      "name": "Ledoit-Wolf Covariance Reliability",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.55,
+      "channels": []
+    },
+    {
+      "id": "copula_tail_dependence_risk_filter",
+      "name": "Empirical Copula Tail Dependence",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.65,
+      "channels": []
+    },
+    {
+      "id": "pca_market_factor_signal",
+      "name": "Principal Component Market-Factor Shock",
+      "category": "simulation_greeks_risk",
+      "role": "SIGNAL",
+      "weight": 0.55,
+      "channels": []
+    },
+    {
+      "id": "marchenko_pastur_denoising_risk_filter",
+      "name": "Marchenko-Pastur Signal-Variance Fraction",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.55,
+      "channels": []
+    },
+    {
+      "id": "hawkes_trade_flow_signal",
+      "name": "Exponential Hawkes Aggressor-Flow Signal",
+      "category": "simulation_greeks_risk",
+      "role": "SIGNAL",
+      "weight": 0.65,
+      "channels": []
+    },
+    {
+      "id": "markov_regime_switching_risk_filter",
+      "name": "Observed Two-State Markov Volatility Regime Filter",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.7,
+      "channels": []
+    },
+    {
+      "id": "hidden_markov_regime_risk_filter",
+      "name": "Two-State Gaussian Hidden Markov Regime Risk Filter",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.7,
+      "channels": []
+    },
+    {
+      "id": "cir_variance_state_signal",
+      "name": "Cox-Ingersoll-Ross Variance-State Signal",
+      "category": "simulation_greeks_risk",
+      "role": "SIGNAL",
+      "weight": 0.65,
+      "channels": []
+    },
+    {
+      "id": "monte_carlo_path_risk_filter",
+      "name": "Monte Carlo 24-Bar Maximum Drawdown Risk Filter",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.85,
+      "channels": []
+    },
+    {
+      "id": "antithetic_variates_drawdown_risk_filter",
+      "name": "Antithetic Variates Expected Maximum Drawdown Risk Filter",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": []
+    },
+    {
+      "id": "sobol_qmc_expected_drawdown_risk_filter",
+      "name": "Sobol Quasi-Monte Carlo Expected Drawdown Risk Filter",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": []
+    },
+    {
+      "id": "total_least_squares_hedge_ratio_sizing",
+      "name": "Total Least Squares Hedge Ratio (SIZING)",
+      "category": "mean_reversion_statarb",
+      "role": "SIZING",
+      "weight": 0.7,
+      "channels": []
+    },
+    {
+      "id": "rolling_beta_hedge_ratio_sizing",
+      "name": "Rolling Beta Hedge Ratio (SIZING)",
+      "category": "mean_reversion_statarb",
+      "role": "SIZING",
+      "weight": 0.6,
+      "channels": []
+    },
+    {
+      "id": "phillips_perron_stationarity_risk_filter",
+      "name": "Phillips-Perron Stationarity Diagnostic (Newey-West)",
+      "category": "mean_reversion_statarb",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": []
+    },
+    {
+      "id": "zivot_andrews_stationarity_risk_filter",
+      "name": "Zivot-Andrews One-Break Stationarity Diagnostic",
+      "category": "mean_reversion_statarb",
+      "role": "RISK_FILTER",
+      "weight": 0.8,
+      "channels": []
+    },
+    {
+      "id": "har_realized_volatility_signal",
+      "name": "HAR-RV Volatility-Scaled Momentum (research)",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 0.7,
+      "channels": []
+    },
+    {
+      "id": "dcc_garch_correlation_risk_filter",
+      "name": "Dynamic Conditional Correlation GARCH(1,1) Risk",
+      "category": "simulation_greeks_risk",
+      "role": "RISK_FILTER",
+      "weight": 0.85,
+      "channels": []
+    },
+    {
+      "id": "dynamic_time_warping_pair_signal",
+      "name": "Dynamic Time Warping Relative-Value Pair Signal",
+      "category": "mean_reversion_statarb",
+      "role": "SIGNAL",
+      "weight": 0.7,
+      "channels": []
+    },
+    {
+      "id": "johansen_basket_weights_sizing",
+      "name": "Johansen VECM Basket Weight (SIZING)",
+      "category": "mean_reversion_statarb",
+      "role": "SIZING",
+      "weight": 0.6,
+      "channels": []
+    },
+    {
+      "id": "kalman_filter_dynamic_hedge_ratio_sizing",
+      "name": "Kalman Dynamic Hedge Ratio",
+      "category": "mean_reversion_statarb",
+      "role": "SIZING",
+      "weight": 0.6,
+      "channels": []
+    },
+    {
+      "id": "distance_method_pair_selection_signal",
+      "name": "Distance Method Pair Selection",
+      "category": "mean_reversion_statarb",
+      "role": "SIGNAL",
+      "weight": 0.7,
+      "channels": []
+    },
+    {
+      "id": "square_root_impact_law_sizing",
+      "name": "Square-Root Market Impact Sizing",
+      "category": "simulation_greeks_risk",
+      "role": "SIZING",
+      "weight": 0.6,
+      "channels": []
+    },
+    {
+      "id": "vwap_signal",
+      "name": "Volume-Weighted Average Price Deviation",
+      "category": "return_momentum_volatility",
+      "role": "SIGNAL",
+      "weight": 0.7,
+      "channels": []
+    },
+    {
+      "id": "johansen_trace_test_risk_filter",
+      "name": "Johansen Trace Cointegration Test",
+      "category": "mean_reversion_statarb",
+      "role": "RISK_FILTER",
+      "weight": 0.7,
+      "channels": []
+    },
+    {
+      "id": "almgren_chriss_market_impact_sizing",
+      "name": "Almgren–Chriss Market Impact Sizing",
+      "category": "simulation_greeks_risk",
+      "role": "SIZING",
+      "weight": 0.6,
+      "channels": []
+    }
+  ]
+}
