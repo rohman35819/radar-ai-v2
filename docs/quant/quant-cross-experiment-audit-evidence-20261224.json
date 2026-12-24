@@ -1,0 +1,244 @@
+{
+  "generated_at": "2026-12-24T03:50:58.932Z",
+  "status": "BLOCKED",
+  "threshold": {
+    "confidence": 0.65,
+    "risk": 0.6
+  },
+  "experiments": {
+    "calibration_v2": {
+      "protocol": "8022ea8adef867588a9a5dfdc2c694c26cb6a35f",
+      "samples": {
+        "train": 480,
+        "validation": 1440,
+        "oos": 2016
+      },
+      "oos_signals": 0,
+      "calibration": {
+        "chosen_on_validation": "logistic",
+        "train_logistic": {
+          "intercept": -0.635286,
+          "slope": -0.073212
+        },
+        "val_brier_logistic": 0.224562,
+        "val_brier_constant": 0.25,
+        "oos_brier": 0.230327,
+        "oos_brier_baseline": 0.25,
+        "oos_ece": 0.0138,
+        "reliability_curve": [
+          {
+            "n": 2016,
+            "pred": 0.3453,
+            "obs": 0.3591
+          }
+        ]
+      }
+    },
+    "h1h4": {
+      "protocol": "be81ee6cf3743c114607d36b2eac9a1054704ade",
+      "tasks": 144,
+      "bars": 3456,
+      "leakage": {
+        "symbol_disjoint": true,
+        "time_windows_disjoint": true,
+        "no_fitted_oos_parameters": true
+      },
+      "oos_signals_by_arm": {
+        "oos:2025-03": {
+          "A": 0,
+          "B": 0,
+          "C": 0,
+          "D": 0
+        },
+        "oos:2025-06": {
+          "A": 0,
+          "B": 0,
+          "C": 0,
+          "D": 0
+        },
+        "oos:2025-09": {
+          "A": 0,
+          "B": 0,
+          "C": 0,
+          "D": 0
+        },
+        "oos:2025-12": {
+          "A": 0,
+          "B": 0,
+          "C": 0,
+          "D": 0
+        }
+      },
+      "agreement_oos_h1": 168,
+      "real_book": {
+        "samples": 3031,
+        "book_ok": 3031,
+        "book_errors": 0,
+        "liquidity_pass": 228,
+        "liquidity_fail": 2803,
+        "spread_pass": 228,
+        "spread_fail": 2803
+      }
+    },
+    "h1b": {
+      "protocol": "7df47b7f079c1db9a93e36d6da360a719288c124",
+      "phaseA_samples": 3600,
+      "phaseA_signals": 1,
+      "phaseA_oos_signals": 0,
+      "distribution": {
+        "raw_abs": {
+          "min": 0.000144,
+          "max": 0.329567,
+          "mean": 0.08877820000000022,
+          "p95": 0.223713
+        },
+        "h1b_abs": {
+          "min": 0,
+          "max": 0.65219,
+          "mean": 0.287544821666667,
+          "p95": 0.491841
+        }
+      },
+      "conflict": {
+        "pos": 67788,
+        "neg": 70956,
+        "flat": 196056,
+        "category_sign_split": 2370
+      },
+      "phaseB": {
+        "eligible": 3,
+        "candidates": 36,
+        "samples": 72,
+        "signals": 0,
+        "requestCount": {
+          "klines": 3,
+          "bookTicker": 36,
+          "depth": 36,
+          "exchangeInfo": 3
+        }
+      }
+    },
+    "h2h3": {
+      "protocol": "b040239a8e8d1b49260002f69b837a9fff7a4ffd",
+      "parts": 105,
+      "leakage": {
+        "temporal_splits": true,
+        "past_only_warmup": true,
+        "past_only_risk_calibration": true,
+        "past_only_regime": true,
+        "no_future_liquidity": true,
+        "no_oos_parameter_fitting": true
+      },
+      "decisions": 3045,
+      "signals": 0,
+      "regimes": {
+        "mid_vol": {
+          "decisions": 1539,
+          "signals": {
+            "A": 0,
+            "B": 0,
+            "C": 0,
+            "D": 0
+          }
+        },
+        "high_vol": {
+          "decisions": 1129,
+          "signals": {
+            "A": 0,
+            "B": 0,
+            "C": 0,
+            "D": 0
+          }
+        },
+        "low_vol": {
+          "decisions": 377,
+          "signals": {
+            "A": 0,
+            "B": 0,
+            "C": 0,
+            "D": 0
+          }
+        }
+      },
+      "bookdepth_agreement": 0.7714,
+      "forward_signals": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0
+      }
+    },
+    "rca_forward": {
+      "combinations": 30,
+      "bars": 720,
+      "gate_failure_counts": {
+        "DIRECTION_NOT_CONFIRMED": 720,
+        "RISK_FILTER_REJECTED": 720,
+        "ORDERBOOK_LIQUIDITY_REJECTED": 648
+      },
+      "conflict_stats": {
+        "total_bars": 720,
+        "pos": 23374,
+        "neg": 25748,
+        "flat": 17838,
+        "all_methods_neutral": 0,
+        "category_sign_split": 720
+      },
+      "warmup_adequacy": {
+        "min_bars_available": 276,
+        "avg_formula_count": 200,
+        "avg_evaluated_count": 147.66,
+        "avg_history_ready_count": 0,
+        "avg_history_ready_at_140_count": 0,
+        "min_history_ready_at_140_count": 0,
+        "engine_warmupBars": 20,
+        "lookback_bars": 24,
+        "blockers_FORMULA_HISTORY_WARMUP_REQUIRED": 0
+      }
+    }
+  },
+  "distribution_analysis": {
+    "raw_composite_abs": {
+      "n": 3600,
+      "mean": 0.088778,
+      "sd": 0.066009,
+      "p95": 0.223713,
+      "max": 0.329567,
+      "z_065": 8.502,
+      "ge_065": 0
+    },
+    "h1b_normalized_abs": {
+      "n": 3600,
+      "mean": 0.287545,
+      "sd": 0.11826,
+      "p95": 0.491841,
+      "max": 0.65219,
+      "z_065": 3.065,
+      "ge_065": 1
+    },
+    "rca_composite_abs": {
+      "n": 720,
+      "mean": 0.178609,
+      "sd": 0.097914,
+      "p95": 0.33661,
+      "max": 0.405011,
+      "z_065": 4.814,
+      "ge_065": 0
+    },
+    "risk": {
+      "n": 720,
+      "mean": 0.511679,
+      "sd": 0.029721,
+      "max": 0.570522,
+      "z_060": 2.972,
+      "ge_060": 0
+    }
+  },
+  "aggregate": {
+    "signals_oos_all_experiments": 0,
+    "signals_train_only": 1,
+    "train_signal_net_pnl": -0.00227711,
+    "accepted": 0,
+    "virtual_positions_production": 0
+  }
+}
