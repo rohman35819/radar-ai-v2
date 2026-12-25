@@ -1,0 +1,223 @@
+{
+  "generated_at": "2026-12-25T11:36:56.815Z",
+  "protocol_sha": "9b3098c10774ad50d943bb68afe8aa9c2d0cd6e6",
+  "purpose": "Audit addendum only; no feature, horizon, calibration or threshold selection changed; final decision NO-GO.",
+  "official_checksum_verification": {
+    "source": "data.binance.vision published .CHECKSUM",
+    "total": 210,
+    "matched": 210,
+    "fail": 0
+  },
+  "independent_adverse_tail_risk": {
+    "definition": "1 - P(raw12 < 0 | past-only r_vol,r_dd,r_volshock), fitted on TRAIN only",
+    "keys": [
+      "r_vol",
+      "r_dd",
+      "r_volshock"
+    ],
+    "weights": [
+      -0.0049,
+      -0.161991,
+      0.136065
+    ],
+    "intercept": -0.29965,
+    "by_split": {
+      "train": {
+        "n": 1047,
+        "adverse_label_auc": 0.434481,
+        "risk_strength_auc": 0.565519,
+        "pass_rate": 0.2655
+      },
+      "validation": {
+        "n": 525,
+        "adverse_label_auc": 0.468103,
+        "risk_strength_auc": 0.531897,
+        "pass_rate": 0.2971
+      },
+      "oos": {
+        "n": 1059,
+        "adverse_label_auc": 0.516698,
+        "risk_strength_auc": 0.482021,
+        "pass_rate": 0.2427
+      },
+      "holdout": {
+        "n": 444,
+        "adverse_label_auc": 0.465344,
+        "risk_strength_auc": 0.534182,
+        "pass_rate": 0.1509
+      }
+    }
+  },
+  "combined_wald_statistics": [
+    {
+      "feature": "alpha0",
+      "weight": -0.119912,
+      "se": 0.068556,
+      "z": -1.749
+    },
+    {
+      "feature": "s1_basis_z",
+      "weight": -0.149345,
+      "se": 0.078989,
+      "z": -1.891
+    },
+    {
+      "feature": "s1_spot_lead_z",
+      "weight": 0.00778,
+      "se": 0.079218,
+      "z": 0.098
+    },
+    {
+      "feature": "s1_vol_share_z",
+      "weight": -0.155808,
+      "se": 0.064934,
+      "z": -2.399
+    },
+    {
+      "feature": "s2_taker_z",
+      "weight": 0.17231,
+      "se": 0.074849,
+      "z": 2.302
+    },
+    {
+      "feature": "s2_trade_cnt_z",
+      "weight": -0.035558,
+      "se": 0.063565,
+      "z": -0.559
+    },
+    {
+      "feature": "s2_taker6_z",
+      "weight": -0.132409,
+      "se": 0.076027,
+      "z": -1.742
+    }
+  ],
+  "pairwise_complete_correlation": {
+    "correlations": {
+      "alpha0": {
+        "alpha0": 1,
+        "s1_basis_z": 0.1502,
+        "s1_spot_lead_z": -0.1537,
+        "s1_vol_share_z": -0.1297,
+        "s2_taker_z": 0.2367,
+        "s2_trade_cnt_z": -0.0292,
+        "s2_taker6_z": 0.2868
+      },
+      "s1_basis_z": {
+        "alpha0": 0.1502,
+        "s1_basis_z": 1,
+        "s1_spot_lead_z": -0.6143,
+        "s1_vol_share_z": -0.0492,
+        "s2_taker_z": -0.0346,
+        "s2_trade_cnt_z": 0.0699,
+        "s2_taker6_z": 0.0879
+      },
+      "s1_spot_lead_z": {
+        "alpha0": -0.1537,
+        "s1_basis_z": -0.6143,
+        "s1_spot_lead_z": 1,
+        "s1_vol_share_z": 0.0251,
+        "s2_taker_z": 0.004,
+        "s2_trade_cnt_z": -0.0324,
+        "s2_taker6_z": -0.093
+      },
+      "s1_vol_share_z": {
+        "alpha0": -0.1297,
+        "s1_basis_z": -0.0492,
+        "s1_spot_lead_z": 0.0251,
+        "s1_vol_share_z": 1,
+        "s2_taker_z": -0.0807,
+        "s2_trade_cnt_z": -0.0956,
+        "s2_taker6_z": -0.0797
+      },
+      "s2_taker_z": {
+        "alpha0": 0.2367,
+        "s1_basis_z": -0.0346,
+        "s1_spot_lead_z": 0.004,
+        "s1_vol_share_z": -0.0807,
+        "s2_taker_z": 1,
+        "s2_trade_cnt_z": 0.0357,
+        "s2_taker6_z": 0.5009
+      },
+      "s2_trade_cnt_z": {
+        "alpha0": -0.0292,
+        "s1_basis_z": 0.0699,
+        "s1_spot_lead_z": -0.0324,
+        "s1_vol_share_z": -0.0956,
+        "s2_taker_z": 0.0357,
+        "s2_trade_cnt_z": 1,
+        "s2_taker6_z": -0.0074
+      },
+      "s2_taker6_z": {
+        "alpha0": 0.2868,
+        "s1_basis_z": 0.0879,
+        "s1_spot_lead_z": -0.093,
+        "s1_vol_share_z": -0.0797,
+        "s2_taker_z": 0.5009,
+        "s2_trade_cnt_z": -0.0074,
+        "s2_taker6_z": 1
+      }
+    },
+    "vif": {
+      "alpha0": {
+        "max_pairwise_r": 0.2868,
+        "vif": 1.09
+      },
+      "s1_basis_z": {
+        "max_pairwise_r": 0.6143,
+        "vif": 1.606
+      },
+      "s1_spot_lead_z": {
+        "max_pairwise_r": 0.6143,
+        "vif": 1.606
+      },
+      "s1_vol_share_z": {
+        "max_pairwise_r": 0.1297,
+        "vif": 1.017
+      },
+      "s2_taker_z": {
+        "max_pairwise_r": 0.5009,
+        "vif": 1.335
+      },
+      "s2_trade_cnt_z": {
+        "max_pairwise_r": 0.0956,
+        "vif": 1.009
+      },
+      "s2_taker6_z": {
+        "max_pairwise_r": 0.5009,
+        "vif": 1.335
+      }
+    }
+  },
+  "alpha_sign_inversion": {
+    "train_weight_on_alpha0": -0.119912,
+    "note": "Train-fitted logistic assigns negative weight to production alpha0; raw baseline AUC 0.467551 is partly recovered by sign inversion (alpha0_only validation AUC 0.532449), so combined validation AUC 0.526927 does not exceed the calibrated inverted-alpha0-only reference."
+  },
+  "independent_reviews": [
+    {
+      "division": "Divisi 04 AI Intelligence & Research",
+      "session": "ses_d530b6dc0ffekkdeBECKIXWyzq",
+      "verdict": "REJECT",
+      "key_findings": [
+        "ADOPT statistically unfounded (t=0.321, single-outlier dependence, 10/10 LONG, 9/10 high_vol)",
+        "risk filter trained on same directional label as alpha",
+        "S4 per-split sign selection peeked at OOS",
+        "pre-regression checks (Brier/ECE, Aprod reference, sensitivity horizons, stability) incomplete"
+      ]
+    },
+    {
+      "division": "Divisi 05 QA, Testing & DevOps",
+      "session": "ses_d530b4522ffewtfBej4Lio72Lm",
+      "verdict": "REJECT",
+      "key_findings": [
+        "SQL generator crashed on nonexistent evidence paths",
+        "persisted verdict mislabeled ADOPT vs NO-GO",
+        "pre-registered evidence filename mismatch",
+        "self-generated rather than upstream-published checksums"
+      ]
+    }
+  ],
+  "final_decision": "NO-GO",
+  "production_promotion": false,
+  "paper_trading": "BLOCKED"
+}
