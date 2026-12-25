@@ -1,0 +1,93 @@
+{
+  "schema_version": "w1-chain-drill-evidence.v1",
+  "generated_at": "2026-12-25T10:50:24.399Z",
+  "data_kind": "REAL_PUBLIC_W1_ICT + TECHNICAL_DRILL_FIXTURE_QUANT_PLAN",
+  "limitations": [
+    "Quant trade plan is a labelled technical drill fixture, NOT a real Quant signal",
+    "Public spot W1 klines (data-api.binance.vision), not USDM futures; labelled as such",
+    "No production migration apply, Edge deploy, worker activation, order or withdrawal"
+  ],
+  "ict": {
+    "status": "SIGNAL_READY",
+    "score": 65,
+    "bias": "BEARISH",
+    "closed_candle_at": "2026-12-20T23:59:59.999Z",
+    "last_price": 46442.97,
+    "setup_types": [
+      "CHOCH_BEARISH",
+      "BEARISH_FVG",
+      "BEARISH_ORDER_BLOCK"
+    ]
+  },
+  "bridge": {
+    "enqueue": {
+      "status": "ok",
+      "enqueued": 1,
+      "already_queued": 0,
+      "already_decided": 0,
+      "active_quant_limit": 2,
+      "backpressure_skipped": 0
+    },
+    "w1_task_id": "682ac9fd-f49e-4af5-a190-46763e508bcf",
+    "ict_result_id": "13"
+  },
+  "decision": {
+    "status": "recorded",
+    "decision_status": "ACCEPTED",
+    "reason_codes": [],
+    "replay_status": "existing",
+    "trade_plan": {
+      "tp1": 98,
+      "tp2": 96,
+      "tp3": 94,
+      "direction": "SHORT",
+      "stop_loss": 102,
+      "risk_reward": {
+        "tp1": 1,
+        "tp2": 2,
+        "tp3": 3
+      },
+      "reference_entry": 100
+    }
+  },
+  "risk": {
+    "allow": true,
+    "size_fraction": 0.1,
+    "target_exposure": 0.1,
+    "reasons": [],
+    "engine": "risk-budget-v1"
+  },
+  "paper": {
+    "status": "COMPLETED",
+    "notional_usd": 1000,
+    "quantity": 10,
+    "staged_events": [
+      "TP1",
+      "TP2",
+      "TP3"
+    ],
+    "closed_stages": [
+      "TP1",
+      "TP2",
+      "TP3"
+    ],
+    "closed_stage_status": "CLOSED_TP",
+    "realised_pnl_usd": 42.02570428808576,
+    "equity_usd": 10042.025704288086,
+    "fees_usd": 0.78287657,
+    "slippage_usd": 0.19571958,
+    "reconciliation_balanced": true,
+    "open_positions": 0
+  },
+  "safety": {
+    "paper_only": true,
+    "live_trading": false,
+    "execute_trade": false,
+    "withdraw": false,
+    "autonomy_stage": 1,
+    "daily_budget_usd": 0,
+    "exchange_orders_submitted": 0,
+    "testnet_orders_submitted": 0,
+    "production_controls_modified": false
+  }
+}
