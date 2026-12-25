@@ -190,9 +190,11 @@ if(PHASE==='freeze'){
   .map(r=>({as_of:r.as_of,symbol:r.symbol,confidence:+sFull(r).toFixed(6),risk:+riskOf(r).toFixed(6),
    direction:sFull(r)>0?'LONG':'SHORT',raw:r.raw,net:+(Math.sign(sFull(r))*r.raw-0.0006-0.0001/3*12).toFixed(8),regime:r.regime}));
  // Bounded S3 real-book descriptive check (105 matched days, book features vs target) and real-book risk filter
+ const bookTimeViolations=slices.book.filter(r=>r.book_meta&&r.book_meta.time>Date.parse(r.as_of)).length;
  const bookAuc=auc(slices.book.map(r=>r.target_up?1:0),slices.book.map(r=>r.s3.book_imb));
  const bookRiskAuc=auc(slices.book.map(r=>r.target_up?1:0),slices.book.map(r=>r.risk.r_book_imb_abs));
  metrics.book={n:slices.book.length,book_imbalance_auc:bookAuc,book_risk_abs_imbalance_auc:bookRiskAuc,
+  book_time_guard_violations:bookTimeViolations,
   combined_gate:metricSet(slices.book,sFull,riskOf,'book_105_days')};
  const stability={};
  for(const k of [...f.candidates.full.keys.slice(1),...f.candidates.agg.keys.slice(1)]){
@@ -216,11 +218,35 @@ if(PHASE==='freeze'){
   long:oosTradeDetail.filter(t=>t.direction==='LONG').length,short:oosTradeDetail.filter(t=>t.direction==='SHORT').length,
   high_vol:oosTradeDetail.filter(t=>t.regime==='high_vol').length,
   max_trades_same_day:Math.max(0,...Object.values(dayCount))};
+ // Train-fitted reliability calibration of |frozen combined confidence| (no OOS fitting).
+ let ca=0,cb=0;for(let e=0;e<400;e++){let ga=0,gb=0;
+  for(const r of slices.main.train){const p=sig(ca+cb*Math.abs(sFull(r))),y=r.target_up?1:0,err=y-p;ga+=err;gb+=err*Math.abs(sFull(r));}
+  ca+=0.01*ga/slices.main.train.length;cb+=0.01*gb/slices.main.train.length;}
+ const calib=(rs)=>{let brier=0;const b=Array.from({length:10},()=>({n:0,sum:0,hit:0}));
+  for(const r of rs){const p=sig(ca+cb*Math.abs(sFull(r))),y=r.target_up?1:0;brier+=(y-p)**2;
+   const k=Math.min(9,Math.floor(p*10));b[k].n++;b[k].sum+=p;b[k].hit+=y;}
+  const ece=b.reduce((s,x)=>s+(x.n?Math.abs(x.hit-x.sum)/rs.length:0),0);
+  return {brier:+(brier/rs.length).toFixed(6),ece:+ece.toFixed(6)};};
+ const calibration={train_fitted:{intercept:+ca.toFixed(6),slope:+cb.toFixed(6)},
+  validation:calib(slices.main.validation),oos:calib(slices.main.oos),baseline_brier:0.25};
+ const mechanical=decide(metrics,f);
+ const vetoReasons=[];
+ if(oosTradeStats.t_stat<2)vetoReasons.push('oos_t_stat_below_2');
+ if(oosTradeStats.mean_excluding_max_single<=0)vetoReasons.push('positive_mean_depends_on_single_outlier');
+ if(metrics.risk_filter.oos.auc<0.55)vetoReasons.push('independent_risk_oos_auc_below_0.55');
+ if(Object.values(f.ablation_validation_delta_auc.full).filter(x=>x>0).length>2)vetoReasons.push('majority_of_features_harm_validation_auc');
+ if(f.references.alpha0_only&&metrics.full.validation.auc<metrics.references.validation.alpha0_only.auc)
+  vetoReasons.push('combined_validation_auc_below_calibrated_alpha0_only_reference');
+ const finalDecision=mechanical==='ADOPT'&&vetoReasons.length===0?'ADOPT_RESEARCH_CANDIDATE':'NO-GO';
  const out={generated_at:new Date().toISOString(),protocol_sha:PROTOCOL,frozen_selection:f,
   coverage:{rows:rows.length,parts:parts.length,checks,agg_rows:rows.filter(r=>r.agg_meta).length,
-   book_rows:slices.book.length,agg_span_median_s:median(rows.filter(r=>r.agg_meta).map(r=>r.agg_meta.span_s))},
-  metrics,stability,oos_trade_detail:oosTradeDetail,oos_trade_stats:oosTradeStats,
-  verdict:decide(metrics,f)};
+   book_rows:slices.book.length,agg_span_median_s:median(rows.filter(r=>r.agg_meta).map(r=>r.agg_meta.span_s)),
+   survivorship:'BTC/ETH/SOL survivors only; delisted-aware cohort not covered',
+   horizons:'H12 primary only; H6/H24/H48 sensitivity declared in pre-registration but not executed',
+   cost_model:'fee+slippage 0.0006 round-trip + funding 0.0001/3*12 (production paper default implies 0.0010 round-trip)'},
+  metrics,stability,calibration,oos_trade_detail:oosTradeDetail,oos_trade_stats:oosTradeStats,
+  verdict:mechanical,final_decision:finalDecision,robustness_veto:vetoReasons,
+  production_promotion:false,paper_trading:'BLOCKED'};
  const t=path.join(ROOT,'docs/quant/quant-newalpha-evidence-20261225.json');
  fs.writeFileSync(t+'.tmp',JSON.stringify(out,null,2)+'\n');fs.renameSync(t+'.tmp',t);
  console.log(JSON.stringify({phase:'evaluate',coverage:out.coverage,

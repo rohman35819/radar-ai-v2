@@ -1,8 +1,9 @@
 {
-  "generated_at": "2026-12-25T11:21:26.324Z",
+  "generated_at": "2026-12-25T11:36:53.884Z",
   "samples": 2013,
   "formulas": {
     "aggtrade_vwap_deviation_signal": {
+      "train_sign": 1,
       "train": {
         "n": 510,
         "non_null": 510,
@@ -18,17 +19,18 @@
       "oos": {
         "n": 525,
         "non_null": 525,
-        "auc": 0.545546,
+        "auc": 0.454454,
         "corr_with_alpha0": 0.0308
       },
       "holdout": {
         "n": 444,
         "non_null": 444,
-        "auc": 0.596017,
+        "auc": 0.403983,
         "corr_with_alpha0": -0.0091
       }
     },
     "cumulative_volume_delta_signal": {
+      "train_sign": 1,
       "train": {
         "n": 510,
         "non_null": 510,
@@ -38,23 +40,24 @@
       "validation": {
         "n": 534,
         "non_null": 534,
-        "auc": 0.501099,
+        "auc": 0.498901,
         "corr_with_alpha0": 0.0085
       },
       "oos": {
         "n": 525,
         "non_null": 525,
-        "auc": 0.523651,
+        "auc": 0.476349,
         "corr_with_alpha0": 0.0136
       },
       "holdout": {
         "n": 444,
         "non_null": 444,
-        "auc": 0.508736,
+        "auc": 0.491264,
         "corr_with_alpha0": 0.052
       }
     },
     "kyle_lambda_risk_filter": {
+      "train_sign": -1,
       "train": {
         "n": 510,
         "non_null": 510,
@@ -76,11 +79,12 @@
       "holdout": {
         "n": 444,
         "non_null": 444,
-        "auc": 0.505563,
+        "auc": 0.494437,
         "corr_with_alpha0": -0.0497
       }
     },
     "markowitz_mean_variance_sizing": {
+      "train_sign": 1,
       "train": {
         "n": 340,
         "non_null": 340,
@@ -107,6 +111,7 @@
       }
     },
     "paper_risk_of_ruin_risk_filter": {
+      "train_sign": 1,
       "train": {
         "n": 0,
         "non_null": 0,
@@ -133,6 +138,7 @@
       }
     },
     "rolling_volume_profile_poc_signal": {
+      "train_sign": 1,
       "train": {
         "n": 510,
         "non_null": 510,
@@ -142,7 +148,7 @@
       "validation": {
         "n": 534,
         "non_null": 534,
-        "auc": 0.517341,
+        "auc": 0.482659,
         "corr_with_alpha0": -0.0353
       },
       "oos": {
@@ -159,6 +165,7 @@
       }
     },
     "trade_count_imbalance_signal": {
+      "train_sign": 1,
       "train": {
         "n": 510,
         "non_null": 510,
@@ -174,7 +181,7 @@
       "oos": {
         "n": 525,
         "non_null": 525,
-        "auc": 0.574859,
+        "auc": 0.425141,
         "corr_with_alpha0": -0.0262
       },
       "holdout": {
@@ -185,6 +192,7 @@
       }
     },
     "vpin_risk_filter": {
+      "train_sign": -1,
       "train": {
         "n": 510,
         "non_null": 510,
@@ -194,13 +202,13 @@
       "validation": {
         "n": 534,
         "non_null": 534,
-        "auc": 0.528189,
+        "auc": 0.471811,
         "corr_with_alpha0": 0.0341
       },
       "oos": {
         "n": 525,
         "non_null": 525,
-        "auc": 0.507622,
+        "auc": 0.492378,
         "corr_with_alpha0": 0.0302
       },
       "holdout": {

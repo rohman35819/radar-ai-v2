@@ -28,10 +28,13 @@ for(const s of ['train','validation','oos','holdout']){
 }
 for(const id of ids){
  const rec={};
+ // Orientation is fixed on TRAIN only; validation/OOS/holdout are never used to choose sign.
+ const tr=joined.filter(r=>split(r.day)==='train'&&r.values[id]!==null);
+ const sign=pearson(tr.map(r=>r.values[id]),tr.map(r=>r.target_up?1:0))>=0?1:-1;
+ rec.train_sign=sign;
  for(const s of ['train','validation','oos','holdout']){
   const rs=joined.filter(r=>split(r.day)===s&&r.values[id]!==null);
   const ys=rs.map(r=>r.target_up?1:0),vs=rs.map(r=>r.values[id]);
-  const sign=pearson(vs,ys)>=0?1:-1;
   rec[s]={n:rs.length,non_null:rs.length,auc:auc(ys,vs.map(v=>sign*v)),corr_with_alpha0:pearson(vs,rs.map(r=>r.base.alpha0))};
  }
  out.formulas[id]=rec;
