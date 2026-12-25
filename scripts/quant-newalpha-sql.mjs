@@ -5,7 +5,7 @@ const e=JSON.parse(fs.readFileSync(path.join(ROOT,'docs/quant/quant-newalpha-evi
 const stamp=(e.generated_at||'2026-12-25T00:00:00.000Z').slice(0,10);
 const scope={kind:'new_alpha_source_research',protocol_sha:e.protocol_sha,
  verdict:e.final_decision||'NO-GO',mechanical_verdict:e.verdict,
- review_verdicts:{division04:'REJECT',division05:'REJECT'},
+ review_verdicts:{division04:'REJECT_then_PASS_WITH_FINDINGS',division05:'REJECT_then_PASS'},
  production_promotion:false,paper_trading:'BLOCKED',
  coverage:e.coverage,selected:e.frozen_selection.selected,combined_keys:e.frozen_selection.candidates.full.keys,
  cost:'Rp0'};
