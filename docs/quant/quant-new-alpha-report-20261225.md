@@ -74,7 +74,7 @@ Produced after the two independent review verdicts, with **no feature, horizon, 
 
 ## 7. Provenance, persistence and independent review
 - Evidence: `docs/quant/quant-newalpha-evidence-20261225.json`, `docs/quant/quant-newalpha-frozen-selection-20261225.json`, `docs/quant/quant-newalpha-s4-evidence-20261225.json`, `docs/quant/alpha-source-inventory-20261225.json`, scripts `quant-newalpha-*.mjs`.
-- Idempotent persistence: Supabase `nexus.quant_research_evaluations`, provenance `quant-newalpha:%`, `ON CONFLICT DO NOTHING`, via push-triggered `.github/workflows/quant-newalpha-persist.yml` on `deploy/quant-newalpha-20261225`.
+- Idempotent persistence: Supabase `nexus.quant_research_evaluations`, provenance `quant-newalpha:2026-12-25`, `ON CONFLICT DO NOTHING`, via push-triggered `.github/workflows/quant-newalpha-persist.yml` on `deploy/quant-newalpha-20261225`. Verified runs `51779617598` (head `e324ac2d`, `final_decision=NO-GO`, `SQL_OK`, total 73 / newalpha 1) and idempotence re-run `51779733910` (head `13a4ce70`, total 73 / newalpha 1, 0 new rows). PR #500 merged to develop `bb148290` with exact-head CI SUCCESS (`51779402666`, `51779402681`).
 - Independent Divisi 04 & Divisi 05 review provenance: see §8 below.
 - NEXT: if BOS authorizes a follow-up, pre-register a **single-source S1 (`B0+S1`) / real-book S3** confirmation with delisted-aware symbols, volatility/regime conditioning and a properly independent risk filter before any production consideration. Paper Trading remains **BLOCKED** until genuine `SIGNAL_READY`/`ACCEPTED` and production virtual-position E2E exist.
 
