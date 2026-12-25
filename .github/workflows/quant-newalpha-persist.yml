@@ -1,0 +1,34 @@
+name: Persist new alpha source research (idempotent)
+on:
+  push:
+    branches: ['deploy/quant-newalpha-20261225']
+permissions:
+  contents: read
+concurrency:
+  group: quant-newalpha-persist
+  cancel-in-progress: false
+jobs:
+  persist:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production-activation
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Verify evidence
+        run: |
+          node -e "const fs=require('node:fs');const e=JSON.parse(fs.readFileSync('docs/quant/quant-newalpha-evidence-20261225.json','utf8'));if(e.protocol_sha!=='9b3098c10774ad50d943bb68afe8aa9c2d0cd6e6')throw Error('protocol mismatch');if(e.coverage.checks.alignment_fail||e.coverage.checks.no_leak_fail)throw Error('label/leak violation');if(!e.frozen_selection.frozen_at)throw Error('no frozen selection');console.log('verdict='+e.verdict);"
+      - name: Generate SQL
+        run: node scripts/quant-newalpha-sql.mjs
+      - name: Apply to Supabase
+        run: |
+          set -euo pipefail
+          npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table \
+            --file docs/quant/quant-newalpha-persist.sql
+          npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table \
+            "select count(*) total, count(*) filter (where provenance_ref like 'quant-newalpha:%') newalpha from nexus.quant_research_evaluations"
