@@ -5,7 +5,7 @@
 > Lead self-review and automated scans are not Divisi 01 sign-off.
 
 ### Exact artifact and change list for review
-- PR #491 exact head: **`0c27deecffff72d8baae33575da6137cbf363816`** (28 files, +2197/-5).
+- PR #491 exact head: **`9f4036f329057f744a2075a211ba80f4ee4f2846`** (29 files, +2309/-5).
 - Reviewer must inspect: `.github/workflows/test.yml`; `supabase/config.toml`; `supabase/functions/nexus-scheduled-worker/{index.ts,deno.json}`; `test/nexus-scheduled-worker.test.js`; `supabase/nexus-migrations/20261223_0025_nexus_task_cancellation.sql`; `20261225_0026_nexus_dependency_gate.sql`; `supabase/nexus-migrations/tests/20261223_stage0_healthcheck_proof.sql`, `20261223_stage0_restart_recovery.sql`, `20261223_0025_nexus_task_cancellation_smoke.sql`, `20261225_0026_nexus_dependency_gate_smoke.sql`; `scripts/nexus-stage0-proof.sh`; `db/tests/003_nexus_owner_scoped_platform_overview_fixture.sql`; `docs/division-06-*`.
 - Cited evidence: exact-head CI, `docs/division-06-source-parity-matrix.md`, `docs/division-06-additive-migrations-justification.md`.
 
@@ -28,6 +28,7 @@
 
 ### Reviewer availability verification (25 December 2026, re-checked)
 - `gh api repos/rohman35819/radar-ai-v2/collaborators` → only `rohman35819` (BOS/lead; not independent).
+- `gh api repos/rohman35819/radar-ai-v2/contributors` → only `rohman35819`; no separate contributor/reviewer candidate with repository history.
 - `gh api repos/rohman35819/radar-ai-v2/teams` → `403 Resource not accessible by personal access token`; no team identity verifiable.
 - Repository `CODEOWNERS`: absent.
 - Recent PR review history (#471, #473, #491, #380, #321): zero submitted reviews by a separate identity.
