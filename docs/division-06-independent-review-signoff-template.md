@@ -1,7 +1,7 @@
 # Divisi 06 — Independent Review Sign-Off Template (NOT FILLED / BLOCKED)
 
-> Exact commit under review: **`319c018a773adfecb2e0511ed0ba2147166f3799`**
-> (PR #491, 26 files, +2012/-5). Reviewer must be a genuinely separate
+> Exact commit under review: **`0c27deecffff72d8baae33575da6137cbf363816`**
+> (PR #491, 28 files, +2197/-5). Reviewer must be a genuinely separate
 > authorized identity/role; lead self-review and automated CI are **not**
 > independent review.
 
@@ -17,7 +17,7 @@
 | Field | Value |
 |---|---|
 | Reviewer role / identity | _NOT ASSIGNED (BLOCKED)_ |
-| Exact commit SHA reviewed | `319c018a773adfecb2e0511ed0ba2147166f3799` |
+| Exact commit SHA reviewed | `0c27deecffff72d8baae33575da6137cbf363816` |
 | Review timestamp UTC | _fill_ |
 | Threat model reviewed (`docs/division-06-issue243-div01-security-review-pack.md`) | _PASS / FINDING / NOT VERIFIABLE_ |
 | Permission boundaries & RPC least privilege | _fill_ |
@@ -34,7 +34,7 @@
 | Field | Value |
 |---|---|
 | Reviewer role / identity | _NOT ASSIGNED (BLOCKED)_ |
-| Exact commit SHA reviewed | `319c018a773adfecb2e0511ed0ba2147166f3799` |
+| Exact commit SHA reviewed | `0c27deecffff72d8baae33575da6137cbf363816` |
 | Review timestamp UTC | _fill_ |
 | Commands run / PostgreSQL version | _fill_ |
 | Criteria 1–15 (`docs/division-06-issue243-div05-independent-qa-pack.md`) | _per-criterion PASS/FAIL + evidence_ |

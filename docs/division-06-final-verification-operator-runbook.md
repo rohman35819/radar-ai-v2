@@ -43,18 +43,27 @@ Operator steps:
 2. Diff exported source against the canonical local files (`diff -u`); record only the verdict and diff summary, not secret-bearing bodies.
 3. Fill every row below with **VERIFIED / MISMATCH / NOT VERIFIABLE** plus timestamp UTC and evidence digest:
 
-| # | Check | Baseline / expected | Result | Evidence (digest, timestamp) |
-|---|---|---|---|---|
-| 1 | Read-only Management token created outside chat, scoped to `zhvznjcsxrtybqcpbryu` | Read-only, no write/service-role/Vault | _NOT VERIFIABLE_ | _fill_ |
-| 2 | `nexus-scheduled-worker` active version / `verify_jwt` / SHA-256 | v15 / `verify_jwt=false` custom token | _NOT VERIFIABLE_ | _fill_ |
-| 3 | `nexus-scheduled-worker` source vs canonical `76189bcd` | IDENTIK on POST-only, 64-hex token, `nexus_validate_worker_token`, fixed `worker_tick` 30s forward | _NOT VERIFIABLE_ | _fill_ |
-| 4 | `nexus-agent-runtime` active version / `verify_jwt` / SHA-256 | v30 / `verify_jwt=true` / documented `bcd2f385…` | _NOT VERIFIABLE_ | _fill_ |
-| 5 | `nexus-agent-runtime` + `_shared/neurales` vs `main` `472046ca` | IDENTIK (no added action handlers / no paid provider) | _NOT VERIFIABLE_ | _fill_ |
-| 6 | `nexus.runtime_controls` snapshot | stage unchanged, `kill_switch=false`, `max_concurrency=1`, `daily_budget_usd=0`, no drift | _NOT VERIFIABLE_ | _fill_ |
-| 7 | `cron.job` `nexus-edge-worker-tick` | `* * * * *`, `active=true`, Vault-backed (no plaintext token) | _NOT VERIFIABLE_ | _fill_ |
-| 8 | `nexus.tasks` queue snapshot + active leases | no orphan tasks, active leases `<=1` | _NOT VERIFIABLE_ | _fill_ |
-| 9 | `nexus.audit_events` chain + zero side effect from verification | append-only chain intact; before=after counts unchanged | _NOT VERIFIABLE_ | _fill_ |
-| 10 | Management token revoked | revoked in Dashboard, timestamp recorded | _NOT VERIFIABLE_ | _fill_ |
+Each row includes the exact read-only command/query, expected result, evidence
+artifact, `timestamp_utc`, `digest`, and verdict (**VERIFIED / MISMATCH /
+NOT VERIFIABLE**). Use `scripts/nexus-final-verification-operator-template.sh`
+to capture the output skeleton; the operator fills verdicts from observed output.
+
+| # | Check & read-only command/query | Expected result | Evidence artifact | Verdict | timestamp_utc | digest |
+|---|---|---|---|---|---|---|
+| 1 | Dashboard: Account Settings → Access Tokens → verify read-only scope only for `zhvznjcsxrtybqcpbryu` | Read-only, no write/service-role/Vault decrypt | Token name + scope summary (NO value) | _NOT VERIFIABLE_ | _fill_ | _N/A_ |
+| 2 | `curl -fsS -H "Authorization: Bearer $SUPABASE_MGMT_TOKEN" https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/functions/nexus-scheduled-worker` (or Dashboard → Edge Functions → Versions) | `v15`, `verify_jwt=false` custom token | Version metadata JSON + SHA-256 of exported source bundle | _NOT VERIFIABLE_ | _fill_ | _fill_ |
+| 3 | Export deployed `nexus-scheduled-worker` source (Dashboard Version History or Management API read endpoint), then `sha256sum <export>` and `diff -u supabase/functions/nexus-scheduled-worker/index.ts <export>` | IDENTIK on POST-only, 64-hex token, `nexus_validate_worker_token`, fixed `worker_tick` 30s forward | Diff summary + SHA-256 | _NOT VERIFIABLE_ | _fill_ | _fill_ |
+| 4 | `curl -fsS -H "Authorization: Bearer $SUPABASE_MGMT_TOKEN" https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/functions/nexus-agent-runtime` (or Dashboard → Edge Functions → Versions) | `v30`, `verify_jwt=true`, documented bundle `bcd2f385…` | Version metadata JSON + SHA-256 of exported source bundle | _NOT VERIFIABLE_ | _fill_ | _fill_ |
+| 5 | Export deployed `nexus-agent-runtime` + `_shared/neurales/index.mjs`, then `sha256sum` and `diff -u` against `main` `472046ca` files | IDENTIK; no added action handlers / no paid provider | Diff summary + SHA-256 | _NOT VERIFIABLE_ | _fill_ | _fill_ |
+| 6 | §3.1 `select * from nexus.runtime_controls where id = true;` | stage unchanged, `kill_switch=false`, `max_concurrency=1`, `daily_budget_usd=0`, no drift | SQL output + before/after row hash | _NOT VERIFIABLE_ | _fill_ | _fill_ |
+| 7 | §3.2 `select jobid, jobname, schedule, active, command from cron.job where jobname='nexus-edge-worker-tick';` | `* * * * *`, `active=true`, Vault-backed (no plaintext token) | SQL output (command redacted if needed) | _NOT VERIFIABLE_ | _fill_ | _fill_ |
+| 8 | §3.3 queue snapshot + §3.4 `select ... from nexus.tasks where status in ('claimed','running') and lease_expires_at > clock_timestamp();` | no orphan tasks, active leases `<=1` | SQL output + count | _NOT VERIFIABLE_ | _fill_ | _fill_ |
+| 9 | §3.5 `select created_at, action, outcome, entity_id, actor_id from nexus.audit_events where action in (...) order by created_at desc limit 50;` plus before/after `count(*)` on `nexus.tasks`/`nexus.audit_events` | append-only chain intact; before=after counts unchanged | SQL output + counts | _NOT VERIFIABLE_ | _fill_ | _fill_ |
+| 10 | Dashboard → Access Tokens → Revoke token; confirm revocation timestamp | Token revoked; no token value in chat/Git/PR/issue/log | Revocation timestamp + operator role | _NOT VERIFIABLE_ | _fill_ | _N/A_ |
+
+> If a Management API read endpoint does not expose source bodies for the
+> operator's token scope, use Supabase Dashboard → Edge Functions → Version
+> History → export/download source; do **not** guess endpoints or elevate scope.
 
 ## 3. Read-only SQL (run in Supabase SQL Editor or read-only `psql`)
 
