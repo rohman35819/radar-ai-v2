@@ -20,6 +20,17 @@ select jsonb_build_object(
    ) from nexus.tasks),
  'task_breakdown', (select jsonb_agg(jsonb_build_object('type',task_type,'status',status,'n',n) order by task_type,status)
    from (select task_type,status,count(*) n from nexus.tasks group by 1,2) t),
+ 'ict_scan_results', (select jsonb_build_object('total',count(*),
+   'signal_ready',count(*) filter(where status='SIGNAL_READY'),
+   'by_timeframe',(select jsonb_agg(jsonb_build_object('timeframe',timeframe,'n',n,'signal_ready',sr) order by timeframe)
+     from (select timeframe,count(*) n,count(*) filter(where status='SIGNAL_READY') sr
+      from nexus.quant_ict_scan_results group by 1) x)) from nexus.quant_ict_scan_results),
+ 'paper_mvp', (select jsonb_build_object('accounts',(select count(*) from nexus.paper_mvp_accounts),
+   'plans',(select count(*) from nexus.paper_mvp_plans),
+   'fills',(select count(*) from nexus.paper_mvp_fills),
+   'exit_events',(select count(*) from nexus.paper_mvp_exit_events),
+   'marks',(select count(*) from nexus.paper_mvp_marks))),
+ 'evaluations', (select count(*) from nexus.evaluations),
  'audit_events', (select count(*) from nexus.audit_events),
  'memory_records', (select count(*) from nexus.memory_records),
  'worker_tokens', (select count(*) from nexus.worker_tokens),
