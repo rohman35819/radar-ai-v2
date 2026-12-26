@@ -1,0 +1,36 @@
+# Pre-registration — Derivatives Positioning & Funding Alpha (DPFA-1) — 26 December 2026
+
+**Status: PRE-REGISTERED BEFORE DATA ACQUISITION OR EXPERIMENT EXECUTION.** Offline research only, Rp0. Production confidence ≥0,65, risk ≥0,60, active strategy, risk parameters, Kill Switch, Autonomy Stage, RLS, permissions, `paper_trade=false`, `execute_trade=false`, `withdraw=false`, worker and safety flags unchanged. No Hostless deploy, migration, live/Testnet order, withdrawal or private-account access. Divisi 04 lead; independent Divisi 04 + Divisi 05 review required (self-review excluded).
+
+## 1. Audit of prior sources and experiments (requirement 1)
+- Registry inventory (`docs/quant/alpha-source-inventory-20261225.json`): 200 formulas; 58 alpha-eligible use only futures `candles_ohlcv` (35) and `peer_candles` (1). 5 derivatives formulas (`funding_rate_raw_signal`, `funding_rate_zscore_signal`, `open_interest_delta_signal`, `oi_volume_ratio_signal`, `long_short_account_ratio_signal`) existed but were **never supplied historical data** and returned null in PR #494–#497 and #500.
+- Prior offline experiments on klines/order-book/synthetic depth: Calibration v2 (PR #483), forward gate RCA (#485), H1+H4 (#487), H1b (#489), H2+H3 (#492), cross-experiment audit (#494), structural alpha ablation (#495/#496), directional horizon & label diagnosis (#497/#498), new alpha source research (#500/#501: spot–perp basis S1, spot signed taker flow S2a, spot aggTrades S2b, real bookDepth S3, declared `trades_aggTrade` S4 → **NO-GO**, t=0.321). W1 drill (#499) explicitly labelled `TECHNICAL_DRILL_FIXTURE`, not a real signal.
+- Previously recorded `NOT_AVAILABLE_HISTORICAL` for funding/OI/long-short because only `/futures/data` REST endpoints and the Hostless proxy allowlist were checked. **New discovery:** official `data.binance.vision` S3 archive (公开, free, checksum-published) contains `data/futures/um/monthly/fundingRate/`, `data/futures/um/daily/metrics/` (5-min OI, toptrader long/short, account long/short, taker long/short volume ratio), `monthly/premiumIndexKlines/` and `monthly/markPriceKlines/` for 2020–2026. This is a genuinely untested information class, not a renamed repetition of kline/order-book features.
+
+## 2. Hypothesis and new information sources (requirements 2–3)
+Derivatives positioning and carry contain information not spanned by spot/futures OHLCV, signed taker volume or 105 daily book snapshots: funding rate reflects leveraged long/short demand (carry/crowding), open interest change distinguishes new-position initiation from short covering, top-trader vs account long/short ratios capture positioning asymmetry, and taker long/short volume ratio captures aggressive directional flow.
+
+Fixed sources (BTCUSDT, ETHUSDT, SOLUSDT, 2024-01..2026-11, official published `.CHECKSUM` verified):
+- **D1 fundingRate (monthly, 8h):** `funding_z` (z-score of last funding rate over trailing 21 intervals), `funding_chg` (3-interval change, z-scored).
+- **D2 metrics (daily, 5-min):** `oi_delta_z` (24h log change of `sum_open_interest`), `oi_value_chg_z` (24h log change of `sum_open_interest_value`), `toptrader_ls_z` (`sum_toptrader_long_short_ratio`), `acct_ls_z` (`count_long_short_ratio`), `taker_ls_z` (`sum_taker_long_short_vol_ratio`), `smart_retail_div_z` (toptrader minus account ratio, z-scored). All values use the last observation with `create_time <= decision closeTime`, strictly past-only.
+- **D3 premiumIndexKlines (monthly 1h):** `premium_z` (z-score of premium-index close over trailing 140 closed bars).
+- **D4 declared registry formulas (5):** supply real historical `derivatives.fundingRates / openInterest / longShortRatios` to the 5 previously data-starved SIGNAL formulas and report their standalone validation/OOS AUC.
+
+All features normalized with trailing 140 closed-bar strictly-past z-scores (or trailing 21 funding intervals / 140 1h bars as declared). No future bar, no same-bar target, no imputation of unavailable data.
+
+## 3. Experimental protocol (requirements 4–10)
+- **Baseline B0:** 58 alpha-eligible formula composite `A0` from PR #495/#497 (futures OHLCV/peer only), evaluated with `now = closeTime(last closed H1 bar of UTC day)`, 140 past-only closed warmup bars.
+- **Decision & targets:** entry `open(i+1)`, target `close(i+H)`; primary **H12** (production), robustness **H6 and H24** (declared a priori, never OOS-selected). Costs: pre-registered fee+slippage `0.0006` round-trip + funding `0.0001/3 × H`; also report production-paper parity `0.0010` + `0.0004`.
+- **Splits:** train 2024 · validation 2025 H1 · **OOS 2025 H2–2026 H1 (single final pass after freeze)** · holdout 2026 H2. Same splits as #497/#500 for direct comparability.
+- **Independent risk (requirement 4):** past-only `r_vol`, `r_dd`, `r_volshock` (no alpha features), train-fitted logistic on **adverse-tail label `raw12 < 0`** (not directional label), `riskStrength = 1 − P(adverse)`, gate ≥0,60. Real spread/liquidity audited from official `monthly/bookTicker` and `daily/bookDepth` archives.
+- **Two-phase freeze:** select ≤3 non-redundant features (|ρ| with A0 < 0.90, VIF < 10, validation AUC ≥ 0.52) on **train+validation only**, fit logistic weights + reliability calibration on TRAIN only, write frozen selection file with timestamp, then evaluate OOS once. OOS never used for selection, tuning or threshold change.
+- **Incremental value & robustness:** Δ validation AUC / balanced accuracy vs B0 and vs calibrated `alpha0_only` reference; pairwise-complete correlation & VIF against A0 and against prior S1/S2 features where available; drop-one ablation; fold/symbol/regime stability; OOS t-stat, outlier-excluded mean, win rate, profit factor, max drawdown; H6/H12/H24 and low/mid/high-vol robustness; leakage checks (`alignment_fail=0`, `no_leak_fail=0`, `book_time <= closeTime`); survivorship note (BTC/ETH/SOL only).
+
+## 4. Decision classification (requirement 7)
+- **ALPHA DISCOVERED:** validation improves over B0 and calibrated `alpha0_only`, OOS ≥10 gate-passing trades, expectancy > 0 at both pre-registered and paper-parity costs, t-stat ≥2, positive mean excluding largest single trade, independent risk OOS AUC ≥0.55, non-redundant stable features.
+- **PRODUCTION ELIGIBLE:** ALPHA DISCOVERED **plus** independent Divisi 04 + Divisi 05 PASS, production-data forward confirmation, and explicit BOS approval. Never implied by research results alone.
+- **EXPERIMENT INCONCLUSIVE:** limited or conflicting evidence (e.g. OOS positive but statistically weak or data-coverage limited).
+- **NO-GO:** no incremental predictive value or failed robustness/gates.
+
+## 5. Provenance, persistence and safety (requirements 6, 8)
+Checksums verified against vendor-published `.CHECKSUM`; atomic per-(symbol,month/day) checkpoints. Evidence: `docs/quant/quant-derivatives-alpha-evidence-20261226.json`, `docs/quant/quant-derivatives-alpha-report-20261226.md`; idempotent persistence to Supabase `nexus.quant_research_evaluations` provenance `quant-derivatives:%` via `ON CONFLICT DO NOTHING` and push-triggered workflow. Independent review provenance from separate Divisi 04 and Divisi 05 sessions recorded. Abort on checksum mismatch, leakage, OOS peeking, threshold/control change, or any order/withdrawal path.

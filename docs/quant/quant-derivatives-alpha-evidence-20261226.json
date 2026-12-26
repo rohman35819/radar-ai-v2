@@ -1,0 +1,3970 @@
+{
+  "generated_at": "2026-12-26T02:17:10.243Z",
+  "protocol_sha": "aa5697ae96db7b9271b112d1ba12184856b36f55",
+  "frozen_selection": {
+    "protocol_sha": "aa5697ae96db7b9271b112d1ba12184856b36f55",
+    "frozen_at": "2026-12-26T02:17:07.717Z",
+    "parts": 105,
+    "checks": {
+      "alignment_ok": 3075,
+      "alignment_fail": 0,
+      "no_leak_ok": 3075,
+      "no_leak_fail": 0,
+      "deriv_future_fail": 0
+    },
+    "rows": 3075,
+    "baseline_validation_auc": 0.470501,
+    "baseline_validation_balanced": 0.466,
+    "corr_with_alpha0": {
+      "funding_z": -0.0178,
+      "funding_chg": 0.0253,
+      "oi_delta_z": 0.1707,
+      "oi_value_chg_z": 0.5695,
+      "toptrader_ls_z": -0.1357,
+      "acct_ls_z": -0.4992,
+      "taker_ls_z": -0.0031,
+      "smart_retail_div_z": 0.4528,
+      "premium_z": 0.1588
+    },
+    "pairwise_corr": {
+      "funding_z": {
+        "funding_z": 1,
+        "funding_chg": 0.5941,
+        "oi_delta_z": 0.0957,
+        "oi_value_chg_z": 0.0727,
+        "toptrader_ls_z": 0.3079,
+        "acct_ls_z": -0.0479,
+        "taker_ls_z": -0.003,
+        "smart_retail_div_z": 0.1364,
+        "premium_z": 0.2109,
+        "alpha0": -0.0178,
+        "r_vol": -0.0783,
+        "r_dd": -0.1943,
+        "r_volshock": -0.0267
+      },
+      "funding_chg": {
+        "funding_z": 0.5941,
+        "funding_chg": 1,
+        "oi_delta_z": 0.0762,
+        "oi_value_chg_z": 0.078,
+        "toptrader_ls_z": 0.0829,
+        "acct_ls_z": -0.0757,
+        "taker_ls_z": -0.0203,
+        "smart_retail_div_z": 0.093,
+        "premium_z": 0.0901,
+        "alpha0": 0.0253,
+        "r_vol": 0.0063,
+        "r_dd": -0.0297,
+        "r_volshock": -0.0177
+      },
+      "oi_delta_z": {
+        "funding_z": 0.0957,
+        "funding_chg": 0.0762,
+        "oi_delta_z": 1,
+        "oi_value_chg_z": 0.7664,
+        "toptrader_ls_z": -0.0938,
+        "acct_ls_z": -0.1502,
+        "taker_ls_z": -0.0048,
+        "smart_retail_div_z": 0.1186,
+        "premium_z": 0.1742,
+        "alpha0": 0.1707,
+        "r_vol": 0.0089,
+        "r_dd": -0.0377,
+        "r_volshock": 0.0254
+      },
+      "oi_value_chg_z": {
+        "funding_z": 0.0727,
+        "funding_chg": 0.078,
+        "oi_delta_z": 0.7664,
+        "oi_value_chg_z": 1,
+        "toptrader_ls_z": -0.1265,
+        "acct_ls_z": -0.4223,
+        "taker_ls_z": 0.0156,
+        "smart_retail_div_z": 0.3786,
+        "premium_z": 0.2394,
+        "alpha0": 0.5695,
+        "r_vol": 0.0326,
+        "r_dd": -0.0375,
+        "r_volshock": 0.0055
+      },
+      "toptrader_ls_z": {
+        "funding_z": 0.3079,
+        "funding_chg": 0.0829,
+        "oi_delta_z": -0.0938,
+        "oi_value_chg_z": -0.1265,
+        "toptrader_ls_z": 1,
+        "acct_ls_z": 0.1467,
+        "taker_ls_z": 0.0212,
+        "smart_retail_div_z": 0.1417,
+        "premium_z": 0.1481,
+        "alpha0": -0.1357,
+        "r_vol": -0.058,
+        "r_dd": -0.1809,
+        "r_volshock": -0.0375
+      },
+      "acct_ls_z": {
+        "funding_z": -0.0479,
+        "funding_chg": -0.0757,
+        "oi_delta_z": -0.1502,
+        "oi_value_chg_z": -0.4223,
+        "toptrader_ls_z": 0.1467,
+        "acct_ls_z": 1,
+        "taker_ls_z": -0.0556,
+        "smart_retail_div_z": -0.9277,
+        "premium_z": -0.1834,
+        "alpha0": -0.4992,
+        "r_vol": -0.0474,
+        "r_dd": 0.1385,
+        "r_volshock": -0.0121
+      },
+      "taker_ls_z": {
+        "funding_z": -0.003,
+        "funding_chg": -0.0203,
+        "oi_delta_z": -0.0048,
+        "oi_value_chg_z": 0.0156,
+        "toptrader_ls_z": 0.0212,
+        "acct_ls_z": -0.0556,
+        "taker_ls_z": 1,
+        "smart_retail_div_z": 0.0553,
+        "premium_z": 0.0037,
+        "alpha0": -0.0031,
+        "r_vol": -0.006,
+        "r_dd": -0.0081,
+        "r_volshock": 0.028
+      },
+      "smart_retail_div_z": {
+        "funding_z": 0.1364,
+        "funding_chg": 0.093,
+        "oi_delta_z": 0.1186,
+        "oi_value_chg_z": 0.3786,
+        "toptrader_ls_z": 0.1417,
+        "acct_ls_z": -0.9277,
+        "taker_ls_z": 0.0553,
+        "smart_retail_div_z": 1,
+        "premium_z": 0.2237,
+        "alpha0": 0.4528,
+        "r_vol": 0.039,
+        "r_dd": -0.1935,
+        "r_volshock": -0.0016
+      },
+      "premium_z": {
+        "funding_z": 0.2109,
+        "funding_chg": 0.0901,
+        "oi_delta_z": 0.1742,
+        "oi_value_chg_z": 0.2394,
+        "toptrader_ls_z": 0.1481,
+        "acct_ls_z": -0.1834,
+        "taker_ls_z": 0.0037,
+        "smart_retail_div_z": 0.2237,
+        "premium_z": 1,
+        "alpha0": 0.1588,
+        "r_vol": -0.0464,
+        "r_dd": -0.1509,
+        "r_volshock": 0.0312
+      },
+      "alpha0": {
+        "funding_z": -0.0178,
+        "funding_chg": 0.0253,
+        "oi_delta_z": 0.1707,
+        "oi_value_chg_z": 0.5695,
+        "toptrader_ls_z": -0.1357,
+        "acct_ls_z": -0.4992,
+        "taker_ls_z": -0.0031,
+        "smart_retail_div_z": 0.4528,
+        "premium_z": 0.1588,
+        "alpha0": 1,
+        "r_vol": 0.0313,
+        "r_dd": -0.0218,
+        "r_volshock": 0.0053
+      },
+      "r_vol": {
+        "funding_z": -0.0783,
+        "funding_chg": 0.0063,
+        "oi_delta_z": 0.0089,
+        "oi_value_chg_z": 0.0326,
+        "toptrader_ls_z": -0.058,
+        "acct_ls_z": -0.0474,
+        "taker_ls_z": -0.006,
+        "smart_retail_div_z": 0.039,
+        "premium_z": -0.0464,
+        "alpha0": 0.0313,
+        "r_vol": 1,
+        "r_dd": 0.7383,
+        "r_volshock": -0.0538
+      },
+      "r_dd": {
+        "funding_z": -0.1943,
+        "funding_chg": -0.0297,
+        "oi_delta_z": -0.0377,
+        "oi_value_chg_z": -0.0375,
+        "toptrader_ls_z": -0.1809,
+        "acct_ls_z": 0.1385,
+        "taker_ls_z": -0.0081,
+        "smart_retail_div_z": -0.1935,
+        "premium_z": -0.1509,
+        "alpha0": -0.0218,
+        "r_vol": 0.7383,
+        "r_dd": 1,
+        "r_volshock": -0.0249
+      },
+      "r_volshock": {
+        "funding_z": -0.0267,
+        "funding_chg": -0.0177,
+        "oi_delta_z": 0.0254,
+        "oi_value_chg_z": 0.0055,
+        "toptrader_ls_z": -0.0375,
+        "acct_ls_z": -0.0121,
+        "taker_ls_z": 0.028,
+        "smart_retail_div_z": -0.0016,
+        "premium_z": 0.0312,
+        "alpha0": 0.0053,
+        "r_vol": -0.0538,
+        "r_dd": -0.0249,
+        "r_volshock": 1
+      }
+    },
+    "vif": {
+      "funding_z": {
+        "max_pairwise_r": 0.5941,
+        "vif": 1.545
+      },
+      "funding_chg": {
+        "max_pairwise_r": 0.5941,
+        "vif": 1.545
+      },
+      "oi_delta_z": {
+        "max_pairwise_r": 0.7664,
+        "vif": 2.423
+      },
+      "oi_value_chg_z": {
+        "max_pairwise_r": 0.7664,
+        "vif": 2.423
+      },
+      "toptrader_ls_z": {
+        "max_pairwise_r": 0.3079,
+        "vif": 1.105
+      },
+      "acct_ls_z": {
+        "max_pairwise_r": 0.9277,
+        "vif": 7.175
+      },
+      "taker_ls_z": {
+        "max_pairwise_r": 0.0556,
+        "vif": 1.003
+      },
+      "smart_retail_div_z": {
+        "max_pairwise_r": 0.9277,
+        "vif": 7.175
+      },
+      "premium_z": {
+        "max_pairwise_r": 0.2394,
+        "vif": 1.061
+      },
+      "alpha0": {
+        "max_pairwise_r": 0.5695,
+        "vif": 1.48
+      },
+      "r_vol": {
+        "max_pairwise_r": 0.7383,
+        "vif": 2.198
+      },
+      "r_dd": {
+        "max_pairwise_r": 0.7383,
+        "vif": 2.198
+      },
+      "r_volshock": {
+        "max_pairwise_r": 0.0538,
+        "vif": 1.003
+      }
+    },
+    "feature_rank": {
+      "D1": [
+        {
+          "feature": "funding_z",
+          "train_sign": -1,
+          "validation_auc": 0.522197,
+          "train_coverage": 0.9971,
+          "corr_with_alpha0": -0.0178,
+          "vif": 1.545
+        },
+        {
+          "feature": "funding_chg",
+          "train_sign": -1,
+          "validation_auc": 0.518586,
+          "train_coverage": 0.9943,
+          "corr_with_alpha0": 0.0253,
+          "vif": 1.545
+        }
+      ],
+      "D2": [
+        {
+          "feature": "smart_retail_div_z",
+          "train_sign": -1,
+          "validation_auc": 0.530807,
+          "train_coverage": 1,
+          "corr_with_alpha0": 0.4528,
+          "vif": 7.175
+        },
+        {
+          "feature": "acct_ls_z",
+          "train_sign": 1,
+          "validation_auc": 0.528046,
+          "train_coverage": 1,
+          "corr_with_alpha0": -0.4992,
+          "vif": 7.175
+        },
+        {
+          "feature": "oi_value_chg_z",
+          "train_sign": -1,
+          "validation_auc": 0.525605,
+          "train_coverage": 0.9675,
+          "corr_with_alpha0": 0.5695,
+          "vif": 2.423
+        },
+        {
+          "feature": "toptrader_ls_z",
+          "train_sign": -1,
+          "validation_auc": 0.502674,
+          "train_coverage": 1,
+          "corr_with_alpha0": -0.1357,
+          "vif": 1.105
+        },
+        {
+          "feature": "oi_delta_z",
+          "train_sign": -1,
+          "validation_auc": 0.492734,
+          "train_coverage": 0.9675,
+          "corr_with_alpha0": 0.1707,
+          "vif": 2.423
+        },
+        {
+          "feature": "taker_ls_z",
+          "train_sign": -1,
+          "validation_auc": 0.484771,
+          "train_coverage": 1,
+          "corr_with_alpha0": -0.0031,
+          "vif": 1.003
+        }
+      ],
+      "D3": [
+        {
+          "feature": "premium_z",
+          "train_sign": -1,
+          "validation_auc": 0.502005,
+          "train_coverage": 1,
+          "corr_with_alpha0": 0.1588,
+          "vif": 1.061
+        }
+      ]
+    },
+    "risk": {
+      "keys": [
+        "r_vol",
+        "r_dd",
+        "r_volshock"
+      ],
+      "weights": [
+        -0.0049,
+        -0.161991,
+        0.136065
+      ],
+      "intercept": -0.29965,
+      "stats": {
+        "r_vol": {
+          "mu": 0.664410343839541,
+          "sd": 0.2684779498299663,
+          "n": 1047
+        },
+        "r_dd": {
+          "mu": 0.08440039255014302,
+          "sd": 0.05214298841160248,
+          "n": 1047
+        },
+        "r_volshock": {
+          "mu": -0.02635493218720152,
+          "sd": 1.1231467758186713,
+          "n": 1047
+        }
+      }
+    },
+    "selected": [
+      {
+        "feature": "funding_z",
+        "group": "D1",
+        "validation_auc": 0.522197
+      },
+      {
+        "feature": "smart_retail_div_z",
+        "group": "D2",
+        "validation_auc": 0.530807
+      },
+      {
+        "feature": "acct_ls_z",
+        "group": "D2",
+        "validation_auc": 0.528046
+      }
+    ],
+    "candidates": {
+      "full": {
+        "keys": [
+          "alpha0",
+          "funding_z",
+          "smart_retail_div_z",
+          "acct_ls_z"
+        ],
+        "weights": [
+          -0.089888,
+          -0.080511,
+          -0.045005,
+          0.015047
+        ],
+        "intercept": 0.297701,
+        "stats": {
+          "alpha0": {
+            "mu": 0.034710800162368716,
+            "sd": 0.27831196160173416,
+            "n": 1047
+          },
+          "funding_z": {
+            "mu": -0.011365239728139,
+            "sd": 1.092484632901188,
+            "n": 1044
+          },
+          "smart_retail_div_z": {
+            "mu": 0.06885666466075781,
+            "sd": 1.2931041818604025,
+            "n": 1047
+          },
+          "acct_ls_z": {
+            "mu": 0.0038763727281523144,
+            "sd": 1.3143191616221637,
+            "n": 1047
+          }
+        }
+      }
+    },
+    "references": {
+      "alpha0_only": {
+        "keys": [
+          "alpha0"
+        ],
+        "weights": [
+          -0.112042
+        ],
+        "intercept": 0.296995,
+        "stats": {
+          "alpha0": {
+            "mu": 0.034710800162368716,
+            "sd": 0.27831196160173416,
+            "n": 1047
+          }
+        }
+      },
+      "B0_D1": {
+        "keys": [
+          "alpha0",
+          "funding_z",
+          "funding_chg"
+        ],
+        "weights": [
+          -0.118615,
+          -0.087495,
+          0.006572
+        ],
+        "intercept": 0.297458,
+        "stats": {
+          "alpha0": {
+            "mu": 0.034710800162368716,
+            "sd": 0.27831196160173416,
+            "n": 1047
+          },
+          "funding_z": {
+            "mu": -0.011365239728139,
+            "sd": 1.092484632901188,
+            "n": 1044
+          },
+          "funding_chg": {
+            "mu": 0.004064357462179962,
+            "sd": 1.579297180595698,
+            "n": 1041
+          }
+        }
+      },
+      "B0_D2": {
+        "keys": [
+          "alpha0",
+          "oi_delta_z",
+          "oi_value_chg_z",
+          "toptrader_ls_z",
+          "acct_ls_z",
+          "taker_ls_z",
+          "smart_retail_div_z"
+        ],
+        "weights": [
+          -0.078184,
+          -0.051639,
+          0.004032,
+          -0.025635,
+          0.014233,
+          0.002261,
+          -0.049397
+        ],
+        "intercept": 0.297413,
+        "stats": {
+          "alpha0": {
+            "mu": 0.034710800162368716,
+            "sd": 0.27831196160173416,
+            "n": 1047
+          },
+          "oi_delta_z": {
+            "mu": 0.03272133960825174,
+            "sd": 1.0495905096452849,
+            "n": 1013
+          },
+          "oi_value_chg_z": {
+            "mu": 0.05703809509394381,
+            "sd": 1.1108708682651853,
+            "n": 1013
+          },
+          "toptrader_ls_z": {
+            "mu": 0.20009890485633292,
+            "sd": 1.3637548809698412,
+            "n": 1047
+          },
+          "acct_ls_z": {
+            "mu": 0.0038763727281523144,
+            "sd": 1.3143191616221637,
+            "n": 1047
+          },
+          "taker_ls_z": {
+            "mu": 0.12210885525309656,
+            "sd": 1.145101948094181,
+            "n": 1047
+          },
+          "smart_retail_div_z": {
+            "mu": 0.06885666466075781,
+            "sd": 1.2931041818604025,
+            "n": 1047
+          }
+        }
+      },
+      "B0_D3": {
+        "keys": [
+          "alpha0",
+          "premium_z"
+        ],
+        "weights": [
+          -0.102179,
+          -0.088629
+        ],
+        "intercept": 0.297468,
+        "stats": {
+          "alpha0": {
+            "mu": 0.034710800162368716,
+            "sd": 0.27831196160173416,
+            "n": 1047
+          },
+          "premium_z": {
+            "mu": -0.10805255441130497,
+            "sd": 1.0830746539136111,
+            "n": 1047
+          }
+        }
+      }
+    },
+    "ablation_validation_delta_auc": {
+      "funding_z": 0.030487,
+      "smart_retail_div_z": 0.030138,
+      "acct_ls_z": 0.028438
+    },
+    "validation_metric": {
+      "n": 525,
+      "auc": 0.529702,
+      "baseline_auc": 0.470501,
+      "accuracy": 0.5238,
+      "baseline_accuracy": 0.4667,
+      "balanced_accuracy": 0.5066,
+      "gate_signals": 0,
+      "win_rate": null,
+      "net_pnl": 0,
+      "expectancy": null,
+      "t_stat": null,
+      "expectancy_excluding_max": null,
+      "max_single": null,
+      "profit_factor": null,
+      "max_drawdown": 0,
+      "long": 0,
+      "short": 0,
+      "by_symbol": {
+        "BTCUSDT": {
+          "n": 175,
+          "hit": 90,
+          "accuracy": 0.5143
+        },
+        "ETHUSDT": {
+          "n": 175,
+          "hit": 93,
+          "accuracy": 0.5314
+        },
+        "SOLUSDT": {
+          "n": 175,
+          "hit": 92,
+          "accuracy": 0.5257
+        }
+      },
+      "by_regime": {
+        "mid_vol": {
+          "n": 195,
+          "hit": 95,
+          "accuracy": 0.4872
+        },
+        "low_vol": {
+          "n": 59,
+          "hit": 31,
+          "accuracy": 0.5254
+        },
+        "high_vol": {
+          "n": 271,
+          "hit": 149,
+          "accuracy": 0.5498
+        }
+      },
+      "reject": {
+        "confidence": 156,
+        "risk": 0,
+        "both": 369
+      }
+    },
+    "validation_refs": {
+      "alpha0_only": {
+        "n": 525,
+        "auc": 0.529499,
+        "baseline_auc": 0.470501,
+        "accuracy": 0.5181,
+        "baseline_accuracy": 0.4667,
+        "balanced_accuracy": 0.5,
+        "gate_signals": 0,
+        "win_rate": null,
+        "net_pnl": 0,
+        "expectancy": null,
+        "t_stat": null,
+        "expectancy_excluding_max": null,
+        "max_single": null,
+        "profit_factor": null,
+        "max_drawdown": 0,
+        "long": 0,
+        "short": 0,
+        "by_symbol": {
+          "BTCUSDT": {
+            "n": 175,
+            "hit": 87,
+            "accuracy": 0.4971
+          },
+          "ETHUSDT": {
+            "n": 175,
+            "hit": 95,
+            "accuracy": 0.5429
+          },
+          "SOLUSDT": {
+            "n": 175,
+            "hit": 90,
+            "accuracy": 0.5143
+          }
+        },
+        "by_regime": {
+          "mid_vol": {
+            "n": 195,
+            "hit": 98,
+            "accuracy": 0.5026
+          },
+          "low_vol": {
+            "n": 59,
+            "hit": 28,
+            "accuracy": 0.4746
+          },
+          "high_vol": {
+            "n": 271,
+            "hit": 146,
+            "accuracy": 0.5387
+          }
+        },
+        "reject": {
+          "confidence": 156,
+          "risk": 0,
+          "both": 369
+        }
+      },
+      "B0_D1": {
+        "n": 525,
+        "auc": 0.532463,
+        "baseline_auc": 0.470501,
+        "accuracy": 0.5143,
+        "baseline_accuracy": 0.4667,
+        "balanced_accuracy": 0.4965,
+        "gate_signals": 0,
+        "win_rate": null,
+        "net_pnl": 0,
+        "expectancy": null,
+        "t_stat": null,
+        "expectancy_excluding_max": null,
+        "max_single": null,
+        "profit_factor": null,
+        "max_drawdown": 0,
+        "long": 0,
+        "short": 0,
+        "by_symbol": {
+          "BTCUSDT": {
+            "n": 175,
+            "hit": 88,
+            "accuracy": 0.5029
+          },
+          "ETHUSDT": {
+            "n": 175,
+            "hit": 93,
+            "accuracy": 0.5314
+          },
+          "SOLUSDT": {
+            "n": 175,
+            "hit": 89,
+            "accuracy": 0.5086
+          }
+        },
+        "by_regime": {
+          "mid_vol": {
+            "n": 195,
+            "hit": 95,
+            "accuracy": 0.4872
+          },
+          "low_vol": {
+            "n": 59,
+            "hit": 29,
+            "accuracy": 0.4915
+          },
+          "high_vol": {
+            "n": 271,
+            "hit": 146,
+            "accuracy": 0.5387
+          }
+        },
+        "reject": {
+          "confidence": 156,
+          "risk": 0,
+          "both": 369
+        }
+      },
+      "B0_D2": {
+        "n": 525,
+        "auc": 0.518876,
+        "baseline_auc": 0.470501,
+        "accuracy": 0.52,
+        "baseline_accuracy": 0.4667,
+        "balanced_accuracy": 0.5023,
+        "gate_signals": 0,
+        "win_rate": null,
+        "net_pnl": 0,
+        "expectancy": null,
+        "t_stat": null,
+        "expectancy_excluding_max": null,
+        "max_single": null,
+        "profit_factor": null,
+        "max_drawdown": 0,
+        "long": 0,
+        "short": 0,
+        "by_symbol": {
+          "BTCUSDT": {
+            "n": 175,
+            "hit": 88,
+            "accuracy": 0.5029
+          },
+          "ETHUSDT": {
+            "n": 175,
+            "hit": 96,
+            "accuracy": 0.5486
+          },
+          "SOLUSDT": {
+            "n": 175,
+            "hit": 89,
+            "accuracy": 0.5086
+          }
+        },
+        "by_regime": {
+          "mid_vol": {
+            "n": 195,
+            "hit": 98,
+            "accuracy": 0.5026
+          },
+          "low_vol": {
+            "n": 59,
+            "hit": 29,
+            "accuracy": 0.4915
+          },
+          "high_vol": {
+            "n": 271,
+            "hit": 146,
+            "accuracy": 0.5387
+          }
+        },
+        "reject": {
+          "confidence": 156,
+          "risk": 0,
+          "both": 369
+        }
+      },
+      "B0_D3": {
+        "n": 525,
+        "auc": 0.531519,
+        "baseline_auc": 0.470501,
+        "accuracy": 0.5181,
+        "baseline_accuracy": 0.4667,
+        "balanced_accuracy": 0.5008,
+        "gate_signals": 0,
+        "win_rate": null,
+        "net_pnl": 0,
+        "expectancy": null,
+        "t_stat": null,
+        "expectancy_excluding_max": null,
+        "max_single": null,
+        "profit_factor": null,
+        "max_drawdown": 0,
+        "long": 0,
+        "short": 0,
+        "by_symbol": {
+          "BTCUSDT": {
+            "n": 175,
+            "hit": 88,
+            "accuracy": 0.5029
+          },
+          "ETHUSDT": {
+            "n": 175,
+            "hit": 95,
+            "accuracy": 0.5429
+          },
+          "SOLUSDT": {
+            "n": 175,
+            "hit": 89,
+            "accuracy": 0.5086
+          }
+        },
+        "by_regime": {
+          "mid_vol": {
+            "n": 195,
+            "hit": 96,
+            "accuracy": 0.4923
+          },
+          "low_vol": {
+            "n": 59,
+            "hit": 29,
+            "accuracy": 0.4915
+          },
+          "high_vol": {
+            "n": 271,
+            "hit": 147,
+            "accuracy": 0.5424
+          }
+        },
+        "reject": {
+          "confidence": 156,
+          "risk": 0,
+          "both": 369
+        }
+      }
+    }
+  },
+  "coverage": {
+    "rows": 3075,
+    "parts": 105,
+    "checks": {
+      "alignment_ok": 3075,
+      "alignment_fail": 0,
+      "no_leak_ok": 3075,
+      "no_leak_fail": 0,
+      "deriv_future_fail": 0
+    },
+    "liquidity": {
+      "n": 105,
+      "coverage": 0.0341,
+      "source": "official daily bookDepth (±1% and ±5% cumulative notional); bookTicker monthly archive is 6.95 GB/month and not feasible at Rp0",
+      "spread_bps": "NOT_AVAILABLE_HISTORICALLY (production maxSpreadBps=10 not evaluable on historical daily bookDepth)",
+      "median_depth_1pct_usd": 123396114.34,
+      "median_depth_5pct_usd": 453290113.65,
+      "depth_1pct_ge_250k_rate": 1,
+      "depth_5pct_ge_250k_rate": 1,
+      "time_guard_violations": 0
+    },
+    "survivorship": "BTC/ETH/SOL survivors only; delisted-aware cohort not covered",
+    "cold_start": "engine Z-score history resets per monthly checkpoint; first decision of each month has alpha0=0 (105/3075 = 3.4%), affecting baseline and candidates equally",
+    "null_handling": "null feature values in references are train-mean substituted (<=0.3% of frozen-model rows); selected features coverage 99.7-100%",
+    "vif_definition": "pairwise proxy 1/(1-max|r|^2), not multivariate VIF",
+    "sources": "official data.binance.vision USD-M fundingRate (105), daily metrics (3195), premiumIndexKlines (105), 1h klines (105); 3510/3510 vendor .CHECKSUM verified; monthly bookTicker excluded (12 attempts failed bounded 64 MB CSV extraction; sizes 24-37 MB in 2024-04 up to 6.95 GB in 2024-01); liquidity from official daily bookDepth (105)"
+  },
+  "metrics": {
+    "6": {
+      "train": {
+        "preregistered": {
+          "n": 1047,
+          "auc": 0.533113,
+          "baseline_auc": 0.455403,
+          "accuracy": 0.5501,
+          "baseline_accuracy": 0.4479,
+          "balanced_accuracy": 0.51,
+          "gate_signals": 1,
+          "win_rate": 1,
+          "net_pnl": 0.01518373,
+          "expectancy": 0.01518373,
+          "t_stat": null,
+          "expectancy_excluding_max": 0,
+          "max_single": 0.01518373,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 1,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 349,
+              "hit": 184,
+              "accuracy": 0.5272
+            },
+            "ETHUSDT": {
+              "n": 349,
+              "hit": 193,
+              "accuracy": 0.553
+            },
+            "SOLUSDT": {
+              "n": 349,
+              "hit": 199,
+              "accuracy": 0.5702
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 528,
+              "hit": 277,
+              "accuracy": 0.5246
+            },
+            "high_vol": {
+              "n": 469,
+              "hit": 273,
+              "accuracy": 0.5821
+            },
+            "low_vol": {
+              "n": 50,
+              "hit": 26,
+              "accuracy": 0.52
+            }
+          },
+          "reject": {
+            "confidence": 277,
+            "risk": 0,
+            "both": 769
+          }
+        },
+        "paper_parity": {
+          "n": 1047,
+          "auc": 0.533113,
+          "baseline_auc": 0.455403,
+          "accuracy": 0.5501,
+          "baseline_accuracy": 0.4479,
+          "balanced_accuracy": 0.51,
+          "gate_signals": 1,
+          "win_rate": 1,
+          "net_pnl": 0.01478373,
+          "expectancy": 0.01478373,
+          "t_stat": null,
+          "expectancy_excluding_max": 0,
+          "max_single": 0.01478373,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 1,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 349,
+              "hit": 184,
+              "accuracy": 0.5272
+            },
+            "ETHUSDT": {
+              "n": 349,
+              "hit": 193,
+              "accuracy": 0.553
+            },
+            "SOLUSDT": {
+              "n": 349,
+              "hit": 199,
+              "accuracy": 0.5702
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 528,
+              "hit": 277,
+              "accuracy": 0.5246
+            },
+            "high_vol": {
+              "n": 469,
+              "hit": 273,
+              "accuracy": 0.5821
+            },
+            "low_vol": {
+              "n": 50,
+              "hit": 26,
+              "accuracy": 0.52
+            }
+          },
+          "reject": {
+            "confidence": 277,
+            "risk": 0,
+            "both": 769
+          }
+        },
+        "baseline": {
+          "n": 1047,
+          "auc": 0.455403,
+          "baseline_auc": 0.455403,
+          "accuracy": 0.4479,
+          "baseline_accuracy": 0.4479,
+          "balanced_accuracy": 0.4444,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 349,
+              "hit": 148,
+              "accuracy": 0.4241
+            },
+            "ETHUSDT": {
+              "n": 349,
+              "hit": 149,
+              "accuracy": 0.4269
+            },
+            "SOLUSDT": {
+              "n": 349,
+              "hit": 172,
+              "accuracy": 0.4928
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 528,
+              "hit": 227,
+              "accuracy": 0.4299
+            },
+            "high_vol": {
+              "n": 469,
+              "hit": 223,
+              "accuracy": 0.4755
+            },
+            "low_vol": {
+              "n": 50,
+              "hit": 19,
+              "accuracy": 0.38
+            }
+          },
+          "reject": {
+            "confidence": 272,
+            "risk": 0,
+            "both": 739
+          }
+        },
+        "alpha0_only": {
+          "n": 1047,
+          "auc": 0.544597,
+          "baseline_auc": 0.455403,
+          "accuracy": 0.5415,
+          "baseline_accuracy": 0.4479,
+          "balanced_accuracy": 0.5,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 349,
+              "hit": 184,
+              "accuracy": 0.5272
+            },
+            "ETHUSDT": {
+              "n": 349,
+              "hit": 186,
+              "accuracy": 0.533
+            },
+            "SOLUSDT": {
+              "n": 349,
+              "hit": 197,
+              "accuracy": 0.5645
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 528,
+              "hit": 272,
+              "accuracy": 0.5152
+            },
+            "high_vol": {
+              "n": 469,
+              "hit": 269,
+              "accuracy": 0.5736
+            },
+            "low_vol": {
+              "n": 50,
+              "hit": 26,
+              "accuracy": 0.52
+            }
+          },
+          "reject": {
+            "confidence": 278,
+            "risk": 0,
+            "both": 769
+          }
+        }
+      },
+      "validation": {
+        "preregistered": {
+          "n": 525,
+          "auc": 0.582724,
+          "baseline_auc": 0.432718,
+          "accuracy": 0.52,
+          "baseline_accuracy": 0.4438,
+          "balanced_accuracy": 0.5173,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 175,
+              "hit": 92,
+              "accuracy": 0.5257
+            },
+            "ETHUSDT": {
+              "n": 175,
+              "hit": 93,
+              "accuracy": 0.5314
+            },
+            "SOLUSDT": {
+              "n": 175,
+              "hit": 88,
+              "accuracy": 0.5029
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 195,
+              "hit": 98,
+              "accuracy": 0.5026
+            },
+            "low_vol": {
+              "n": 59,
+              "hit": 31,
+              "accuracy": 0.5254
+            },
+            "high_vol": {
+              "n": 271,
+              "hit": 144,
+              "accuracy": 0.5314
+            }
+          },
+          "reject": {
+            "confidence": 156,
+            "risk": 0,
+            "both": 369
+          }
+        },
+        "paper_parity": {
+          "n": 525,
+          "auc": 0.582724,
+          "baseline_auc": 0.432718,
+          "accuracy": 0.52,
+          "baseline_accuracy": 0.4438,
+          "balanced_accuracy": 0.5173,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 175,
+              "hit": 92,
+              "accuracy": 0.5257
+            },
+            "ETHUSDT": {
+              "n": 175,
+              "hit": 93,
+              "accuracy": 0.5314
+            },
+            "SOLUSDT": {
+              "n": 175,
+              "hit": 88,
+              "accuracy": 0.5029
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 195,
+              "hit": 98,
+              "accuracy": 0.5026
+            },
+            "low_vol": {
+              "n": 59,
+              "hit": 31,
+              "accuracy": 0.5254
+            },
+            "high_vol": {
+              "n": 271,
+              "hit": 144,
+              "accuracy": 0.5314
+            }
+          },
+          "reject": {
+            "confidence": 156,
+            "risk": 0,
+            "both": 369
+          }
+        },
+        "baseline": {
+          "n": 525,
+          "auc": 0.432718,
+          "baseline_auc": 0.432718,
+          "accuracy": 0.4438,
+          "baseline_accuracy": 0.4438,
+          "balanced_accuracy": 0.4437,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 175,
+              "hit": 80,
+              "accuracy": 0.4571
+            },
+            "ETHUSDT": {
+              "n": 175,
+              "hit": 73,
+              "accuracy": 0.4171
+            },
+            "SOLUSDT": {
+              "n": 175,
+              "hit": 80,
+              "accuracy": 0.4571
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 195,
+              "hit": 83,
+              "accuracy": 0.4256
+            },
+            "low_vol": {
+              "n": 59,
+              "hit": 25,
+              "accuracy": 0.4237
+            },
+            "high_vol": {
+              "n": 271,
+              "hit": 125,
+              "accuracy": 0.4613
+            }
+          },
+          "reject": {
+            "confidence": 151,
+            "risk": 0,
+            "both": 356
+          }
+        },
+        "alpha0_only": {
+          "n": 525,
+          "auc": 0.567282,
+          "baseline_auc": 0.432718,
+          "accuracy": 0.5029,
+          "baseline_accuracy": 0.4438,
+          "balanced_accuracy": 0.5,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 175,
+              "hit": 89,
+              "accuracy": 0.5086
+            },
+            "ETHUSDT": {
+              "n": 175,
+              "hit": 93,
+              "accuracy": 0.5314
+            },
+            "SOLUSDT": {
+              "n": 175,
+              "hit": 82,
+              "accuracy": 0.4686
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 195,
+              "hit": 97,
+              "accuracy": 0.4974
+            },
+            "low_vol": {
+              "n": 59,
+              "hit": 28,
+              "accuracy": 0.4746
+            },
+            "high_vol": {
+              "n": 271,
+              "hit": 139,
+              "accuracy": 0.5129
+            }
+          },
+          "reject": {
+            "confidence": 156,
+            "risk": 0,
+            "both": 369
+          }
+        }
+      },
+      "oos": {
+        "preregistered": {
+          "n": 1059,
+          "auc": 0.55003,
+          "baseline_auc": 0.442394,
+          "accuracy": 0.5212,
+          "baseline_accuracy": 0.4504,
+          "balanced_accuracy": 0.4988,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 353,
+              "hit": 174,
+              "accuracy": 0.4929
+            },
+            "ETHUSDT": {
+              "n": 353,
+              "hit": 191,
+              "accuracy": 0.5411
+            },
+            "SOLUSDT": {
+              "n": 353,
+              "hit": 187,
+              "accuracy": 0.5297
+            }
+          },
+          "by_regime": {
+            "low_vol": {
+              "n": 162,
+              "hit": 83,
+              "accuracy": 0.5123
+            },
+            "mid_vol": {
+              "n": 566,
+              "hit": 294,
+              "accuracy": 0.5194
+            },
+            "high_vol": {
+              "n": 331,
+              "hit": 175,
+              "accuracy": 0.5287
+            }
+          },
+          "reject": {
+            "confidence": 257,
+            "risk": 0,
+            "both": 802
+          }
+        },
+        "paper_parity": {
+          "n": 1059,
+          "auc": 0.55003,
+          "baseline_auc": 0.442394,
+          "accuracy": 0.5212,
+          "baseline_accuracy": 0.4504,
+          "balanced_accuracy": 0.4988,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 353,
+              "hit": 174,
+              "accuracy": 0.4929
+            },
+            "ETHUSDT": {
+              "n": 353,
+              "hit": 191,
+              "accuracy": 0.5411
+            },
+            "SOLUSDT": {
+              "n": 353,
+              "hit": 187,
+              "accuracy": 0.5297
+            }
+          },
+          "by_regime": {
+            "low_vol": {
+              "n": 162,
+              "hit": 83,
+              "accuracy": 0.5123
+            },
+            "mid_vol": {
+              "n": 566,
+              "hit": 294,
+              "accuracy": 0.5194
+            },
+            "high_vol": {
+              "n": 331,
+              "hit": 175,
+              "accuracy": 0.5287
+            }
+          },
+          "reject": {
+            "confidence": 257,
+            "risk": 0,
+            "both": 802
+          }
+        },
+        "baseline": {
+          "n": 1059,
+          "auc": 0.442394,
+          "baseline_auc": 0.442394,
+          "accuracy": 0.4504,
+          "baseline_accuracy": 0.4504,
+          "balanced_accuracy": 0.4512,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 353,
+              "hit": 151,
+              "accuracy": 0.4278
+            },
+            "ETHUSDT": {
+              "n": 353,
+              "hit": 156,
+              "accuracy": 0.4419
+            },
+            "SOLUSDT": {
+              "n": 353,
+              "hit": 170,
+              "accuracy": 0.4816
+            }
+          },
+          "by_regime": {
+            "low_vol": {
+              "n": 162,
+              "hit": 67,
+              "accuracy": 0.4136
+            },
+            "mid_vol": {
+              "n": 566,
+              "hit": 256,
+              "accuracy": 0.4523
+            },
+            "high_vol": {
+              "n": 331,
+              "hit": 154,
+              "accuracy": 0.4653
+            }
+          },
+          "reject": {
+            "confidence": 249,
+            "risk": 0,
+            "both": 774
+          }
+        },
+        "alpha0_only": {
+          "n": 1059,
+          "auc": 0.557606,
+          "baseline_auc": 0.442394,
+          "accuracy": 0.5231,
+          "baseline_accuracy": 0.4504,
+          "balanced_accuracy": 0.5,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 353,
+              "hit": 175,
+              "accuracy": 0.4958
+            },
+            "ETHUSDT": {
+              "n": 353,
+              "hit": 191,
+              "accuracy": 0.5411
+            },
+            "SOLUSDT": {
+              "n": 353,
+              "hit": 188,
+              "accuracy": 0.5326
+            }
+          },
+          "by_regime": {
+            "low_vol": {
+              "n": 162,
+              "hit": 86,
+              "accuracy": 0.5309
+            },
+            "mid_vol": {
+              "n": 566,
+              "hit": 292,
+              "accuracy": 0.5159
+            },
+            "high_vol": {
+              "n": 331,
+              "hit": 176,
+              "accuracy": 0.5317
+            }
+          },
+          "reject": {
+            "confidence": 257,
+            "risk": 0,
+            "both": 802
+          }
+        }
+      },
+      "holdout": {
+        "preregistered": {
+          "n": 444,
+          "auc": 0.530315,
+          "baseline_auc": 0.469299,
+          "accuracy": 0.4797,
+          "baseline_accuracy": 0.455,
+          "balanced_accuracy": 0.5015,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 148,
+              "hit": 72,
+              "accuracy": 0.4865
+            },
+            "ETHUSDT": {
+              "n": 148,
+              "hit": 69,
+              "accuracy": 0.4662
+            },
+            "SOLUSDT": {
+              "n": 148,
+              "hit": 72,
+              "accuracy": 0.4865
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 270,
+              "hit": 126,
+              "accuracy": 0.4667
+            },
+            "low_vol": {
+              "n": 117,
+              "hit": 61,
+              "accuracy": 0.5214
+            },
+            "high_vol": {
+              "n": 57,
+              "hit": 26,
+              "accuracy": 0.4561
+            }
+          },
+          "reject": {
+            "confidence": 67,
+            "risk": 0,
+            "both": 377
+          }
+        },
+        "paper_parity": {
+          "n": 444,
+          "auc": 0.530315,
+          "baseline_auc": 0.469299,
+          "accuracy": 0.4797,
+          "baseline_accuracy": 0.455,
+          "balanced_accuracy": 0.5015,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 148,
+              "hit": 72,
+              "accuracy": 0.4865
+            },
+            "ETHUSDT": {
+              "n": 148,
+              "hit": 69,
+              "accuracy": 0.4662
+            },
+            "SOLUSDT": {
+              "n": 148,
+              "hit": 72,
+              "accuracy": 0.4865
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 270,
+              "hit": 126,
+              "accuracy": 0.4667
+            },
+            "low_vol": {
+              "n": 117,
+              "hit": 61,
+              "accuracy": 0.5214
+            },
+            "high_vol": {
+              "n": 57,
+              "hit": 26,
+              "accuracy": 0.4561
+            }
+          },
+          "reject": {
+            "confidence": 67,
+            "risk": 0,
+            "both": 377
+          }
+        },
+        "baseline": {
+          "n": 444,
+          "auc": 0.469299,
+          "baseline_auc": 0.469299,
+          "accuracy": 0.4572,
+          "baseline_accuracy": 0.455,
+          "balanced_accuracy": 0.4562,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 148,
+              "hit": 69,
+              "accuracy": 0.4662
+            },
+            "ETHUSDT": {
+              "n": 148,
+              "hit": 70,
+              "accuracy": 0.473
+            },
+            "SOLUSDT": {
+              "n": 148,
+              "hit": 64,
+              "accuracy": 0.4324
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 270,
+              "hit": 124,
+              "accuracy": 0.4593
+            },
+            "low_vol": {
+              "n": 117,
+              "hit": 47,
+              "accuracy": 0.4017
+            },
+            "high_vol": {
+              "n": 57,
+              "hit": 32,
+              "accuracy": 0.5614
+            }
+          },
+          "reject": {
+            "confidence": 66,
+            "risk": 0,
+            "both": 363
+          }
+        },
+        "alpha0_only": {
+          "n": 444,
+          "auc": 0.530701,
+          "baseline_auc": 0.469299,
+          "accuracy": 0.4775,
+          "baseline_accuracy": 0.455,
+          "balanced_accuracy": 0.5,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 148,
+              "hit": 72,
+              "accuracy": 0.4865
+            },
+            "ETHUSDT": {
+              "n": 148,
+              "hit": 70,
+              "accuracy": 0.473
+            },
+            "SOLUSDT": {
+              "n": 148,
+              "hit": 70,
+              "accuracy": 0.473
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 270,
+              "hit": 125,
+              "accuracy": 0.463
+            },
+            "low_vol": {
+              "n": 117,
+              "hit": 61,
+              "accuracy": 0.5214
+            },
+            "high_vol": {
+              "n": 57,
+              "hit": 26,
+              "accuracy": 0.4561
+            }
+          },
+          "reject": {
+            "confidence": 67,
+            "risk": 0,
+            "both": 377
+          }
+        }
+      }
+    },
+    "12": {
+      "train": {
+        "preregistered": {
+          "n": 1047,
+          "auc": 0.542269,
+          "baseline_auc": 0.468155,
+          "accuracy": 0.5769,
+          "baseline_accuracy": 0.4565,
+          "balanced_accuracy": 0.5054,
+          "gate_signals": 1,
+          "win_rate": 1,
+          "net_pnl": 0.01774455,
+          "expectancy": 0.01774455,
+          "t_stat": null,
+          "expectancy_excluding_max": 0,
+          "max_single": 0.01774455,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 1,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 349,
+              "hit": 203,
+              "accuracy": 0.5817
+            },
+            "ETHUSDT": {
+              "n": 349,
+              "hit": 202,
+              "accuracy": 0.5788
+            },
+            "SOLUSDT": {
+              "n": 349,
+              "hit": 199,
+              "accuracy": 0.5702
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 528,
+              "hit": 298,
+              "accuracy": 0.5644
+            },
+            "high_vol": {
+              "n": 469,
+              "hit": 278,
+              "accuracy": 0.5928
+            },
+            "low_vol": {
+              "n": 50,
+              "hit": 28,
+              "accuracy": 0.56
+            }
+          },
+          "reject": {
+            "confidence": 277,
+            "risk": 0,
+            "both": 769
+          }
+        },
+        "paper_parity": {
+          "n": 1047,
+          "auc": 0.542269,
+          "baseline_auc": 0.468155,
+          "accuracy": 0.5769,
+          "baseline_accuracy": 0.4565,
+          "balanced_accuracy": 0.5054,
+          "gate_signals": 1,
+          "win_rate": 1,
+          "net_pnl": 0.01734455,
+          "expectancy": 0.01734455,
+          "t_stat": null,
+          "expectancy_excluding_max": 0,
+          "max_single": 0.01734455,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 1,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 349,
+              "hit": 203,
+              "accuracy": 0.5817
+            },
+            "ETHUSDT": {
+              "n": 349,
+              "hit": 202,
+              "accuracy": 0.5788
+            },
+            "SOLUSDT": {
+              "n": 349,
+              "hit": 199,
+              "accuracy": 0.5702
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 528,
+              "hit": 298,
+              "accuracy": 0.5644
+            },
+            "high_vol": {
+              "n": 469,
+              "hit": 278,
+              "accuracy": 0.5928
+            },
+            "low_vol": {
+              "n": 50,
+              "hit": 28,
+              "accuracy": 0.56
+            }
+          },
+          "reject": {
+            "confidence": 277,
+            "risk": 0,
+            "both": 769
+          }
+        },
+        "baseline": {
+          "n": 1047,
+          "auc": 0.468155,
+          "baseline_auc": 0.468155,
+          "accuracy": 0.4565,
+          "baseline_accuracy": 0.4565,
+          "balanced_accuracy": 0.45,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 349,
+              "hit": 157,
+              "accuracy": 0.4499
+            },
+            "ETHUSDT": {
+              "n": 349,
+              "hit": 157,
+              "accuracy": 0.4499
+            },
+            "SOLUSDT": {
+              "n": 349,
+              "hit": 164,
+              "accuracy": 0.4699
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 528,
+              "hit": 243,
+              "accuracy": 0.4602
+            },
+            "high_vol": {
+              "n": 469,
+              "hit": 212,
+              "accuracy": 0.452
+            },
+            "low_vol": {
+              "n": 50,
+              "hit": 23,
+              "accuracy": 0.46
+            }
+          },
+          "reject": {
+            "confidence": 272,
+            "risk": 0,
+            "both": 739
+          }
+        },
+        "alpha0_only": {
+          "n": 1047,
+          "auc": 0.531845,
+          "baseline_auc": 0.468155,
+          "accuracy": 0.574,
+          "baseline_accuracy": 0.4565,
+          "balanced_accuracy": 0.5,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 349,
+              "hit": 203,
+              "accuracy": 0.5817
+            },
+            "ETHUSDT": {
+              "n": 349,
+              "hit": 199,
+              "accuracy": 0.5702
+            },
+            "SOLUSDT": {
+              "n": 349,
+              "hit": 199,
+              "accuracy": 0.5702
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 528,
+              "hit": 295,
+              "accuracy": 0.5587
+            },
+            "high_vol": {
+              "n": 469,
+              "hit": 278,
+              "accuracy": 0.5928
+            },
+            "low_vol": {
+              "n": 50,
+              "hit": 28,
+              "accuracy": 0.56
+            }
+          },
+          "reject": {
+            "confidence": 278,
+            "risk": 0,
+            "both": 769
+          }
+        }
+      },
+      "validation": {
+        "preregistered": {
+          "n": 525,
+          "auc": 0.529702,
+          "baseline_auc": 0.470501,
+          "accuracy": 0.5238,
+          "baseline_accuracy": 0.4667,
+          "balanced_accuracy": 0.5066,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 175,
+              "hit": 90,
+              "accuracy": 0.5143
+            },
+            "ETHUSDT": {
+              "n": 175,
+              "hit": 93,
+              "accuracy": 0.5314
+            },
+            "SOLUSDT": {
+              "n": 175,
+              "hit": 92,
+              "accuracy": 0.5257
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 195,
+              "hit": 95,
+              "accuracy": 0.4872
+            },
+            "low_vol": {
+              "n": 59,
+              "hit": 31,
+              "accuracy": 0.5254
+            },
+            "high_vol": {
+              "n": 271,
+              "hit": 149,
+              "accuracy": 0.5498
+            }
+          },
+          "reject": {
+            "confidence": 156,
+            "risk": 0,
+            "both": 369
+          }
+        },
+        "paper_parity": {
+          "n": 525,
+          "auc": 0.529702,
+          "baseline_auc": 0.470501,
+          "accuracy": 0.5238,
+          "baseline_accuracy": 0.4667,
+          "balanced_accuracy": 0.5066,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 175,
+              "hit": 90,
+              "accuracy": 0.5143
+            },
+            "ETHUSDT": {
+              "n": 175,
+              "hit": 93,
+              "accuracy": 0.5314
+            },
+            "SOLUSDT": {
+              "n": 175,
+              "hit": 92,
+              "accuracy": 0.5257
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 195,
+              "hit": 95,
+              "accuracy": 0.4872
+            },
+            "low_vol": {
+              "n": 59,
+              "hit": 31,
+              "accuracy": 0.5254
+            },
+            "high_vol": {
+              "n": 271,
+              "hit": 149,
+              "accuracy": 0.5498
+            }
+          },
+          "reject": {
+            "confidence": 156,
+            "risk": 0,
+            "both": 369
+          }
+        },
+        "baseline": {
+          "n": 525,
+          "auc": 0.470501,
+          "baseline_auc": 0.470501,
+          "accuracy": 0.4667,
+          "baseline_accuracy": 0.4667,
+          "balanced_accuracy": 0.466,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 175,
+              "hit": 81,
+              "accuracy": 0.4629
+            },
+            "ETHUSDT": {
+              "n": 175,
+              "hit": 74,
+              "accuracy": 0.4229
+            },
+            "SOLUSDT": {
+              "n": 175,
+              "hit": 90,
+              "accuracy": 0.5143
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 195,
+              "hit": 88,
+              "accuracy": 0.4513
+            },
+            "low_vol": {
+              "n": 59,
+              "hit": 29,
+              "accuracy": 0.4915
+            },
+            "high_vol": {
+              "n": 271,
+              "hit": 128,
+              "accuracy": 0.4723
+            }
+          },
+          "reject": {
+            "confidence": 151,
+            "risk": 0,
+            "both": 356
+          }
+        },
+        "alpha0_only": {
+          "n": 525,
+          "auc": 0.529499,
+          "baseline_auc": 0.470501,
+          "accuracy": 0.5181,
+          "baseline_accuracy": 0.4667,
+          "balanced_accuracy": 0.5,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 175,
+              "hit": 87,
+              "accuracy": 0.4971
+            },
+            "ETHUSDT": {
+              "n": 175,
+              "hit": 95,
+              "accuracy": 0.5429
+            },
+            "SOLUSDT": {
+              "n": 175,
+              "hit": 90,
+              "accuracy": 0.5143
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 195,
+              "hit": 98,
+              "accuracy": 0.5026
+            },
+            "low_vol": {
+              "n": 59,
+              "hit": 28,
+              "accuracy": 0.4746
+            },
+            "high_vol": {
+              "n": 271,
+              "hit": 146,
+              "accuracy": 0.5387
+            }
+          },
+          "reject": {
+            "confidence": 156,
+            "risk": 0,
+            "both": 369
+          }
+        }
+      },
+      "oos": {
+        "preregistered": {
+          "n": 1059,
+          "auc": 0.483921,
+          "baseline_auc": 0.506678,
+          "accuracy": 0.5222,
+          "baseline_accuracy": 0.5024,
+          "balanced_accuracy": 0.4952,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 353,
+              "hit": 178,
+              "accuracy": 0.5042
+            },
+            "ETHUSDT": {
+              "n": 353,
+              "hit": 193,
+              "accuracy": 0.5467
+            },
+            "SOLUSDT": {
+              "n": 353,
+              "hit": 182,
+              "accuracy": 0.5156
+            }
+          },
+          "by_regime": {
+            "low_vol": {
+              "n": 162,
+              "hit": 77,
+              "accuracy": 0.4753
+            },
+            "mid_vol": {
+              "n": 566,
+              "hit": 301,
+              "accuracy": 0.5318
+            },
+            "high_vol": {
+              "n": 331,
+              "hit": 175,
+              "accuracy": 0.5287
+            }
+          },
+          "reject": {
+            "confidence": 257,
+            "risk": 0,
+            "both": 802
+          }
+        },
+        "paper_parity": {
+          "n": 1059,
+          "auc": 0.483921,
+          "baseline_auc": 0.506678,
+          "accuracy": 0.5222,
+          "baseline_accuracy": 0.5024,
+          "balanced_accuracy": 0.4952,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 353,
+              "hit": 178,
+              "accuracy": 0.5042
+            },
+            "ETHUSDT": {
+              "n": 353,
+              "hit": 193,
+              "accuracy": 0.5467
+            },
+            "SOLUSDT": {
+              "n": 353,
+              "hit": 182,
+              "accuracy": 0.5156
+            }
+          },
+          "by_regime": {
+            "low_vol": {
+              "n": 162,
+              "hit": 77,
+              "accuracy": 0.4753
+            },
+            "mid_vol": {
+              "n": 566,
+              "hit": 301,
+              "accuracy": 0.5318
+            },
+            "high_vol": {
+              "n": 331,
+              "hit": 175,
+              "accuracy": 0.5287
+            }
+          },
+          "reject": {
+            "confidence": 257,
+            "risk": 0,
+            "both": 802
+          }
+        },
+        "baseline": {
+          "n": 1059,
+          "auc": 0.506678,
+          "baseline_auc": 0.506678,
+          "accuracy": 0.5024,
+          "baseline_accuracy": 0.5024,
+          "balanced_accuracy": 0.5036,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 353,
+              "hit": 174,
+              "accuracy": 0.4929
+            },
+            "ETHUSDT": {
+              "n": 353,
+              "hit": 171,
+              "accuracy": 0.4844
+            },
+            "SOLUSDT": {
+              "n": 353,
+              "hit": 187,
+              "accuracy": 0.5297
+            }
+          },
+          "by_regime": {
+            "low_vol": {
+              "n": 162,
+              "hit": 71,
+              "accuracy": 0.4383
+            },
+            "mid_vol": {
+              "n": 566,
+              "hit": 300,
+              "accuracy": 0.53
+            },
+            "high_vol": {
+              "n": 331,
+              "hit": 161,
+              "accuracy": 0.4864
+            }
+          },
+          "reject": {
+            "confidence": 249,
+            "risk": 0,
+            "both": 774
+          }
+        },
+        "alpha0_only": {
+          "n": 1059,
+          "auc": 0.493322,
+          "baseline_auc": 0.506678,
+          "accuracy": 0.5279,
+          "baseline_accuracy": 0.5024,
+          "balanced_accuracy": 0.5,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 353,
+              "hit": 179,
+              "accuracy": 0.5071
+            },
+            "ETHUSDT": {
+              "n": 353,
+              "hit": 195,
+              "accuracy": 0.5524
+            },
+            "SOLUSDT": {
+              "n": 353,
+              "hit": 185,
+              "accuracy": 0.5241
+            }
+          },
+          "by_regime": {
+            "low_vol": {
+              "n": 162,
+              "hit": 80,
+              "accuracy": 0.4938
+            },
+            "mid_vol": {
+              "n": 566,
+              "hit": 303,
+              "accuracy": 0.5353
+            },
+            "high_vol": {
+              "n": 331,
+              "hit": 176,
+              "accuracy": 0.5317
+            }
+          },
+          "reject": {
+            "confidence": 257,
+            "risk": 0,
+            "both": 802
+          }
+        }
+      },
+      "holdout": {
+        "preregistered": {
+          "n": 444,
+          "auc": 0.481032,
+          "baseline_auc": 0.509591,
+          "accuracy": 0.518,
+          "baseline_accuracy": 0.482,
+          "balanced_accuracy": 0.494,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 148,
+              "hit": 75,
+              "accuracy": 0.5068
+            },
+            "ETHUSDT": {
+              "n": 148,
+              "hit": 81,
+              "accuracy": 0.5473
+            },
+            "SOLUSDT": {
+              "n": 148,
+              "hit": 74,
+              "accuracy": 0.5
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 270,
+              "hit": 137,
+              "accuracy": 0.5074
+            },
+            "low_vol": {
+              "n": 117,
+              "hit": 63,
+              "accuracy": 0.5385
+            },
+            "high_vol": {
+              "n": 57,
+              "hit": 30,
+              "accuracy": 0.5263
+            }
+          },
+          "reject": {
+            "confidence": 67,
+            "risk": 0,
+            "both": 377
+          }
+        },
+        "paper_parity": {
+          "n": 444,
+          "auc": 0.481032,
+          "baseline_auc": 0.509591,
+          "accuracy": 0.518,
+          "baseline_accuracy": 0.482,
+          "balanced_accuracy": 0.494,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 148,
+              "hit": 75,
+              "accuracy": 0.5068
+            },
+            "ETHUSDT": {
+              "n": 148,
+              "hit": 81,
+              "accuracy": 0.5473
+            },
+            "SOLUSDT": {
+              "n": 148,
+              "hit": 74,
+              "accuracy": 0.5
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 270,
+              "hit": 137,
+              "accuracy": 0.5074
+            },
+            "low_vol": {
+              "n": 117,
+              "hit": 63,
+              "accuracy": 0.5385
+            },
+            "high_vol": {
+              "n": 57,
+              "hit": 30,
+              "accuracy": 0.5263
+            }
+          },
+          "reject": {
+            "confidence": 67,
+            "risk": 0,
+            "both": 377
+          }
+        },
+        "baseline": {
+          "n": 444,
+          "auc": 0.509591,
+          "baseline_auc": 0.509591,
+          "accuracy": 0.4842,
+          "baseline_accuracy": 0.482,
+          "balanced_accuracy": 0.4846,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 148,
+              "hit": 72,
+              "accuracy": 0.4865
+            },
+            "ETHUSDT": {
+              "n": 148,
+              "hit": 73,
+              "accuracy": 0.4932
+            },
+            "SOLUSDT": {
+              "n": 148,
+              "hit": 70,
+              "accuracy": 0.473
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 270,
+              "hit": 131,
+              "accuracy": 0.4852
+            },
+            "low_vol": {
+              "n": 117,
+              "hit": 48,
+              "accuracy": 0.4103
+            },
+            "high_vol": {
+              "n": 57,
+              "hit": 36,
+              "accuracy": 0.6316
+            }
+          },
+          "reject": {
+            "confidence": 66,
+            "risk": 0,
+            "both": 363
+          }
+        },
+        "alpha0_only": {
+          "n": 444,
+          "auc": 0.490409,
+          "baseline_auc": 0.509591,
+          "accuracy": 0.5248,
+          "baseline_accuracy": 0.482,
+          "balanced_accuracy": 0.5,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 148,
+              "hit": 75,
+              "accuracy": 0.5068
+            },
+            "ETHUSDT": {
+              "n": 148,
+              "hit": 84,
+              "accuracy": 0.5676
+            },
+            "SOLUSDT": {
+              "n": 148,
+              "hit": 74,
+              "accuracy": 0.5
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 270,
+              "hit": 138,
+              "accuracy": 0.5111
+            },
+            "low_vol": {
+              "n": 117,
+              "hit": 63,
+              "accuracy": 0.5385
+            },
+            "high_vol": {
+              "n": 57,
+              "hit": 32,
+              "accuracy": 0.5614
+            }
+          },
+          "reject": {
+            "confidence": 67,
+            "risk": 0,
+            "both": 377
+          }
+        }
+      }
+    },
+    "24": {
+      "train": {
+        "preregistered": {
+          "n": 1047,
+          "auc": 0.529202,
+          "baseline_auc": 0.466202,
+          "accuracy": 0.5253,
+          "baseline_accuracy": 0.4556,
+          "balanced_accuracy": 0.5018,
+          "gate_signals": 1,
+          "win_rate": 0,
+          "net_pnl": -0.0631553,
+          "expectancy": -0.0631553,
+          "t_stat": null,
+          "expectancy_excluding_max": 0,
+          "max_single": -0.0631553,
+          "profit_factor": 0,
+          "max_drawdown": 0.0631553,
+          "long": 1,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 349,
+              "hit": 183,
+              "accuracy": 0.5244
+            },
+            "ETHUSDT": {
+              "n": 349,
+              "hit": 185,
+              "accuracy": 0.5301
+            },
+            "SOLUSDT": {
+              "n": 349,
+              "hit": 182,
+              "accuracy": 0.5215
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 528,
+              "hit": 270,
+              "accuracy": 0.5114
+            },
+            "high_vol": {
+              "n": 469,
+              "hit": 255,
+              "accuracy": 0.5437
+            },
+            "low_vol": {
+              "n": 50,
+              "hit": 25,
+              "accuracy": 0.5
+            }
+          },
+          "reject": {
+            "confidence": 277,
+            "risk": 0,
+            "both": 769
+          }
+        },
+        "paper_parity": {
+          "n": 1047,
+          "auc": 0.529202,
+          "baseline_auc": 0.466202,
+          "accuracy": 0.5253,
+          "baseline_accuracy": 0.4556,
+          "balanced_accuracy": 0.5018,
+          "gate_signals": 1,
+          "win_rate": 0,
+          "net_pnl": -0.0635553,
+          "expectancy": -0.0635553,
+          "t_stat": null,
+          "expectancy_excluding_max": 0,
+          "max_single": -0.0635553,
+          "profit_factor": 0,
+          "max_drawdown": 0.0635553,
+          "long": 1,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 349,
+              "hit": 183,
+              "accuracy": 0.5244
+            },
+            "ETHUSDT": {
+              "n": 349,
+              "hit": 185,
+              "accuracy": 0.5301
+            },
+            "SOLUSDT": {
+              "n": 349,
+              "hit": 182,
+              "accuracy": 0.5215
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 528,
+              "hit": 270,
+              "accuracy": 0.5114
+            },
+            "high_vol": {
+              "n": 469,
+              "hit": 255,
+              "accuracy": 0.5437
+            },
+            "low_vol": {
+              "n": 50,
+              "hit": 25,
+              "accuracy": 0.5
+            }
+          },
+          "reject": {
+            "confidence": 277,
+            "risk": 0,
+            "both": 769
+          }
+        },
+        "baseline": {
+          "n": 1047,
+          "auc": 0.466202,
+          "baseline_auc": 0.466202,
+          "accuracy": 0.4556,
+          "baseline_accuracy": 0.4556,
+          "balanced_accuracy": 0.4535,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 349,
+              "hit": 156,
+              "accuracy": 0.447
+            },
+            "ETHUSDT": {
+              "n": 349,
+              "hit": 154,
+              "accuracy": 0.4413
+            },
+            "SOLUSDT": {
+              "n": 349,
+              "hit": 167,
+              "accuracy": 0.4785
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 528,
+              "hit": 254,
+              "accuracy": 0.4811
+            },
+            "high_vol": {
+              "n": 469,
+              "hit": 198,
+              "accuracy": 0.4222
+            },
+            "low_vol": {
+              "n": 50,
+              "hit": 25,
+              "accuracy": 0.5
+            }
+          },
+          "reject": {
+            "confidence": 272,
+            "risk": 0,
+            "both": 739
+          }
+        },
+        "alpha0_only": {
+          "n": 1047,
+          "auc": 0.533798,
+          "baseline_auc": 0.466202,
+          "accuracy": 0.5244,
+          "baseline_accuracy": 0.4556,
+          "balanced_accuracy": 0.5,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 349,
+              "hit": 185,
+              "accuracy": 0.5301
+            },
+            "ETHUSDT": {
+              "n": 349,
+              "hit": 182,
+              "accuracy": 0.5215
+            },
+            "SOLUSDT": {
+              "n": 349,
+              "hit": 182,
+              "accuracy": 0.5215
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 528,
+              "hit": 269,
+              "accuracy": 0.5095
+            },
+            "high_vol": {
+              "n": 469,
+              "hit": 255,
+              "accuracy": 0.5437
+            },
+            "low_vol": {
+              "n": 50,
+              "hit": 25,
+              "accuracy": 0.5
+            }
+          },
+          "reject": {
+            "confidence": 278,
+            "risk": 0,
+            "both": 769
+          }
+        }
+      },
+      "validation": {
+        "preregistered": {
+          "n": 525,
+          "auc": 0.522585,
+          "baseline_auc": 0.46183,
+          "accuracy": 0.4876,
+          "baseline_accuracy": 0.4838,
+          "balanced_accuracy": 0.5012,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 175,
+              "hit": 91,
+              "accuracy": 0.52
+            },
+            "ETHUSDT": {
+              "n": 175,
+              "hit": 80,
+              "accuracy": 0.4571
+            },
+            "SOLUSDT": {
+              "n": 175,
+              "hit": 85,
+              "accuracy": 0.4857
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 195,
+              "hit": 93,
+              "accuracy": 0.4769
+            },
+            "low_vol": {
+              "n": 59,
+              "hit": 29,
+              "accuracy": 0.4915
+            },
+            "high_vol": {
+              "n": 271,
+              "hit": 134,
+              "accuracy": 0.4945
+            }
+          },
+          "reject": {
+            "confidence": 156,
+            "risk": 0,
+            "both": 369
+          }
+        },
+        "paper_parity": {
+          "n": 525,
+          "auc": 0.522585,
+          "baseline_auc": 0.46183,
+          "accuracy": 0.4876,
+          "baseline_accuracy": 0.4838,
+          "balanced_accuracy": 0.5012,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 175,
+              "hit": 91,
+              "accuracy": 0.52
+            },
+            "ETHUSDT": {
+              "n": 175,
+              "hit": 80,
+              "accuracy": 0.4571
+            },
+            "SOLUSDT": {
+              "n": 175,
+              "hit": 85,
+              "accuracy": 0.4857
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 195,
+              "hit": 93,
+              "accuracy": 0.4769
+            },
+            "low_vol": {
+              "n": 59,
+              "hit": 29,
+              "accuracy": 0.4915
+            },
+            "high_vol": {
+              "n": 271,
+              "hit": 134,
+              "accuracy": 0.4945
+            }
+          },
+          "reject": {
+            "confidence": 156,
+            "risk": 0,
+            "both": 369
+          }
+        },
+        "baseline": {
+          "n": 525,
+          "auc": 0.46183,
+          "baseline_auc": 0.46183,
+          "accuracy": 0.4838,
+          "baseline_accuracy": 0.4838,
+          "balanced_accuracy": 0.4841,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 175,
+              "hit": 87,
+              "accuracy": 0.4971
+            },
+            "ETHUSDT": {
+              "n": 175,
+              "hit": 73,
+              "accuracy": 0.4171
+            },
+            "SOLUSDT": {
+              "n": 175,
+              "hit": 94,
+              "accuracy": 0.5371
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 195,
+              "hit": 100,
+              "accuracy": 0.5128
+            },
+            "low_vol": {
+              "n": 59,
+              "hit": 32,
+              "accuracy": 0.5424
+            },
+            "high_vol": {
+              "n": 271,
+              "hit": 122,
+              "accuracy": 0.4502
+            }
+          },
+          "reject": {
+            "confidence": 151,
+            "risk": 0,
+            "both": 356
+          }
+        },
+        "alpha0_only": {
+          "n": 525,
+          "auc": 0.53817,
+          "baseline_auc": 0.46183,
+          "accuracy": 0.4857,
+          "baseline_accuracy": 0.4838,
+          "balanced_accuracy": 0.5,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 175,
+              "hit": 88,
+              "accuracy": 0.5029
+            },
+            "ETHUSDT": {
+              "n": 175,
+              "hit": 82,
+              "accuracy": 0.4686
+            },
+            "SOLUSDT": {
+              "n": 175,
+              "hit": 85,
+              "accuracy": 0.4857
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 195,
+              "hit": 98,
+              "accuracy": 0.5026
+            },
+            "low_vol": {
+              "n": 59,
+              "hit": 26,
+              "accuracy": 0.4407
+            },
+            "high_vol": {
+              "n": 271,
+              "hit": 131,
+              "accuracy": 0.4834
+            }
+          },
+          "reject": {
+            "confidence": 156,
+            "risk": 0,
+            "both": 369
+          }
+        }
+      },
+      "oos": {
+        "preregistered": {
+          "n": 1059,
+          "auc": 0.482587,
+          "baseline_auc": 0.505848,
+          "accuracy": 0.4929,
+          "baseline_accuracy": 0.4882,
+          "balanced_accuracy": 0.5053,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 353,
+              "hit": 171,
+              "accuracy": 0.4844
+            },
+            "ETHUSDT": {
+              "n": 353,
+              "hit": 178,
+              "accuracy": 0.5042
+            },
+            "SOLUSDT": {
+              "n": 353,
+              "hit": 173,
+              "accuracy": 0.4901
+            }
+          },
+          "by_regime": {
+            "low_vol": {
+              "n": 162,
+              "hit": 86,
+              "accuracy": 0.5309
+            },
+            "mid_vol": {
+              "n": 566,
+              "hit": 278,
+              "accuracy": 0.4912
+            },
+            "high_vol": {
+              "n": 331,
+              "hit": 158,
+              "accuracy": 0.4773
+            }
+          },
+          "reject": {
+            "confidence": 257,
+            "risk": 0,
+            "both": 802
+          }
+        },
+        "paper_parity": {
+          "n": 1059,
+          "auc": 0.482587,
+          "baseline_auc": 0.505848,
+          "accuracy": 0.4929,
+          "baseline_accuracy": 0.4882,
+          "balanced_accuracy": 0.5053,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 353,
+              "hit": 171,
+              "accuracy": 0.4844
+            },
+            "ETHUSDT": {
+              "n": 353,
+              "hit": 178,
+              "accuracy": 0.5042
+            },
+            "SOLUSDT": {
+              "n": 353,
+              "hit": 173,
+              "accuracy": 0.4901
+            }
+          },
+          "by_regime": {
+            "low_vol": {
+              "n": 162,
+              "hit": 86,
+              "accuracy": 0.5309
+            },
+            "mid_vol": {
+              "n": 566,
+              "hit": 278,
+              "accuracy": 0.4912
+            },
+            "high_vol": {
+              "n": 331,
+              "hit": 158,
+              "accuracy": 0.4773
+            }
+          },
+          "reject": {
+            "confidence": 257,
+            "risk": 0,
+            "both": 802
+          }
+        },
+        "baseline": {
+          "n": 1059,
+          "auc": 0.505848,
+          "baseline_auc": 0.505848,
+          "accuracy": 0.4882,
+          "baseline_accuracy": 0.4882,
+          "balanced_accuracy": 0.4876,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 353,
+              "hit": 169,
+              "accuracy": 0.4788
+            },
+            "ETHUSDT": {
+              "n": 353,
+              "hit": 171,
+              "accuracy": 0.4844
+            },
+            "SOLUSDT": {
+              "n": 353,
+              "hit": 177,
+              "accuracy": 0.5014
+            }
+          },
+          "by_regime": {
+            "low_vol": {
+              "n": 162,
+              "hit": 71,
+              "accuracy": 0.4383
+            },
+            "mid_vol": {
+              "n": 566,
+              "hit": 293,
+              "accuracy": 0.5177
+            },
+            "high_vol": {
+              "n": 331,
+              "hit": 153,
+              "accuracy": 0.4622
+            }
+          },
+          "reject": {
+            "confidence": 249,
+            "risk": 0,
+            "both": 774
+          }
+        },
+        "alpha0_only": {
+          "n": 1059,
+          "auc": 0.494152,
+          "baseline_auc": 0.505848,
+          "accuracy": 0.4873,
+          "baseline_accuracy": 0.4882,
+          "balanced_accuracy": 0.5,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 353,
+              "hit": 168,
+              "accuracy": 0.4759
+            },
+            "ETHUSDT": {
+              "n": 353,
+              "hit": 176,
+              "accuracy": 0.4986
+            },
+            "SOLUSDT": {
+              "n": 353,
+              "hit": 172,
+              "accuracy": 0.4873
+            }
+          },
+          "by_regime": {
+            "low_vol": {
+              "n": 162,
+              "hit": 85,
+              "accuracy": 0.5247
+            },
+            "mid_vol": {
+              "n": 566,
+              "hit": 274,
+              "accuracy": 0.4841
+            },
+            "high_vol": {
+              "n": 331,
+              "hit": 157,
+              "accuracy": 0.4743
+            }
+          },
+          "reject": {
+            "confidence": 257,
+            "risk": 0,
+            "both": 802
+          }
+        }
+      },
+      "holdout": {
+        "preregistered": {
+          "n": 444,
+          "auc": 0.524768,
+          "baseline_auc": 0.471282,
+          "accuracy": 0.527,
+          "baseline_accuracy": 0.4617,
+          "balanced_accuracy": 0.4987,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 148,
+              "hit": 77,
+              "accuracy": 0.5203
+            },
+            "ETHUSDT": {
+              "n": 148,
+              "hit": 80,
+              "accuracy": 0.5405
+            },
+            "SOLUSDT": {
+              "n": 148,
+              "hit": 77,
+              "accuracy": 0.5203
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 270,
+              "hit": 145,
+              "accuracy": 0.537
+            },
+            "low_vol": {
+              "n": 117,
+              "hit": 60,
+              "accuracy": 0.5128
+            },
+            "high_vol": {
+              "n": 57,
+              "hit": 29,
+              "accuracy": 0.5088
+            }
+          },
+          "reject": {
+            "confidence": 67,
+            "risk": 0,
+            "both": 377
+          }
+        },
+        "paper_parity": {
+          "n": 444,
+          "auc": 0.524768,
+          "baseline_auc": 0.471282,
+          "accuracy": 0.527,
+          "baseline_accuracy": 0.4617,
+          "balanced_accuracy": 0.4987,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 148,
+              "hit": 77,
+              "accuracy": 0.5203
+            },
+            "ETHUSDT": {
+              "n": 148,
+              "hit": 80,
+              "accuracy": 0.5405
+            },
+            "SOLUSDT": {
+              "n": 148,
+              "hit": 77,
+              "accuracy": 0.5203
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 270,
+              "hit": 145,
+              "accuracy": 0.537
+            },
+            "low_vol": {
+              "n": 117,
+              "hit": 60,
+              "accuracy": 0.5128
+            },
+            "high_vol": {
+              "n": 57,
+              "hit": 29,
+              "accuracy": 0.5088
+            }
+          },
+          "reject": {
+            "confidence": 67,
+            "risk": 0,
+            "both": 377
+          }
+        },
+        "baseline": {
+          "n": 444,
+          "auc": 0.471282,
+          "baseline_auc": 0.471282,
+          "accuracy": 0.4617,
+          "baseline_accuracy": 0.4617,
+          "balanced_accuracy": 0.4618,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 148,
+              "hit": 71,
+              "accuracy": 0.4797
+            },
+            "ETHUSDT": {
+              "n": 148,
+              "hit": 64,
+              "accuracy": 0.4324
+            },
+            "SOLUSDT": {
+              "n": 148,
+              "hit": 70,
+              "accuracy": 0.473
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 270,
+              "hit": 126,
+              "accuracy": 0.4667
+            },
+            "low_vol": {
+              "n": 117,
+              "hit": 54,
+              "accuracy": 0.4615
+            },
+            "high_vol": {
+              "n": 57,
+              "hit": 25,
+              "accuracy": 0.4386
+            }
+          },
+          "reject": {
+            "confidence": 66,
+            "risk": 0,
+            "both": 363
+          }
+        },
+        "alpha0_only": {
+          "n": 444,
+          "auc": 0.528718,
+          "baseline_auc": 0.471282,
+          "accuracy": 0.5293,
+          "baseline_accuracy": 0.4617,
+          "balanced_accuracy": 0.5,
+          "gate_signals": 0,
+          "win_rate": null,
+          "net_pnl": 0,
+          "expectancy": null,
+          "t_stat": null,
+          "expectancy_excluding_max": null,
+          "max_single": null,
+          "profit_factor": null,
+          "max_drawdown": 0,
+          "long": 0,
+          "short": 0,
+          "by_symbol": {
+            "BTCUSDT": {
+              "n": 148,
+              "hit": 77,
+              "accuracy": 0.5203
+            },
+            "ETHUSDT": {
+              "n": 148,
+              "hit": 81,
+              "accuracy": 0.5473
+            },
+            "SOLUSDT": {
+              "n": 148,
+              "hit": 77,
+              "accuracy": 0.5203
+            }
+          },
+          "by_regime": {
+            "mid_vol": {
+              "n": 270,
+              "hit": 144,
+              "accuracy": 0.5333
+            },
+            "low_vol": {
+              "n": 117,
+              "hit": 60,
+              "accuracy": 0.5128
+            },
+            "high_vol": {
+              "n": 57,
+              "hit": 31,
+              "accuracy": 0.5439
+            }
+          },
+          "reject": {
+            "confidence": 67,
+            "risk": 0,
+            "both": 377
+          }
+        }
+      }
+    }
+  },
+  "declared_formulas": {
+    "funding_rate_raw_signal": {
+      "train_sign": 1,
+      "train_coverage": 1,
+      "train": {
+        "n": 1047,
+        "auc": 0.53195,
+        "corr_with_alpha0": 0.0709
+      },
+      "validation": {
+        "n": 525,
+        "auc": 0.535856,
+        "corr_with_alpha0": -0.0996
+      },
+      "oos": {
+        "n": 1059,
+        "auc": 0.450945,
+        "corr_with_alpha0": -0.0971
+      },
+      "holdout": {
+        "n": 444,
+        "auc": 0.484633,
+        "corr_with_alpha0": -0.1652
+      }
+    },
+    "funding_rate_zscore_signal": {
+      "train_sign": 1,
+      "train_coverage": 0.9971,
+      "train": {
+        "n": 1044,
+        "auc": 0.538217,
+        "corr_with_alpha0": 0.0706
+      },
+      "validation": {
+        "n": 525,
+        "auc": 0.535006,
+        "corr_with_alpha0": -0.0923
+      },
+      "oos": {
+        "n": 1059,
+        "auc": 0.458687,
+        "corr_with_alpha0": -0.1057
+      },
+      "holdout": {
+        "n": 444,
+        "auc": 0.475632,
+        "corr_with_alpha0": -0.1664
+      }
+    },
+    "open_interest_delta_signal": {
+      "train_sign": -1,
+      "train_coverage": 0.9981,
+      "train": {
+        "n": 1045,
+        "auc": 0.522706,
+        "corr_with_alpha0": 0.1011
+      },
+      "validation": {
+        "n": 525,
+        "auc": 0.515207,
+        "corr_with_alpha0": 0.1111
+      },
+      "oos": {
+        "n": 1059,
+        "auc": 0.472549,
+        "corr_with_alpha0": 0.1035
+      },
+      "holdout": {
+        "n": 444,
+        "auc": 0.435378,
+        "corr_with_alpha0": 0.0415
+      }
+    },
+    "oi_volume_ratio_signal": {
+      "train_sign": -1,
+      "train_coverage": 0.999,
+      "train": {
+        "n": 1046,
+        "auc": 0.549165,
+        "corr_with_alpha0": -0.0724
+      },
+      "validation": {
+        "n": 525,
+        "auc": 0.458854,
+        "corr_with_alpha0": 0.0133
+      },
+      "oos": {
+        "n": 1059,
+        "auc": 0.468612,
+        "corr_with_alpha0": 0.0035
+      },
+      "holdout": {
+        "n": 444,
+        "auc": 0.524378,
+        "corr_with_alpha0": -0.1441
+      }
+    },
+    "long_short_account_ratio_signal": {
+      "train_sign": -1,
+      "train_coverage": 1,
+      "train": {
+        "n": 1047,
+        "auc": 0.525289,
+        "corr_with_alpha0": 0.4593
+      },
+      "validation": {
+        "n": 525,
+        "auc": 0.515977,
+        "corr_with_alpha0": 0.4733
+      },
+      "oos": {
+        "n": 1059,
+        "auc": 0.516789,
+        "corr_with_alpha0": 0.4327
+      },
+      "holdout": {
+        "n": 444,
+        "auc": 0.537233,
+        "corr_with_alpha0": 0.3336
+      }
+    }
+  },
+  "stability": {
+    "funding_z": {
+      "train": {
+        "auc": 0.472324,
+        "corr": -0.0383
+      },
+      "validation": {
+        "auc": 0.477803,
+        "corr": -0.0291
+      },
+      "oos": {
+        "auc": 0.537801,
+        "corr": 0.0634
+      },
+      "holdout": {
+        "auc": 0.54303,
+        "corr": 0.0786
+      },
+      "by_symbol": {
+        "BTCUSDT": 0.525397,
+        "ETHUSDT": 0.489975,
+        "SOLUSDT": 0.507623
+      },
+      "by_regime": {
+        "low_vol": 0.55061,
+        "mid_vol": 0.497654,
+        "high_vol": 0.509237
+      }
+    },
+    "smart_retail_div_z": {
+      "train": {
+        "auc": 0.473538,
+        "corr": -0.053
+      },
+      "validation": {
+        "auc": 0.469193,
+        "corr": -0.0481
+      },
+      "oos": {
+        "auc": 0.489968,
+        "corr": -0.0128
+      },
+      "holdout": {
+        "auc": 0.479161,
+        "corr": -0.0411
+      },
+      "by_symbol": {
+        "BTCUSDT": 0.474953,
+        "ETHUSDT": 0.447034,
+        "SOLUSDT": 0.518566
+      },
+      "by_regime": {
+        "low_vol": 0.469836,
+        "mid_vol": 0.468332,
+        "high_vol": 0.497952
+      }
+    },
+    "acct_ls_z": {
+      "train": {
+        "auc": 0.524854,
+        "corr": 0.0482
+      },
+      "validation": {
+        "auc": 0.528046,
+        "corr": 0.047
+      },
+      "oos": {
+        "auc": 0.518891,
+        "corr": 0.024
+      },
+      "holdout": {
+        "auc": 0.528507,
+        "corr": 0.0589
+      },
+      "by_symbol": {
+        "BTCUSDT": 0.526882,
+        "ETHUSDT": 0.557101,
+        "SOLUSDT": 0.481733
+      },
+      "by_regime": {
+        "low_vol": 0.533408,
+        "mid_vol": 0.539949,
+        "high_vol": 0.496848
+      }
+    }
+  },
+  "calibration": {
+    "train_fitted": {
+      "intercept": 0.179436,
+      "slope": 0.068858
+    },
+    "validation": {
+      "brier": 0.250529,
+      "ece": 0.031717
+    },
+    "oos": {
+      "brier": 0.249783,
+      "ece": 0.021987
+    },
+    "baseline_brier": 0.25
+  },
+  "risk_pass_rate": {
+    "train": 0.2655,
+    "validation": 0.2971,
+    "oos": 0.2427,
+    "holdout": 0.1509
+  },
+  "oos_trade_stats": {
+    "t_stat": null,
+    "expectancy_excluding_max": null,
+    "max_single": null,
+    "long": 0,
+    "short": 0,
+    "win_rate": null,
+    "profit_factor": null,
+    "max_drawdown": 0
+  },
+  "independent_risk": {
+    "adverse_label_oos_auc": 0.483302,
+    "risk_strength_vs_directional_oos_auc": 0.482021,
+    "note": "riskStrength = 1 - P(raw12<0) is the algebraic complement of the adverse-label probability; both are near chance OOS"
+  },
+  "independent_risk_oos_auc": 0.483302,
+  "robustness_veto": [
+    "oos_gate_signals_below_10",
+    "oos_auc_below_0.5",
+    "independent_adverse_tail_risk_oos_auc_below_0.55",
+    "majority_of_features_harm_validation_auc"
+  ],
+  "classification": "NO-GO",
+  "production_eligible": false,
+  "paper_trading": "BLOCKED"
+}
