@@ -108,7 +108,9 @@ if(PHASE==='freeze'){
  const rm=fit(Xr,tr.map(r=>r.horizon[12].raw<0?1:0));
  const risk={keys:rk,weights:rm.w.map(x=>+x.toFixed(6)),intercept:+rm.b.toFixed(6),stats:rst,
   scoreOf:scorer(rm,rk,rst)};
- const riskStrength=r=>1-risk.scoreOf(r);
+ const adverseProb=r=>sig(rm.b+rk.reduce((s,k,j)=>{const v=get(r,k);
+  return s+(v===null||!Number.isFinite(v)?0:(v-rst[k].mu)/rst[k].sd)*rm.w[j];},0));
+ const riskStrength=r=>1-adverseProb(r); // [0,1] scale matching production riskFilterStrength
  const select=()=>{const chosen=[],used=new Set(['alpha0']);
   for(const g of ['D1','D2','D3'])for(const c of featureRank[g]){
    if(chosen.length>=3)break;
@@ -138,7 +140,9 @@ if(PHASE==='freeze'){
 }else{
  const f=JSON.parse(fs.readFileSync(path.join(ROOT,'docs/quant/quant-derivatives-alpha-frozen-20261226.json'),'utf8'));
  if(f.protocol_sha!==PROTOCOL||!(f.frozen_at<new Date().toISOString()))throw new Error('PROTOCOL_OR_FREEZE_VIOLATION');
- const riskStrength=r=>1-scorer({b:f.risk.intercept,w:f.risk.weights},f.risk.keys,f.risk.stats)(r);
+ const adverseProb=r=>sig(f.risk.intercept+f.risk.keys.reduce((s,k,j)=>{const v=get(r,k);
+  return s+(v===null||!Number.isFinite(v)?0:(v-f.risk.stats[k].mu)/f.risk.stats[k].sd)*f.risk.weights[j];},0));
+ const riskStrength=r=>1-adverseProb(r); // [0,1], production scale
  const scoreOf=scorer({b:f.candidates.full.intercept,w:f.candidates.full.weights},f.candidates.full.keys,f.candidates.full.stats);
  const slices={};for(const s of ['train','validation','oos','holdout'])slices[s]=rows.filter(r=>r.split===s);
  const M={};
@@ -185,21 +189,46 @@ if(PHASE==='freeze'){
  const valRef=f.validation_refs.alpha0_only;
  if(!(v.auc>valRef.auc&&v.balanced_accuracy>valRef.balanced_accuracy))veto.push('validation_not_above_calibrated_alpha0_only');
  if(o.gate_signals<10)veto.push('oos_gate_signals_below_10');
- if(!(o.t_stat!==null&&o.t_stat>=2))veto.push('oos_t_stat_below_2');
- if(!(o.expectancy_excluding_max!==null&&o.expectancy_excluding_max>0))veto.push('positive_expectancy_depends_on_single_outlier');
- if(!(oParity.expectancy>0))veto.push('paper_parity_cost_expectancy_nonpositive');
+ if(!(o.auc>=0.5))veto.push('oos_auc_below_0.5');
+ if(o.gate_signals>0){
+  if(!(o.t_stat!==null&&o.t_stat>=2))veto.push('oos_t_stat_below_2');
+  if(!(o.expectancy_excluding_max!==null&&o.expectancy_excluding_max>0))veto.push('positive_expectancy_depends_on_single_outlier');
+  if(!(oParity.expectancy>0))veto.push('paper_parity_cost_expectancy_nonpositive');
+ }
+ const adverseOOS=auc(slices.oos.map(r=>r.horizon[12].raw<0?1:0),slices.oos.map(adverseProb));
  const rOOS=auc(slices.oos.map(r=>r.horizon[12].target_up?1:0),slices.oos.map(riskStrength));
- if(!(rOOS>=0.55))veto.push('independent_risk_oos_auc_below_0.55');
+ if(!(adverseOOS>=0.55))veto.push('independent_adverse_tail_risk_oos_auc_below_0.55');
  if(Object.values(f.ablation_validation_delta_auc).filter(x=>x>0).length>2)veto.push('majority_of_features_harm_validation_auc');
  const cls=veto.length===0?'ALPHA_DISCOVERED':(o.gate_signals>0&&o.auc>=0.5?'EXPERIMENT_INCONCLUSIVE':'NO-GO');
+ // Train-fitted reliability calibration on frozen combined confidence
+ let ca=0,cb=0;for(let e=0;e<400;e++){let ga=0,gb=0;
+  for(const r of slices.train){const p=sig(ca+cb*Math.abs(scoreOf(r))),y=r.horizon[12].target_up?1:0,err=y-p;
+   ga+=err;gb+=err*Math.abs(scoreOf(r));}
+  ca+=0.01*ga/slices.train.length;cb+=0.01*gb/slices.train.length;}
+ const calib=rs=>{let brier=0;const b=Array.from({length:10},()=>({n:0,sum:0,hit:0}));
+  for(const r of rs){const p=sig(ca+cb*Math.abs(scoreOf(r))),y=r.horizon[12].target_up?1:0;brier+=(y-p)**2;
+   const k=Math.min(9,Math.floor(p*10));b[k].n++;b[k].sum+=p;b[k].hit+=y;}
+  return {brier:+(brier/rs.length).toFixed(6),
+   ece:+b.reduce((s,x)=>s+(x.n?Math.abs(x.hit-x.sum)/rs.length:0),0).toFixed(6)};};
+ const calibration={train_fitted:{intercept:+ca.toFixed(6),slope:+cb.toFixed(6)},
+  validation:calib(slices.validation),oos:calib(slices.oos),baseline_brier:0.25};
+ const riskPass={train:+(slices.train.filter(r=>riskStrength(r)>=0.60).length/slices.train.length).toFixed(4),
+  validation:+(slices.validation.filter(r=>riskStrength(r)>=0.60).length/slices.validation.length).toFixed(4),
+  oos:+(slices.oos.filter(r=>riskStrength(r)>=0.60).length/slices.oos.length).toFixed(4),
+  holdout:+(slices.holdout.filter(r=>riskStrength(r)>=0.60).length/slices.holdout.length).toFixed(4)};
  const out={generated_at:new Date().toISOString(),protocol_sha:PROTOCOL,frozen_selection:f,
   coverage:{rows:rows.length,parts:parts.length,checks,liquidity,
    survivorship:'BTC/ETH/SOL survivors only; delisted-aware cohort not covered',
-   sources:'official data.binance.vision USD-M fundingRate, daily metrics, premiumIndexKlines, monthly bookTicker, 1h klines (vendor .CHECKSUM verified)'},
-  metrics:M,declared_formulas:d4,stability,
+   cold_start:'engine Z-score history resets per monthly checkpoint; first decision of each month has alpha0=0 (105/3075 = 3.4%), affecting baseline and candidates equally',
+   null_handling:'null feature values in references are train-mean substituted (<=0.3% of frozen-model rows); selected features coverage 99.7-100%',
+   vif_definition:'pairwise proxy 1/(1-max|r|^2), not multivariate VIF',
+   sources:'official data.binance.vision USD-M fundingRate (105), daily metrics (3195), premiumIndexKlines (105), 1h klines (105); 3510/3510 vendor .CHECKSUM verified; monthly bookTicker excluded (12 attempts failed bounded 64 MB CSV extraction; sizes 24-37 MB in 2024-04 up to 6.95 GB in 2024-01); liquidity from official daily bookDepth (105)'},
+  metrics:M,declared_formulas:d4,stability,calibration,risk_pass_rate:riskPass,
   oos_trade_stats:{t_stat:o.t_stat,expectancy_excluding_max:o.expectancy_excluding_max,max_single:o.max_single,
    long:o.long,short:o.short,win_rate:o.win_rate,profit_factor:o.profit_factor,max_drawdown:o.max_drawdown},
-  independent_risk_oos_auc:rOOS,robustness_veto:veto,classification:cls,
+  independent_risk:{adverse_label_oos_auc:adverseOOS,risk_strength_vs_directional_oos_auc:rOOS,
+   note:'riskStrength = 1 - P(raw12<0) is the algebraic complement of the adverse-label probability; both are near chance OOS'},
+  independent_risk_oos_auc:adverseOOS,robustness_veto:veto,classification:cls,
   production_eligible:false,paper_trading:'BLOCKED'};
  const t=path.join(ROOT,'docs/quant/quant-derivatives-alpha-evidence-20261226.json');
  fs.writeFileSync(t+'.tmp',JSON.stringify(out,null,2)+'\n');fs.renameSync(t+'.tmp',t);

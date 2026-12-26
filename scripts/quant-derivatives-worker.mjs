@@ -34,12 +34,12 @@ const metrics=(sym,day)=>{const name=`${sym}-metrics-${day}`;verifyChecksum('met
  return readCSV(path.join(DIR,'metrics',name+'.csv')).map(q=>({
   t:Date.parse(q[0].replace(' ','T')+'Z'),oi:+q[2],oiValue:+q[3],
   toptrader:+q[5],account:+q[6],takerLS:+q[7]}));};
-const bookDepth=(sym,day)=>{const p=path.join(BD,`${sym}-bookDepth-${day}.csv`);
+const bookDepth=(sym,day,end)=>{const p=path.join(BD,`${sym}-bookDepth-${day}.csv`);
  if(!fs.existsSync(p))return null;
  let rec=-1,levels={};
  const lines=fs.readFileSync(p,'utf8').trim().split('\n').slice(1);
  for(const l of lines){const q=l.split(','),t=Date.parse(q[0].replace(' ','T')+'Z'),pct=+q[1];
-  if(t<Date.now()&&t>=rec){if(t>rec){rec=t;levels={};}levels[pct]={depth:+q[2],notional:+q[3]};}}
+  if(t<=end&&t>=rec){if(t>rec){rec=t;levels={};}levels[pct]={depth:+q[2],notional:+q[3]};}}
  return rec<0?null:{t:rec,bid1:levels[-1]?.notional||0,ask1:levels[1]?.notional||0,
   bid5:levels[-5]?.notional||0,ask5:levels[5]?.notional||0};};
 const daysOfMonth=m=>{const [y,mo]=m.split('-').map(Number),n=new Date(Date.UTC(y,mo,0)).getUTCDate();
@@ -83,7 +83,7 @@ for(const {sym,month} of tasks){
    else{acc.t=m.t;acc.oi=m.oi;acc.oiValue=m.oiValue;acc.toptrader=m.toptrader;acc.account=m.account;acc.takerLS=m.takerLS;acc.n++;}}
   if(acc)hourly.push(acc);
   const bdCache=new Map();
-  const bdFor=day=>{if(!bdCache.has(day))bdCache.set(day,bookDepth(sym,day));return bdCache.get(day);};
+  const bdFor=(day,end)=>{const key=day+':'+end;if(!bdCache.has(key))bdCache.set(key,bookDepth(sym,day,end));return bdCache.get(key);};
   const eng=createDefaultEngine(),defs=eng.listFormulas().filter(f=>ALPHA_CATS.has(f.category)&&ALPHA_ROLES.has(f.role||'SIGNAL'));
   const dayOf=c=>new Date(c.closeTime).toISOString().slice(0,10);
   const lastBar=new Map();for(let i=start;i<fut.length;i++)lastBar.set(dayOf(fut[i]),i);
@@ -141,7 +141,7 @@ for(const {sym,month} of tasks){
    if(derivOk&&fut[i-WARM].closeTime<c.openTime&&fut[i+1].openTime>T)checks.no_leak_ok++;
    else{checks.no_leak_fail++;if(!derivOk)checks.deriv_future_fail++;}
    const dvals={};for(const id of DERIV_IDS){const f=byId.get(id);dvals[id]=f&&f.raw!==null&&Number.isFinite(f.normalized)?+f.normalized.toFixed(8):null;}
-   const b=bdFor(dayOf(c));
+   const b=bdFor(dayOf(c),T);
    if(b&&b.t>T)checks.deriv_future_fail++;
    const depth1=b?+(b.bid1+b.ask1).toFixed(2):null;
    const depth5=b?+(b.bid5+b.ask5).toFixed(2):null;

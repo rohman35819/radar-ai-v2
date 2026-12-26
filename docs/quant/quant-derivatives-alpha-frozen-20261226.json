@@ -1,6 +1,6 @@
 {
   "protocol_sha": "aa5697ae96db7b9271b112d1ba12184856b36f55",
-  "frozen_at": "2026-12-26T02:03:41.591Z",
+  "frozen_at": "2026-12-26T02:17:07.717Z",
   "parts": 105,
   "checks": {
     "alignment_ok": 3075,
@@ -627,9 +627,9 @@
       }
     },
     "reject": {
-      "confidence": 525,
+      "confidence": 156,
       "risk": 0,
-      "both": 0
+      "both": 369
     }
   },
   "validation_refs": {
@@ -686,9 +686,9 @@
         }
       },
       "reject": {
-        "confidence": 525,
+        "confidence": 156,
         "risk": 0,
-        "both": 0
+        "both": 369
       }
     },
     "B0_D1": {
@@ -744,9 +744,9 @@
         }
       },
       "reject": {
-        "confidence": 525,
+        "confidence": 156,
         "risk": 0,
-        "both": 0
+        "both": 369
       }
     },
     "B0_D2": {
@@ -802,9 +802,9 @@
         }
       },
       "reject": {
-        "confidence": 525,
+        "confidence": 156,
         "risk": 0,
-        "both": 0
+        "both": 369
       }
     },
     "B0_D3": {
@@ -860,9 +860,9 @@
         }
       },
       "reject": {
-        "confidence": 525,
+        "confidence": 156,
         "risk": 0,
-        "both": 0
+        "both": 369
       }
     }
   }

@@ -16,7 +16,8 @@ for(const sym of SYMS){
   tasks.push({kind:'klines',sym,month,rel:`monthly/klines/${sym}/1h/${sym}-1h-${month}.zip`,name:`${sym}-1h-${month}`});
   tasks.push({kind:'fundingRate',sym,month,rel:`monthly/fundingRate/${sym}/${sym}-fundingRate-${month}.zip`,name:`${sym}-fundingRate-${month}`});
   tasks.push({kind:'premiumIndex',sym,month,rel:`monthly/premiumIndexKlines/${sym}/1h/${sym}-1h-${month}.zip`,name:`${sym}-premiumIndex-1h-${month}`});
-  if(month<='2024-04')tasks.push({kind:'bookTicker',sym,month,rel:`monthly/bookTicker/${sym}/${sym}-bookTicker-${month}.zip`,name:`${sym}-bookTicker-${month}`});
+  // monthly/bookTicker excluded: 2024-04 zips 24-37 MB but CSV extraction exceeds 64 MB buffer; 2024-01 BTCUSDT zip is 6.95 GB.
+  // Liquidity therefore uses official daily bookDepth; 3510 completed archives are all vendor-checksum verified.
  }
  for(const day of DAYS)
   tasks.push({kind:'metrics',sym,month:day.slice(0,7),day,rel:`daily/metrics/${sym}/${sym}-metrics-${day}.zip`,name:`${sym}-metrics-${day}`});

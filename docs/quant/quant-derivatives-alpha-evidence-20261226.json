@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-26T02:04:13.078Z",
+  "generated_at": "2026-12-26T02:17:10.243Z",
   "protocol_sha": "aa5697ae96db7b9271b112d1ba12184856b36f55",
   "frozen_selection": {
     "protocol_sha": "aa5697ae96db7b9271b112d1ba12184856b36f55",
-    "frozen_at": "2026-12-26T02:03:41.591Z",
+    "frozen_at": "2026-12-26T02:17:07.717Z",
     "parts": 105,
     "checks": {
       "alignment_ok": 3075,
@@ -630,9 +630,9 @@
         }
       },
       "reject": {
-        "confidence": 525,
+        "confidence": 156,
         "risk": 0,
-        "both": 0
+        "both": 369
       }
     },
     "validation_refs": {
@@ -689,9 +689,9 @@
           }
         },
         "reject": {
-          "confidence": 525,
+          "confidence": 156,
           "risk": 0,
-          "both": 0
+          "both": 369
         }
       },
       "B0_D1": {
@@ -747,9 +747,9 @@
           }
         },
         "reject": {
-          "confidence": 525,
+          "confidence": 156,
           "risk": 0,
-          "both": 0
+          "both": 369
         }
       },
       "B0_D2": {
@@ -805,9 +805,9 @@
           }
         },
         "reject": {
-          "confidence": 525,
+          "confidence": 156,
           "risk": 0,
-          "both": 0
+          "both": 369
         }
       },
       "B0_D3": {
@@ -863,9 +863,9 @@
           }
         },
         "reject": {
-          "confidence": 525,
+          "confidence": 156,
           "risk": 0,
-          "both": 0
+          "both": 369
         }
       }
     }
@@ -892,7 +892,10 @@
       "time_guard_violations": 0
     },
     "survivorship": "BTC/ETH/SOL survivors only; delisted-aware cohort not covered",
-    "sources": "official data.binance.vision USD-M fundingRate, daily metrics, premiumIndexKlines, monthly bookTicker, 1h klines (vendor .CHECKSUM verified)"
+    "cold_start": "engine Z-score history resets per monthly checkpoint; first decision of each month has alpha0=0 (105/3075 = 3.4%), affecting baseline and candidates equally",
+    "null_handling": "null feature values in references are train-mean substituted (<=0.3% of frozen-model rows); selected features coverage 99.7-100%",
+    "vif_definition": "pairwise proxy 1/(1-max|r|^2), not multivariate VIF",
+    "sources": "official data.binance.vision USD-M fundingRate (105), daily metrics (3195), premiumIndexKlines (105), 1h klines (105); 3510/3510 vendor .CHECKSUM verified; monthly bookTicker excluded (12 attempts failed bounded 64 MB CSV extraction; sizes 24-37 MB in 2024-04 up to 6.95 GB in 2024-01); liquidity from official daily bookDepth (105)"
   },
   "metrics": {
     "6": {
@@ -950,9 +953,9 @@
             }
           },
           "reject": {
-            "confidence": 1046,
+            "confidence": 277,
             "risk": 0,
-            "both": 0
+            "both": 769
           }
         },
         "paper_parity": {
@@ -1008,9 +1011,9 @@
             }
           },
           "reject": {
-            "confidence": 1046,
+            "confidence": 277,
             "risk": 0,
-            "both": 0
+            "both": 769
           }
         },
         "baseline": {
@@ -1066,9 +1069,9 @@
             }
           },
           "reject": {
-            "confidence": 1011,
+            "confidence": 272,
             "risk": 0,
-            "both": 0
+            "both": 739
           }
         },
         "alpha0_only": {
@@ -1124,9 +1127,9 @@
             }
           },
           "reject": {
-            "confidence": 1047,
+            "confidence": 278,
             "risk": 0,
-            "both": 0
+            "both": 769
           }
         }
       },
@@ -1184,9 +1187,9 @@
             }
           },
           "reject": {
-            "confidence": 525,
+            "confidence": 156,
             "risk": 0,
-            "both": 0
+            "both": 369
           }
         },
         "paper_parity": {
@@ -1242,9 +1245,9 @@
             }
           },
           "reject": {
-            "confidence": 525,
+            "confidence": 156,
             "risk": 0,
-            "both": 0
+            "both": 369
           }
         },
         "baseline": {
@@ -1300,9 +1303,9 @@
             }
           },
           "reject": {
-            "confidence": 507,
+            "confidence": 151,
             "risk": 0,
-            "both": 0
+            "both": 356
           }
         },
         "alpha0_only": {
@@ -1358,9 +1361,9 @@
             }
           },
           "reject": {
-            "confidence": 525,
+            "confidence": 156,
             "risk": 0,
-            "both": 0
+            "both": 369
           }
         }
       },
@@ -1418,9 +1421,9 @@
             }
           },
           "reject": {
-            "confidence": 1059,
+            "confidence": 257,
             "risk": 0,
-            "both": 0
+            "both": 802
           }
         },
         "paper_parity": {
@@ -1476,9 +1479,9 @@
             }
           },
           "reject": {
-            "confidence": 1059,
+            "confidence": 257,
             "risk": 0,
-            "both": 0
+            "both": 802
           }
         },
         "baseline": {
@@ -1534,9 +1537,9 @@
             }
           },
           "reject": {
-            "confidence": 1023,
+            "confidence": 249,
             "risk": 0,
-            "both": 0
+            "both": 774
           }
         },
         "alpha0_only": {
@@ -1592,9 +1595,9 @@
             }
           },
           "reject": {
-            "confidence": 1059,
+            "confidence": 257,
             "risk": 0,
-            "both": 0
+            "both": 802
           }
         }
       },
@@ -1652,9 +1655,9 @@
             }
           },
           "reject": {
-            "confidence": 444,
+            "confidence": 67,
             "risk": 0,
-            "both": 0
+            "both": 377
           }
         },
         "paper_parity": {
@@ -1710,9 +1713,9 @@
             }
           },
           "reject": {
-            "confidence": 444,
+            "confidence": 67,
             "risk": 0,
-            "both": 0
+            "both": 377
           }
         },
         "baseline": {
@@ -1768,9 +1771,9 @@
             }
           },
           "reject": {
-            "confidence": 429,
+            "confidence": 66,
             "risk": 0,
-            "both": 0
+            "both": 363
           }
         },
         "alpha0_only": {
@@ -1826,9 +1829,9 @@
             }
           },
           "reject": {
-            "confidence": 444,
+            "confidence": 67,
             "risk": 0,
-            "both": 0
+            "both": 377
           }
         }
       }
@@ -1888,9 +1891,9 @@
             }
           },
           "reject": {
-            "confidence": 1046,
+            "confidence": 277,
             "risk": 0,
-            "both": 0
+            "both": 769
           }
         },
         "paper_parity": {
@@ -1946,9 +1949,9 @@
             }
           },
           "reject": {
-            "confidence": 1046,
+            "confidence": 277,
             "risk": 0,
-            "both": 0
+            "both": 769
           }
         },
         "baseline": {
@@ -2004,9 +2007,9 @@
             }
           },
           "reject": {
-            "confidence": 1011,
+            "confidence": 272,
             "risk": 0,
-            "both": 0
+            "both": 739
           }
         },
         "alpha0_only": {
@@ -2062,9 +2065,9 @@
             }
           },
           "reject": {
-            "confidence": 1047,
+            "confidence": 278,
             "risk": 0,
-            "both": 0
+            "both": 769
           }
         }
       },
@@ -2122,9 +2125,9 @@
             }
           },
           "reject": {
-            "confidence": 525,
+            "confidence": 156,
             "risk": 0,
-            "both": 0
+            "both": 369
           }
         },
         "paper_parity": {
@@ -2180,9 +2183,9 @@
             }
           },
           "reject": {
-            "confidence": 525,
+            "confidence": 156,
             "risk": 0,
-            "both": 0
+            "both": 369
           }
         },
         "baseline": {
@@ -2238,9 +2241,9 @@
             }
           },
           "reject": {
-            "confidence": 507,
+            "confidence": 151,
             "risk": 0,
-            "both": 0
+            "both": 356
           }
         },
         "alpha0_only": {
@@ -2296,9 +2299,9 @@
             }
           },
           "reject": {
-            "confidence": 525,
+            "confidence": 156,
             "risk": 0,
-            "both": 0
+            "both": 369
           }
         }
       },
@@ -2356,9 +2359,9 @@
             }
           },
           "reject": {
-            "confidence": 1059,
+            "confidence": 257,
             "risk": 0,
-            "both": 0
+            "both": 802
           }
         },
         "paper_parity": {
@@ -2414,9 +2417,9 @@
             }
           },
           "reject": {
-            "confidence": 1059,
+            "confidence": 257,
             "risk": 0,
-            "both": 0
+            "both": 802
           }
         },
         "baseline": {
@@ -2472,9 +2475,9 @@
             }
           },
           "reject": {
-            "confidence": 1023,
+            "confidence": 249,
             "risk": 0,
-            "both": 0
+            "both": 774
           }
         },
         "alpha0_only": {
@@ -2530,9 +2533,9 @@
             }
           },
           "reject": {
-            "confidence": 1059,
+            "confidence": 257,
             "risk": 0,
-            "both": 0
+            "both": 802
           }
         }
       },
@@ -2590,9 +2593,9 @@
             }
           },
           "reject": {
-            "confidence": 444,
+            "confidence": 67,
             "risk": 0,
-            "both": 0
+            "both": 377
           }
         },
         "paper_parity": {
@@ -2648,9 +2651,9 @@
             }
           },
           "reject": {
-            "confidence": 444,
+            "confidence": 67,
             "risk": 0,
-            "both": 0
+            "both": 377
           }
         },
         "baseline": {
@@ -2706,9 +2709,9 @@
             }
           },
           "reject": {
-            "confidence": 429,
+            "confidence": 66,
             "risk": 0,
-            "both": 0
+            "both": 363
           }
         },
         "alpha0_only": {
@@ -2764,9 +2767,9 @@
             }
           },
           "reject": {
-            "confidence": 444,
+            "confidence": 67,
             "risk": 0,
-            "both": 0
+            "both": 377
           }
         }
       }
@@ -2826,9 +2829,9 @@
             }
           },
           "reject": {
-            "confidence": 1046,
+            "confidence": 277,
             "risk": 0,
-            "both": 0
+            "both": 769
           }
         },
         "paper_parity": {
@@ -2884,9 +2887,9 @@
             }
           },
           "reject": {
-            "confidence": 1046,
+            "confidence": 277,
             "risk": 0,
-            "both": 0
+            "both": 769
           }
         },
         "baseline": {
@@ -2942,9 +2945,9 @@
             }
           },
           "reject": {
-            "confidence": 1011,
+            "confidence": 272,
             "risk": 0,
-            "both": 0
+            "both": 739
           }
         },
         "alpha0_only": {
@@ -3000,9 +3003,9 @@
             }
           },
           "reject": {
-            "confidence": 1047,
+            "confidence": 278,
             "risk": 0,
-            "both": 0
+            "both": 769
           }
         }
       },
@@ -3060,9 +3063,9 @@
             }
           },
           "reject": {
-            "confidence": 525,
+            "confidence": 156,
             "risk": 0,
-            "both": 0
+            "both": 369
           }
         },
         "paper_parity": {
@@ -3118,9 +3121,9 @@
             }
           },
           "reject": {
-            "confidence": 525,
+            "confidence": 156,
             "risk": 0,
-            "both": 0
+            "both": 369
           }
         },
         "baseline": {
@@ -3176,9 +3179,9 @@
             }
           },
           "reject": {
-            "confidence": 507,
+            "confidence": 151,
             "risk": 0,
-            "both": 0
+            "both": 356
           }
         },
         "alpha0_only": {
@@ -3234,9 +3237,9 @@
             }
           },
           "reject": {
-            "confidence": 525,
+            "confidence": 156,
             "risk": 0,
-            "both": 0
+            "both": 369
           }
         }
       },
@@ -3294,9 +3297,9 @@
             }
           },
           "reject": {
-            "confidence": 1059,
+            "confidence": 257,
             "risk": 0,
-            "both": 0
+            "both": 802
           }
         },
         "paper_parity": {
@@ -3352,9 +3355,9 @@
             }
           },
           "reject": {
-            "confidence": 1059,
+            "confidence": 257,
             "risk": 0,
-            "both": 0
+            "both": 802
           }
         },
         "baseline": {
@@ -3410,9 +3413,9 @@
             }
           },
           "reject": {
-            "confidence": 1023,
+            "confidence": 249,
             "risk": 0,
-            "both": 0
+            "both": 774
           }
         },
         "alpha0_only": {
@@ -3468,9 +3471,9 @@
             }
           },
           "reject": {
-            "confidence": 1059,
+            "confidence": 257,
             "risk": 0,
-            "both": 0
+            "both": 802
           }
         }
       },
@@ -3528,9 +3531,9 @@
             }
           },
           "reject": {
-            "confidence": 444,
+            "confidence": 67,
             "risk": 0,
-            "both": 0
+            "both": 377
           }
         },
         "paper_parity": {
@@ -3586,9 +3589,9 @@
             }
           },
           "reject": {
-            "confidence": 444,
+            "confidence": 67,
             "risk": 0,
-            "both": 0
+            "both": 377
           }
         },
         "baseline": {
@@ -3644,9 +3647,9 @@
             }
           },
           "reject": {
-            "confidence": 429,
+            "confidence": 66,
             "risk": 0,
-            "both": 0
+            "both": 363
           }
         },
         "alpha0_only": {
@@ -3702,9 +3705,9 @@
             }
           },
           "reject": {
-            "confidence": 444,
+            "confidence": 67,
             "risk": 0,
-            "both": 0
+            "both": 377
           }
         }
       }
@@ -3918,6 +3921,27 @@
       }
     }
   },
+  "calibration": {
+    "train_fitted": {
+      "intercept": 0.179436,
+      "slope": 0.068858
+    },
+    "validation": {
+      "brier": 0.250529,
+      "ece": 0.031717
+    },
+    "oos": {
+      "brier": 0.249783,
+      "ece": 0.021987
+    },
+    "baseline_brier": 0.25
+  },
+  "risk_pass_rate": {
+    "train": 0.2655,
+    "validation": 0.2971,
+    "oos": 0.2427,
+    "holdout": 0.1509
+  },
   "oos_trade_stats": {
     "t_stat": null,
     "expectancy_excluding_max": null,
@@ -3928,13 +3952,16 @@
     "profit_factor": null,
     "max_drawdown": 0
   },
-  "independent_risk_oos_auc": 0.482021,
+  "independent_risk": {
+    "adverse_label_oos_auc": 0.483302,
+    "risk_strength_vs_directional_oos_auc": 0.482021,
+    "note": "riskStrength = 1 - P(raw12<0) is the algebraic complement of the adverse-label probability; both are near chance OOS"
+  },
+  "independent_risk_oos_auc": 0.483302,
   "robustness_veto": [
     "oos_gate_signals_below_10",
-    "oos_t_stat_below_2",
-    "positive_expectancy_depends_on_single_outlier",
-    "paper_parity_cost_expectancy_nonpositive",
-    "independent_risk_oos_auc_below_0.55",
+    "oos_auc_below_0.5",
+    "independent_adverse_tail_risk_oos_auc_below_0.55",
     "majority_of_features_harm_validation_auc"
   ],
   "classification": "NO-GO",
