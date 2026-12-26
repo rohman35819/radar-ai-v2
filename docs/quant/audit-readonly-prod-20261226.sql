@@ -1,24 +1,34 @@
--- STRICTLY READ-ONLY production audit (SELECT only; no mutation, migration, deploy or secret read).
-select 'research_evaluations_total' as metric, count(*)::text as value from nexus.quant_research_evaluations
-union all select 'research_distinct_provenance', count(distinct provenance_ref)::text from nexus.quant_research_evaluations
-union all select 'universe_scan_rows', count(*)::text from nexus.quant_universe_scan_results
-union all select 'universe_scan_pass', count(*) filter (where terminal_status='PASS')::text from nexus.quant_universe_scan_results
-union all select 'universe_scan_rejected', count(*) filter (where terminal_status='REJECTED')::text from nexus.quant_universe_scan_results
-union all select 'universe_scan_error', count(*) filter (where terminal_status='ERROR')::text from nexus.quant_universe_scan_results
-union all select 'ict_quant_decisions_total', count(*)::text from nexus.quant_ict_quant_decisions
-union all select 'ict_quant_decisions_accepted', count(*) filter (where decision_status='ACCEPTED')::text from nexus.quant_ict_quant_decisions
-union all select 'tasks_total', count(*)::text from nexus.tasks
-union all select 'tasks_succeeded', count(*) filter (where status='succeeded')::text from nexus.tasks
-union all select 'tasks_dead_letter', count(*) filter (where status='dead_letter')::text from nexus.tasks
-union all select 'tasks_quant_analyze_succeeded', count(*) filter (where task_type='quant.analyze' and status='succeeded')::text from nexus.tasks
-union all select 'tasks_quant_universe_scan_succeeded', count(*) filter (where task_type='quant.universe_scan' and status='succeeded')::text from nexus.tasks
-union all select 'audit_events', count(*)::text from nexus.audit_events
-union all select 'memory_records', count(*)::text from nexus.memory_records
-union all select 'runtime_controls', (worker_enabled::text || '|paused=' || paused::text || '|kill_switch=' || kill_switch::text || '|autonomy_stage=' || autonomy_stage::text || '|budget=' || daily_budget_usd::text || '|concurrency=' || max_concurrency::text) from nexus.runtime_controls
-union all select 'approved_agents', coalesce(string_agg(division_code || ':' || status, ', ' order by division_code),'NONE') from nexus.agents where status='approved'
-union all select 'pg_cron_jobs', coalesce(string_agg(jobid::text || ':' || schedule, ', ' order by jobid),'NONE') from cron.job;
-select split_part(provenance_ref,':',1) as provenance_group, count(*) as rows,
- count(distinct provenance_ref) as distinct_refs, min(provenance_ref) as first_ref, max(provenance_ref) as last_ref
-from nexus.quant_research_evaluations group by 1 order by 1;
-select task_type, status, count(*) as n from nexus.tasks group by 1,2 order by 1,2;
-select table_name from information_schema.tables where table_schema='nexus' order by 1;
+-- STRICTLY READ-ONLY production audit (single SELECT; no mutation, migration, deploy or secret read).
+select jsonb_build_object(
+ 'research_evaluations_total', (select count(*) from nexus.quant_research_evaluations),
+ 'research_distinct_provenance', (select count(distinct provenance_ref) from nexus.quant_research_evaluations),
+ 'research_groups', (select jsonb_agg(jsonb_build_object('group', g, 'rows', rows, 'distinct_refs', refs) order by g)
+   from (select split_part(provenance_ref,':',1) g, count(*) rows, count(distinct provenance_ref) refs
+    from nexus.quant_research_evaluations group by 1) q),
+ 'universe_scan', (select jsonb_build_object('total',count(*),
+   'pass',count(*) filter(where terminal_status='PASS'),
+   'rejected',count(*) filter(where terminal_status='REJECTED'),
+   'error',count(*) filter(where terminal_status='ERROR')) from nexus.quant_universe_scan_results),
+ 'ict_quant_decisions', (select jsonb_build_object('total',count(*),
+   'accepted',count(*) filter(where decision_status='ACCEPTED'),
+   'rejected',count(*) filter(where decision_status='REJECTED')) from nexus.quant_ict_quant_decisions),
+ 'tasks', (select jsonb_build_object('total',count(*),
+   'succeeded',count(*) filter(where status='succeeded'),
+   'dead_letter',count(*) filter(where status='dead_letter'),
+   'quant_analyze_succeeded',count(*) filter(where task_type='quant.analyze' and status='succeeded'),
+   'quant_universe_scan_succeeded',count(*) filter(where task_type='quant.universe_scan' and status='succeeded')
+   ) from nexus.tasks),
+ 'task_breakdown', (select jsonb_agg(jsonb_build_object('type',task_type,'status',status,'n',n) order by task_type,status)
+   from (select task_type,status,count(*) n from nexus.tasks group by 1,2) t),
+ 'audit_events', (select count(*) from nexus.audit_events),
+ 'memory_records', (select count(*) from nexus.memory_records),
+ 'worker_tokens', (select count(*) from nexus.worker_tokens),
+ 'runtime_controls', (select jsonb_build_object('worker_enabled',worker_enabled,'paused',paused,
+   'kill_switch',kill_switch,'autonomy_stage',autonomy_stage,'daily_budget_usd',daily_budget_usd,
+   'max_concurrency',max_concurrency,'updated_by',updated_by,'reason',reason) from nexus.runtime_controls),
+ 'approved_agents', (select jsonb_agg(division_code || ':' || status order by division_code)
+   from nexus.agents where status='approved'),
+ 'pg_cron_jobs', (select jsonb_agg(jsonb_build_object('jobid',jobid,'schedule',schedule) order by jobid) from cron.job),
+ 'deployed_nexus_tables', (select jsonb_agg(table_name order by table_name)
+   from information_schema.tables where table_schema='nexus')
+)::text as audit_json;
