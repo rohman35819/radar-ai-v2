@@ -1,0 +1,440 @@
+{
+  "generated_at": "2026-12-26T05:23:05.698Z",
+  "decision": "NO-GO",
+  "scope": "free public data alpha search (9 tracks)",
+  "policy": "thresholds 0.65/0.60, strategy, risk, controls, RLS, permissions unchanged; Rp0; no fake signal",
+  "tracks": [
+    {
+      "id": 1,
+      "name": "Calibration v2 symbol-disjoint",
+      "pr": "8022ea8adef867588a9a5dfdc2c694c26cb6a35f",
+      "prFile": "docs/quant/preregistration-symbol-disjoint-calibration-20261222.md",
+      "report": "docs/quant/quant-calibration-v2-decision-20261222.md",
+      "evidence": "docs/quant/quant-calibration-v2-evidence-20261222.json",
+      "prNumber": 483,
+      "merge": "6153093729937f1bd3b2309598dd4cc200d343eb",
+      "provenance": "quant-calib",
+      "rows": 20,
+      "verdict": "NO-GO",
+      "summary": "3936 samples; 0 OOS signals; Brier 0.230327, ECE 0.0138, slope -0.073212",
+      "report_exists": true,
+      "evidence_exists": true,
+      "prereg_exists": true,
+      "prereg_matches_sha": false,
+      "evidence_protocol_sha": "8022ea8adef867588a9a5dfdc2c694c26cb6a35f",
+      "evidence_verdict": null
+    },
+    {
+      "id": 2,
+      "name": "Forward gate RCA (10 symbols x M30/H1/H4)",
+      "pr": null,
+      "prFile": null,
+      "report": "docs/quant/quant-forward-gate-rca-report-20261223.md",
+      "evidence": "docs/quant/quant-forward-gate-rca-20261223.json",
+      "prNumber": 485,
+      "merge": "9bca474db6555e35a57cf874344bbd33e2604a9a",
+      "provenance": "quant-gate-rca",
+      "rows": 1,
+      "verdict": "NO-GO",
+      "summary": "720/720 direction & risk reject; 720/720 formula sign conflict",
+      "report_exists": true,
+      "evidence_exists": true,
+      "prereg_exists": null,
+      "evidence_protocol_sha": null,
+      "evidence_verdict": null
+    },
+    {
+      "id": 3,
+      "name": "H1+H4 pre-registered factorial",
+      "pr": "be81ee6cf3743c114607d36b2eac9a1054704ade",
+      "prFile": "docs/quant/preregistration-h1h4-20261223.md",
+      "report": "docs/quant/quant-h1h4-report-20261223.md",
+      "evidence": "docs/quant/quant-h1h4-evidence-20261223.json",
+      "prNumber": 487,
+      "merge": "63bee1045cb992a7dc6f910a389e948c5189742a",
+      "provenance": "quant-h1h4",
+      "rows": 1,
+      "verdict": "NO-GO",
+      "summary": "3456 bars; 0 signals/0 ACCEPTED; H4 real liquidity pass 228/3031",
+      "report_exists": true,
+      "evidence_exists": true,
+      "prereg_exists": true,
+      "prereg_matches_sha": false,
+      "evidence_protocol_sha": "be81ee6cf3743c114607d36b2eac9a1054704ade",
+      "evidence_verdict": null
+    },
+    {
+      "id": 4,
+      "name": "H1b rolling z-score + majority",
+      "pr": "7df47b7f079c1db9a93e36d6da360a719288c124",
+      "prFile": "docs/quant/preregistration-h1b-20261223.md",
+      "report": "docs/quant/quant-h1b-report-20261223.md",
+      "evidence": "docs/quant/quant-h1b-evidence-20261223.json",
+      "prNumber": 489,
+      "merge": "132b44003682037d53c0a4a0d6a1ee44ddaae623",
+      "provenance": "quant-h1b",
+      "rows": 1,
+      "verdict": "NO-GO",
+      "summary": "3600 samples; 1 losing train signal (-0.00227711); 0 validation/OOS",
+      "report_exists": true,
+      "evidence_exists": true,
+      "prereg_exists": true,
+      "prereg_matches_sha": false,
+      "evidence_protocol_sha": "7df47b7f079c1db9a93e36d6da360a719288c124",
+      "evidence_verdict": null
+    },
+    {
+      "id": 5,
+      "name": "H2+H3 multi-year (2024-2026)",
+      "pr": "b040239a8e8d1b49260002f69b837a9fff7a4ffd",
+      "prFile": "docs/quant/preregistration-h2h3-20261223.md",
+      "report": "docs/quant/quant-h2h3-report-20261223.md",
+      "evidence": "docs/quant/quant-h2h3-evidence-20261223.json",
+      "prNumber": 492,
+      "merge": "c225d9acde9645ce12e527b49c6e5019b4deedb8",
+      "provenance": "quant-h2h3",
+      "rows": 1,
+      "verdict": "NO-GO",
+      "summary": "3045 decisions; 0 signals in all 4 arms/splits/regimes/forward",
+      "report_exists": true,
+      "evidence_exists": true,
+      "prereg_exists": true,
+      "prereg_matches_sha": false,
+      "evidence_protocol_sha": "b040239a8e8d1b49260002f69b837a9fff7a4ffd",
+      "evidence_verdict": null
+    },
+    {
+      "id": 6,
+      "name": "Structural alpha ablation (58 alpha-only)",
+      "pr": "e5f3c3e8b7fa51bb64351f2afdd18bf112cc126f",
+      "prFile": "docs/quant/preregistration-structural-alpha-20261224.md",
+      "report": "docs/quant/quant-structural-alpha-report-20261224.md",
+      "evidence": "docs/quant/quant-structural-alpha-evidence-20261224.json",
+      "prNumber": 495,
+      "merge": "1030fbaf64d0b578db8dcc63abcfd5b8a9268517",
+      "provenance": "quant-struct",
+      "rows": 1,
+      "verdict": "NO-GO",
+      "summary": "3075 decisions, 3 stages; 0 OOS/forward signals; intrinsic alpha weakness",
+      "report_exists": true,
+      "evidence_exists": true,
+      "prereg_exists": true,
+      "prereg_matches_sha": false,
+      "evidence_protocol_sha": "e5f3c3e8b7fa51bb64351f2afdd18bf112cc126f",
+      "evidence_verdict": null
+    },
+    {
+      "id": 7,
+      "name": "Directional horizon & label diagnosis",
+      "pr": "1cdd3bafcff8be81dd00605a99b2bf3b6b0dc21a",
+      "prFile": "docs/quant/preregistration-horizon-diagnosis-20261225.md",
+      "report": "docs/quant/quant-horizon-diagnosis-report-20261225.md",
+      "evidence": "docs/quant/quant-horizon-diagnosis-evidence-20261225.json",
+      "prNumber": 497,
+      "merge": "f9eb1c381a4d835d0592e44b72431e2b1a260bc1",
+      "provenance": "quant-horizon",
+      "rows": 1,
+      "verdict": "NO-GO",
+      "summary": "LABEL_INTACT; H3-H48 ~0.40-0.51 accuracy; 0 signals; no alpha predictive power",
+      "report_exists": true,
+      "evidence_exists": true,
+      "prereg_exists": true,
+      "prereg_matches_sha": false,
+      "evidence_protocol_sha": "1cdd3bafcff8be81dd00605a99b2bf3b6b0dc21a",
+      "evidence_verdict": null
+    },
+    {
+      "id": 8,
+      "name": "New alpha sources (spot basis/taker/aggTrades/book)",
+      "pr": "9b3098c10774ad50d943bb68afe8aa9c2d0cd6e6",
+      "prFile": "docs/quant/preregistration-new-alpha-sources-20261225.md",
+      "report": "docs/quant/quant-new-alpha-report-20261225.md",
+      "evidence": "docs/quant/quant-newalpha-evidence-20261225.json",
+      "prNumber": 500,
+      "merge": "f3fbe999d015196b53f3b908315e8e49e2058d59",
+      "provenance": "quant-newalpha",
+      "rows": 1,
+      "verdict": "NO-GO",
+      "summary": "3075 decisions; OOS t=0.321, outlier-dependent, risk AUC 0.482; independent reviews REJECT",
+      "report_exists": true,
+      "evidence_exists": true,
+      "prereg_exists": true,
+      "prereg_matches_sha": false,
+      "evidence_protocol_sha": "9b3098c10774ad50d943bb68afe8aa9c2d0cd6e6",
+      "evidence_verdict": "ADOPT"
+    },
+    {
+      "id": 9,
+      "name": "DPFA-1 derivatives positioning & funding",
+      "pr": "aa5697ae96db7b9271b112d1ba12184856b36f55",
+      "prFile": "docs/quant/preregistration-derivatives-alpha-20261226.md",
+      "report": "docs/quant/quant-derivatives-alpha-report-20261226.md",
+      "evidence": "docs/quant/quant-derivatives-alpha-evidence-20261226.json",
+      "prNumber": 502,
+      "merge": "a3fd06724ebfff94b5482df22d06feffce7f17ae",
+      "provenance": "quant-derivatives",
+      "rows": 1,
+      "verdict": "NO-GO",
+      "summary": "3510 vendor checksums; 3075 decisions; val +0.0002 over alpha0_only, OOS AUC 0.4839/0 signals",
+      "report_exists": true,
+      "evidence_exists": true,
+      "prereg_exists": true,
+      "prereg_matches_sha": false,
+      "evidence_protocol_sha": "aa5697ae96db7b9271b112d1ba12184856b36f55",
+      "evidence_verdict": "NO-GO"
+    }
+  ],
+  "issues": [],
+  "production_readonly_audit": {
+    "tasks": {
+      "total": 13486,
+      "succeeded": 9287,
+      "dead_letter": 4198,
+      "quant_analyze_succeeded": 4450,
+      "quant_universe_scan_succeeded": 4835
+    },
+    "paper_mvp": {
+      "fills": 0,
+      "marks": 0,
+      "plans": 0,
+      "accounts": 1,
+      "exit_events": 0
+    },
+    "evaluations": 0,
+    "audit_events": 171433,
+    "pg_cron_jobs": [
+      {
+        "jobid": 1,
+        "schedule": "* * * * *"
+      }
+    ],
+    "universe_scan": {
+      "pass": 0,
+      "error": 26,
+      "total": 517,
+      "rejected": 491
+    },
+    "worker_tokens": 1,
+    "memory_records": 12,
+    "task_breakdown": [
+      {
+        "n": 2001,
+        "type": "quant.analyze",
+        "status": "dead_letter"
+      },
+      {
+        "n": 4450,
+        "type": "quant.analyze",
+        "status": "succeeded"
+      },
+      {
+        "n": 2197,
+        "type": "quant.universe_scan",
+        "status": "dead_letter"
+      },
+      {
+        "n": 1,
+        "type": "quant.universe_scan",
+        "status": "queued"
+      },
+      {
+        "n": 4835,
+        "type": "quant.universe_scan",
+        "status": "succeeded"
+      },
+      {
+        "n": 2,
+        "type": "system.healthcheck",
+        "status": "succeeded"
+      }
+    ],
+    "approved_agents": [
+      "04:approved",
+      "04:approved"
+    ],
+    "research_groups": [
+      {
+        "rows": 18,
+        "group": "quant-calib",
+        "distinct_refs": 18
+      },
+      {
+        "rows": 1,
+        "group": "quant-calib-dataset",
+        "distinct_refs": 1
+      },
+      {
+        "rows": 1,
+        "group": "quant-calib-model",
+        "distinct_refs": 1
+      },
+      {
+        "rows": 1,
+        "group": "quant-derivatives",
+        "distinct_refs": 1
+      },
+      {
+        "rows": 8,
+        "group": "quant-forward",
+        "distinct_refs": 8
+      },
+      {
+        "rows": 1,
+        "group": "quant-gate-rca",
+        "distinct_refs": 1
+      },
+      {
+        "rows": 1,
+        "group": "quant-h1b",
+        "distinct_refs": 1
+      },
+      {
+        "rows": 1,
+        "group": "quant-h1h4",
+        "distinct_refs": 1
+      },
+      {
+        "rows": 1,
+        "group": "quant-h2h3",
+        "distinct_refs": 1
+      },
+      {
+        "rows": 1,
+        "group": "quant-horizon",
+        "distinct_refs": 1
+      },
+      {
+        "rows": 1,
+        "group": "quant-newalpha",
+        "distinct_refs": 1
+      },
+      {
+        "rows": 12,
+        "group": "quant-prereg",
+        "distinct_refs": 12
+      },
+      {
+        "rows": 1,
+        "group": "quant-prereg-calibration",
+        "distinct_refs": 1
+      },
+      {
+        "rows": 12,
+        "group": "quant-research",
+        "distinct_refs": 12
+      },
+      {
+        "rows": 1,
+        "group": "quant-struct",
+        "distinct_refs": 1
+      },
+      {
+        "rows": 12,
+        "group": "quant-wf",
+        "distinct_refs": 12
+      },
+      {
+        "rows": 1,
+        "group": "quant-wf-calibration",
+        "distinct_refs": 1
+      }
+    ],
+    "ict_scan_results": {
+      "total": 23804,
+      "by_timeframe": [
+        {
+          "n": 70,
+          "timeframe": "D1",
+          "signal_ready": 26
+        },
+        {
+          "n": 1389,
+          "timeframe": "H1",
+          "signal_ready": 373
+        },
+        {
+          "n": 355,
+          "timeframe": "H4",
+          "signal_ready": 109
+        },
+        {
+          "n": 5498,
+          "timeframe": "M15",
+          "signal_ready": 1570
+        },
+        {
+          "n": 16482,
+          "timeframe": "M5",
+          "signal_ready": 4607
+        },
+        {
+          "n": 10,
+          "timeframe": "W1",
+          "signal_ready": 3
+        }
+      ],
+      "signal_ready": 6688
+    },
+    "runtime_controls": {
+      "paused": false,
+      "reason": "BOS-authorized Paper Trading simulation worker activation",
+      "updated_by": "BOS",
+      "kill_switch": false,
+      "autonomy_stage": 1,
+      "worker_enabled": true,
+      "max_concurrency": 1,
+      "daily_budget_usd": 0
+    },
+    "ict_quant_decisions": {
+      "total": 0,
+      "accepted": 0,
+      "rejected": 0
+    },
+    "deployed_nexus_tables": [
+      "agents",
+      "audit_events",
+      "conversations",
+      "evaluations",
+      "knowledge_documents",
+      "memory_records",
+      "messages",
+      "paper_mvp_accounts",
+      "paper_mvp_exit_events",
+      "paper_mvp_fills",
+      "paper_mvp_marks",
+      "paper_mvp_plans",
+      "quant_ict_quant_decisions",
+      "quant_ict_scan_candidates",
+      "quant_ict_scan_results",
+      "quant_ict_scans",
+      "quant_ict_schedule_config",
+      "quant_research_evaluations",
+      "quant_schedule_config",
+      "quant_universe_scan_results",
+      "runtime_controls",
+      "skills",
+      "task_dependencies",
+      "task_effects",
+      "tasks",
+      "worker_tokens"
+    ],
+    "research_evaluations_total": 74,
+    "research_distinct_provenance": 74
+  },
+  "supabase_reconciliation": {
+    "total": 74,
+    "distinct_provenance": 74,
+    "nine_track_refs": {
+      "quant-calib": 20,
+      "quant-gate-rca": 1,
+      "quant-h1h4": 1,
+      "quant-h1b": 1,
+      "quant-h2h3": 1,
+      "quant-struct": 1,
+      "quant-horizon": 1,
+      "quant-newalpha": 1,
+      "quant-derivatives": 1
+    },
+    "sum_tracks": 28
+  }
+}
