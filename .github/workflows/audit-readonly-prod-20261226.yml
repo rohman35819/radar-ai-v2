@@ -1,0 +1,30 @@
+name: Read-only production readiness audit (SELECT only)
+on:
+  push:
+    branches: ['audit/free-alpha-closure-20261226']
+permissions:
+  contents: read
+concurrency:
+  group: audit-readonly-prod-20261226
+  cancel-in-progress: false
+jobs:
+  readonly-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment: production-activation
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Assert SELECT-only SQL
+        run: |
+          node -e "const fs=require('node:fs');const s=fs.readFileSync('docs/quant/audit-readonly-prod-20261226.sql','utf8');const stmts=s.replace(/--[^\n]*/g,'').split(';').map(x=>x.trim()).filter(Boolean);if(!stmts.length||stmts.some(x=>!/^select\b/i.test(x)))throw Error('NON_SELECT_STATEMENT');console.log('SELECT_ONLY_OK statements='+stmts.length);"
+      - name: Run read-only queries
+        run: |
+          set -euo pipefail
+          npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table \
+            --file docs/quant/audit-readonly-prod-20261226.sql
