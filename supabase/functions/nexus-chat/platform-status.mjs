@@ -30,8 +30,32 @@ export function buildPlatformSnapshot(platformOverview, platformOverviewError) {
     generated_at: platformOverview.generated_at,
     runtime: platformOverview.runtime,
     task_scope: ownerScoped ? "CURRENT_OWNER_ONLY" : "UNKNOWN",
+    audit_scope: ownerScoped ? "CURRENT_OWNER_TASKS_ONLY" : "UNKNOWN",
     ...(typeof platformOverview.task_count === "number"
       ? { owner_task_count: platformOverview.task_count } : {}),
+    ...(ownerScoped && typeof platformOverview.task_audit_count === "number"
+      ? { owner_task_audit_count: platformOverview.task_audit_count } : {}),
+    ...(ownerScoped && platformOverview.audit_summary
+      ? { audit_summary: platformOverview.audit_summary } : {}),
+    ...(ownerScoped && platformOverview.failure_summary
+      ? {
+          failure_summary: platformOverview.failure_summary,
+          recent_errors: (Array.isArray(platformOverview.recent_errors)
+            ? platformOverview.recent_errors.slice(0, 10) : [])
+        } : {}),
+    ...(platformOverview.monitoring
+      ? {
+          monitoring: {
+            worker_last_tick_at: platformOverview.monitoring.worker_last_tick_at ?? null,
+            worker_tick_count_24h: platformOverview.monitoring.worker_tick_count_24h ?? 0,
+            worker_observed: platformOverview.monitoring.worker_observed === true,
+            scheduler_observed_from_audit: platformOverview.monitoring.scheduler_observed_from_audit === true,
+            worker_activity: platformOverview.monitoring.worker_observed === true
+              ? "OBSERVED_IN_AUDIT" : "NOT_OBSERVED_IN_AUDIT",
+            note: platformOverview.monitoring.note ??
+              "Runtime flags are configuration, not proof of active execution."
+          }
+        } : {}),
     registered_agents: (platformOverview.agents ?? []).map((agent) => ({
       division: agent.division_code,
       name: agent.name,
@@ -50,7 +74,7 @@ export function buildPlatformSnapshot(platformOverview, platformOverviewError) {
     live_orders: "OFF",
     withdrawals: "PROHIBITED",
     scope_note: ownerScoped
-      ? "Agent registry and runtime are global non-sensitive metadata. Task counts and audit counts are restricted to the current owner's session and must not be presented as platform-wide totals."
+      ? "Agent registry, runtime flags and worker.tick metadata are global non-sensitive metadata. Task counts, audit summaries and recent_errors are restricted to the current owner's tasks and must not be presented as platform-wide totals. Runtime flags are configuration, not proof that a worker or scheduler is active; report worker_activity only from observed audit evidence."
       : "Registry scope was not declared by the source; do not present these counts as platform-wide."
   };
 }

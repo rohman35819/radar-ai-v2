@@ -108,3 +108,52 @@ test('deterministic response guard preserves normal model answer when snapshot i
   const answer = 'Bos Besar, Division 04 Quant Trading Agent terdaftar.';
   assert.equal(guardPlatformClaims(answer, { status: 'VERIFIED' }), answer);
 });
+
+test('owner-scoped monitoring reports audit summary and never claims active worker from flags alone', async () => {
+  const { buildPlatformSnapshot } = await loadPlatformStatus();
+  const snapshot = buildPlatformSnapshot({
+    generated_at: '2026-12-26T00:00:00Z',
+    scope: 'owner',
+    data_boundary: 'OWNER_SCOPED_ONLY_NO_CROSS_OWNER_DATA',
+    task_count: 2,
+    audit_count: 0,
+    task_audit_count: 9,
+    audit_summary: { 'task.enqueue:success': 2, 'task.finish:failure': 1 },
+    failure_summary: { dead_letter_tasks: 1, retry_queued_tasks: 0, denied_audit_events: 0, lease_expired_events: 0 },
+    recent_errors: [{ task_id: 't1', status: 'dead_letter', error_ref: 'worker failed' }],
+    runtime: { worker_enabled: true, paused: false, kill_switch: false, autonomy_stage: 0, max_concurrency: 1, daily_budget_usd: 0 },
+    agents: [],
+    tasks: [{ type: 'system.healthcheck', status: 'dead_letter' }],
+    monitoring: { worker_last_tick_at: null, worker_tick_count_24h: 0, worker_observed: false, scheduler_observed_from_audit: false, note: 'flags are not proof' }
+  }, null);
+  assert.equal(snapshot.audit_scope, 'CURRENT_OWNER_TASKS_ONLY');
+  assert.equal(snapshot.owner_task_audit_count, 9);
+  assert.equal(snapshot.failure_summary.dead_letter_tasks, 1);
+  assert.equal(snapshot.recent_errors.length, 1);
+  assert.equal(snapshot.monitoring.worker_activity, 'NOT_OBSERVED_IN_AUDIT');
+  assert.equal(snapshot.monitoring.worker_observed, false);
+  assert.match(snapshot.scope_note, /Runtime flags are configuration, not proof/);
+});
+
+test('NEXUS chat loads persisted history from database on session start without hardcoded worker status', () => {
+  const nexusUi = fs.readFileSync(path.join(__dirname, '../public/nexus.js'), 'utf8');
+  assert.match(nexusUi, /await loadConversations\(\)/);
+  assert.match(nexusUi, /await loadHistory\(saved\)/);
+  assert.doesNotMatch(nexusUi, /worker[_-]?active\s*=\s*true/i);
+  assert.doesNotMatch(nexusUi, /scheduler[_-]?active\s*=\s*true/i);
+});
+
+test('monitoring marks worker observed only when worker.tick audit is present', async () => {
+  const { buildPlatformSnapshot } = await loadPlatformStatus();
+  const snapshot = buildPlatformSnapshot({
+    generated_at: '2026-12-26T00:05:00Z',
+    scope: 'owner',
+    data_boundary: 'OWNER_SCOPED_ONLY_NO_CROSS_OWNER_DATA',
+    runtime: { worker_enabled: true, paused: false, kill_switch: false, autonomy_stage: 0, max_concurrency: 1, daily_budget_usd: 0 },
+    agents: [],
+    tasks: [],
+    monitoring: { worker_last_tick_at: '2026-12-26T00:04:00Z', worker_tick_count_24h: 3, worker_observed: true, scheduler_observed_from_audit: true }
+  }, null);
+  assert.equal(snapshot.monitoring.worker_activity, 'OBSERVED_IN_AUDIT');
+  assert.equal(snapshot.monitoring.worker_tick_count_24h, 3);
+});
