@@ -84,6 +84,10 @@ step "Additive dependency satisfaction gate and cycle prevention smoke"
 psql_q "$REPO/supabase/nexus-migrations/20261225_0026_nexus_dependency_gate.sql"
 psql_q "$REPO/supabase/nexus-migrations/tests/20261225_0026_nexus_dependency_gate_smoke.sql"
 
+step "Hambatan 9 monitoring/audit smoke (task.enqueue, owner scoping, failure summary)"
+psql_q "$REPO/supabase/nexus-migrations/20261226_0027_nexus_monitoring_audit.sql"
+psql_q "$REPO/supabase/nexus-migrations/tests/20261226_0027_nexus_monitoring_audit_smoke.sql"
+
 step "Evidence summary"
 psql -v ON_ERROR_STOP=1 -c "select action, outcome, count(*) from nexus.audit_events where actor_id like 'stage0-%' group by 1,2 order by 1,2;"
 psql -v ON_ERROR_STOP=1 -c "select task_type, status, count(*) from nexus.tasks where requested_by like 'div06-stage0-%' group by 1,2 order by 1,2;"
