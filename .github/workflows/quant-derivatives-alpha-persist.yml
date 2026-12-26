@@ -1,0 +1,36 @@
+name: Persist derivatives positioning alpha research (idempotent)
+on:
+  push:
+    branches: ['deploy/quant-derivatives-alpha-20261226']
+permissions:
+  contents: read
+concurrency:
+  group: quant-derivatives-alpha-persist
+  cancel-in-progress: false
+jobs:
+  persist:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production-activation
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Verify evidence
+        run: |
+          node -e "const fs=require('node:fs');const e=JSON.parse(fs.readFileSync('docs/quant/quant-derivatives-alpha-evidence-20261226.json','utf8'));if(e.protocol_sha!=='aa5697ae96db7b9271b112d1ba12184856b36f55')throw Error('protocol mismatch');if(e.coverage.checks.alignment_fail||e.coverage.checks.no_leak_fail||e.coverage.checks.deriv_future_fail)throw Error('label/leak violation');if(!(e.frozen_selection.frozen_at<e.generated_at))throw Error('freeze order violation');if(e.production_eligible!==false||e.paper_trading!=='BLOCKED')throw Error('safety mismatch');console.log('classification='+e.classification);"
+      - name: Generate and dry-run SQL
+        run: |
+          node scripts/quant-derivatives-sql.mjs
+          node -e "const fs=require('node:fs');const s=fs.readFileSync('docs/quant/quant-derivatives-alpha-persist.sql','utf8');if(!s.includes('quant-derivatives:')||!s.includes('on conflict (provenance_ref) do nothing'))throw Error('SQL guard failed');console.log('SQL_OK');"
+      - name: Apply to Supabase
+        run: |
+          set -euo pipefail
+          npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table \
+            --file docs/quant/quant-derivatives-alpha-persist.sql
+          npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table \
+            "select count(*) total, count(*) filter (where provenance_ref like 'quant-derivatives:%') derivatives from nexus.quant_research_evaluations"
