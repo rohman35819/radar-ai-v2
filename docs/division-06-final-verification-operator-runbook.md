@@ -57,8 +57,8 @@ to capture the output skeleton; the operator fills verdicts from observed output
 | 5 | Export deployed `nexus-agent-runtime` + `_shared/neurales/index.mjs`, then `sha256sum` and `diff -u` against `main` `472046ca` files | IDENTIK; no added action handlers / no paid provider | Diff summary + SHA-256 | _NOT VERIFIABLE_ | _fill_ | _fill_ |
 | 6 | §3.1 `select * from nexus.runtime_controls where id = true;` | stage unchanged, `kill_switch=false`, `max_concurrency=1`, `daily_budget_usd=0`, no drift | SQL output + before/after row hash | _NOT VERIFIABLE_ | _fill_ | _fill_ |
 | 7 | §3.2 `select jobid, jobname, schedule, active, command from cron.job where jobname='nexus-edge-worker-tick';` | `* * * * *`, `active=true`, Vault-backed (no plaintext token) | SQL output (command redacted if needed) | _NOT VERIFIABLE_ | _fill_ | _fill_ |
-| 8 | §3.3 queue snapshot + §3.4 `select ... from nexus.tasks where status in ('claimed','running') and lease_expires_at > clock_timestamp();` | no orphan tasks, active leases `<=1` | SQL output + count | _NOT VERIFIABLE_ | _fill_ | _fill_ |
-| 9 | §3.5 `select created_at, action, outcome, entity_id, actor_id from nexus.audit_events where action in (...) order by created_at desc limit 50;` plus before/after `count(*)` on `nexus.tasks`/`nexus.audit_events` | append-only chain intact; before=after counts unchanged | SQL output + counts | _NOT VERIFIABLE_ | _fill_ | _fill_ |
+| 8 | §3.3 queue status breakdown + §3.4 active/expired leases: `select status, count(*), count(*) filter (where attempt_count>0) as retried from nexus.tasks group by status;` and `select status, count(*) from nexus.tasks where (status in ('claimed','running') and lease_expires_at > clock_timestamp()) or (status in ('claimed','running') and lease_expires_at <= clock_timestamp()) group by status;` | explicit counts for pending (`queued`), processing (`claimed`/`running` unexpired), completed (`succeeded`), `failed`, retry (`queued` with `attempt_count>0`), `dead_letter`, `cancelled`; expired processing leases = 0; active leases `<=1` | SQL output + status counts | _NOT VERIFIABLE_ | _fill_ | _fill_ |
+| 9 | §3.5 `select created_at, action, outcome, entity_id, actor_id from nexus.audit_events where action in (...) order by created_at desc limit 50;` plus before/after `count(*)` on `nexus.tasks`/`nexus.audit_events` and `max(created_at)` audit timestamp | append-only chain intact; task stages `task.enqueue/claim/start/heartbeat/finish/lease_expired/deadline_expired/cancel/worker.tick` present; before=after counts unchanged; audit persistence timestamp recorded | SQL output + counts + max audit timestamp | _NOT VERIFIABLE_ | _fill_ | _fill_ |
 | 10 | Dashboard → Access Tokens → Revoke token; confirm revocation timestamp | Token revoked; no token value in chat/Git/PR/issue/log | Revocation timestamp + operator role | _NOT VERIFIABLE_ | _fill_ | _N/A_ |
 
 > If a Management API read endpoint does not expose source bodies for the
@@ -77,20 +77,25 @@ select * from nexus.runtime_controls where id = true;
 -- 3.2 cron (requires pg_cron in production; NOT AVAILABLE in plain disposable PG)
 select jobid, jobname, schedule, active, command
 from cron.job where jobname = 'nexus-edge-worker-tick';
--- 3.3 queue snapshot
-select status, task_type, count(*), min(created_at), max(updated_at)
+-- 3.3 queue status breakdown (pending/processing/completed/failed/retry/dead-letter)
+select status, task_type, count(*),
+       count(*) filter (where attempt_count > 0) as retried,
+       min(created_at), max(updated_at)
 from nexus.tasks group by status, task_type order by status, task_type;
--- 3.4 active leases
-select id, task_type, status, lease_owner, fencing_token, lease_expires_at
-from nexus.tasks where status in ('claimed','running')
-  and lease_expires_at > clock_timestamp();
--- 3.5 audit chain (metadata only)
+-- 3.4 active vs expired processing leases (active <= 1, expired = 0)
+select status, count(*) filter (where lease_expires_at > clock_timestamp()) as active,
+       count(*) filter (where lease_expires_at <= clock_timestamp()) as expired
+from nexus.tasks where status in ('claimed','running') group by status;
+-- 3.5 audit chain and persistence (metadata only)
 select created_at, action, outcome, entity_id, actor_id
 from nexus.audit_events
-where action in ('task.claim','task.start','task.heartbeat','task.finish',
-                 'worker.tick','task.lease_expired','task.finish.denied',
+where action in ('task.enqueue','task.claim','task.start','task.heartbeat','task.finish',
+                 'worker.tick','task.lease_expired','task.deadline_expired','task.finish.denied',
                  'task.cancel','runtime_controls.update','worker_token.rotate')
 order by created_at desc limit 50;
+select (select count(*) from nexus.tasks) as tasks,
+       (select count(*) from nexus.audit_events) as audits,
+       (select max(created_at) from nexus.audit_events) as last_audit_at;
 -- 3.6 worker token metadata ONLY (no full hash)
 select enabled, created_by, created_at, updated_at,
        left(token_hash, 8) as hash_prefix

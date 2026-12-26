@@ -5,8 +5,8 @@
 > Lead self-review and automated scans are not Divisi 01 sign-off.
 
 ### Exact artifact and change list for review
-- PR #491 exact head: **`9f4036f329057f744a2075a211ba80f4ee4f2846`** (29 files, +2309/-5).
-- Reviewer must inspect: `.github/workflows/test.yml`; `supabase/config.toml`; `supabase/functions/nexus-scheduled-worker/{index.ts,deno.json}`; `test/nexus-scheduled-worker.test.js`; `supabase/nexus-migrations/20261223_0025_nexus_task_cancellation.sql`; `20261225_0026_nexus_dependency_gate.sql`; `supabase/nexus-migrations/tests/20261223_stage0_healthcheck_proof.sql`, `20261223_stage0_restart_recovery.sql`, `20261223_0025_nexus_task_cancellation_smoke.sql`, `20261225_0026_nexus_dependency_gate_smoke.sql`; `scripts/nexus-stage0-proof.sh`; `db/tests/003_nexus_owner_scoped_platform_overview_fixture.sql`; `docs/division-06-*`.
+- PR #491 exact head: **`98a799ce98506ba8d35f654ee9a48a78af37d584`** (34 files, +2795/-5).
+- Reviewer must inspect: `.github/workflows/test.yml`; `supabase/config.toml`; `supabase/functions/nexus-scheduled-worker/{index.ts,deno.json}`; `supabase/functions/nexus-chat/platform-status.mjs`; `test/nexus-scheduled-worker.test.js`, `test/nexus-platform-status.test.js`; `supabase/nexus-migrations/20261223_0025_nexus_task_cancellation.sql`, `20261225_0026_nexus_dependency_gate.sql`, `20261226_0027_nexus_monitoring_audit.sql`; `supabase/nexus-migrations/tests/20261223_stage0_healthcheck_proof.sql`, `20261223_stage0_restart_recovery.sql`, `20261223_0025_nexus_task_cancellation_smoke.sql`, `20261225_0026_nexus_dependency_gate_smoke.sql`, `20261226_0027_nexus_monitoring_audit_smoke.sql`; `scripts/nexus-stage0-proof.sh`, `scripts/nexus-final-verification-operator-template.sh`; `db/tests/003_nexus_owner_scoped_platform_overview_fixture.sql`; `docs/division-06-*`.
 - Cited evidence: exact-head CI, `docs/division-06-source-parity-matrix.md`, `docs/division-06-additive-migrations-justification.md`.
 
 ### Threat model (assets, boundaries, threats, mitigations)

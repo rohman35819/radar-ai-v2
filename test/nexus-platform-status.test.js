@@ -135,6 +135,14 @@ test('owner-scoped monitoring reports audit summary and never claims active work
   assert.match(snapshot.scope_note, /Runtime flags are configuration, not proof/);
 });
 
+test('NEXUS chat loads persisted history from database on session start without hardcoded worker status', () => {
+  const nexusUi = fs.readFileSync(path.join(__dirname, '../public/nexus.js'), 'utf8');
+  assert.match(nexusUi, /await loadConversations\(\)/);
+  assert.match(nexusUi, /await loadHistory\(saved\)/);
+  assert.doesNotMatch(nexusUi, /worker[_-]?active\s*=\s*true/i);
+  assert.doesNotMatch(nexusUi, /scheduler[_-]?active\s*=\s*true/i);
+});
+
 test('monitoring marks worker observed only when worker.tick audit is present', async () => {
   const { buildPlatformSnapshot } = await loadPlatformStatus();
   const snapshot = buildPlatformSnapshot({

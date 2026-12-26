@@ -1,6 +1,6 @@
 # Divisi 06 — PR #491 Merge Impact, Conflict & Dependency Report
 
-> 25 December 2026. Issue #243. Head `9f4036f329057f744a2075a211ba80f4ee4f2846`.
+> 25 December 2026. Issue #243. Head `98a799ce98506ba8d35f654ee9a48a78af37d584`.
 > **PR #491 is NOT merged.** No production deploy or activation is authorized here.
 
 ## 1. Scope and diff impact
@@ -39,7 +39,7 @@ Do **not** forward-port or bulk-merge PR #491 into `develop` while Paper Trading
 | Divisi 01 Security PASS, Divisi 05 Independent QA PASS | **BLOCKED** (no separate reviewer identity) |
 | BOS approval for merge / pilot / any deploy | **PENDING** |
 
-## 5. Exact-head CI evidence (`9f4036f329057f744a2075a211ba80f4ee4f2846`)
+## 5. Exact-head CI evidence (`98a799ce98506ba8d35f654ee9a48a78af37d584`)
 
 - `RADAR AI tests` (2 jobs): SUCCESS — `npm test` 311 pass / 2 skip / 0 fail, `deno check` on nexus-chat, nexus-agent-runtime and nexus-scheduled-worker, Rust offline tests, canonical chain 0001..0008 + smokes, owner-scoped overview + smoke, Stage 0 proofs, cancellation + dependency gate migrations/smokes.
 - `proof` (ICT Quant bridge proof): SUCCESS.

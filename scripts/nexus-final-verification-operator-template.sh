@@ -70,13 +70,17 @@ if [[ -n "${NEXUS_VERIFY_PG_URL:-}" ]]; then
 begin transaction read only;
 select '3.1' as step, row_to_json(t) from nexus.runtime_controls t where id = true;
 select '3.2' as step, jobid, jobname, schedule, active from cron.job where jobname = 'nexus-edge-worker-tick';
-select '3.3' as step, status, task_type, count(*) from nexus.tasks group by status, task_type order by status, task_type;
-select '3.4' as step, id, task_type, status, lease_owner, fencing_token, lease_expires_at
-  from nexus.tasks where status in ('claimed','running') and lease_expires_at > clock_timestamp();
+select '3.3' as step, status, task_type, count(*),
+       count(*) filter (where attempt_count > 0) as retried
+  from nexus.tasks group by status, task_type order by status, task_type;
+select '3.4' as step, status,
+       count(*) filter (where lease_expires_at > clock_timestamp()) as active,
+       count(*) filter (where lease_expires_at <= clock_timestamp()) as expired
+  from nexus.tasks where status in ('claimed','running') group by status;
 select '3.5' as step, created_at, action, outcome, entity_id, actor_id
   from nexus.audit_events
- where action in ('task.claim','task.start','task.heartbeat','task.finish','worker.tick',
-                  'task.lease_expired','task.finish.denied','task.cancel',
+ where action in ('task.enqueue','task.claim','task.start','task.heartbeat','task.finish','worker.tick',
+                  'task.lease_expired','task.deadline_expired','task.finish.denied','task.cancel',
                   'runtime_controls.update','worker_token.rotate')
  order by created_at desc limit 50;
 select '3.6' as step, enabled, created_by, created_at, updated_at, left(token_hash, 8) as hash_prefix
