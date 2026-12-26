@@ -1,0 +1,42 @@
+# Pre-Registered Strategy Redesign Research (RCC-1) — 26 December 2026
+
+**Status: COMPLETED isolated research — NO-GO. NOT PRODUCTION ELIGIBLE. Paper Trading remains BLOCKED.**
+Registration commit `1610c5ed339cdde1879753c58d327937d9fdb2b9` (file SHA256 `7922787cc849556da06e02058532b2f31d867a4e27b0e0744c414a9417f6015a`; embedded template hash `8201c75d...` written before embedding, all recorded in evidence). Permanent baseline `docs/quant/strategy-redesign-baseline-20261226.md` (develop `72c228b7`). Rp0, offline, no production change, no threshold/strategy/Kill Switch/Autonomy Stage/RLS/permission modification; `paper_trade=false`, `execute_trade=false`, `withdraw=false`; 0 live/testnet order; no deploy/migration.
+
+## 1. Registered hypothesis (before any test)
+**RCC-1 (Regime-Conditional Conjunction):** on `TREND` regime H1 bars where three *disjoint, volatility-normalized* evidences agree in sign and each |z| ≥ 0,5 — 24h price slope, 24h spot signed taker-flow, 24h spot–perp basis change — with H4 trend direction confirming, a Fisher-combined confidence on the production [-1,1] scale can exceed the unchanged 0,65 gate with statistically positive net expectancy after costs, whereas additive consensus of 58 heterogeneous formulas cancels itself out. **Architectural change, not threshold reduction.** No hypothesis changed after OOS.
+
+## 2. Scientific rationale
+Nine closed free-public-data tracks (PR #481–#503) proved: 65,8–100% opposing-formula sign conflict, composite ceiling ~0,35–0,55 vs 0,65 (4,8–8,5 σ above mean), near-chance calibration/risk filters, label & horizon intact (#497/#498). Therefore the registered remedy targets the **aggregation architecture** (conjunction + Fisher vs additive cancellation), **regime conditioning** (Kaufman ER + volatility percentile), **hierarchical H4/H1 alignment** (vs failed additive H1+H4), and **explicit reward/risk payoff path** (ATR TP/SL, previously untested).
+
+## 3. Formulas, parameters, dataset
+- Data: official checksum-verified USD-M 1h klines (105), spot 1h klines with `takerBuyBaseVolume` (105), daily `bookDepth` (105), BTC/ETH/SOL 2024-01..2026-11. Survivorship disclosed.
+- 3.075 daily last-closed-H1 decisions, entry `open(i+1)`, target `close(i+H)`, H12 primary / H6,H24 robustness, 140 past-only warmup bars, external benchmark/peer (PR #416).
+- `vol140` = trailing 140-bar annualised vol; `volPct` = percentile among strictly prior ≤365 daily `vol140` (≥60 required); `er24` = |close_i−close_{i-24}| / Σ|Δclose| over 24 bars; `TREND` iff `er24 ≥ 0.30 ∧ 0.25 ≤ volPct ≤ 0.75`.
+- `z_slope24`, `z_taker24`, `z_basis24`: trailing 140 past-only z-scores. `agree` = equal signs ∧ min|z| ≥ 0,5. `F = −2 Σ ln(p_j)` with two-sided normal p; `S_raw = sign * tanh(√F / 12)` if `TREND ∧ agree ∧ sign(H4_slope6)==sign`, else 0.
+- Independent risk: `1 − P(raw12 < 0 | r_vol, r_dd, r_volshock)` fitted on TRAIN only; gate ≥0,60 unchanged. Platt calibration on TRAIN only for reliability.
+- Payoff: ATR14, TP = entry ± 2×ATR, SL = entry ∓ 1×ATR, pessimistic SL-first within H12. Costs: fee+slippage 0,0006 + funding 0,0004 (paper parity 0,0010 + 0,0004).
+
+## 4–5. Training, validation & OOS results (single final OOS pass after freeze)
+Freeze file `docs/quant/quant-strategy-redesign-frozen-20261226.json` written before OOS; evidence `docs/quant/quant-strategy-redesign-evidence-20261226.json`.
+
+| Split | TREND / agree / active | max \|S_raw\| | AUC RCC vs baseline | Gate signals (0,65/0,60) | Net expectancy | Path win / PF |
+|---|---|---|---|---|---|---|
+| Train 2024 | 122 / 142 / 31 | 0,479711 | 0,491578 vs 0,468155 | **0** | undefined | undefined |
+| Validation 2025 H1 | 56 / 69 / 23 | 0,407958 | **0,505725** vs 0,470501 | **0** | undefined | undefined |
+| **OOS 2025 H2–2026 H1** | 146 / 114 / 31 | 0,442653 | **0,500916** vs 0,506678 | **0** | undefined | undefined |
+| Holdout 2026 H2 | 50 / 46 / 5 | 0,376391 | — | **0** | undefined | undefined |
+
+- Validation ranking AUC improved +0,0352 over baseline, but **0 gate signals** and OOS AUC 0,5009 fell below baseline 0,5067 (≈coin-flip). Across all 3.075 decisions `max |S_raw| = 0,4797` (0,65 is 1,36× ceiling); risk gate never paired with confidence.
+- Calibration slope −0,003059, validation Brier 0,250491 vs 0,25 baseline (no gain); independent adverse-tail risk OOS AUC **0,483302**.
+- `alignment_ok=3075`, `alignment_fail=0`, `no_leak_ok=3075`, `no_leak_fail=0`; 0 fabricated `SIGNAL_READY`.
+
+## 6–7. Costs, risk & comparison to baseline
+0 trades → **0 realized fees/slippage/funding**; all modeled net expectancy calculations include pre-registered costs and paper-parity costs, max drawdown 0 by construction. Baseline `A0` on identical splits: OOS AUC 0,506678, baseline accuracy 0,5024, 0 signals, max |A0| 0,5501. RCC-1 **does not statistically outperform baseline OOS** and produces no gate-passing signal even though its conjunction funnel is active on 23–31 decisions per split. Both `A0` and RCC-1 fail unchanged 0,65/0,60.
+
+## 8. Reproducibility & 9. Independent QA
+Scripts: `quant-strategy-redesign-{volprep,worker,analyze,sql}.mjs`; local durable cache `/data/data/com.termux/files/home/.quant-cache/audit/{derivatives/klines,newalpha/spot,newalpha/bookdepth,rcc/out}`; 105 atomic parts; `scripts/quant-free-alpha-audit.mjs` baseline verification 0 issues.
+Independent QA: _pending separate Divisi 04 and Divisi 05 review sessions; self-review excluded._
+
+## 10. Recommendation to BOS
+**NO-GO — do not promote RCC-1, do not change thresholds or production strategy.** The registered architectural redesign confirms again that the limitation is not additive aggregation alone: even strict regime/conjunction/Fisher/H4-hierarchy/ATR-payoff design yields near-chance OOS ranking and 0 signals at unchanged 0,65/0,60. Paper Trading stays **BLOCKED**, live trading OFF. If BOS chooses to continue, the next decision must be an explicit strategy/threshold policy authorization; otherwise retain fail-closed proposal-only status.
