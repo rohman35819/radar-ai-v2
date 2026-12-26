@@ -5,7 +5,7 @@
 > Lead self-review and automated scans are not Divisi 01 sign-off.
 
 ### Exact artifact and change list for review
-- PR #491 exact head: **`98a799ce98506ba8d35f654ee9a48a78af37d584`** (34 files, +2795/-5).
+- PR #491 exact head: **`401e76fdd2ddab943f081c3e1bf82013fcf198c1`** (35 files, +2818/-6).
 - Reviewer must inspect: `.github/workflows/test.yml`; `supabase/config.toml`; `supabase/functions/nexus-scheduled-worker/{index.ts,deno.json}`; `supabase/functions/nexus-chat/platform-status.mjs`; `test/nexus-scheduled-worker.test.js`, `test/nexus-platform-status.test.js`; `supabase/nexus-migrations/20261223_0025_nexus_task_cancellation.sql`, `20261225_0026_nexus_dependency_gate.sql`, `20261226_0027_nexus_monitoring_audit.sql`; `supabase/nexus-migrations/tests/20261223_stage0_healthcheck_proof.sql`, `20261223_stage0_restart_recovery.sql`, `20261223_0025_nexus_task_cancellation_smoke.sql`, `20261225_0026_nexus_dependency_gate_smoke.sql`, `20261226_0027_nexus_monitoring_audit_smoke.sql`; `scripts/nexus-stage0-proof.sh`, `scripts/nexus-final-verification-operator-template.sh`; `db/tests/003_nexus_owner_scoped_platform_overview_fixture.sql`; `docs/division-06-*`.
 - Cited evidence: exact-head CI, `docs/division-06-source-parity-matrix.md`, `docs/division-06-additive-migrations-justification.md`.
 
@@ -47,6 +47,17 @@
 | Cancellation safety | `20261223_0025_nexus_task_cancellation.sql` | Service-role-only, optional fencing check, sanitized reason (`[^[:print:]]` → space, <=500), append-only `task.cancel` audit, works under Kill Switch as operator stop |
 | Source drift | `docs/division-06-scheduled-worker-source-drift.md`, `docs/division-06-source-parity-matrix.md` | Ported `main` source is canonical `76189bcd`; exact deployed v15 parity NOT verified. Must be checked with authorized read-only fetch before any deploy |
 | Production read-only verification | `docs/division-06-production-readonly-verification.md` | Operator procedure only; **NOT EXECUTED** in this session; no secret/token request via chat |
+
+## Divisi 01 mandatory PASS/FAIL checklist (reviewer fills; no self-review)
+
+| # | Area to verify | PASS / FAIL / NOT REVIEWED | Evidence (exact SHA, command, finding ref) |
+|---|---|---|---|
+| 1 | Secret exposure (no token, service-role key, private key or credential in commit, log, artifact, report) | _NOT REVIEWED (BLOCKED)_ | _fill_ |
+| 2 | Owner scoping & cross-owner isolation (`nexus_owner_scoped_platform_overview`, owner-task audit/error references) | _NOT REVIEWED (BLOCKED)_ | _fill_ |
+| 3 | Queue & audit access control (`SECURITY DEFINER`, fixed `search_path`, `service_role`-only EXECUTE, RLS FORCE) | _NOT REVIEWED (BLOCKED)_ | _fill_ |
+| 4 | Kill Switch & Autonomy Stage unchanged (config flags only; no worker path calls `nexus_set_runtime_controls`) | _NOT REVIEWED (BLOCKED)_ | _fill_ |
+| 5 | Trading / withdrawal guard (`execute_trade=false`, `paper_trade=false`, `withdraw=false`; no order/private Binance path) | _NOT REVIEWED (BLOCKED)_ | _fill_ |
+| 6 | Permission & RLS unchanged without approval (no GRANT/REVOKE/ALTER TABLE/RLS/policy change in PR) | _NOT REVIEWED (BLOCKED)_ | _fill_ |
 
 ## Required review deliverables (to be recorded in PR #491 / Issue #243)
 
