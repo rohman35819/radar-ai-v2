@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-27T02:32:19.044Z",
+  "generated_at": "2026-12-27T04:42:10.259Z",
   "kind": "objective_automated_controls",
   "note": "NOT independent human/agent QA approval; separate Divisi 04/05 sessions blocked by provider free usage limit",
   "checks": [
@@ -61,17 +61,17 @@
     {
       "name": "sql_deterministic_idempotent",
       "pass": true,
-      "detail": "sha256=460d36346a1f508754a3a46d202a1f92ef2f95cb7b1a72b4344dd56ef3470a8f"
+      "detail": "sha256=7936d945948acd341fee2d8fdc03eecc5847529528e5f5187a3184c82c7da5ff"
     },
     {
       "name": "no_production_code_or_control_changes",
       "pass": true,
-      "detail": "changed=11 forbidden=0"
+      "detail": "changed=17 forbidden=0"
     },
     {
       "name": "no_secret_patterns",
       "pass": true,
-      "detail": "regex scan"
+      "detail": "current-file content regex scan"
     }
   ],
   "passed": 14,
