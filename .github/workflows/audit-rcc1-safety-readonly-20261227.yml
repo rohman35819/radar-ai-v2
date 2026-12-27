@@ -1,0 +1,30 @@
+name: Read-only RCC-1 safety audit (SELECT only)
+on:
+  push:
+    branches: ['audit/rcc1-qa-safety-20261227']
+permissions:
+  contents: read
+concurrency:
+  group: audit-rcc1-safety-20261227
+  cancel-in-progress: false
+jobs:
+  readonly-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment: production-activation
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Assert SELECT-only SQL
+        run: |
+          node -e "const fs=require('node:fs');const s=fs.readFileSync('docs/quant/audit-rcc1-safety-readonly-20261227.sql','utf8');const stmts=s.replace(/--[^\n]*/g,'').split(';').map(x=>x.trim()).filter(Boolean);if(stmts.length!==1||!/^select\b/i.test(stmts[0]))throw Error('NON_SELECT_STATEMENT');console.log('SELECT_ONLY_OK');"
+      - name: Run read-only safety query
+        run: |
+          set -euo pipefail
+          npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table \
+            --file docs/quant/audit-rcc1-safety-readonly-20261227.sql
