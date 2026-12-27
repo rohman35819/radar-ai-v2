@@ -45,7 +45,8 @@ const changed=execFileSync('git',['diff','--name-only',`${BASE_REF}..HEAD`],{enc
 const forbidden=changed.filter(x=>/^src\/|^supabase\/|^test\/|^package|\.github\/workflows\/test\.yml|\.github\/workflows\/security\.yml/.test(x));
 assert('no_production_code_or_control_changes',forbidden.length===0,'changed='+changed.length+' forbidden='+forbidden.length);
 const diff=execFileSync('git',['diff',`${BASE_REF}..HEAD`],{encoding:'utf8',maxBuffer:32*1024*1024});
-const secretRe=new RegExp(['sk-','[A-Za-z0-9]{20,}'].join('')+'|'+['ghp_','[A-Za-z0-9]{20,}'].join('')+'|'+['AIza','[0-9A-Za-z_-]{30,}'].join('')+'|-----BEGIN PRIVATE KEY-----');
+const secretRe=new RegExp([['sk-','[A-Za-z0-9]{20,}'].join(''),['ghp_','[A-Za-z0-9]{20,}'].join(''),
+ ['AIza','[0-9A-Za-z_-]{30,}'].join(''),['-----BEGIN ','PRIVATE KEY-----'].join('')].join('|'));
 const current=changed.filter(x=>fs.existsSync(path.join(ROOT,x)))
  .map(x=>fs.readFileSync(path.join(ROOT,x),'utf8')).join('\n');
 assert('no_secret_patterns',!secretRe.test(current),'current-file content regex scan');
