@@ -1,0 +1,279 @@
+{
+  "registration_commit": "1610c5ed339cdde1879753c58d327937d9fdb2b9",
+  "baseline_commit": "72c228b7885fe28fa48afc0da44a72e3ebc4de53",
+  "frozen_at": "2026-12-26T09:46:04.293Z",
+  "parts": 105,
+  "checks": {
+    "alignment_ok": 3075,
+    "alignment_fail": 0,
+    "no_leak_ok": 3075,
+    "no_leak_fail": 0
+  },
+  "rows": 3075,
+  "risk": {
+    "keys": [
+      "r_vol",
+      "r_dd",
+      "r_volshock"
+    ],
+    "weights": [
+      -0.0049,
+      -0.161991,
+      0.136065
+    ],
+    "intercept": -0.29965,
+    "stats": {
+      "r_vol": {
+        "mu": 0.664410343839541,
+        "sd": 0.2684779498299663
+      },
+      "r_dd": {
+        "mu": 0.08440039255014302,
+        "sd": 0.05214298841160248
+      },
+      "r_volshock": {
+        "mu": -0.02635493218720152,
+        "sd": 1.1231467758186713
+      }
+    }
+  },
+  "calibration": {
+    "train_fitted": {
+      "intercept": 0.187451,
+      "slope": -0.003059
+    },
+    "validation": {
+      "brier": 0.250491,
+      "ece": 0.028621
+    },
+    "baseline_brier": 0.25
+  },
+  "validation": {
+    "rcc": {
+      "n": 525,
+      "gate_auc": 0.505725,
+      "baseline_auc": 0.470501,
+      "baseline_accuracy": 0.4667,
+      "gate_signals": 0,
+      "expectancy": null,
+      "t_stat": null,
+      "expectancy_excluding_max": null,
+      "max_single": null,
+      "max_drawdown": 0,
+      "path_expectancy": null,
+      "path_win_rate": null,
+      "path_profit_factor": null,
+      "by_symbol": {
+        "BTCUSDT": {
+          "n": 175,
+          "hit0": 81,
+          "baseline_accuracy": 0.4629
+        },
+        "ETHUSDT": {
+          "n": 175,
+          "hit0": 74,
+          "baseline_accuracy": 0.4229
+        },
+        "SOLUSDT": {
+          "n": 175,
+          "hit0": 90,
+          "baseline_accuracy": 0.5143
+        }
+      },
+      "by_regime": {
+        "NON_TREND": {
+          "n": 469,
+          "hit0": 218,
+          "baseline_accuracy": 0.4648
+        },
+        "TREND": {
+          "n": 56,
+          "hit0": 27,
+          "baseline_accuracy": 0.4821
+        }
+      },
+      "reject": {
+        "confidence": 5,
+        "risk": 0,
+        "both": 18
+      }
+    },
+    "baseline": {
+      "n": 525,
+      "gate_auc": 0.470501,
+      "baseline_auc": 0.470501,
+      "baseline_accuracy": 0.4667,
+      "gate_signals": 0,
+      "expectancy": null,
+      "t_stat": null,
+      "expectancy_excluding_max": null,
+      "max_single": null,
+      "max_drawdown": 0,
+      "path_expectancy": null,
+      "path_win_rate": null,
+      "path_profit_factor": null,
+      "by_symbol": {
+        "BTCUSDT": {
+          "n": 175,
+          "hit0": 81,
+          "baseline_accuracy": 0.4629
+        },
+        "ETHUSDT": {
+          "n": 175,
+          "hit0": 74,
+          "baseline_accuracy": 0.4229
+        },
+        "SOLUSDT": {
+          "n": 175,
+          "hit0": 90,
+          "baseline_accuracy": 0.5143
+        }
+      },
+      "by_regime": {
+        "NON_TREND": {
+          "n": 469,
+          "hit0": 218,
+          "baseline_accuracy": 0.4648
+        },
+        "TREND": {
+          "n": 56,
+          "hit0": 27,
+          "baseline_accuracy": 0.4821
+        }
+      },
+      "reject": {
+        "confidence": 151,
+        "risk": 0,
+        "both": 356
+      }
+    },
+    "funnel": {
+      "n": 525,
+      "trend": 56,
+      "agree": 69,
+      "h4_align": 454,
+      "active": 23,
+      "max_abs_S": 0.407958,
+      "max_abs_A0": 0.555293
+    }
+  },
+  "train": {
+    "rcc": {
+      "n": 1047,
+      "gate_auc": 0.491578,
+      "baseline_auc": 0.468155,
+      "baseline_accuracy": 0.4565,
+      "gate_signals": 0,
+      "expectancy": null,
+      "t_stat": null,
+      "expectancy_excluding_max": null,
+      "max_single": null,
+      "max_drawdown": 0,
+      "path_expectancy": null,
+      "path_win_rate": null,
+      "path_profit_factor": null,
+      "by_symbol": {
+        "BTCUSDT": {
+          "n": 349,
+          "hit0": 157,
+          "baseline_accuracy": 0.4499
+        },
+        "ETHUSDT": {
+          "n": 349,
+          "hit0": 157,
+          "baseline_accuracy": 0.4499
+        },
+        "SOLUSDT": {
+          "n": 349,
+          "hit0": 164,
+          "baseline_accuracy": 0.4699
+        }
+      },
+      "by_regime": {
+        "insufficient": {
+          "n": 174,
+          "hit0": 88,
+          "baseline_accuracy": 0.5057
+        },
+        "NON_TREND": {
+          "n": 751,
+          "hit0": 337,
+          "baseline_accuracy": 0.4487
+        },
+        "TREND": {
+          "n": 122,
+          "hit0": 53,
+          "baseline_accuracy": 0.4344
+        }
+      },
+      "reject": {
+        "confidence": 11,
+        "risk": 0,
+        "both": 20
+      }
+    },
+    "baseline": {
+      "n": 1047,
+      "gate_auc": 0.468155,
+      "baseline_auc": 0.468155,
+      "baseline_accuracy": 0.4565,
+      "gate_signals": 0,
+      "expectancy": null,
+      "t_stat": null,
+      "expectancy_excluding_max": null,
+      "max_single": null,
+      "max_drawdown": 0,
+      "path_expectancy": null,
+      "path_win_rate": null,
+      "path_profit_factor": null,
+      "by_symbol": {
+        "BTCUSDT": {
+          "n": 349,
+          "hit0": 157,
+          "baseline_accuracy": 0.4499
+        },
+        "ETHUSDT": {
+          "n": 349,
+          "hit0": 157,
+          "baseline_accuracy": 0.4499
+        },
+        "SOLUSDT": {
+          "n": 349,
+          "hit0": 164,
+          "baseline_accuracy": 0.4699
+        }
+      },
+      "by_regime": {
+        "insufficient": {
+          "n": 174,
+          "hit0": 88,
+          "baseline_accuracy": 0.5057
+        },
+        "NON_TREND": {
+          "n": 751,
+          "hit0": 337,
+          "baseline_accuracy": 0.4487
+        },
+        "TREND": {
+          "n": 122,
+          "hit0": 53,
+          "baseline_accuracy": 0.4344
+        }
+      },
+      "reject": {
+        "confidence": 272,
+        "risk": 0,
+        "both": 739
+      }
+    },
+    "funnel": {
+      "n": 1047,
+      "trend": 122,
+      "agree": 142,
+      "h4_align": 897,
+      "active": 31,
+      "max_abs_S": 0.479711,
+      "max_abs_A0": 0.554045
+    }
+  }
+}
