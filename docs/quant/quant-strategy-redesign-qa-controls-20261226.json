@@ -1,0 +1,81 @@
+{
+  "generated_at": "2026-12-27T02:32:19.044Z",
+  "kind": "objective_automated_controls",
+  "note": "NOT independent human/agent QA approval; separate Divisi 04/05 sessions blocked by provider free usage limit",
+  "checks": [
+    {
+      "name": "parts_105_errors_0",
+      "pass": true,
+      "detail": "parts=105"
+    },
+    {
+      "name": "rows_3075",
+      "pass": true,
+      "detail": "rows=3075"
+    },
+    {
+      "name": "alignment_0_fail",
+      "pass": true,
+      "detail": "ok=3075 fail=0"
+    },
+    {
+      "name": "no_leak_0_fail",
+      "pass": true,
+      "detail": "ok=3075 fail=0"
+    },
+    {
+      "name": "evidence_matches_raw_parts",
+      "pass": true,
+      "detail": "cross-check"
+    },
+    {
+      "name": "freeze_before_oos",
+      "pass": true,
+      "detail": "2026-12-26T09:46:04.293Z < 2026-12-26T09:46:05.246Z"
+    },
+    {
+      "name": "registration_commit_matches_git",
+      "pass": true,
+      "detail": "git rev-parse"
+    },
+    {
+      "name": "registration_file_sha256",
+      "pass": true,
+      "detail": "7922787cc849556da06e02058532b2f31d867a4e27b0e0744c414a9417f6015a"
+    },
+    {
+      "name": "max_confidence_below_gate",
+      "pass": true,
+      "detail": "max|S_raw|=0.479711 gate_candidates=0"
+    },
+    {
+      "name": "active_conjunction_funnel",
+      "pass": true,
+      "detail": "active=90"
+    },
+    {
+      "name": "classification_NO_GO",
+      "pass": true,
+      "detail": "NO-GO"
+    },
+    {
+      "name": "sql_deterministic_idempotent",
+      "pass": true,
+      "detail": "sha256=460d36346a1f508754a3a46d202a1f92ef2f95cb7b1a72b4344dd56ef3470a8f"
+    },
+    {
+      "name": "no_production_code_or_control_changes",
+      "pass": true,
+      "detail": "changed=11 forbidden=0"
+    },
+    {
+      "name": "no_secret_patterns",
+      "pass": true,
+      "detail": "regex scan"
+    }
+  ],
+  "passed": 14,
+  "total": 14,
+  "fail": [],
+  "verdict": "PASS"
+}
