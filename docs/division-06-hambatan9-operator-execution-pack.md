@@ -1,6 +1,6 @@
 # Divisi 06 — Hambatan 9: Operator Read-Only Execution Pack (READY TO HAND OVER)
 
-> Exact baseline: **`401e76fdd2ddab943f081c3e1bf82013fcf198c1`** (PR #491).
+> Exact baseline: **`9c1c1a163edb8ac0a918317621f9ea586dd9248e`** (PR #491).
 > Target: `radar-nexus-core` (`zhvznjcsxrtybqcpbryu`).
 > Source of commands: `docs/division-06-final-verification-operator-runbook.md`,
 > `scripts/nexus-final-verification-operator-template.sh`.

@@ -1,6 +1,6 @@
 # Divisi 06 — Dashboard / NEXUS Production Consistency Procedure (NOT VERIFIED)
 
-> Exact baseline: `401e76fdd2ddab943f081c3e1bf82013fcf198c1` (PR #491).
+> Exact baseline: `9c1c1a163edb8ac0a918317621f9ea586dd9248e` (PR #491).
 > For authorized BOS operator with read-only access. **NOT EXECUTED** in this
 > session; no simulated data is used as production evidence.
 
