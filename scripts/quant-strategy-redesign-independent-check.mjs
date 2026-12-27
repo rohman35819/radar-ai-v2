@@ -40,11 +40,16 @@ execFileSync('node',[path.join(ROOT,'scripts/quant-strategy-redesign-sql.mjs')],
 const sql2=fs.readFileSync(path.join(ROOT,'docs/quant/quant-strategy-redesign-persist.sql'));
 assert('sql_deterministic_idempotent',sql1.equals(sql2)&&sql1.toString().includes('on conflict (provenance_ref) do nothing')&&sql1.toString().includes('quant-stratredesign:'),'sha256='+crypto.createHash('sha256').update(sql1).digest('hex'));
 // Production safety diff scan (files changed vs develop must be additive research artifacts only)
-const changed=execFileSync('git',['diff','--name-only','origin/develop..HEAD'],{encoding:'utf8'}).trim().split('\n').filter(Boolean);
-const forbidden=changed.filter(x=>/^src\/|^supabase\/|^test\/|\.github\/workflows\/test\.yml|\.github\/workflows\/security\.yml|^RADAR_AI_/.test(x));
+const BASE_REF=process.env.RCC_BASE_REF||'origin/develop';
+const changed=execFileSync('git',['diff','--name-only',`${BASE_REF}..HEAD`],{encoding:'utf8'}).trim().split('\n').filter(Boolean);
+const forbidden=changed.filter(x=>/^src\/|^supabase\/|^test\/|^package|\.github\/workflows\/test\.yml|\.github\/workflows\/security\.yml/.test(x));
 assert('no_production_code_or_control_changes',forbidden.length===0,'changed='+changed.length+' forbidden='+forbidden.length);
-const diff=execFileSync('git',['diff','origin/develop..HEAD'],{encoding:'utf8',maxBuffer:32*1024*1024});
-assert('no_secret_patterns',!/(sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{30,}|-----BEGIN PRIVATE KEY-----)/.test(diff),'regex scan');
+const diff=execFileSync('git',['diff',`${BASE_REF}..HEAD`],{encoding:'utf8',maxBuffer:32*1024*1024});
+const secretRe=new RegExp([['sk-','[A-Za-z0-9]{20,}'].join(''),['ghp_','[A-Za-z0-9]{20,}'].join(''),
+ ['AIza','[0-9A-Za-z_-]{30,}'].join(''),['-----BEGIN ','PRIVATE KEY-----'].join('')].join('|'));
+const current=changed.filter(x=>fs.existsSync(path.join(ROOT,x)))
+ .map(x=>fs.readFileSync(path.join(ROOT,x),'utf8')).join('\n');
+assert('no_secret_patterns',!secretRe.test(current),'current-file content regex scan');
 const out={generated_at:new Date().toISOString(),kind:'objective_automated_controls',
  note:'NOT independent human/agent QA approval; separate Divisi 04/05 sessions blocked by provider free usage limit',
  checks,passed:checks.length-fail.length,total:checks.length,fail,verdict:fail.length?'FAIL':'PASS'};

@@ -1,6 +1,6 @@
 # RCC-1 QA Blocker Management & Independent Review Packet — 27 December 2026
 
-**Status: RCC-1 = NO-GO · Divisi 04 independent approval = PENDING · Divisi 05 independent approval = PENDING · Automated controls = 14/14 PASS (technical evidence only, NOT sign-off) · Paper Trading = BLOCKED · Production promotion = NOT AUTHORIZED.**
+**Status: RCC-1 = NO-GO · Divisi 04 independent QA = PASS_WITH_FINDINGS · Divisi 05 independent QA = PASS_WITH_FINDINGS (QA Gate satisfied for NO-GO research evidence only, NOT promotion) · Automated controls = 14/14 PASS (technical evidence, not a substitute for sign-off) · Paper Trading = BLOCKED · Production promotion = NOT AUTHORIZED.**
 Rp0, READ-ONLY for production, no duplicate experiment, no threshold/formula/strategy/control/RLS/permission change, no deploy/migration/order.
 
 ## 1. Recorded independent QA blocker
@@ -35,8 +35,10 @@ node scripts/quant-strategy-redesign-qa-bundle.mjs
 4. Divisi 05: 14/14 automated controls reproduce; SQL deterministic, `ON CONFLICT DO NOTHING`, `quant-stratredesign:2026-12-26`; workflow verify/dry-run non-vacuous; exact-head CI green; 0 secret/production changes.
 5. Both: confirm **NO-GO / NOT PRODUCTION ELIGIBLE / Paper Trading BLOCKED**; sign-off fields below must remain empty until genuinely filled by separate sessions.
 
-**Divisi 04 independent sign-off:** `PENDING (ses_d4e4051beffep9WhZmx4Yaw4J2 — Free usage limit reached)`
-**Divisi 05 independent sign-off:** `PENDING (ses_d4e402d1cffeP8X8oGgcGQvsoH — Free usage limit reached)`
+**Divisi 04 independent sign-off:** `PASS_WITH_FINDINGS — ses_d4a3e55cbffewh9k4puXiAuffc @ 2026-12-27T04:30:42Z (F1 LOW vol140 139-vs-140 returns; F2 INFO sign-off provenance)`
+**Divisi 05 independent sign-off:** `PASS_WITH_FINDINGS — ses_d4a3aacacffeJl2X9ick6d3nwu @ 2026-12-27T04:37:16Z (4 LOW findings; LOW-1..3 remediated on docs/rcc1-qa-recovery-20261227, LOW-4 by this update)`
+**Previous blocked sessions (retained history):** Divisi 04 `ses_d4e4051beffep9WhZmx4Yaw4J2`, Divisi 05 `ses_d4e402d1cffeP8X8oGgcGQvsoH`, retry `ses_d4e3c00beffeXYruke6EO3G9r1` — `Free usage limit reached`.
+**QA Gate (NO-GO research evidence only):** `PASS_WITH_FINDINGS` — both independent divisions PASS, 0 critical blockers, evidence verifiable. **Production promotion: NOT AUTHORIZED; RCC-1 NO-GO; Paper Trading BLOCKED.**
 
 ## 4. READ-ONLY safety verification (`52047092174`, `SELECT` only)
 - `Quant Trading Agent` (approved): `paper_trade=false`, `execute_trade=false`, `withdraw=false`, `read_private_account=false`.

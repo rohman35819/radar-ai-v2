@@ -22,7 +22,7 @@ jobs:
           node-version: 24
       - name: Verify evidence
         run: |
-          node -e "const fs=require('node:fs');const e=JSON.parse(fs.readFileSync('docs/quant/quant-strategy-redesign-evidence-20261226.json','utf8'));if(e.registration_commit!=='1610c5ed339cdde1879753c58d327937d9fdb2b9')throw Error('registration mismatch');if(e.frozen.checks.alignment_fail||e.frozen.checks.no_leak_fail||e.frozen.checks.alignment_ok!==e.frozen.rows||e.frozen.rows!==3075)throw Error('label/leak/coverage violation');if(!(e.frozen.frozen_at<e.generated_at))throw Error('freeze order violation');if(e.production_eligible!==false||e.paper_trading!=='BLOCKED')throw Error('safety mismatch');console.log('classification='+e.classification);"
+          node -e "const fs=require('node:fs');const e=JSON.parse(fs.readFileSync('docs/quant/quant-strategy-redesign-evidence-20261226.json','utf8'));if(e.registration_commit!=='1610c5ed339cdde1879753c58d327937d9fdb2b9')throw Error('registration mismatch');if(e.frozen.checks.alignment_fail||e.frozen.checks.no_leak_fail||e.frozen.checks.alignment_ok!==e.frozen.rows||e.frozen.rows!==3075)throw Error('label/leak/coverage violation');if(!(e.frozen.frozen_at<e.generated_at))throw Error('freeze order violation');if(e.classification!=='NO-GO'||e.production_eligible!==false||e.paper_trading!=='BLOCKED')throw Error('safety mismatch');console.log('classification='+e.classification);"
       - name: Generate and dry-run SQL
         run: |
           node scripts/quant-strategy-redesign-sql.mjs
