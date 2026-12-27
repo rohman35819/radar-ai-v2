@@ -28,12 +28,12 @@
 
 ## 3. PASS / FAIL criteria
 
-| # | Check | PASS | FAIL |
-|---|---|---|---|
-| 1 | Worker/scheduler honesty | UI matches `monitoring.worker_activity` derived from `worker.tick`; no active claim from flags alone | Claims active worker/scheduler without audit evidence |
-| 2 | Queue / failed / dead-letter consistency | UI counts match owner-scope `nexus.tasks` breakdown | Stale/static or platform-wide mislabel |
-| 3 | Audit history readable after new session | Owner-task `audit_summary`/`recent_errors` and chat history load from DB | Missing history or cross-owner leak |
-| 4 | Zero verification side effect | Before=after `tasks`/`audit_events` counts unchanged | Unexpected writes |
+| # | Check | PASS | FAIL | timestamp_utc | Sumber bukti (SQL/UI) | Hasil |
+|---|---|---|---|---|---|---|
+| 1 | Worker/scheduler honesty | UI matches `monitoring.worker_activity` derived from `worker.tick`; no active claim from flags alone | Claims active worker/scheduler without audit evidence | _fill_ | _fill_ | _NOT VERIFIED_ |
+| 2 | Queue / failed / dead-letter consistency | UI counts match owner-scope `nexus.tasks` breakdown | Stale/static or platform-wide mislabel | _fill_ | _fill_ | _NOT VERIFIED_ |
+| 3 | Audit history readable after new session | Owner-task `audit_summary`/`recent_errors` and chat history load from DB | Missing history or cross-owner leak | _fill_ | _fill_ | _NOT VERIFIED_ |
+| 4 | Zero verification side effect | Before=after `tasks`/`audit_events` counts unchanged | Unexpected writes | _fill_ | _fill_ | _NOT VERIFIED_ |
 
 ## 4. Current status
 

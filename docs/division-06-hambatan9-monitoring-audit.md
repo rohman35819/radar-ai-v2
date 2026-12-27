@@ -28,6 +28,10 @@ Existing controls retained: `nexus_record_worker_tick`, `task.claim/start/heartb
 4. `test/nexus-platform-status.test.js`: +2 regression tests (owner-scoped audit summary without active-worker claim; observed worker only via `worker.tick`).
 5. `.github/workflows/test.yml` + `scripts/nexus-stage0-proof.sh`: apply 0027 + `20261226_0027_nexus_monitoring_audit_smoke.sql` on disposable PostgreSQL only.
 
+### 2.1 Additional local finding fixed (append-only audit invariant)
+- **Finding:** canonical `nexus.audit_events` relied on `RLS FORCE` + revoked table grants, but lacked an append-only trigger; a privileged table owner/service-level path could `UPDATE`/`DELETE` audit history (the unused `radar_agent` prototype already had one in `db/migrations/001_agent_platform.sql`).
+- **Fix (additive disposable `20261227_0028_nexus_audit_append_only.sql` + smoke):** `nexus.reject_audit_event_mutation()` trigger `audit_events_append_only` rejects `UPDATE`/`DELETE` with SQLSTATE `55000`, while `INSERT` via canonical RPC remains allowed. No new tables, no grant/RLS/permission change. Smoke verifies owner UPDATE/DELETE rejection, `service_role` direct table access denied, `nexus_record_worker_tick` insert works, and `count(*)` increases by exactly 1.
+
 ## 3. Tests (actual results, disposable PostgreSQL 18.7 on isolated port 55433)
 
 - `npm test`: **313 pass / 2 skip / 0 fail** (315 total).

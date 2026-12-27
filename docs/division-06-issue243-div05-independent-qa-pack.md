@@ -39,25 +39,29 @@ npm test
 Safety guard: `scripts/nexus-stage0-proof.sh` refuses any non-local `PGHOST`
 and refuses `NEXUS_PROOF_ALLOW_REMOTE=1`.
 
-## Mandatory acceptance checklist (mark each with observed evidence)
+## Mandatory acceptance checklist — 15 executable QA criteria (reviewer fills)
 
-| # | Scenario | Expected evidence | Hasil reviewer | Bukti reviewer |
-|---|---|---|---|---|
-| 1 | Enqueue → claim → start → heartbeat → execute → finalize | `task.claim`, `task.start`, `task.heartbeat`, `task.finish`, `worker.tick` audit; status `succeeded`, lease cleared | NOT REVIEWED (BLOCKED) | _fill_ |
-| 2 | Three consecutive `system.healthcheck` cycles | `worker.tick success=3`; 3 distinct `stage0-healthcheck-ok-cycle-*` tasks | NOT REVIEWED (BLOCKED) | _fill_ |
-| 3 | Worker restart & task recovery | Real `pg_ctl restart` between sessions; task `stage0-proof-restart-recovery` recovered with higher `fencing_token`, pre-restart audit intact, finalized `succeeded`; no task loss | NOT REVIEWED (BLOCKED) | _fill_ |
-| 4 | Worker crash & lease expiry | `task.lease_expired` audit; `max_attempts=1` → `dead_letter`; `max_attempts=2` → requeue with backoff and reclaim | NOT REVIEWED (BLOCKED) | _fill_ |
-| 5 | Duplicate claim & idempotency | Same `(requested_by, idempotency_key)` returns same ID; conflicting input raises `P0001`; 1 claim out of 2 concurrent psql sessions | NOT REVIEWED (BLOCKED) | _fill_ |
-| 6 | Stale worker & fencing token | Stale `start`/`heartbeat`/`finish` return false; `task.*.denied` audit recorded | NOT REVIEWED (BLOCKED) | _fill_ |
-| 7 | Concurrency | `max_concurrency=1`; second claim empty while one active lease held | NOT REVIEWED (BLOCKED) | _fill_ |
-| 8 | Retry & dead-letter | Bounded backoff; exhausted attempts → `dead_letter`; `task.deadline_expired` coverage in existing 0007 smoke | NOT REVIEWED (BLOCKED) | _fill_ |
-| 9 | Kill switch & pause | Both deny claim; kill switch after claim denies `nexus_start_task` with `task.start.denied`; safe resume after restore | NOT REVIEWED (BLOCKED) | _fill_ |
-| 10 | Cancellation (additive 0025) | `queued`/`claimed`/`running` → `cancelled`, duplicate cancel false, fencing check, `task.cancel` audit with sanitized reason and `previous_status`, works under Kill Switch | NOT REVIEWED (BLOCKED) | _fill_ |
-| 11 | Audit log & error sanitization | `output_ref` bounded to <=2000 bytes; no raw worker error `XXXX` in audit metadata; `nexus_cancel_task` reason has no control/newline chars | NOT REVIEWED (BLOCKED) | _fill_ |
-| 12 | No task loss / no double execution | Count tasks and audit before/after restart; exactly one finalization per task ID; `Stage 0` admits zero non-healthcheck tasks | NOT REVIEWED (BLOCKED) | _fill_ |
-| 13 | Least privilege | `anon`/`authenticated` cannot execute worker/cancellation/overview RPCs; `service_role` can; RLS FORCE intact | NOT REVIEWED (BLOCKED) | _fill_ |
-| 14 | Dependency & cycle gate (additive 0026) | Child not claimed while parent `queued`/`claimed`/`dead_letter`; child released only after parent `succeeded`; cycle A→B→A rejected with `23514` | NOT REVIEWED (BLOCKED) | _fill_ |
-| 15 | CI exact-head | `npm test`, `deno check` (3 functions), canonical chain 0001..0008 + smokes, Stage 0 proofs, cancellation smoke, dependency gate smoke, Gitleaks, Trivy all SUCCESS on exact head | NOT REVIEWED (BLOCKED) | _fill_ |
+Default `Actual result = NOT REVIEWED`, `PASS/FAIL = NOT REVIEWED (BLOCKED)`.
+All steps are runnable on disposable PostgreSQL 16/18 using the commands above;
+do not substitute lead self-review or CI for independent execution.
+
+| No | Langkah pemeriksaan | Expected result | Actual result | Bukti | PASS/FAIL | Reviewer |
+|---|---|---|---|---|---|---|
+| 1 | Run `scripts/nexus-stage0-proof.sh`; inspect audit rows for first `system.healthcheck` cycle (`task.claim`, `task.start`, `task.heartbeat`, `task.finish`, `worker.tick`) | Task `succeeded`, `attempt_count=1`, lease cleared, 4 task audit events + 1 tick | NOT REVIEWED | _fill_ | NOT REVIEWED (BLOCKED) | _fill_ |
+| 2 | From the same run, count `worker.tick success` and distinct `stage0-healthcheck-ok-cycle-*` tasks | `worker.tick success=3`; 3 distinct completed healthcheck cycles (disposable, NOT production) | NOT REVIEWED | _fill_ | NOT REVIEWED (BLOCKED) | _fill_ |
+| 3 | Run runner with `NEXUS_PROOF_PG_CTL=pg_ctl NEXUS_PROOF_PGDATA=<disposable>`; inspect `stage0-proof-restart-recovery` before/after restart | Real `pg_ctl restart`; task recovered with higher `fencing_token`, pre-restart audit intact, finalized `succeeded`, no task loss | NOT REVIEWED | _fill_ | NOT REVIEWED (BLOCKED) | _fill_ |
+| 4 | Inspect `$lease_expiry_dead_letter` and `$lease_recovery_and_fencing` blocks / `20261204_0007` smoke output | `task.lease_expired` audit; `max_attempts=1` → `dead_letter`; `max_attempts=2` → requeue with backoff and reclaim | NOT REVIEWED | _fill_ | NOT REVIEWED (BLOCKED) | _fill_ |
+| 5 | Run runner concurrency race step + idempotency conflict check in `20261223_0025` smoke | Same `(requested_by, idempotency_key)` returns same ID; conflicting input raises `P0001`; 1 claim out of 2 concurrent psql sessions | NOT REVIEWED | _fill_ | NOT REVIEWED (BLOCKED) | _fill_ |
+| 6 | Inspect stale-fence assertions in Stage 0 proof and `20261204_0007` smoke | Stale `start`/`heartbeat`/`finish` return false; `task.*.denied` audit recorded | NOT REVIEWED | _fill_ | NOT REVIEWED (BLOCKED) | _fill_ |
+| 7 | Inspect `$three_cycles` second-claim assertion and runner race | `max_concurrency=1`; second claim empty while one active lease held | NOT REVIEWED | _fill_ | NOT REVIEWED (BLOCKED) | _fill_ |
+| 8 | Run `20261204_0007_nexus_worker_lifecycle_smoke.sql` bounded-retry & expired-dead-letter blocks | Bounded exponential backoff with jitter; exhausted attempts → `dead_letter`; `task.deadline_expired` covered | NOT REVIEWED | _fill_ | NOT REVIEWED (BLOCKED) | _fill_ |
+| 9 | Run `$kill_switch_and_pause` block in Stage 0 proof | Kill switch and pause deny claim; kill switch after claim denies `nexus_start_task` with `task.start.denied`; safe resume after restore | NOT REVIEWED | _fill_ | NOT REVIEWED (BLOCKED) | _fill_ |
+| 10 | Run `20261223_0025_nexus_task_cancellation_smoke.sql` | `queued`/`claimed`/`running` → `cancelled`, duplicate cancel false, fencing check, `task.cancel` audit with sanitized reason and `previous_status`, works under Kill Switch | NOT REVIEWED | _fill_ | NOT REVIEWED (BLOCKED) | _fill_ |
+| 11 | Run `20261223_0025` + `20261226_0027` smokes; inspect `output_ref` and audit metadata | `output_ref` bounded <=2000 bytes; no raw worker error in audit metadata; cancel reason has no control/newline chars; `error_ref` <=500 only on failed/dead-letter tasks | NOT REVIEWED | _fill_ | NOT REVIEWED (BLOCKED) | _fill_ |
+| 12 | Compare task/audit counts and finalizations before/after runner restart | No task loss; exactly one finalization per task ID; Stage 0 admits zero non-healthcheck tasks | NOT REVIEWED | _fill_ | NOT REVIEWED (BLOCKED) | _fill_ |
+| 13 | Run privilege checks in `20261223_0025`, `20261226_0027`, `20261227_0028` smokes | `anon`/`authenticated` cannot execute worker/cancellation/overview RPCs or read `nexus.*`; `service_role` executes only via `SECURITY DEFINER`; RLS FORCE intact | NOT REVIEWED | _fill_ | NOT REVIEWED (BLOCKED) | _fill_ |
+| 14 | Run `20261225_0026_nexus_dependency_gate_smoke.sql` | Child not claimed while parent `queued`/`claimed`/`dead_letter`; child released only after parent `succeeded`; cycle A→B→A rejected `23514` | NOT REVIEWED | _fill_ | NOT REVIEWED (BLOCKED) | _fill_ |
+| 15 | Verify exact-head Actions runs on the exact commit SHA in this pack header: `npm test`, `deno check` (3 functions), canonical chain + smokes, Stage 0 proof, 0025–0028 smokes, Gitleaks, Trivy | All checks SUCCESS on the exact reviewed commit SHA; report run IDs | NOT REVIEWED | _fill_ | NOT REVIEWED (BLOCKED) | _fill_ |
 
 ## Reporting requirement
 

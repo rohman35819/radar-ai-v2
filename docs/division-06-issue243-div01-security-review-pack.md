@@ -50,14 +50,16 @@
 
 ## Divisi 01 mandatory PASS/FAIL checklist (reviewer fills; no self-review)
 
-| # | Area to verify | PASS / FAIL / NOT REVIEWED | Evidence (exact SHA, command, finding ref) |
-|---|---|---|---|
-| 1 | Secret exposure (no token, service-role key, private key or credential in commit, log, artifact, report) | _NOT REVIEWED (BLOCKED)_ | _fill_ |
-| 2 | Owner scoping & cross-owner isolation (`nexus_owner_scoped_platform_overview`, owner-task audit/error references) | _NOT REVIEWED (BLOCKED)_ | _fill_ |
-| 3 | Queue & audit access control (`SECURITY DEFINER`, fixed `search_path`, `service_role`-only EXECUTE, RLS FORCE) | _NOT REVIEWED (BLOCKED)_ | _fill_ |
-| 4 | Kill Switch & Autonomy Stage unchanged (config flags only; no worker path calls `nexus_set_runtime_controls`) | _NOT REVIEWED (BLOCKED)_ | _fill_ |
-| 5 | Trading / withdrawal guard (`execute_trade=false`, `paper_trade=false`, `withdraw=false`; no order/private Binance path) | _NOT REVIEWED (BLOCKED)_ | _fill_ |
-| 6 | Permission & RLS unchanged without approval (no GRANT/REVOKE/ALTER TABLE/RLS/policy change in PR) | _NOT REVIEWED (BLOCKED)_ | _fill_ |
+| # | Area to verify | PASS / FAIL / NOT REVIEWED | Bukti (file + baris, test, output, exact SHA) | Temuan kritis / risiko | Rekomendasi perbaikan |
+|---|---|---|---|---|---|
+| 1 | Secret exposure (no token, service-role key, private key or credential in commit, log, artifact, report) | _NOT REVIEWED (BLOCKED)_ | _fill_ | _fill_ | _fill_ |
+| 2 | Owner scoping & cross-owner isolation (`nexus_owner_scoped_platform_overview`, owner-task audit/error references) | _NOT REVIEWED (BLOCKED)_ | _fill_ | _fill_ | _fill_ |
+| 3 | Queue & audit access control (`SECURITY DEFINER`, fixed `search_path`, `service_role`-only EXECUTE, RLS FORCE, append-only `nexus.audit_events` trigger 0028) | _NOT REVIEWED (BLOCKED)_ | _fill_ | _fill_ | _fill_ |
+| 4 | Kill Switch & Autonomy Stage unchanged (config flags only; no worker path calls `nexus_set_runtime_controls`) | _NOT REVIEWED (BLOCKED)_ | _fill_ | _fill_ | _fill_ |
+| 5 | Trading / withdrawal guard (`execute_trade=false`, `paper_trade=false`, `withdraw=false`; no order/private Binance path) | _NOT REVIEWED (BLOCKED)_ | _fill_ | _fill_ | _fill_ |
+| 6 | Permission & RLS unchanged without approval (no GRANT/REVOKE/ALTER TABLE/RLS/policy change in PR) | _NOT REVIEWED (BLOCKED)_ | _fill_ | _fill_ | _fill_ |
+
+**Reviewer verdict:** _BLOCKED → PASS / FAIL_ · **Reviewer identity/role:** _fill_ · **Reviewed SHA:** _fill_ · **UTC:** _fill_
 
 ## Required review deliverables (to be recorded in PR #491 / Issue #243)
 

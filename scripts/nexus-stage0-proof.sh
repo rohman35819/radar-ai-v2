@@ -88,6 +88,10 @@ step "Hambatan 9 monitoring/audit smoke (task.enqueue, owner scoping, failure su
 psql_q "$REPO/supabase/nexus-migrations/20261226_0027_nexus_monitoring_audit.sql"
 psql_q "$REPO/supabase/nexus-migrations/tests/20261226_0027_nexus_monitoring_audit_smoke.sql"
 
+step "Hambatan 9 append-only audit invariant smoke"
+psql_q "$REPO/supabase/nexus-migrations/20261227_0028_nexus_audit_append_only.sql"
+psql_q "$REPO/supabase/nexus-migrations/tests/20261227_0028_nexus_audit_append_only_smoke.sql"
+
 step "Evidence summary"
 psql -v ON_ERROR_STOP=1 -c "select action, outcome, count(*) from nexus.audit_events where actor_id like 'stage0-%' group by 1,2 order by 1,2;"
 psql -v ON_ERROR_STOP=1 -c "select task_type, status, count(*) from nexus.tasks where requested_by like 'div06-stage0-%' group by 1,2 order by 1,2;"

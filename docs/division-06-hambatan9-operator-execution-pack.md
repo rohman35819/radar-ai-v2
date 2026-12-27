@@ -18,6 +18,20 @@
 | Execution start UTC / end UTC | _fill_ |
 | Local evidence file path (outside repo) | _fill_ |
 
+## Prasyarat akses minimum (operator)
+
+- BOS-authorized read-only Supabase Management PAT/SSO scoped only to
+  `radar-nexus-core` (`zhvznjcsxrtybqcpbryu`), with Edge Function metadata/source
+  read and read-only SQL access to `nexus.runtime_controls`, `nexus.tasks`,
+  `nexus.audit_events`, `nexus.task_dependencies`, `nexus.worker_tokens`
+  (metadata columns only) and `cron.job`.
+- **Tidak boleh:** write/DDL/grant/RLS/control mutation, `service_role` key
+  retrieval, Vault secret decryption, full `token_hash` export, or token/secret
+  transmission via chat, Git, issue or PR.
+- Local directory outside the repository for evidence files and exported source
+  bundles; token injected via `read -rs` (never argv/history).
+- Authority to revoke the read-only token immediately after row 10.
+
 ## Safe setup (operator only)
 
 ```bash
@@ -56,6 +70,20 @@ revoke token immediately after checks (row 10).
 | Item | VERIFIED | MISMATCH | NOT VERIFIABLE | timestamp_utc | digest / evidence ref |
 |---|---:|---:|---:|---|---|
 | 1–10 | _fill_ | _fill_ | _fill_ | _fill_ | _fill_ |
+
+## Tata cara melaporkan pemeriksaan yang tidak dapat dijalankan
+
+Jika suatu baris tidak dapat dijalankan, **jangan mengisi PASS dan jangan mengarang nilai**:
+1. Tandai verdict `NOT VERIFIABLE` pada baris tersebut.
+2. Catat kode alasan: `NO_READ_SCOPE` (izin baca tidak tersedia),
+   `ENDPOINT_UNAVAILABLE` (Management API/portion source export tidak tersedia),
+   `EXTENSION_MISSING` (mis. `cron.job` tanpa `pg_cron`), `TIMEOUT`, atau
+   `OTHER` + uraian singkat (tanpa token/secret).
+3. Simpan output/error yang sudah disanitasi (hapus header Authorization, token,
+   kredensial, atau `token_hash` penuh) beserta timestamp UTC dan peran operator.
+4. Laporkan baris yang `NOT VERIFIABLE` sebagai **blocker** pada Issue #243 / PR #491
+   bersama tindakan spesifik yang dibutuhkan; lanjutkan baris lain yang aman.
+5. Tetap lakukan pencabutan token (baris 10) meskipun sebagian baris gagal.
 
 **Current status before operator execution: all 10 = `NOT VERIFIABLE / NOT EXECUTED`.**
 No production verification is claimed by this agent.
