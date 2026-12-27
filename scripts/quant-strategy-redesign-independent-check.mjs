@@ -46,8 +46,9 @@ const forbidden=changed.filter(x=>/^src\/|^supabase\/|^test\/|^package|\.github\
 assert('no_production_code_or_control_changes',forbidden.length===0,'changed='+changed.length+' forbidden='+forbidden.length);
 const diff=execFileSync('git',['diff',`${BASE_REF}..HEAD`],{encoding:'utf8',maxBuffer:32*1024*1024});
 const secretRe=new RegExp(['sk-','[A-Za-z0-9]{20,}'].join('')+'|'+['ghp_','[A-Za-z0-9]{20,}'].join('')+'|'+['AIza','[0-9A-Za-z_-]{30,}'].join('')+'|-----BEGIN PRIVATE KEY-----');
-const added=diff.split('\n').filter(l=>l.startsWith('+')&&!l.startsWith('+++')).join('\n');
-assert('no_secret_patterns',!secretRe.test(added),'added-lines regex scan');
+const current=changed.filter(x=>fs.existsSync(path.join(ROOT,x)))
+ .map(x=>fs.readFileSync(path.join(ROOT,x),'utf8')).join('\n');
+assert('no_secret_patterns',!secretRe.test(current),'current-file content regex scan');
 const out={generated_at:new Date().toISOString(),kind:'objective_automated_controls',
  note:'NOT independent human/agent QA approval; separate Divisi 04/05 sessions blocked by provider free usage limit',
  checks,passed:checks.length-fail.length,total:checks.length,fail,verdict:fail.length?'FAIL':'PASS'};
