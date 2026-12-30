@@ -39,6 +39,20 @@ test('WORKER-03: W1 timeframe aligned across ICT scanner, worker and Quant agent
   assert.match(agent, /new Set\(\["M5", "M15", "M30", "H1", "H4", "D1", "W1"\]\)/);
 });
 
+test('WORKER-05: bounded rotating multi-symbol universe without parameterless ticker request', () => {
+  const worker = read('supabase/functions/nexus-agent-runtime/index.ts');
+  const start = worker.indexOf('task.task_type === "quant.universe_scan"');
+  const end = worker.indexOf('p_exchange_metadata:', start);
+  const branch = worker.slice(start, end);
+  assert.match(branch, /const UNIVERSE_SLICE = 25;/);
+  assert.match(branch, /const start = offset % eligible\.length;/);
+  assert.match(branch, /mapBounded\(slice, 5/);
+  assert.match(branch, /futuresUrl\(scanSource, "\/fapi\/v1\/ticker\/24hr", \{ symbol: sym \}\)/);
+  assert.match(branch, /minQuoteVolumeUsd: 5000000/);
+  assert.match(branch, /maxSymbols: 5, offset: 0/);
+  assert.doesNotMatch(branch, /ticker\/24hr"\s*\)\s*,\s*\{/);
+});
+
 test('WORKER-04: futuresUrl enforces endpoint and parameter allowlist', async () => {
   const { resolveFuturesSource, futuresUrl } = await import(
     '../supabase/functions/nexus-quant-agent/quant/futures-source.mts'
