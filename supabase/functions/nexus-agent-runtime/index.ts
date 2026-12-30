@@ -445,21 +445,43 @@ Deno.serve(async (req: Request) => {
           RADAR_BINANCE_FUTURES_BASE: Deno.env.get("RADAR_BINANCE_FUTURES_BASE"),
           RADAR_BINANCE_FUTURES_MODE: Deno.env.get("RADAR_BINANCE_FUTURES_MODE"),
         });
-        const [exchangeResponse, tickerResponse] = await Promise.all([
-          fetch(futuresUrl(scanSource, "/fapi/v1/exchangeInfo", { symbol: "BTCUSDT" }), {
-            headers: { accept: "application/json", "cache-control": "no-cache" },
-            signal: AbortSignal.timeout(12000),
-          }),
-          fetch(futuresUrl(scanSource, "/fapi/v1/ticker/24hr", { symbol: "BTCUSDT" }), {
-            headers: { accept: "application/json", "cache-control": "no-cache" },
-            signal: AbortSignal.timeout(12000),
-          }),
-        ]);
-        if (!exchangeResponse.ok || !tickerResponse.ok) throw new Error("binance_public_market_unavailable");
-        const [exchangeInfo, tickers] = await Promise.all([exchangeResponse.json(), tickerResponse.json()]);
+        // exchangeInfo from the allowlisted proxy returns the full USDT-M contract list;
+        // ticker/24hr requires an explicit symbol on that proxy, so rotate over a bounded
+        // slice of eligible perpetuals and fetch per-symbol 24h tickers (never a
+        // parameterless universe request). No hardcoded host, no unbounded work.
+        const exchangeResponse = await fetch(futuresUrl(scanSource, "/fapi/v1/exchangeInfo", { symbol: "BTCUSDT" }), {
+          headers: { accept: "application/json", "cache-control": "no-cache" },
+          signal: AbortSignal.timeout(12000),
+        });
+        if (!exchangeResponse.ok) throw new Error("binance_public_market_unavailable");
+        const exchangeInfo = await exchangeResponse.json() as { symbols: Array<Record<string, unknown>> };
+        const eligible = Array.isArray(exchangeInfo.symbols)
+          ? exchangeInfo.symbols.filter((item) => item.status === "TRADING"
+            && item.contractType === "PERPETUAL" && item.quoteAsset === "USDT"
+            && item.marginAsset === "USDT" && typeof item.symbol === "string"
+            && /^[A-Z0-9]{2,15}USDT$/.test(String(item.symbol)))
+            .map((item) => String(item.symbol))
+          : [];
+        if (eligible.length === 0) throw new Error("binance_public_universe_empty");
+        const UNIVERSE_SLICE = 25;
+        const offset = Number.isInteger(parsed.universe_offset) ? Math.max(0, Number(parsed.universe_offset)) : 0;
+        const start = offset % eligible.length;
+        const slice = Array.from({ length: Math.min(UNIVERSE_SLICE, eligible.length) },
+          (_, index) => eligible[(start + index) % eligible.length]);
+        const tickers = (await mapBounded(slice, 5, async (sym) => {
+          try {
+            const response = await fetch(futuresUrl(scanSource, "/fapi/v1/ticker/24hr", { symbol: sym }), {
+              headers: { accept: "application/json", "cache-control": "no-cache" },
+              signal: AbortSignal.timeout(8000),
+            });
+            if (!response.ok) return null;
+            const row = await response.json();
+            return row && typeof row === "object" && !Array.isArray(row) ? row : null;
+          } catch { return null; }
+        })).filter((row): row is Record<string, unknown> => row !== null);
+        if (tickers.length === 0) throw new Error("binance_public_market_unavailable");
         const candidates = selectUsdmPerpetualUniverse({
-          exchangeInfo, tickers, maxSymbols: 5,
-          offset: Number.isInteger(parsed.universe_offset) ? Number(parsed.universe_offset) : 0,
+          exchangeInfo, tickers, maxSymbols: 5, offset: 0,
           minQuoteVolumeUsd: 5000000,
         }).map((candidate, index) => ({ ...candidate, rank: index + 1 }));
         const scannedAtMs = Date.now();
@@ -521,9 +543,10 @@ Deno.serve(async (req: Request) => {
           p_scanned_at: scannedAt,
           p_exchange_metadata: {
             exchange: "binance_usdm", source: "public_rest_env_configured", volume_window: "24h",
-            min_quote_volume_usd: 5000000, universe_limit: 5,
+            min_quote_volume_usd: 5000000, universe_limit: 5, universe_slice_size: UNIVERSE_SLICE,
+            universe_symbols_sampled: slice.length, universe_tickers_ok: tickers.length,
             timeframe, interval: timeframeMeta.interval, kline_limit: 120,
-            universe_offset: Number.isInteger(parsed.universe_offset) ? Number(parsed.universe_offset) : 0,
+            universe_offset: offset,
           },
         });
         if (persistError || typeof scanId !== "string") throw new Error("ict_universe_scan_persist_failed");

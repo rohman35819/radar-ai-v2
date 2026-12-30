@@ -1,0 +1,332 @@
+{
+  "generated_at": "2026-12-30T20:10:08.669Z",
+  "source": "env-configured allowlisted public Binance USD-M proxy",
+  "thresholds": {
+    "confidence": 0.65,
+    "risk": 0.6
+  },
+  "universe": {
+    "exchange_symbols": 983,
+    "eligible_usdtm_perpetuals": 499,
+    "slice_size": 25,
+    "offset": 0,
+    "tickers_ok": 25,
+    "ticker_errors": [],
+    "candidates": [
+      {
+        "symbol": "BTCUSDT",
+        "quoteVolumeUsd": 9295135861.97,
+        "rank": 1
+      },
+      {
+        "symbol": "ETHUSDT",
+        "quoteVolumeUsd": 6313244550.91,
+        "rank": 2
+      },
+      {
+        "symbol": "ZECUSDT",
+        "quoteVolumeUsd": 2485291509.71,
+        "rank": 3
+      },
+      {
+        "symbol": "XRPUSDT",
+        "quoteVolumeUsd": 348309137.0419,
+        "rank": 4
+      },
+      {
+        "symbol": "BNBUSDT",
+        "quoteVolumeUsd": 125525964.842,
+        "rank": 5
+      }
+    ]
+  },
+  "ict": {
+    "tested": 25,
+    "signal_ready": 6,
+    "by_status": {
+      "NO_SIGNAL": 19,
+      "SIGNAL_READY": 6
+    },
+    "results": [
+      {
+        "symbol": "BTCUSDT",
+        "timeframe": "M5",
+        "status": "NO_SIGNAL",
+        "bias": "BULLISH",
+        "score": 40
+      },
+      {
+        "symbol": "BTCUSDT",
+        "timeframe": "M15",
+        "status": "NO_SIGNAL",
+        "bias": "NEUTRAL",
+        "score": 0
+      },
+      {
+        "symbol": "BTCUSDT",
+        "timeframe": "H1",
+        "status": "SIGNAL_READY",
+        "bias": "BEARISH",
+        "score": 65
+      },
+      {
+        "symbol": "BTCUSDT",
+        "timeframe": "H4",
+        "status": "NO_SIGNAL",
+        "bias": "NEUTRAL",
+        "score": 0
+      },
+      {
+        "symbol": "BTCUSDT",
+        "timeframe": "D1",
+        "status": "NO_SIGNAL",
+        "bias": "BULLISH",
+        "score": 40
+      },
+      {
+        "symbol": "ETHUSDT",
+        "timeframe": "M5",
+        "status": "NO_SIGNAL",
+        "bias": "BEARISH",
+        "score": 25
+      },
+      {
+        "symbol": "ETHUSDT",
+        "timeframe": "M15",
+        "status": "NO_SIGNAL",
+        "bias": "NEUTRAL",
+        "score": 0
+      },
+      {
+        "symbol": "ETHUSDT",
+        "timeframe": "H1",
+        "status": "NO_SIGNAL",
+        "bias": "NEUTRAL",
+        "score": 0
+      },
+      {
+        "symbol": "ETHUSDT",
+        "timeframe": "H4",
+        "status": "NO_SIGNAL",
+        "bias": "NEUTRAL",
+        "score": 0
+      },
+      {
+        "symbol": "ETHUSDT",
+        "timeframe": "D1",
+        "status": "NO_SIGNAL",
+        "bias": "NEUTRAL",
+        "score": 0
+      },
+      {
+        "symbol": "ZECUSDT",
+        "timeframe": "M5",
+        "status": "NO_SIGNAL",
+        "bias": "BULLISH",
+        "score": 45
+      },
+      {
+        "symbol": "ZECUSDT",
+        "timeframe": "M15",
+        "status": "SIGNAL_READY",
+        "bias": "BULLISH",
+        "score": 55
+      },
+      {
+        "symbol": "ZECUSDT",
+        "timeframe": "H1",
+        "status": "NO_SIGNAL",
+        "bias": "NEUTRAL",
+        "score": 0
+      },
+      {
+        "symbol": "ZECUSDT",
+        "timeframe": "H4",
+        "status": "SIGNAL_READY",
+        "bias": "BULLISH",
+        "score": 65
+      },
+      {
+        "symbol": "ZECUSDT",
+        "timeframe": "D1",
+        "status": "SIGNAL_READY",
+        "bias": "BULLISH",
+        "score": 75
+      },
+      {
+        "symbol": "XRPUSDT",
+        "timeframe": "M5",
+        "status": "NO_SIGNAL",
+        "bias": "BEARISH",
+        "score": 40
+      },
+      {
+        "symbol": "XRPUSDT",
+        "timeframe": "M15",
+        "status": "NO_SIGNAL",
+        "bias": "NEUTRAL",
+        "score": 0
+      },
+      {
+        "symbol": "XRPUSDT",
+        "timeframe": "H1",
+        "status": "SIGNAL_READY",
+        "bias": "BEARISH",
+        "score": 65
+      },
+      {
+        "symbol": "XRPUSDT",
+        "timeframe": "H4",
+        "status": "NO_SIGNAL",
+        "bias": "BULLISH",
+        "score": 35
+      },
+      {
+        "symbol": "XRPUSDT",
+        "timeframe": "D1",
+        "status": "NO_SIGNAL",
+        "bias": "BULLISH",
+        "score": 50
+      },
+      {
+        "symbol": "BNBUSDT",
+        "timeframe": "M5",
+        "status": "NO_SIGNAL",
+        "bias": "NEUTRAL",
+        "score": 0
+      },
+      {
+        "symbol": "BNBUSDT",
+        "timeframe": "M15",
+        "status": "NO_SIGNAL",
+        "bias": "NEUTRAL",
+        "score": 0
+      },
+      {
+        "symbol": "BNBUSDT",
+        "timeframe": "H1",
+        "status": "SIGNAL_READY",
+        "bias": "BEARISH",
+        "score": 65
+      },
+      {
+        "symbol": "BNBUSDT",
+        "timeframe": "H4",
+        "status": "NO_SIGNAL",
+        "bias": "NEUTRAL",
+        "score": 0
+      },
+      {
+        "symbol": "BNBUSDT",
+        "timeframe": "D1",
+        "status": "NO_SIGNAL",
+        "bias": "BULLISH",
+        "score": 40
+      }
+    ]
+  },
+  "quant": {
+    "evaluated": 6,
+    "signal_ready": 0,
+    "blocker_counts": {
+      "MARKET_DATA_STALE": 6,
+      "DIRECTION_NOT_CONFIRMED": 6,
+      "RISK_FILTER_REJECTED": 6,
+      "ORDERBOOK_LIQUIDITY_REJECTED": 6
+    },
+    "results": [
+      {
+        "symbol": "BTCUSDT",
+        "timeframe": "H1",
+        "signal_state": "NO_SIGNAL",
+        "direction": "NEUTRAL",
+        "composite_alpha_score": -0.015136356656934592,
+        "risk_filter_strength": 0.5136958204729766,
+        "blockers": [
+          "MARKET_DATA_STALE",
+          "DIRECTION_NOT_CONFIRMED",
+          "RISK_FILTER_REJECTED",
+          "ORDERBOOK_LIQUIDITY_REJECTED"
+        ],
+        "trade_plan_proposed": false
+      },
+      {
+        "symbol": "ZECUSDT",
+        "timeframe": "M15",
+        "signal_state": "NO_SIGNAL",
+        "direction": "NEUTRAL",
+        "composite_alpha_score": -0.030617872587451668,
+        "risk_filter_strength": 0.49894305651207344,
+        "blockers": [
+          "MARKET_DATA_STALE",
+          "DIRECTION_NOT_CONFIRMED",
+          "RISK_FILTER_REJECTED",
+          "ORDERBOOK_LIQUIDITY_REJECTED"
+        ],
+        "trade_plan_proposed": false
+      },
+      {
+        "symbol": "ZECUSDT",
+        "timeframe": "H4",
+        "signal_state": "NO_SIGNAL",
+        "direction": "NEUTRAL",
+        "composite_alpha_score": 0.30983772340611093,
+        "risk_filter_strength": 0.49709933788631333,
+        "blockers": [
+          "MARKET_DATA_STALE",
+          "DIRECTION_NOT_CONFIRMED",
+          "RISK_FILTER_REJECTED",
+          "ORDERBOOK_LIQUIDITY_REJECTED"
+        ],
+        "trade_plan_proposed": false
+      },
+      {
+        "symbol": "ZECUSDT",
+        "timeframe": "D1",
+        "signal_state": "NO_SIGNAL",
+        "direction": "NEUTRAL",
+        "composite_alpha_score": 0.2838135270409699,
+        "risk_filter_strength": 0.4669561181660697,
+        "blockers": [
+          "MARKET_DATA_STALE",
+          "DIRECTION_NOT_CONFIRMED",
+          "RISK_FILTER_REJECTED",
+          "ORDERBOOK_LIQUIDITY_REJECTED"
+        ],
+        "trade_plan_proposed": false
+      },
+      {
+        "symbol": "XRPUSDT",
+        "timeframe": "H1",
+        "signal_state": "NO_SIGNAL",
+        "direction": "NEUTRAL",
+        "composite_alpha_score": -0.12583310915820425,
+        "risk_filter_strength": 0.5214279435176223,
+        "blockers": [
+          "MARKET_DATA_STALE",
+          "DIRECTION_NOT_CONFIRMED",
+          "RISK_FILTER_REJECTED",
+          "ORDERBOOK_LIQUIDITY_REJECTED"
+        ],
+        "trade_plan_proposed": false
+      },
+      {
+        "symbol": "BNBUSDT",
+        "timeframe": "H1",
+        "signal_state": "NO_SIGNAL",
+        "direction": "NEUTRAL",
+        "composite_alpha_score": -0.16410942834122558,
+        "risk_filter_strength": 0.5404396809656845,
+        "blockers": [
+          "MARKET_DATA_STALE",
+          "DIRECTION_NOT_CONFIRMED",
+          "RISK_FILTER_REJECTED",
+          "ORDERBOOK_LIQUIDITY_REJECTED"
+        ],
+        "trade_plan_proposed": false
+      }
+    ]
+  },
+  "residual": "W1 klines still rejected by proxy (INVALID_QUANT_BINANCE_INTERVAL); no proxy deploy performed",
+  "conclusion": "BLOCKED_NO_GENUINE_SIGNAL"
+}
