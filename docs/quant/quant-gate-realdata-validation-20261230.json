@@ -1,0 +1,118 @@
+{
+  "generated_at": "2026-12-30T10:44:08.856Z",
+  "source": "env-configured allowlisted public Binance USD-M proxy (RADAR_BINANCE_PROXY_BASE)",
+  "thresholds": {
+    "confidence": 0.65,
+    "risk": 0.6
+  },
+  "candidates": [
+    "BTCUSDT"
+  ],
+  "proxy_limitations": [
+    "ticker/24hr requires symbol on the live proxy (parameterless request HTTP 400): universe selection returns only 1 candidate (BTCUSDT) until BOS approves a proxy allowlist change/deploy",
+    "klines?interval=1w rejected by live proxy with INVALID_QUANT_BINANCE_INTERVAL (HTTP 400): W1 live scan blocked by proxy config, not worker code"
+  ],
+  "ict": {
+    "tested": 6,
+    "signal_ready": 2,
+    "by_status": {
+      "SIGNAL_READY": 2,
+      "NO_SIGNAL": 3,
+      "ERROR": 1
+    },
+    "results": [
+      {
+        "symbol": "BTCUSDT",
+        "timeframe": "M5",
+        "status": "SIGNAL_READY",
+        "bias": "BEARISH",
+        "score": 65,
+        "closed_candle_at": "2026-12-30T10:39:59.999Z"
+      },
+      {
+        "symbol": "BTCUSDT",
+        "timeframe": "M15",
+        "status": "SIGNAL_READY",
+        "bias": "BULLISH",
+        "score": 60,
+        "closed_candle_at": "2026-12-30T10:29:59.999Z"
+      },
+      {
+        "symbol": "BTCUSDT",
+        "timeframe": "H1",
+        "status": "NO_SIGNAL",
+        "bias": "BEARISH",
+        "score": 35,
+        "closed_candle_at": "2026-12-30T09:59:59.999Z"
+      },
+      {
+        "symbol": "BTCUSDT",
+        "timeframe": "H4",
+        "status": "NO_SIGNAL",
+        "bias": "BULLISH",
+        "score": 25,
+        "closed_candle_at": "2026-12-30T07:59:59.999Z"
+      },
+      {
+        "symbol": "BTCUSDT",
+        "timeframe": "D1",
+        "status": "NO_SIGNAL",
+        "bias": "BULLISH",
+        "score": 40,
+        "closed_candle_at": "2026-12-29T23:59:59.999Z"
+      },
+      {
+        "symbol": "BTCUSDT",
+        "timeframe": "W1",
+        "status": "ERROR",
+        "error": "HTTP_400:/fapi/v1/klines"
+      }
+    ]
+  },
+  "quant": {
+    "evaluated": 2,
+    "signal_ready": 0,
+    "blocker_counts": {
+      "MARKET_DATA_STALE": 2,
+      "DIRECTION_NOT_CONFIRMED": 2,
+      "ORDERBOOK_LIQUIDITY_REJECTED": 2,
+      "RISK_FILTER_REJECTED": 1
+    },
+    "results": [
+      {
+        "symbol": "BTCUSDT",
+        "timeframe": "M5",
+        "signal_state": "NO_SIGNAL",
+        "direction": "NEUTRAL",
+        "composite_alpha_score": -0.3247860695324274,
+        "risk_filter_strength": 0.6120561879464491,
+        "blockers": [
+          "MARKET_DATA_STALE",
+          "DIRECTION_NOT_CONFIRMED",
+          "ORDERBOOK_LIQUIDITY_REJECTED"
+        ],
+        "trade_plan_proposed": false,
+        "formula_evaluated": 146,
+        "formula_history_ready": 146
+      },
+      {
+        "symbol": "BTCUSDT",
+        "timeframe": "M15",
+        "signal_state": "NO_SIGNAL",
+        "direction": "NEUTRAL",
+        "composite_alpha_score": -0.08909167208489846,
+        "risk_filter_strength": 0.5848503912367388,
+        "blockers": [
+          "MARKET_DATA_STALE",
+          "DIRECTION_NOT_CONFIRMED",
+          "RISK_FILTER_REJECTED",
+          "ORDERBOOK_LIQUIDITY_REJECTED"
+        ],
+        "trade_plan_proposed": false,
+        "formula_evaluated": 144,
+        "formula_history_ready": 144
+      }
+    ]
+  },
+  "conclusion": "BLOCKED_NO_GENUINE_SIGNAL"
+}

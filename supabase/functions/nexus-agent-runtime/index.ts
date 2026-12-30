@@ -439,12 +439,18 @@ Deno.serve(async (req: Request) => {
         if (!timeframeMeta || parsed.max_symbols !== 5 || !Number.isFinite(closedBarOpenMs)) {
           throw new Error("ict_scan_contract_invalid");
         }
+        // Public USD-M market data uses the environment-configured, allowlisted source
+        // (same helper as nexus-quant-agent and paper marks). No hardcoded exchange host.
+        const scanSource = resolveFuturesSource({
+          RADAR_BINANCE_FUTURES_BASE: Deno.env.get("RADAR_BINANCE_FUTURES_BASE"),
+          RADAR_BINANCE_FUTURES_MODE: Deno.env.get("RADAR_BINANCE_FUTURES_MODE"),
+        });
         const [exchangeResponse, tickerResponse] = await Promise.all([
-          fetch("https://fapi.binance.com/fapi/v1/exchangeInfo", {
+          fetch(futuresUrl(scanSource, "/fapi/v1/exchangeInfo", { symbol: "BTCUSDT" }), {
             headers: { accept: "application/json", "cache-control": "no-cache" },
             signal: AbortSignal.timeout(12000),
           }),
-          fetch("https://fapi.binance.com/fapi/v1/ticker/24hr", {
+          fetch(futuresUrl(scanSource, "/fapi/v1/ticker/24hr", { symbol: "BTCUSDT" }), {
             headers: { accept: "application/json", "cache-control": "no-cache" },
             signal: AbortSignal.timeout(12000),
           }),
@@ -468,10 +474,9 @@ Deno.serve(async (req: Request) => {
             };
           }
           try {
-            const endpoint = new URL("https://fapi.binance.com/fapi/v1/klines");
-            endpoint.searchParams.set("symbol", candidate.symbol);
-            endpoint.searchParams.set("interval", timeframeMeta.interval);
-            endpoint.searchParams.set("limit", "120");
+            const endpoint = futuresUrl(scanSource, "/fapi/v1/klines", {
+              symbol: candidate.symbol, interval: timeframeMeta.interval, limit: "120",
+            });
             const marketResponse = await fetch(endpoint, {
               headers: { accept: "application/json", "cache-control": "no-cache" },
               signal: AbortSignal.timeout(8000),
@@ -515,7 +520,7 @@ Deno.serve(async (req: Request) => {
           p_timeframe: timeframe, p_candidates: candidates, p_results: ictResults,
           p_scanned_at: scannedAt,
           p_exchange_metadata: {
-            exchange: "binance_usdm", source: "public_rest", volume_window: "24h",
+            exchange: "binance_usdm", source: "public_rest_env_configured", volume_window: "24h",
             min_quote_volume_usd: 5000000, universe_limit: 5,
             timeframe, interval: timeframeMeta.interval, kline_limit: 120,
             universe_offset: Number.isInteger(parsed.universe_offset) ? Number(parsed.universe_offset) : 0,
@@ -539,7 +544,8 @@ Deno.serve(async (req: Request) => {
           throw new Error("quant_ict_result_id_invalid");
         }
         if (!/^[A-Z0-9]{2,15}USDT$/.test(symbol)) throw new Error("quant_symbol_missing_or_invalid");
-        if (!new Set(["M5", "M15", "M30", "H1", "H4", "D1"]).has(timeframe)) {
+        // Must match ALLOWED_TIMEFRAMES in nexus-quant-agent and ICT_TIMEFRAMES (incl. W1).
+        if (!new Set(["M5", "M15", "M30", "H1", "H4", "D1", "W1"]).has(timeframe)) {
           throw new Error("quant_timeframe_missing_or_invalid");
         }
         const upstream = await fetch(url + "/functions/v1/nexus-quant-agent", {
