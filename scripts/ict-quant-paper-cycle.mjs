@@ -45,6 +45,8 @@ const bookTicker = (symbol) =>
   `${proxy}/api/quant/binance?path=${encodeURIComponent('/fapi/v1/ticker/bookTicker')}&symbol=${symbol}`;
 const depth = (symbol) =>
   `${proxy}/api/quant/binance?path=${encodeURIComponent('/fapi/v1/depth')}&symbol=${symbol}&limit=50`;
+const exchangeInfo = (symbol) =>
+  `${proxy}/api/quant/binance?path=${encodeURIComponent('/fapi/v1/exchangeInfo')}&symbol=${symbol}`;
 
 function parseCandles(payload, intervalMs, now) {
   if (!Array.isArray(payload)) throw new Error('KLINE_SCHEMA_INVALID');
@@ -90,6 +92,7 @@ const { selectExternalBenchmark } = await import('../src/quant/benchmark-input.m
 const { buildQuantSignal } = await import('../supabase/functions/nexus-quant-agent/signal.js');
 const { PAPER_MVP_CONFIG, requirePaperMvpConfig } = await import('../src/paper/mvp-config.mts');
 const { sizeAcceptedDecision } = await import('../src/paper/decision-sizing.mts');
+const { parsePublicExchangeInfoFilters } = await import('../src/paper/symbol-filters.mts');
 const { normaliseProposalFile } = await import('../src/paper/proposal-source.mts');
 const config = requirePaperMvpConfig(PAPER_MVP_CONFIG);
 
@@ -126,10 +129,12 @@ if (psql(`select public.nexus_start_task('${taskId}'::uuid,'ict-quant-paper-cycl
 
 const now = Date.now();
 const intervalMs = 300_000;
-const [btcRaw, ethRaw, targetRaw, tickerRaw, depthRaw] = await Promise.all([
+const [btcRaw, ethRaw, targetRaw, tickerRaw, depthRaw, infoRaw] = await Promise.all([
   fetchJson(klines('BTCUSDT', '5m')), fetchJson(klines('ETHUSDT', '5m')),
   fetchJson(klines(symbol, '5m')), fetchJson(bookTicker(symbol)), fetchJson(depth(symbol)),
+  fetchJson(exchangeInfo(symbol)),
 ]);
+const publicFilters = parsePublicExchangeInfoFilters(infoRaw, symbol);
 const btc = parseCandles(btcRaw, intervalMs, now);
 const eth = parseCandles(ethRaw, intervalMs, now);
 const candles = symbol === 'BTCUSDT' ? btc : symbol === 'ETHUSDT' ? eth : parseCandles(targetRaw, intervalMs, now);
@@ -155,9 +160,9 @@ const snapshot = engine.evaluateAll({
   symbol, timeframe: 'M5', candles, benchmarkCandles: benchmark.benchmarkCandles,
   peerCandles: benchmark.peerCandles, ticker, orderBook, now,
 });
-// Binance USDM tick sizes for the two allowed proof symbols are fixed public
-// exchange metadata; the proxy does not expose exchangeInfo. Labelled as such.
-const tickSize = symbol === 'BTCUSDT' || symbol === 'ETHUSDT' ? '0.01' : null;
+// Tick size and paper sizing filters come from real public Binance USD-M
+// exchangeInfo through the existing allowlisted proxy (no credentials/orders).
+const tickSize = publicFilters.tickSize;
 const signal = buildQuantSignal({ snapshot, candles, ticker, now, intervalMs, tickSize });
 const referencePrice = (ticker.bidPrice + ticker.askPrice) / 2;
 const quantResult = {
@@ -182,9 +187,9 @@ let proposal = null;
 if (decisionRow.decision_status === 'ACCEPTED') {
   const row = psql(`select row_to_json(d)::text from nexus.quant_ict_quant_decisions d where d.id='${decisionRow.decision_id ?? decisionRow.id}'::uuid`, true);
   const raw = JSON.parse(row);
-  const sized = sizeAcceptedDecision(raw, config, { current_exposure: 0 });
+  const sized = sizeAcceptedDecision(raw, config, { current_exposure: 0, filters: publicFilters.filters });
   if (!sized.ok) throw new Error(`RISK_SIZING_FAILED:${sized.reasons.join(',')}`);
-  const normalised = normaliseProposalFile(sized.decision);
+  const normalised = normaliseProposalFile(sized.decision, publicFilters.filters);
   if (!normalised.ok) throw new Error(`PAPER_PROPOSAL_REJECTED:${normalised.reasons.join(',')}`);
   proposal = { ...normalised.proposal, marks: [] };
 }
@@ -194,7 +199,8 @@ await mkdir(dir, { recursive: true });
 if (proposal) await writeFile(path.join(dir, 'decision-proposal.json'), JSON.stringify(proposal, null, 2));
 await writeFile(path.join(dir, 'cycle-evidence.json'), JSON.stringify({
   task_id: taskId, symbol, ict_result_id: ictResultId, before_token: Number(beforeToken), claim_token: Number(token),
-  data_source: 'public_quant_proxy', tick_size_source: 'binance_usdm_public_metadata_label',
+  data_source: 'public_quant_proxy', tick_size_source: 'binance_usdm_public_exchangeInfo',
+  symbol_filters: publicFilters.filters,
   benchmark: { symbol: benchmark.benchmarkSymbol, source: benchmark.source, self_excluded: benchmark.selfExcluded },
   candle_fetch_limit: CANDLE_FETCH_LIMIT,
   signal_state: signal.signal_state, direction: signal.direction, blockers: signal.blockers,
