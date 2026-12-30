@@ -40,7 +40,10 @@ test('klines request is built from allowlisted symbol, interval and bounded limi
   assert.throws(() => buildPublicFuturesRequest(params({ path: '/fapi/v1/klines', symbol: 'BTCUSDT', interval: '5m', limit: '5000' })), /INVALID_QUANT_BINANCE_LIMIT/);
   assert.throws(() => buildPublicFuturesRequest(params({ path: '/fapi/v1/klines', symbol: 'BTCUSDT', interval: '5m', limit: '1.5' })), /INVALID_QUANT_BINANCE_LIMIT/);
   assert.ok(SYMBOL_PATTERN.test('BTCUSDT') && SYMBOL_PATTERN.test('ASTERUSDT'));
-  assert.equal(INTERVALS.length, 6);
+  assert.equal(INTERVALS.length, 7);
+  const weekly = buildPublicFuturesRequest(params({ path: '/fapi/v1/klines', symbol: 'BTCUSDT', interval: '1w', limit: '120' }));
+  assert.equal(weekly.url, `${BASE_URL}/fapi/v1/klines?symbol=BTCUSDT&interval=1w&limit=120`);
+  assert.equal(weekly.cacheSeconds, 30);
 });
 
 test('bookTicker and depth requests never forward credentials or extra parameters', () => {
