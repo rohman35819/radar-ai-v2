@@ -25,5 +25,10 @@ After approval/deploy, the worker should stop dead-lettering new tasks, rotate a
 ## Rollback / risk controls
 Revert the two worker commits and redeploy previous known-good `nexus-agent-runtime` / Hostless `1e6402ac`; no DB migration, RLS/grant/permission change, trading/withdrawal flag change or data deletion. Both changes are additive and read-only public market data; failure returns fail-closed `FUTURES_BASE_NOT_CONFIGURED` or `INVALID_QUANT_BINANCE_INTERVAL`.
 
+## Independent QA on draft PR #517 (separate sessions; self-review excluded)
+- Divisi 01 (`ses_d3751cdd2ffe6Q90eypCsO5tnH`, `2026-12-30T20:42:19Z`) **PASS_WITH_FINDINGS**: 1-line allowlist safe, no credential/private/order/withdrawal path, no production change; F1 whitespace churn + F2 stale brief CI + F3 proof expiry.
+- Divisi 05 (`ses_d37519de2ffeJBaj414wvJXAMi`, `2026-12-30T20:41Z`) **PASS_WITH_FINDINGS**: 4/4 proxy tests, 309/309 main suite, exact URL for `1w` verified, proof failure root cause = static W1 fixture `2026-12-15` last closed candle `2026-12-13T23:59:59.999Z` older than 14-day enqueue window (deterministic time expiry, not API flakiness), unrelated to diff; P2 whitespace churn, P3 stale brief.
+- Remediated: reverted `public/trading.js` whitespace churn, updated brief CI/develop SHA/proof root cause. Final exact head `2ed0d654349010d55a8e887a6582d1af276da391`; CI `52836201178`/`52836207582` (tests) + `52836207536` (Gitleaks/Trivy) SUCCESS; `proof` `52836207361` FAIL (pre-existing fixture expiry, disclosed, not relabeled). **QA readiness conditional on explicit BOS approval and proof disposition; no merge/deploy performed.**
+
 ## Next action
 **BOS decision required:** approve (or decline) deployment of the tested worker + W1 proxy allowlist, and separately decide on a pre-registered strategy/threshold track. Until approval, status remains **BLOCKED**, production untouched, Rp0.
