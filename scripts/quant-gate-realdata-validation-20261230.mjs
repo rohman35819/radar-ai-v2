@@ -70,10 +70,17 @@ for(const item of ready.slice(0,12)){
  }catch(e){quantResults.push({symbol:item.symbol,timeframe:tf,error:String(e.message||e).slice(0,160)});}
 }
 const blockerCounts={};for(const q of quantResults)for(const b of q.blockers||[])blockerCounts[b]=(blockerCounts[b]||0)+1;
+// Live proxy probes for residual limitation provenance (observed, not hardcoded).
+const probe=async(rawUrl)=>{try{const r=await fetch(rawUrl,{signal:AbortSignal.timeout(15000),headers:{accept:'application/json'}});
+ const body=await r.text();let code=null;try{code=JSON.parse(body).code??null;}catch{}
+ return {status:r.status,code,body_prefix:body.slice(0,120)};}catch(e){return {status:'ERROR',code:String(e.message||e).slice(0,120),body_prefix:null};}};
+const proxyProbe={ticker24hr_no_symbol:await probe(`${BASE}?path=%2Ffapi%2Fv1%2Fticker%2F24hr`),
+ klines_1w:await probe(futuresUrl(source,'/fapi/v1/klines',{symbol:'BTCUSDT',interval:'1w',limit:'5'}))};
 const out={generated_at:new Date().toISOString(),source:'env-configured allowlisted public Binance USD-M proxy (RADAR_BINANCE_PROXY_BASE)',
  thresholds:{confidence:0.65,risk:0.60},candidates:candidates.map(c=>c.symbol),
- proxy_limitations:['ticker/24hr requires symbol on the live proxy (parameterless request HTTP 400): universe selection returns only 1 candidate (BTCUSDT) until BOS approves a proxy allowlist change/deploy',
-  'klines?interval=1w rejected by live proxy with INVALID_QUANT_BINANCE_INTERVAL (HTTP 400): W1 live scan blocked by proxy config, not worker code'],
+ proxy_probe:proxyProbe,
+ proxy_limitations:[`ticker/24hr without symbol returns HTTP ${proxyProbe.ticker24hr_no_symbol.status} (code ${proxyProbe.ticker24hr_no_symbol.code}); additionally futuresUrl forces symbol=BTCUSDT and the worker passes symbol=BTCUSDT to ticker/24hr, so restoring multi-symbol universe rotation requires BOS-approved worker/helper code change AND proxy allowlist change/deploy`,
+  `klines?interval=1w returns HTTP ${proxyProbe.klines_1w.status} (code ${proxyProbe.klines_1w.code}): W1 live scan blocked by proxy config, not worker code`],
  ict:{tested:ictResults.length,signal_ready:ready.length,by_status:ictResults.reduce((a,x)=>{a[x.status]=(a[x.status]||0)+1;return a;},{}),results:ictResults},
  quant:{evaluated:quantResults.length,signal_ready:quantResults.filter(q=>q.signal_state==='SIGNAL_READY').length,
   blocker_counts:blockerCounts,results:quantResults},
