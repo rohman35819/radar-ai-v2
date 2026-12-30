@@ -1,0 +1,83 @@
+{
+  "alignment_fail": 0,
+  "all_decisions": 459,
+  "checksum_verified_archives": 36,
+  "gates": {
+    "alpha": 0.65,
+    "risk": 0.6
+  },
+  "max_abs_score": 0.38556,
+  "months": [
+    "2024-03",
+    "2024-09",
+    "2025-03",
+    "2025-09",
+    "2026-03",
+    "2026-09"
+  ],
+  "no_leak_fail": 0,
+  "preregistration": "docs/quant/preregistration-cs-rv-1-20261231.md",
+  "protocol": "CS-RV-1 pre-registered screening",
+  "registration_sha256": "ab5f4b368fdae3e5c3ee79824340a3ca4b54cf1f22d639a330c959daf9907777",
+  "risk_model_fitted": true,
+  "splits": {
+    "holdout": {
+      "auc": 0.4568,
+      "expectancy_cost1": null,
+      "expectancy_cost2": null,
+      "gate_passing_trades": 0,
+      "mean_excl_largest": null,
+      "n": 75,
+      "profit_factor": null,
+      "risk_auc": 0.497678,
+      "signals": 0,
+      "t_stat": null,
+      "win_rate": null
+    },
+    "oos": {
+      "auc": 0.5,
+      "expectancy_cost1": null,
+      "expectancy_cost2": null,
+      "gate_passing_trades": 0,
+      "mean_excl_largest": null,
+      "n": 153,
+      "profit_factor": null,
+      "risk_auc": 0.508515,
+      "signals": 0,
+      "t_stat": null,
+      "win_rate": null
+    },
+    "train": {
+      "auc": 0.431373,
+      "expectancy_cost1": null,
+      "expectancy_cost2": null,
+      "gate_passing_trades": 0,
+      "mean_excl_largest": null,
+      "n": 153,
+      "profit_factor": null,
+      "risk_auc": 0.637377,
+      "signals": 0,
+      "t_stat": null,
+      "win_rate": null
+    },
+    "validation": {
+      "auc": 0.472633,
+      "expectancy_cost1": null,
+      "expectancy_cost2": null,
+      "gate_passing_trades": 0,
+      "mean_excl_largest": null,
+      "n": 78,
+      "profit_factor": null,
+      "risk_auc": 0.534954,
+      "signals": 0,
+      "t_stat": null,
+      "win_rate": null
+    }
+  },
+  "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT"
+  ],
+  "verdict": "NO-GO"
+}
