@@ -225,7 +225,7 @@ function renderAccount(data                )       {
     : 'Saldo terbaca; data posisi belum lengkap.';
 }
 
-function renderOrderAdapterStatus(adapter                            )       {
+function renderOrderAdapterStatus(adapter) {
   const status = byId('order-adapter-status');
   const details = byId('order-adapter-details');
   const note = byId('order-adapter-note');
@@ -242,7 +242,7 @@ function renderOrderAdapterStatus(adapter                            )       {
   const ready = adapter.ready === true;
   status.textContent = ready ? 'TESTNET SIAP' : 'TERDETEKSI · NONAKTIF';
   status.classList.toggle('account-warning', !ready);
-  const rows             = [
+  const rows = [
     ['Environment', String(adapter.environment || '—').toUpperCase()],
     ['Testnet credentials', adapter.configured === true ? 'CONFIGURED' : 'NOT CONFIGURED'],
     ['Testnet order gate', adapter.enabled === true ? 'ON' : 'OFF'],
@@ -252,7 +252,7 @@ function renderOrderAdapterStatus(adapter                            )       {
     ['Max notional', Number.isFinite(Number(adapter.max_notional_usdt)) ? money(Number(adapter.max_notional_usdt)) : '—']
   ];
   details.append(table(['Pemeriksaan', 'Status'], rows));
-  const blockers           = [];
+  const blockers = [];
   if (adapter.configured !== true) blockers.push('kredensial Futures Testnet belum dikonfigurasi');
   if (adapter.enabled !== true) blockers.push('gerbang order Testnet masih OFF');
   if (adapter.ready !== true) blockers.push('adapter belum siap menerima order');
@@ -264,7 +264,7 @@ function renderOrderAdapterStatus(adapter                            )       {
 async function loadExchangeStatus()                {
   try {
     const response = await fetch('/api/exchanges/status', { cache: 'no-store' });
-    const body = await response.json()                                                        ;
+    const body = await response.json()                                                                            ;
     if (!response.ok || body.status !== 'success') throw new Error('Status API tidak tersedia.');
     Object.assign(exchangeConfigs, body.exchanges || {});
     updateConnectionUi();
