@@ -1,0 +1,69 @@
+{
+  "alignment_fail": 0,
+  "checksum_verified_archives": 105,
+  "decisions": 3177,
+  "gates": {
+    "alpha": 0.65,
+    "risk": 0.6
+  },
+  "max_abs_score": 0.515345,
+  "no_leak_fail": 0,
+  "preregistration": "docs/quant/preregistration-squeeze-1-20261231.md",
+  "protocol": "SQUEEZE-1 pre-registered volatility-compression breakout",
+  "registration_sha256": "2cad61d61f97d2332c74da780facb8b4bf1fe44e6dd2449691a5d8cf3f2ed107",
+  "splits": {
+    "holdout": {
+      "auc": 0.487828,
+      "expectancy_cost1": null,
+      "expectancy_cost2": null,
+      "gate_passing_trades": 0,
+      "mean_excl_largest": null,
+      "n": 456,
+      "profit_factor": null,
+      "risk_auc": 0.483827,
+      "signals": 0,
+      "t_stat": null,
+      "win_rate": null
+    },
+    "oos": {
+      "auc": 0.498818,
+      "expectancy_cost1": null,
+      "expectancy_cost2": null,
+      "gate_passing_trades": 0,
+      "mean_excl_largest": null,
+      "n": 1095,
+      "profit_factor": null,
+      "risk_auc": 0.483916,
+      "signals": 0,
+      "t_stat": null,
+      "win_rate": null
+    },
+    "train": {
+      "auc": 0.503466,
+      "expectancy_cost1": null,
+      "expectancy_cost2": null,
+      "gate_passing_trades": 0,
+      "mean_excl_largest": null,
+      "n": 1083,
+      "profit_factor": null,
+      "risk_auc": 0.482486,
+      "signals": 0,
+      "t_stat": null,
+      "win_rate": null
+    },
+    "validation": {
+      "auc": 0.500095,
+      "expectancy_cost1": null,
+      "expectancy_cost2": null,
+      "gate_passing_trades": 0,
+      "mean_excl_largest": null,
+      "n": 543,
+      "profit_factor": null,
+      "risk_auc": 0.53205,
+      "signals": 0,
+      "t_stat": null,
+      "win_rate": null
+    }
+  },
+  "verdict": "NO-GO"
+}
