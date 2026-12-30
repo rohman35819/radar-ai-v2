@@ -458,7 +458,8 @@ Deno.serve(async (req: Request) => {
         const eligible = Array.isArray(exchangeInfo.symbols)
           ? exchangeInfo.symbols.filter((item) => item.status === "TRADING"
             && item.contractType === "PERPETUAL" && item.quoteAsset === "USDT"
-            && typeof item.symbol === "string")
+            && item.marginAsset === "USDT" && typeof item.symbol === "string"
+            && /^[A-Z0-9]{2,15}USDT$/.test(String(item.symbol)))
             .map((item) => String(item.symbol))
           : [];
         if (eligible.length === 0) throw new Error("binance_public_universe_empty");

@@ -13,7 +13,7 @@ const source=resolveFuturesSource({RADAR_BINANCE_FUTURES_BASE:BASE,RADAR_BINANCE
 const get=async(endpoint,params={})=>{const r=await fetch(futuresUrl(source,endpoint,params),{signal:AbortSignal.timeout(15000),headers:{accept:'application/json'}});
  if(!r.ok)throw new Error('HTTP_'+r.status+':'+endpoint+':'+(params.symbol||''));return r.json();};
 const exInfo=await get('/fapi/v1/exchangeInfo',{symbol:'BTCUSDT'});
-const eligible=(exInfo.symbols||[]).filter(s=>s.status==='TRADING'&&s.contractType==='PERPETUAL'&&s.quoteAsset==='USDT').map(s=>s.symbol);
+const eligible=(exInfo.symbols||[]).filter(s=>s.status==='TRADING'&&s.contractType==='PERPETUAL'&&s.quoteAsset==='USDT'&&s.marginAsset==='USDT'&&/^[A-Z0-9]{2,15}USDT$/.test(String(s.symbol||''))).map(s=>s.symbol);
 const SLICE=25,offset=0,start=offset%eligible.length;
 const slice=Array.from({length:Math.min(SLICE,eligible.length)},(_,i)=>eligible[(start+i)%eligible.length]);
 const tickers=[],tickerErrors=[];

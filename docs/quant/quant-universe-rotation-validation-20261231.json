@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-30T19:59:57.823Z",
+  "generated_at": "2026-12-30T20:10:08.669Z",
   "source": "env-configured allowlisted public Binance USD-M proxy",
   "thresholds": {
     "confidence": 0.65,
@@ -7,7 +7,7 @@
   },
   "universe": {
     "exchange_symbols": 983,
-    "eligible_usdtm_perpetuals": 517,
+    "eligible_usdtm_perpetuals": 499,
     "slice_size": 25,
     "offset": 0,
     "tickers_ok": 25,
@@ -15,45 +15,45 @@
     "candidates": [
       {
         "symbol": "BTCUSDT",
-        "quoteVolumeUsd": 9337859449.85,
+        "quoteVolumeUsd": 9295135861.97,
         "rank": 1
       },
       {
         "symbol": "ETHUSDT",
-        "quoteVolumeUsd": 6318128532.7,
+        "quoteVolumeUsd": 6313244550.91,
         "rank": 2
       },
       {
         "symbol": "ZECUSDT",
-        "quoteVolumeUsd": 2482830642.71,
+        "quoteVolumeUsd": 2485291509.71,
         "rank": 3
       },
       {
         "symbol": "XRPUSDT",
-        "quoteVolumeUsd": 350186778.7652,
+        "quoteVolumeUsd": 348309137.0419,
         "rank": 4
       },
       {
         "symbol": "BNBUSDT",
-        "quoteVolumeUsd": 128349270.262,
+        "quoteVolumeUsd": 125525964.842,
         "rank": 5
       }
     ]
   },
   "ict": {
     "tested": 25,
-    "signal_ready": 9,
+    "signal_ready": 6,
     "by_status": {
-      "SIGNAL_READY": 9,
-      "NO_SIGNAL": 16
+      "NO_SIGNAL": 19,
+      "SIGNAL_READY": 6
     },
     "results": [
       {
         "symbol": "BTCUSDT",
         "timeframe": "M5",
-        "status": "SIGNAL_READY",
+        "status": "NO_SIGNAL",
         "bias": "BULLISH",
-        "score": 55
+        "score": 40
       },
       {
         "symbol": "BTCUSDT",
@@ -93,9 +93,9 @@
       {
         "symbol": "ETHUSDT",
         "timeframe": "M15",
-        "status": "SIGNAL_READY",
-        "bias": "BEARISH",
-        "score": 55
+        "status": "NO_SIGNAL",
+        "bias": "NEUTRAL",
+        "score": 0
       },
       {
         "symbol": "ETHUSDT",
@@ -108,8 +108,8 @@
         "symbol": "ETHUSDT",
         "timeframe": "H4",
         "status": "NO_SIGNAL",
-        "bias": "BEARISH",
-        "score": 35
+        "bias": "NEUTRAL",
+        "score": 0
       },
       {
         "symbol": "ETHUSDT",
@@ -121,16 +121,16 @@
       {
         "symbol": "ZECUSDT",
         "timeframe": "M5",
-        "status": "SIGNAL_READY",
+        "status": "NO_SIGNAL",
         "bias": "BULLISH",
-        "score": 70
+        "score": 45
       },
       {
         "symbol": "ZECUSDT",
         "timeframe": "M15",
-        "status": "NO_SIGNAL",
-        "bias": "NEUTRAL",
-        "score": 0
+        "status": "SIGNAL_READY",
+        "bias": "BULLISH",
+        "score": 55
       },
       {
         "symbol": "ZECUSDT",
@@ -164,8 +164,8 @@
         "symbol": "XRPUSDT",
         "timeframe": "M15",
         "status": "NO_SIGNAL",
-        "bias": "BULLISH",
-        "score": 35
+        "bias": "NEUTRAL",
+        "score": 0
       },
       {
         "symbol": "XRPUSDT",
@@ -177,9 +177,9 @@
       {
         "symbol": "XRPUSDT",
         "timeframe": "H4",
-        "status": "SIGNAL_READY",
-        "bias": "BEARISH",
-        "score": 65
+        "status": "NO_SIGNAL",
+        "bias": "BULLISH",
+        "score": 35
       },
       {
         "symbol": "XRPUSDT",
@@ -192,15 +192,15 @@
         "symbol": "BNBUSDT",
         "timeframe": "M5",
         "status": "NO_SIGNAL",
-        "bias": "BEARISH",
-        "score": 30
+        "bias": "NEUTRAL",
+        "score": 0
       },
       {
         "symbol": "BNBUSDT",
         "timeframe": "M15",
         "status": "NO_SIGNAL",
-        "bias": "BULLISH",
-        "score": 35
+        "bias": "NEUTRAL",
+        "score": 0
       },
       {
         "symbol": "BNBUSDT",
@@ -226,51 +226,22 @@
     ]
   },
   "quant": {
-    "evaluated": 9,
+    "evaluated": 6,
     "signal_ready": 0,
     "blocker_counts": {
-      "MARKET_DATA_STALE": 9,
-      "DIRECTION_NOT_CONFIRMED": 9,
-      "ORDERBOOK_LIQUIDITY_REJECTED": 9,
-      "RISK_FILTER_REJECTED": 8
+      "MARKET_DATA_STALE": 6,
+      "DIRECTION_NOT_CONFIRMED": 6,
+      "RISK_FILTER_REJECTED": 6,
+      "ORDERBOOK_LIQUIDITY_REJECTED": 6
     },
     "results": [
-      {
-        "symbol": "BTCUSDT",
-        "timeframe": "M5",
-        "signal_state": "NO_SIGNAL",
-        "direction": "NEUTRAL",
-        "composite_alpha_score": 0.2092290517026052,
-        "risk_filter_strength": 0.6138565059329107,
-        "blockers": [
-          "MARKET_DATA_STALE",
-          "DIRECTION_NOT_CONFIRMED",
-          "ORDERBOOK_LIQUIDITY_REJECTED"
-        ],
-        "trade_plan_proposed": false
-      },
       {
         "symbol": "BTCUSDT",
         "timeframe": "H1",
         "signal_state": "NO_SIGNAL",
         "direction": "NEUTRAL",
-        "composite_alpha_score": -0.012718883283878967,
-        "risk_filter_strength": 0.5146071056524876,
-        "blockers": [
-          "MARKET_DATA_STALE",
-          "DIRECTION_NOT_CONFIRMED",
-          "RISK_FILTER_REJECTED",
-          "ORDERBOOK_LIQUIDITY_REJECTED"
-        ],
-        "trade_plan_proposed": false
-      },
-      {
-        "symbol": "ETHUSDT",
-        "timeframe": "M15",
-        "signal_state": "NO_SIGNAL",
-        "direction": "NEUTRAL",
-        "composite_alpha_score": -0.1867567626777556,
-        "risk_filter_strength": 0.5282471099675216,
+        "composite_alpha_score": -0.015136356656934592,
+        "risk_filter_strength": 0.5136958204729766,
         "blockers": [
           "MARKET_DATA_STALE",
           "DIRECTION_NOT_CONFIRMED",
@@ -281,11 +252,11 @@
       },
       {
         "symbol": "ZECUSDT",
-        "timeframe": "M5",
+        "timeframe": "M15",
         "signal_state": "NO_SIGNAL",
         "direction": "NEUTRAL",
-        "composite_alpha_score": 0.2661576620889843,
-        "risk_filter_strength": 0.5407352802340394,
+        "composite_alpha_score": -0.030617872587451668,
+        "risk_filter_strength": 0.49894305651207344,
         "blockers": [
           "MARKET_DATA_STALE",
           "DIRECTION_NOT_CONFIRMED",
@@ -299,8 +270,8 @@
         "timeframe": "H4",
         "signal_state": "NO_SIGNAL",
         "direction": "NEUTRAL",
-        "composite_alpha_score": 0.3542486103441138,
-        "risk_filter_strength": 0.4905931279707669,
+        "composite_alpha_score": 0.30983772340611093,
+        "risk_filter_strength": 0.49709933788631333,
         "blockers": [
           "MARKET_DATA_STALE",
           "DIRECTION_NOT_CONFIRMED",
@@ -314,8 +285,8 @@
         "timeframe": "D1",
         "signal_state": "NO_SIGNAL",
         "direction": "NEUTRAL",
-        "composite_alpha_score": 0.3213220857310043,
-        "risk_filter_strength": 0.4669568201512958,
+        "composite_alpha_score": 0.2838135270409699,
+        "risk_filter_strength": 0.4669561181660697,
         "blockers": [
           "MARKET_DATA_STALE",
           "DIRECTION_NOT_CONFIRMED",
@@ -329,23 +300,8 @@
         "timeframe": "H1",
         "signal_state": "NO_SIGNAL",
         "direction": "NEUTRAL",
-        "composite_alpha_score": -0.21738872403551787,
-        "risk_filter_strength": 0.5256848899079885,
-        "blockers": [
-          "MARKET_DATA_STALE",
-          "DIRECTION_NOT_CONFIRMED",
-          "RISK_FILTER_REJECTED",
-          "ORDERBOOK_LIQUIDITY_REJECTED"
-        ],
-        "trade_plan_proposed": false
-      },
-      {
-        "symbol": "XRPUSDT",
-        "timeframe": "H4",
-        "signal_state": "NO_SIGNAL",
-        "direction": "NEUTRAL",
-        "composite_alpha_score": -0.1907898828406355,
-        "risk_filter_strength": 0.5260790313687012,
+        "composite_alpha_score": -0.12583310915820425,
+        "risk_filter_strength": 0.5214279435176223,
         "blockers": [
           "MARKET_DATA_STALE",
           "DIRECTION_NOT_CONFIRMED",
@@ -359,8 +315,8 @@
         "timeframe": "H1",
         "signal_state": "NO_SIGNAL",
         "direction": "NEUTRAL",
-        "composite_alpha_score": -0.21253295095678393,
-        "risk_filter_strength": 0.5389017349862036,
+        "composite_alpha_score": -0.16410942834122558,
+        "risk_filter_strength": 0.5404396809656845,
         "blockers": [
           "MARKET_DATA_STALE",
           "DIRECTION_NOT_CONFIRMED",
