@@ -1,0 +1,71 @@
+{
+  "alignment_fail": 0,
+  "checksum_verified_archives": 210,
+  "decisions": 105,
+  "gates": {
+    "alpha": 0.65,
+    "risk": 0.6
+  },
+  "max_abs_score": 0.985436,
+  "missing_book": 0,
+  "missing_kline": 0,
+  "no_leak_fail": 0,
+  "preregistration": "docs/quant/preregistration-book-1-20261231.md",
+  "protocol": "BOOK-1 pre-registered real bookDepth imbalance confirmation",
+  "registration_sha256": "54f38da5c0cc5118d37e860cdde7fbd75ae136d8d3e9498bb2f87469909c8d0d",
+  "splits": {
+    "holdout": {
+      "auc": 0.9,
+      "expectancy_cost1": null,
+      "expectancy_cost2": null,
+      "gate_passing_trades": 0,
+      "mean_excl_largest": null,
+      "n": 15,
+      "profit_factor": null,
+      "risk_auc": 0.446429,
+      "signals": 0,
+      "t_stat": null,
+      "win_rate": null
+    },
+    "oos": {
+      "auc": 0.469091,
+      "expectancy_cost1": -0.00928962,
+      "expectancy_cost2": -0.00968962,
+      "gate_passing_trades": 1,
+      "mean_excl_largest": null,
+      "n": 36,
+      "profit_factor": 0.0,
+      "risk_auc": 0.241071,
+      "signals": 1,
+      "t_stat": null,
+      "win_rate": 0.0
+    },
+    "train": {
+      "auc": 0.73065,
+      "expectancy_cost1": 0.00141139,
+      "expectancy_cost2": 0.00101139,
+      "gate_passing_trades": 2,
+      "mean_excl_largest": -0.00989952,
+      "n": 36,
+      "profit_factor": 1.2851,
+      "risk_auc": 0.4875,
+      "signals": 2,
+      "t_stat": 0.1765,
+      "win_rate": 0.5
+    },
+    "validation": {
+      "auc": 0.530864,
+      "expectancy_cost1": null,
+      "expectancy_cost2": null,
+      "gate_passing_trades": 0,
+      "mean_excl_largest": null,
+      "n": 18,
+      "profit_factor": null,
+      "risk_auc": 0.469136,
+      "signals": 0,
+      "t_stat": null,
+      "win_rate": null
+    }
+  },
+  "verdict": "NO-GO"
+}
