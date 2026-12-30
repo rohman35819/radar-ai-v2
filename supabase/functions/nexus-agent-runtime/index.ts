@@ -454,7 +454,7 @@ Deno.serve(async (req: Request) => {
           signal: AbortSignal.timeout(12000),
         });
         if (!exchangeResponse.ok) throw new Error("binance_public_market_unavailable");
-        const exchangeInfo = await exchangeResponse.json() as { symbols?: Array<Record<string, unknown>> };
+        const exchangeInfo = await exchangeResponse.json() as { symbols: Array<Record<string, unknown>> };
         const eligible = Array.isArray(exchangeInfo.symbols)
           ? exchangeInfo.symbols.filter((item) => item.status === "TRADING"
             && item.contractType === "PERPETUAL" && item.quoteAsset === "USDT"
