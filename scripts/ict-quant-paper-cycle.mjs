@@ -189,7 +189,7 @@ if (decisionRow.decision_status === 'ACCEPTED') {
   const raw = JSON.parse(row);
   const sized = sizeAcceptedDecision(raw, config, { current_exposure: 0, filters: publicFilters.filters });
   if (!sized.ok) throw new Error(`RISK_SIZING_FAILED:${sized.reasons.join(',')}`);
-  const normalised = normaliseProposalFile(sized.decision);
+  const normalised = normaliseProposalFile(sized.decision, publicFilters.filters);
   if (!normalised.ok) throw new Error(`PAPER_PROPOSAL_REJECTED:${normalised.reasons.join(',')}`);
   proposal = { ...normalised.proposal, marks: [] };
 }

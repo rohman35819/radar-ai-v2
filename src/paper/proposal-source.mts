@@ -1,4 +1,8 @@
+import { isOnStep } from '../protection/filters.mts';
+import type { SymbolFilters } from '../protection/contracts.mts';
 import { ictBiasToDirection } from './ict-direction.mts';
+
+export type PaperSymbolFilters = Pick<SymbolFilters, 'tick_size' | 'step_size' | 'min_quantity' | 'min_notional'>;
 
 /**
  * Adapter from the existing ICT → Quant → Proposal ledger to the paper MVP.
@@ -25,6 +29,7 @@ export interface PaperProposal {
   readonly source_type: string;
   readonly real_signal: boolean;
   readonly marks: readonly { readonly price: number; readonly at: number }[];
+  readonly applied_filters?: PaperSymbolFilters;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -42,11 +47,43 @@ export type NormalisedProposal =
   | { readonly ok: false; readonly reasons: readonly string[] };
 
 /**
+ * Fail-closed final check on the normalised proposal so tick/step/min-notional
+ * validation performed upstream in decision sizing survives into paper state.
+ * Applies to both native proposals and ICT→Quant accepted decisions.
+ */
+function applySymbolFilters(result: NormalisedProposal, filters?: PaperSymbolFilters): NormalisedProposal {
+  if (!result.ok || filters === undefined) return result;
+  if (!Number.isFinite(filters.tick_size) || filters.tick_size <= 0
+    || !Number.isFinite(filters.step_size) || filters.step_size <= 0
+    || !Number.isFinite(filters.min_quantity) || filters.min_quantity < 0
+    || !Number.isFinite(filters.min_notional) || filters.min_notional < 0) {
+    return { ok: false, reasons: ['SYMBOL_FILTERS_INVALID'] };
+  }
+  const p = result.proposal;
+  const prices = [p.reference_price, p.stop_loss_price, p.tp1_price, p.tp2_price, p.tp3_price];
+  if (!prices.every((price) => isOnStep(price, filters.tick_size))) {
+    return { ok: false, reasons: ['PRICE_TICK_ALIGNMENT'] };
+  }
+  if (!isOnStep(p.quantity, filters.step_size)) {
+    return { ok: false, reasons: ['QUANTITY_STEP_ALIGNMENT'] };
+  }
+  if (p.quantity < filters.min_quantity) return { ok: false, reasons: ['QUANTITY_BELOW_MIN'] };
+  if (p.quantity * p.reference_price < filters.min_notional) {
+    return { ok: false, reasons: ['NOTIONAL_BELOW_MIN'] };
+  }
+  return { ok: true, proposal: { ...p, applied_filters: filters } };
+}
+
+/**
  * Accepts either a native paper proposal or an exported
  * `nexus.quant_ict_quant_decisions` row. Only `decision_status = ACCEPTED`
  * with an empty reason_codes array can produce a paper proposal.
  */
-export function normaliseProposalFile(value: unknown): NormalisedProposal {
+export function normaliseProposalFile(value: unknown, filters?: PaperSymbolFilters): NormalisedProposal {
+  return applySymbolFilters(normaliseProposalFileUnchecked(value), filters);
+}
+
+function normaliseProposalFileUnchecked(value: unknown): NormalisedProposal {
   if (!isRecord(value)) return { ok: false, reasons: ['PROPOSAL_NOT_OBJECT'] };
   if (!('decision_status' in value)) {
     const required = ['symbol', 'direction', 'as_of', 'reference_price', 'provenance_ref',
