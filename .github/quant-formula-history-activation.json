@@ -1,0 +1,7 @@
+{
+  "confirmation": "BOS_APPROVED_ADDITIVE_QUANT_FORMULA_HISTORY_20261231",
+  "migration": "supabase/nexus-migrations/20261205_0010_nexus_quant_formula_history.sql",
+  "sha256": "61a841d203d72f9f088125c3c3c6e89400330ef64cc0e413997eca1e4fc83007",
+  "reason": "Production nexus-quant-agent requires nexus_load/save_quant_formula_history RPCs; table absent causes QUANT_HISTORY_LOAD_FAILED and quant_agent_execution_failed dead_letters. Additive, RLS-forced, service_role-only, no data loss, rollback = drop table + functions.",
+  "rollback": "drop function if exists public.nexus_load_quant_formula_history(text,text,text); drop function if exists nexus.nexus_load_quant_formula_history(text,text,text); drop function if exists public.nexus_save_quant_formula_history(text,text,text,bigint,timestamptz,jsonb,uuid,text,bigint); drop function if exists nexus.nexus_save_quant_formula_history(text,text,text,bigint,timestamptz,jsonb,uuid,text,bigint); drop table if exists nexus.quant_formula_history;"
+}

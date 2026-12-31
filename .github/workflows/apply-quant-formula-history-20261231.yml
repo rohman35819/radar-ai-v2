@@ -1,0 +1,42 @@
+name: Apply additive quant formula history migration (BOS-authorized)
+on:
+  push:
+    branches: ['deploy/quant-formula-history-20261231']
+permissions:
+  contents: read
+concurrency:
+  group: apply-quant-formula-history-20261231
+  cancel-in-progress: false
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production-activation
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Verify BOS marker, additive-only migration and checksum
+        run: |
+          set -euo pipefail
+          node -e "const fs=require('node:fs');const m=JSON.parse(fs.readFileSync('.github/quant-formula-history-activation.json','utf8'));if(m.confirmation!=='BOS_APPROVED_ADDITIVE_QUANT_FORMULA_HISTORY_20261231')throw Error('missing BOS marker');const c=require('node:crypto').createHash('sha256').update(fs.readFileSync(m.migration)).digest('hex');if(c!==m.sha256)throw Error('checksum mismatch');if(!m.rollback||m.rollback.length<20)throw Error('missing rollback');console.log('BOS marker and migration checksum verified');"
+          if grep -iE '^\s*(drop|delete|truncate|update)\b' supabase/nexus-migrations/20261205_0010_nexus_quant_formula_history.sql; then echo 'non-additive statement'; exit 1; fi
+          grep -q 'force row level security' supabase/nexus-migrations/20261205_0010_nexus_quant_formula_history.sql
+          grep -q 'grant execute on function public.nexus_load_quant_formula_history' supabase/nexus-migrations/20261205_0010_nexus_quant_formula_history.sql
+          echo 'ADDITIVE_ONLY_OK'
+      - name: Preflight and apply additive migration
+        run: |
+          set -euo pipefail
+          npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table \
+            "select to_regclass('nexus.quant_formula_history') as existing_table, (select count(*) from nexus.runtime_controls) as controls_rows"
+          npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table \
+            --file supabase/nexus-migrations/20261205_0010_nexus_quant_formula_history.sql
+      - name: Verify table, RPCs and unchanged controls
+        run: |
+          set -euo pipefail
+          npx --yes supabase@3.5.0 db query --remote="$PROJECT_REF" --yes --agent=no --output table \
+            "select (to_regclass('nexus.quant_formula_history') is not null) as table_exists, (to_regprocedure('nexus.nexus_load_quant_formula_history(text,text,text)') is not null) as load_rpc, (to_regprocedure('nexus.nexus_save_quant_formula_history(text,text,text,bigint,timestamptz,jsonb,uuid,text,bigint)') is not null) as save_rpc, (select relrowsecurity and relforcerowsecurity from pg_class where oid='nexus.quant_formula_history'::regclass) as rls_forced, (select kill_switch || paused || (autonomy_stage<>1) from nexus.runtime_controls) as controls_changed"
