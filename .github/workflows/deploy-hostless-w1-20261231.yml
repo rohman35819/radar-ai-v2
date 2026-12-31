@@ -45,27 +45,45 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$HOSTLESS_API_KEY"
-          curl -fsS -X POST --max-time 30 \
-            -H "Authorization: $HOSTLESS_API_KEY" -H "Content-Type: application/json" \
-            "https://api.hostless.cloud/v1/apps/$APP/deployments" \
-            -d "{\"commit\":\"$PINNED\"}" -o "$RUNNER_TEMP/deploy.json"
-          DEPLOY_ID=$(node -e "const fs=require('node:fs');const d=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/deploy.json','utf8'));process.stdout.write(String(d.deployment?.id??d.id??''));")
+          LIVE_W1=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 \
+            "https://radar-ai-v2.hostless.app/api/quant/binance?path=/fapi/v1/klines&symbol=BTCUSDT&interval=1w&limit=5")
+          if [ "$LIVE_W1" = "200" ]; then
+            echo 'LIVE_W1_ALREADY_ACTIVE=true' | tee -a "$GITHUB_STEP_SUMMARY"
+            echo 'DEPLOY_ID=already_live' >> "$GITHUB_ENV"
+            exit 0
+          fi
+          curl -fsS --max-time 25 -H "Authorization: $HOSTLESS_API_KEY" \
+            "https://api.hostless.cloud/v1/apps/$APP/deployments" -o "$RUNNER_TEMP/list.json"
+          EXISTING=$(node -e "const fs=require('node:fs');const d=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/list.json','utf8'));const c=[d,d.deployments,d.data,d.items].find(Array.isArray)||[];const r=[...c].sort((a,z)=>Date.parse(z.createdAt||z.created_at||0)-Date.parse(a.createdAt||a.created_at||0))[0];const pin=process.env.PINNED;process.stdout.write(r&&(r.commit===pin||r.commit_sha===pin||r.gitCommit===pin)?String(r.id||''):'');" || true)
+          if [ -n "$EXISTING" ]; then
+            DEPLOY_ID="$EXISTING"
+            echo "reused_existing_deployment=$DEPLOY_ID" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            curl -fsS -X POST --max-time 30 \
+              -H "Authorization: $HOSTLESS_API_KEY" -H "Content-Type: application/json" \
+              "https://api.hostless.cloud/v1/apps/$APP/deployments" \
+              -d "{\"commit\":\"$PINNED\"}" -o "$RUNNER_TEMP/deploy.json"
+            DEPLOY_ID=$(node -e "const fs=require('node:fs');const d=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/deploy.json','utf8'));process.stdout.write(String(d.deployment?.id??d.id??''));")
+          fi
           echo "DEPLOY_ID=$DEPLOY_ID" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "DEPLOY_ID=$DEPLOY_ID" >> "$GITHUB_ENV"
           test -n "$DEPLOY_ID"
       - name: Wait for deployment and verify live W1 proxy
         run: |
           set -euo pipefail
-          for i in $(seq 1 90); do
-            curl -fsS --max-time 25 -H "Authorization: $HOSTLESS_API_KEY" \
-              "https://api.hostless.cloud/v1/apps/$APP/deployments/$DEPLOY_ID" -o "$RUNNER_TEMP/current.json"
-            STATUS=$(node -e "const fs=require('node:fs');const d=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/current.json','utf8'));process.stdout.write((d.status??d.deployment?.status??'UNKNOWN'))")
-            echo "poll=$i status=$STATUS"
-            case "$STATUS" in
-              DEPLOYMENT_SUCCESSFUL|SUCCEEDED|READY|COMPLETED) break ;;
-              *FAILED*|*ERROR*|*CANCELLED*|CRASHED) echo 'DEPLOY_FAILED'; exit 1 ;;
-            esac
-            sleep 10
-          done
+          if [ "$DEPLOY_ID" != "already_live" ]; then
+            for i in $(seq 1 90); do
+              curl -fsS --max-time 25 -H "Authorization: $HOSTLESS_API_KEY" \
+                "https://api.hostless.cloud/v1/apps/$APP/deployments/$DEPLOY_ID" -o "$RUNNER_TEMP/current.json"
+              STATUS=$(node -e "const fs=require('node:fs');const d=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/current.json','utf8'));process.stdout.write((d.status??d.deployment?.status??'UNKNOWN'))")
+              echo "poll=$i status=$STATUS"
+              case "$STATUS" in
+                DEPLOYMENT_SUCCESSFUL|SUCCEEDED|READY|COMPLETED) break ;;
+                *FAILED*|*ERROR*|*CANCELLED*|CRASHED) echo 'DEPLOY_FAILED'; exit 1 ;;
+              esac
+              sleep 10
+            done
+          fi
           for n in 5 10 20 50 100; do
             code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "https://radar-ai-v2.hostless.app/api/quant/binance?path=/fapi/v1/depth&symbol=BTCUSDT&limit=$n")
             echo "depth_limit=$n http=$code" | tee -a "$GITHUB_STEP_SUMMARY"
