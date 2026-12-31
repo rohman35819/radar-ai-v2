@@ -43,3 +43,9 @@ select jsonb_build_object(
  'deployed_nexus_tables', (select jsonb_agg(table_name order by table_name)
    from information_schema.tables where table_schema='nexus')
 )::text as audit_json;
+select action, outcome, count(*) as n, max(created_at) as last_at
+from nexus.audit_events where created_at > now() - interval '2 hours'
+group by 1,2 order by 3 desc;
+select created_at, action, outcome, left(metadata::text, 300) as metadata_excerpt
+from nexus.audit_events where outcome='failure' and created_at > now() - interval '2 hours'
+order by created_at desc limit 10;
