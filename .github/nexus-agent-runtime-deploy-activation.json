@@ -1,0 +1,7 @@
+{
+  "confirmation": "BOS_APPROVED_DEPLOY_AGENT_RUNTIME_20261231",
+  "pinned_sha": "dd1b55f103e4a5fba8ff2716ac1c86777cdbf963",
+  "expected_sha256": "184008458e7dcdc3d5bb0fdd81982bc4b411992ad3e61736deaf1ed2e32c3124",
+  "previous_deployed_base": "a0a944f",
+  "reason": "BOS authorized deployment of QA-green env-configured futures source + bounded 25-symbol universe rotation (PR #511/#514); thresholds 0.65/0.60, controls and safety flags unchanged; Rp0"
+}
