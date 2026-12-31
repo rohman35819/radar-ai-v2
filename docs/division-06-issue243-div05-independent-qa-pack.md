@@ -5,7 +5,7 @@
 > identity/role, exact SHA and commands before marking approved.
 
 ### Exact artifact, architecture and risk context for review
-- PR #491 exact head: **`9c1c1a163edb8ac0a918317621f9ea586dd9248e`** (38 files, +3068/-6; 11 structured commits).
+- PR #491 exact head: **`8a0503cc6681cdd9fa66fabdf0b440f7af2589cc`** (39 files, +3118/-6; 12 structured commits).
 - Architecture under test: `pg_cron` (`nexus-edge-worker-tick`, `* * * * *`) → Vault-backed `x-nexus-worker-token` → `nexus-scheduled-worker` (canonical `76189bcd`) → `nexus-agent-runtime` (`action=worker_tick`, service-role) → canonical `nexus` RPCs (`nexus_enqueue_task`, `nexus_claim_task`, `nexus_start_task`, `nexus_heartbeat_task`, `nexus_finish_task`, `nexus_record_worker_tick`, `nexus_cancel_task`, `nexus_set_runtime_controls`) → `nexus.tasks` + `nexus.audit_events`. No ChatGPT/Grok session dependency.
 - Key risk findings for QA focus: (1) deployed v15/v30 byte-level parity unverified; (2) additive 0025/0026 disposable-only, never applied to production; (3) 3 disposable cycles ≠ 3 production cycles; (4) no independent reviewer identity available.
 - Supporting evidence: `docs/division-06-source-parity-matrix.md`, `docs/division-06-additive-migrations-justification.md`, `docs/division-06-pr491-merge-impact.md`, `docs/division-06-stage0-pilot-runbook.md`, `docs/division-06-hambatan9-monitoring-audit.md`.

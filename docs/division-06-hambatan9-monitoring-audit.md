@@ -34,7 +34,7 @@ Existing controls retained: `nexus_record_worker_tick`, `task.claim/start/heartb
 
 ## 3. Tests (actual results, disposable PostgreSQL 18.7 on isolated port 55433)
 
-- `npm test`: **313 pass / 2 skip / 0 fail** (315 total).
+- `npm test`: **314 pass / 2 skip / 0 fail** (316 total).
 - Full canonical chain + all smokes + Stage 0 proof + restart + 0025 + 0026 + 0027: **PASS**.
 - `NEXUS_PROOF_APPLY_CHAIN=1 NEXUS_PROOF_PG_CTL=pg_ctl ... bash scripts/nexus-stage0-proof.sh`: **PASS 9 steps**, real `pg_ctl restart`, 3 consecutive `system.healthcheck` cycles (`worker.tick success=3`), 1-of-2 concurrency race, lease expiry/recovery, fencing denials, kill switch/pause, cancellation, dependency/cycle gate, monitoring/audit smoke, fail-closed restore.
 - `20261226_0027_nexus_monitoring_audit_smoke.sql` specifically proves: exactly 1 `task.enqueue` audit on duplicate enqueue; full task lifecycle audit chain; bounded `error_ref` only on failed task; `failure_summary.dead_letter_tasks >= 1`; `worker_observed` derived from audit (not flags); `worker.tick` detail never leaked into overview; owner A/B isolation; invalid scope `22023`; least-privilege grants.

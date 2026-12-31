@@ -1,6 +1,6 @@
 # Divisi 06 — Source Parity Matrix: `nexus-scheduled-worker` v15 & `nexus-agent-runtime` v30
 
-> Date: 23 December 2026. Issue #243 / PR #491 head `75b332906e205ba6d187947d31a4c8ed1de0a90b`.
+> Date: 23 December 2026. Issue #243 / PR #491 head `8a0503cc6681cdd9fa66fabdf0b440f7af2589cc`.
 > Classification: **IDENTIK (berdasarkan bukti git/deploy)**, **BERBEDA (terbukti dari source repo)**,
 > **TIDAK DAPAT DIVERIFIKASI** (tanpa akses read-only Supabase Management yang sah).
 > **Tidak ada deploy atau mutasi source production dalam pekerjaan ini.**

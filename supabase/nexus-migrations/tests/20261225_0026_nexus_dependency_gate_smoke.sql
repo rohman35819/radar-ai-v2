@@ -74,6 +74,24 @@ begin
 
   perform public.nexus_cancel_task(v_dep,'dependency-smoke','cycle test cleanup',null);
   perform public.nexus_cancel_task(v_child,'dependency-smoke','cycle test cleanup',null);
+
+  -- Divisi 05 finding: child priority 100 > parent priority 1 must NOT bypass gate.
+  insert into nexus.tasks(task_type,requested_by,autonomy_stage,idempotency_key,priority,max_attempts)
+  values('system.healthcheck','dependency-smoke','observe','prio-parent',1,1),
+        ('system.healthcheck','dependency-smoke','observe','prio-child',100,1);
+  select id into v_dep from nexus.tasks where idempotency_key='prio-parent';
+  select id into v_child from nexus.tasks where idempotency_key='prio-child';
+  insert into nexus.task_dependencies(task_id,depends_on_task_id) values(v_child,v_dep);
+  select * into v_claimed from public.nexus_claim_task('dependency-worker',90);
+  if not found or v_claimed.id<>v_dep then raise exception 'high-priority child bypassed dependency gate (queued parent)'; end if;
+  if not public.nexus_start_task(v_dep,'dependency-worker',v_claimed.fencing_token,90)
+     or not public.nexus_finish_task(v_dep,'dependency-worker',v_claimed.fencing_token,false,null,'parent failed') then
+    raise exception 'prio parent did not dead-letter';
+  end if;
+  select * into v_claimed from public.nexus_claim_task('dependency-worker',90);
+  if found and v_claimed.id=v_child then raise exception 'high-priority child bypassed dependency gate (claimed/dead-letter parent)'; end if;
+  perform public.nexus_cancel_task(v_child,'dependency-smoke','prio cleanup',null);
+
   perform public.nexus_set_runtime_controls(
     false, true, true, 0::smallint, 1::smallint, 0::numeric,
     'dependency-smoke', 'restore fail-closed');

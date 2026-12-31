@@ -29,7 +29,7 @@ if [[ "${NEXUS_VERIFY_ALLOW_REMOTE:-0}" != "1" ]]; then
 fi
 
 echo "=== Divisi 06 final verification (READ-ONLY) ==="
-echo "commit=0c27deecffff72d8baae33575da6137cbf363816"
+echo "commit=8a0503cc6681cdd9fa66fabdf0b440f7af2589cc"
 echo "project=$SUPABASE_PROJECT_REF"
 echo "started_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 echo "NOTE: token value is never printed or stored."

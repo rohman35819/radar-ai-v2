@@ -1,6 +1,6 @@
 # Divisi 06 — Final Verification Operator Runbook (READ-ONLY, NOT EXECUTED)
 
-> Issue #243 / PR #491 / exact commit `319c018a773adfecb2e0511ed0ba2147166f3799`.
+> Issue #243 / PR #491 / exact commit `8a0503cc6681cdd9fa66fabdf0b440f7af2589cc`.
 > Target project: `radar-nexus-core` (ref `zhvznjcsxrtybqcpbryu`).
 > **For authorized BOS operator only. No secret, token, service-role key or
 > password via chat, Git, issue, PR or log.** This agent has NO production
@@ -33,7 +33,7 @@ Follow `docs/division-06-supabase-readonly-access-procedure.md` §1–§2:
 
 ## 2. Ten-row source parity checklist (operator fills)
 
-Canonical local references at commit `319c018`:
+Canonical local references at commit `8a0503c`:
 - `supabase/functions/nexus-scheduled-worker/index.ts` (canonical `76189bcd`)
 - `supabase/functions/nexus-agent-runtime/index.ts` + `supabase/functions/_shared/neurales/index.mjs` (`main` `472046ca`)
 - `supabase/config.toml` (`[functions.nexus-scheduled-worker] verify_jwt=false`)
@@ -119,9 +119,9 @@ Disposable validation (25 Dec, PostgreSQL 18.7, canonical 0001..0008 + 0011):
 ## 5. Gates before PR #491 merge, pilot or deploy
 
 1. Rows 1–10 = **VERIFIED** (no unresolved MISMATCH on security-relevant functions).
-2. Divisi 01 Security **PASS** on `319c018` using
+2. Divisi 01 Security **PASS** on `8a0503c` using
    `docs/division-06-issue243-div01-security-review-pack.md`.
-3. Divisi 05 Independent QA **PASS** on `319c018` using the 15 criteria in
+3. Divisi 05 Independent QA **PASS** on `8a0503c` using the 15 criteria in
    `docs/division-06-issue243-div05-independent-qa-pack.md`.
 4. Explicit BOS approval for: (a) merge PR #491 to `main`; (b) production
    Stage 0 3-cycle pilot (`docs/division-06-stage0-pilot-runbook.md`);
