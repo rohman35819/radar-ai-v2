@@ -41,5 +41,6 @@ select jsonb_build_object(
    from nexus.agents where status='approved'),
  'pg_cron_jobs', (select jsonb_agg(jsonb_build_object('jobid',jobid,'schedule',schedule) order by jobid) from cron.job),
  'deployed_nexus_tables', (select jsonb_agg(table_name order by table_name)
-   from information_schema.tables where table_schema='nexus')
+   from information_schema.tables where table_schema='nexus'),
+ 'quant_formula_history', (select jsonb_agg(jsonb_build_object('symbol',symbol,'timeframe',timeframe,'engine_version',engine_version,'revision',revision,'last_bar_as_of',last_bar_as_of,'sample_count',sample_count,'updated_at',updated_at)) from nexus.quant_formula_history where symbol='BTCUSDT')
 )::text as audit_json;
