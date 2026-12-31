@@ -1,0 +1,58 @@
+name: Deploy nexus-scheduled-worker ICT->Quant bridge (BOS-authorized)
+on:
+  push:
+    branches: ['deploy/nexus-scheduled-worker-bridge-20261231']
+permissions:
+  contents: read
+concurrency:
+  group: deploy-nexus-scheduled-worker-bridge-20261231
+  cancel-in-progress: false
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Verify BOS marker, pinned source and CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node -e "const fs=require('node:fs');const m=JSON.parse(fs.readFileSync('.github/nexus-scheduled-worker-activation.json','utf8'));if(m.confirmation!=='BOS_APPROVED_DEPLOY_SCHEDULED_WORKER_ICT_QUANT_BRIDGE_20261231')throw Error('missing BOS marker');const c=require('node:crypto').createHash('sha256').update(fs.readFileSync('supabase/functions/nexus-scheduled-worker/index.ts','utf8')).digest('hex');if(c!==m.expected_sha256)throw Error('sha mismatch');console.log('BOS marker and source checksum verified');"
+          PINNED=$(node -e "console.log(JSON.parse(require('node:fs').readFileSync('.github/nexus-scheduled-worker-activation.json','utf8')).pinned_sha)")
+          git cat-file -e "$PINNED^{commit}"
+          git checkout -q "$PINNED"
+          grep -q 'nexus_enqueue_due_ict_quant_tasks' supabase/functions/nexus-scheduled-worker/index.ts
+          if grep -R -iE 'placeOrder|createOrder|withdraw\(' supabase/functions/nexus-scheduled-worker; then echo 'order/withdrawal path'; exit 1; fi
+          gh api "repos/rohman35819/radar-ai-v2/commits/$PINNED/check-runs?per_page=100" \
+            --jq '[.check_runs[] | select(.name=="test" or (.name|test("security"))) | .conclusion] | unique' > "$RUNNER_TEMP/checks.json"
+          grep -q 'success' "$RUNNER_TEMP/checks.json"
+          if grep -q 'failure' "$RUNNER_TEMP/checks.json"; then echo 'pinned commit has failing required check'; exit 1; fi
+          echo 'SCHEDULER_SOURCE_AND_CI_OK'
+  deploy:
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment: production-activation
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Deploy pinned nexus-scheduled-worker
+        run: |
+          set -euo pipefail
+          PINNED=$(node -e "console.log(JSON.parse(require('node:fs').readFileSync('.github/nexus-scheduled-worker-activation.json','utf8')).pinned_sha)")
+          git checkout -q "$PINNED"
+          npx --yes supabase@2.59.10 functions deploy nexus-scheduled-worker --project-ref "$PROJECT_REF"
+      - name: Verify ACTIVE and verify_jwt preserved
+        run: |
+          set -euo pipefail
+          curl -fsS -H "Authorization: Bearer $TOKEN" \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/functions" -o "$RUNNER_TEMP/after.json"
+          node -e "const fs=require('node:fs');const r=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/after.json','utf8'));const a=Array.isArray(r)?r:(r.data??[]);const f=a.find(x=>(x.slug||x.name)==='nexus-scheduled-worker');if(!f)throw Error('function missing');if(f.verify_jwt!==true)throw Error('verify_jwt disabled');if(f.status&&f.status!=='ACTIVE')throw Error('not ACTIVE');console.log('deployed status='+(f.status||'unknown')+' verify_jwt='+f.verify_jwt+' updated_at='+(f.updated_at||'n/a'));"
+          echo 'SCHEDULED_WORKER_DEPLOY_VERIFIED=true' | tee -a "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,6 @@
+{
+  "confirmation": "BOS_APPROVED_DEPLOY_SCHEDULED_WORKER_ICT_QUANT_BRIDGE_20261231",
+  "pinned_sha": "ab0ff37e502edc7dd13474c63096c8e563aabd1d",
+  "expected_sha256": "751d3e14be7adf39f21d655ed2f3284dc8ee3ac8bc442525b694dee5260b1e6e",
+  "reason": "Production pg_cron calls nexus-scheduled-worker but 0 ICT->Quant bridge tasks were ever enqueued despite 6734 ICT SIGNAL_READY; current develop scheduled worker calls nexus_enqueue_due_ict_quant_tasks. Proposal-only enqueue, thresholds 0.65/0.60 and runtime controls unchanged, Rp0"
+}
