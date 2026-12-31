@@ -1,0 +1,73 @@
+{
+  "alignment_fail": 0,
+  "archives_verified_in_local_cache": 105,
+  "decisions": 3177,
+  "gates": {
+    "alpha": 0.65,
+    "risk": 0.6
+  },
+  "max_abs_score": 0.769827,
+  "no_leak_fail": 0,
+  "preregistration": "docs/quant/preregistration-sweep-1-20261231.md",
+  "protocol": "SWEEP-1 pre-registered failed-breakout / stop-run reversal",
+  "registration_sha256": "b1f53eff06081e92075f230bb13caba31633bcb26dc6c01f9f7b89c683ea1e1c",
+  "splits": {
+    "holdout": {
+      "auc": 0.506385,
+      "expectancy_cost1": null,
+      "expectancy_cost2": null,
+      "gate_passing_trades": 0,
+      "mean_excl_largest": null,
+      "n": 456,
+      "profit_factor": null,
+      "risk_auc": 0.477891,
+      "signals": 0,
+      "sweep_events": 32,
+      "t_stat": null,
+      "win_rate": null
+    },
+    "oos": {
+      "auc": 0.501238,
+      "expectancy_cost1": -0.01184118,
+      "expectancy_cost2": -0.01224118,
+      "gate_passing_trades": 1,
+      "mean_excl_largest": null,
+      "n": 1095,
+      "profit_factor": 0.0,
+      "risk_auc": 0.481271,
+      "signals": 1,
+      "sweep_events": 85,
+      "t_stat": null,
+      "win_rate": 0.0
+    },
+    "train": {
+      "auc": 0.50465,
+      "expectancy_cost1": -0.01386262,
+      "expectancy_cost2": -0.01426262,
+      "gate_passing_trades": 2,
+      "mean_excl_largest": -0.01439621,
+      "n": 1083,
+      "profit_factor": 0.0,
+      "risk_auc": 0.479721,
+      "signals": 2,
+      "sweep_events": 89,
+      "t_stat": -36.7411,
+      "win_rate": 0.0
+    },
+    "validation": {
+      "auc": 0.503095,
+      "expectancy_cost1": null,
+      "expectancy_cost2": null,
+      "gate_passing_trades": 0,
+      "mean_excl_largest": null,
+      "n": 543,
+      "profit_factor": null,
+      "risk_auc": 0.536051,
+      "signals": 0,
+      "sweep_events": 57,
+      "t_stat": null,
+      "win_rate": null
+    }
+  },
+  "verdict": "NO-GO"
+}
