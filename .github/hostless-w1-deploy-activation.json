@@ -1,0 +1,6 @@
+{
+  "confirmation": "BOS_APPROVED_DEPLOY_W1_20261231",
+  "pinned_sha": "4acade626330229fdc9ff00aad4f16afbf354b24",
+  "previous_sha": "1e6402ac652e49a0201abf39be2e309f8a3efa5b",
+  "reason": "BOS authorized deployment of QA-green W1 proxy allowlist (PR #517) and env-configured worker fixes (PR #511/#514), thresholds 0.65/0.60 unchanged, Rp0"
+}

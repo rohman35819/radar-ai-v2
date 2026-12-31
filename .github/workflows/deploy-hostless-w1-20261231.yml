@@ -1,0 +1,78 @@
+name: Deploy Hostless W1 proxy allowlist (BOS-authorized)
+on:
+  push:
+    branches: ['deploy/hostless-w1-20261231']
+permissions:
+  contents: read
+concurrency:
+  group: deploy-hostless-w1-20261231
+  cancel-in-progress: false
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Verify BOS marker, pinned SHA and exact-head CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          PINNED='4acade626330229fdc9ff00aad4f16afbf354b24'
+          node -e "const fs=require('node:fs');const m=JSON.parse(fs.readFileSync('.github/hostless-w1-deploy-activation.json','utf8'));if(m.confirmation!=='BOS_APPROVED_DEPLOY_W1_20261231')throw Error('missing BOS activation marker');if(m.pinned_sha!=='$PINNED')throw Error('pinned sha mismatch');if(!m.reason||m.reason.length<10)throw Error('invalid reason');console.log('BOS marker verified');"
+          git cat-file -e "$PINNED^{commit}"
+          grep -q "INTERVALS = Object.freeze(\['5m', '15m', '30m', '1h', '4h', '1d', '1w'\])" <(git show "$PINNED:lib/quant-binance-proxy.js")
+          gh api "repos/rohman35819/radar-ai-v2/commits/$PINNED/check-runs?per_page=100" \
+            --jq '[.check_runs[] | select(.name=="test" or (.name|test("security"))) | .conclusion] | unique' > "$RUNNER_TEMP/checks.json"
+          cat "$RUNNER_TEMP/checks.json"
+          grep -q 'success' "$RUNNER_TEMP/checks.json"
+          if grep -q 'failure' "$RUNNER_TEMP/checks.json"; then echo 'pinned commit has failing required check'; exit 1; fi
+          echo 'PINNED_SOURCE_AND_CI_OK'
+  deploy:
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production-activation
+    env:
+      HOSTLESS_API_KEY: ${{ secrets.HOSTLESS_API_KEY }}
+      APP: radar-ai-v2
+      PINNED: '4acade626330229fdc9ff00aad4f16afbf354b24'
+      PREVIOUS: '1e6402ac652e49a0201abf39be2e309f8a3efa5b'
+    steps:
+      - uses: actions/checkout@v7
+      - name: Trigger Hostless deployment of pinned SHA
+        run: |
+          set -euo pipefail
+          test -n "$HOSTLESS_API_KEY"
+          curl -fsS -X POST --max-time 30 \
+            -H "Authorization: $HOSTLESS_API_KEY" -H "Content-Type: application/json" \
+            "https://api.hostless.cloud/v1/apps/$APP/deployments" \
+            -d "{\"commit\":\"$PINNED\"}" -o "$RUNNER_TEMP/deploy.json"
+          DEPLOY_ID=$(node -e "const fs=require('node:fs');const d=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/deploy.json','utf8'));process.stdout.write(String(d.deployment?.id??d.id??''));")
+          echo "DEPLOY_ID=$DEPLOY_ID" | tee -a "$GITHUB_STEP_SUMMARY"
+          test -n "$DEPLOY_ID"
+      - name: Wait for deployment and verify live W1 proxy
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 90); do
+            curl -fsS --max-time 25 -H "Authorization: $HOSTLESS_API_KEY" \
+              "https://api.hostless.cloud/v1/apps/$APP/deployments/$DEPLOY_ID" -o "$RUNNER_TEMP/current.json"
+            STATUS=$(node -e "const fs=require('node:fs');const d=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/current.json','utf8'));process.stdout.write((d.status??d.deployment?.status??'UNKNOWN'))")
+            echo "poll=$i status=$STATUS"
+            case "$STATUS" in
+              DEPLOYMENT_SUCCESSFUL|SUCCEEDED|READY|COMPLETED) break ;;
+              *FAILED*|*ERROR*|*CANCELLED*|CRASHED) echo 'DEPLOY_FAILED'; exit 1 ;;
+            esac
+            sleep 10
+          done
+          for n in 5 10 20 50 100; do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "https://radar-ai-v2.hostless.app/api/quant/binance?path=/fapi/v1/depth&symbol=BTCUSDT&limit=$n")
+            echo "depth_limit=$n http=$code" | tee -a "$GITHUB_STEP_SUMMARY"
+            test "$code" = "200"
+          done
+          w1=$(curl -sS -o "$RUNNER_TEMP/w1.json" -w '%{http_code}' --max-time 20 "https://radar-ai-v2.hostless.app/api/quant/binance?path=/fapi/v1/klines&symbol=BTCUSDT&interval=1w&limit=5")
+          bad=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "https://radar-ai-v2.hostless.app/api/quant/binance?path=/fapi/v1/klines&symbol=BTCUSDT&interval=3s&limit=5")
+          echo "w1_klines_http=$w1 forbidden_interval_http=$bad" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$w1" = "200" && test "$bad" = "400"
+          echo "HOSTLESS_W1_LIVE_VERIFIED=true rollback_commit=$PREVIOUS" | tee -a "$GITHUB_STEP_SUMMARY"
