@@ -42,5 +42,6 @@ select jsonb_build_object(
  'pg_cron_jobs', (select jsonb_agg(jsonb_build_object('jobid',jobid,'schedule',schedule) order by jobid) from cron.job),
  'deployed_nexus_tables', (select jsonb_agg(table_name order by table_name)
    from information_schema.tables where table_schema='nexus'),
+ 'ict_quant_bridge_tasks', (select jsonb_agg(jsonb_build_object('status',status,'n',n)) from (select status,count(*) n from nexus.tasks where input_ref like '%ict_result_id%' group by 1) b),
  'quant_formula_history', (select jsonb_agg(jsonb_build_object('symbol',symbol,'timeframe',timeframe,'engine_version',engine_version,'revision',revision,'last_bar_as_of',last_bar_as_of,'sample_count',sample_count,'updated_at',updated_at)) from nexus.quant_formula_history where symbol='BTCUSDT')
 )::text as audit_json;
