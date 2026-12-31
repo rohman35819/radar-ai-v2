@@ -125,7 +125,7 @@ const row = JSON.parse(psql(`select row_to_json(d)::text from nexus.quant_ict_qu
 // --- 5. Risk sizing + paper adapter --------------------------------------
 const sized = sizeAcceptedDecision(row, config, { current_exposure: 0 });
 if (!sized.ok) throw new Error(`RISK_SIZING_FAILED:${sized.reasons.join(',')}`);
-const normalised = normaliseProposalFile(sized.decision);
+const normalised = normaliseProposalFile(sized.decision, sized.decision?.trade_plan?.applied_filters);
 if (!normalised.ok) throw new Error(`PAPER_PROPOSAL_REJECTED:${normalised.reasons.join(',')}`);
 // Marks must occur strictly after the virtual entry fill timestamp.
 const at = Date.now() + 5000;

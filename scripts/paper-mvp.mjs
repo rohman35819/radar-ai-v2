@@ -321,7 +321,13 @@ async function main() {
   if (mode === 'run') {
     if (opts['proposal-file']) {
       const parsed = JSON.parse(await readFile(path.resolve(String(opts['proposal-file'])), 'utf8'));
-      const normalised = normaliseProposalFile(parsed);
+      const explicitFilters = opts['filters-file']
+        ? JSON.parse(await readFile(path.resolve(String(opts['filters-file'])), 'utf8'))
+        : undefined;
+      // Defence in depth: re-validate any carried applied_filters at the paper
+      // engine entry point so off-tick/off-step proposals never reach execution.
+      const filters = explicitFilters ?? parsed.applied_filters ?? parsed.trade_plan?.applied_filters;
+      const normalised = normaliseProposalFile(parsed, filters);
       if (!normalised.ok) {
         const report = { mode, status: 'PROPOSAL_REJECTED', reasons: normalised.reasons,
           generated_at: new Date().toISOString(), trades: 0 };
