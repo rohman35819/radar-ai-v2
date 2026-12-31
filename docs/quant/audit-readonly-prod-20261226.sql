@@ -49,3 +49,5 @@ group by 1,2 order by 3 desc;
 select created_at, action, outcome, left(metadata::text, 300) as metadata_excerpt
 from nexus.audit_events where outcome='failure' and created_at > now() - interval '2 hours'
 order by created_at desc limit 10;
+select id, task_type, status, attempt_count, left(input_ref,160) as input_excerpt
+from nexus.tasks where id in ('75e69acd-f8ac-43fc-af4a-7230f4caa480','a6a03b07-d96e-46ac-9e11-58e4b001c95c','77b2828a-fa08-4f52-b4fa-ed6855dc3818','55963f8b-9bfa-488a-9f8b-f9c8b1fe598f');
