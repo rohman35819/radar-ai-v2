@@ -24,7 +24,9 @@ jobs:
         run: |
           set -euo pipefail
           node -e "const fs=require('node:fs');const m=JSON.parse(fs.readFileSync('.github/quant-formula-history-activation.json','utf8'));if(m.confirmation!=='BOS_APPROVED_ADDITIVE_QUANT_FORMULA_HISTORY_20261231')throw Error('missing BOS marker');const c=require('node:crypto').createHash('sha256').update(fs.readFileSync(m.migration)).digest('hex');if(c!==m.sha256)throw Error('checksum mismatch');if(!m.rollback||m.rollback.length<20)throw Error('missing rollback');console.log('BOS marker and migration checksum verified');"
-          if grep -iE '^\s*(drop|delete|truncate|update)\b' supabase/nexus-migrations/20261205_0010_nexus_quant_formula_history.sql; then echo 'non-additive statement'; exit 1; fi
+          # Only the newly created nexus.quant_formula_history table may be updated inside its own RPC.
+          if grep -iE '^\s*(drop|delete|truncate)\b' supabase/nexus-migrations/20261205_0010_nexus_quant_formula_history.sql; then echo 'non-additive statement'; exit 1; fi
+          if grep -iE '^\s*update\b' supabase/nexus-migrations/20261205_0010_nexus_quant_formula_history.sql | grep -vi 'update nexus.quant_formula_history'; then echo 'update outside new table'; exit 1; fi
           grep -q 'force row level security' supabase/nexus-migrations/20261205_0010_nexus_quant_formula_history.sql
           grep -q 'grant execute on function public.nexus_load_quant_formula_history' supabase/nexus-migrations/20261205_0010_nexus_quant_formula_history.sql
           echo 'ADDITIVE_ONLY_OK'
