@@ -4,20 +4,23 @@ select jsonb_build_object(
   'window', '7 days',
   'quant_analyze_output_states_7d', (
     select jsonb_agg(jsonb_build_object('signal_state', signal_state, 'n', n,
-             'max_score', round(max(score)::numeric, 6), 'max_risk', round(max(risk)::numeric, 6)) order by n desc)
+             'max_score', round(max_score, 6), 'max_risk', round(max_risk, 6)) order by n desc)
     from (
-      select jsonb_extract_path_text(payload, 'signal_state') as signal_state,
-             count(*) as n,
-             max(nullif(jsonb_extract_path_text(payload, 'composite_alpha_score'), '')::numeric) as score,
-             max(nullif(jsonb_extract_path_text(payload, 'risk_filter_strength'), '')::numeric) as risk
+      select signal_state, count(*) as n,
+             max(score) as max_score, max(risk) as max_risk
       from (
-        select substring(output_ref from 'quant\.analyze:(.*)$')::jsonb as payload
-        from nexus.tasks
-        where task_type = 'quant.analyze' and status = 'succeeded'
-          and output_ref like 'quant.analyze:%'
-          and updated_at > now() - interval '7 days'
-        limit 5000
-      ) p
+        select jsonb_extract_path_text(payload, 'signal_state') as signal_state,
+               nullif(jsonb_extract_path_text(payload, 'composite_alpha_score'), '')::numeric as score,
+               nullif(jsonb_extract_path_text(payload, 'risk_filter_strength'), '')::numeric as risk
+        from (
+          select substring(output_ref from 'quant\.analyze:(.*)$')::jsonb as payload
+          from nexus.tasks
+          where task_type = 'quant.analyze' and status = 'succeeded'
+            and output_ref like 'quant.analyze:%'
+            and updated_at > now() - interval '7 days'
+          limit 5000
+        ) p
+      ) q
       group by 1
     ) s
   ),
