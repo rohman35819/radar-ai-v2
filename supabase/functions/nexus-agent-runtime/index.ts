@@ -9,6 +9,8 @@ const db = createClient(url, service, { auth: { persistSession: false, autoRefre
 
 const ALLOWED_WORKER_TASKS = new Set(["system.healthcheck", "knowledge.ingest", "quant.analyze"]);
 const EXCHANGE_STATUS_URL = "https://radar-ai-v2.hostless.app/api/exchanges/status";
+// Must exceed the downstream bounded fetch budget (30s) and stay below the 90s task lease.
+const QUANT_AGENT_TIMEOUT_MS = 35000;
 const response = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
@@ -218,16 +220,33 @@ Deno.serve(async (req: Request) => {
       }
       if (!/^[A-Z0-9]{2,15}USDT$/.test(symbol)) throw new Error("quant_symbol_missing_or_invalid");
       if (!new Set(["M5", "M15", "M30", "H1", "H4", "D1", "W1"]).has(timeframe)) throw new Error("quant_timeframe_missing_or_invalid");
-      const upstream = await fetch(url + "/functions/v1/nexus-quant-agent", {
-        method: "POST",
-        headers: { "Authorization": "Bearer " + service, "apikey": service, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          symbol, timeframe, task_id: task.id, worker, fencing_token: task.fencing_token,
-        }),
-        signal: AbortSignal.timeout(25000),
-      });
-      const result = await upstream.json().catch(() => ({})) as Record<string, unknown>;
-      if (!upstream.ok || result.status !== "analysis_complete") throw new Error("quant_agent_execution_failed");
+      let upstream: Response;
+      try {
+        upstream = await fetch(url + "/functions/v1/nexus-quant-agent", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + service, "apikey": service, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            symbol, timeframe, task_id: task.id, worker, fencing_token: task.fencing_token,
+          }),
+          signal: AbortSignal.timeout(QUANT_AGENT_TIMEOUT_MS),
+        });
+      } catch (error) {
+        const code = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")
+          ? "QUANT_AGENT_TIMEOUT" : "QUANT_AGENT_UNREACHABLE";
+        throw new Error("quant_agent_execution_failed:" + code);
+      }
+      let result: Record<string, unknown> = {};
+      try {
+        const parsed = await upstream.json();
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) result = parsed as Record<string, unknown>;
+      } catch {
+        // Invalid/non-JSON response is a real failure; handled below with HTTP status.
+      }
+      if (!upstream.ok || result.status !== "analysis_complete") {
+        const rawCode = typeof result.error === "string" ? result.error : "";
+        const code = /^[A-Z0-9_]{3,64}$/.test(rawCode) ? rawCode : "UPSTREAM_HTTP_" + upstream.status;
+        throw new Error("quant_agent_execution_failed:" + code);
+      }
       let ictDecision: Record<string, unknown> | null = null;
       if (ictResultId !== null) {
         const { data: decision, error: decisionError } = await db.rpc("nexus_record_ict_quant_decision", {
@@ -244,7 +263,7 @@ Deno.serve(async (req: Request) => {
         }
         ictDecision = decision as Record<string, unknown>;
       }
-      detail = formatQuantOutput(result);
+      detail = formatQuantOutput(result, { symbol, timeframe });
       if (ictDecision) {
         detail += " ict_decision:" + JSON.stringify({
           decision_id: ictDecision.decision_id,
