@@ -1,5 +1,14 @@
 # RADAR AI Shared Project Memory
 
+## 18 Dec 2026 — Hambatan 14 Monitoring & Audit (OPEN)
+- Focus remains Monitoring & Audit only. Branch feat/monitoring-audit-closure-20261218, code checkpoint 52fc1eea6d84e429059d779a9f1248c78892082e based on develop 7fe3923816da7658337c03b5d17f824065012546; main baseline 55d2af78.
+- Production read-only snapshot: 99,175 audit events; 9,514 tasks; 6 conversation owners; 24h worker.tick 1,003 failures / 437 successes; 367 dead-letter; worker cron every minute. Secret-pattern scans: 0 suspicious audit metadata values in 7 days and 0 suspicious task outputs across 9,514 rows. Forced RLS and no direct app-role table grants verified; audit_events had no append-only trigger at inspection.
+- Root cause: Agent Platform endpoint uses a single-owner global overview while six owner subjects exist; NEXUS chat has owner-scoped overview but no durable audit feed. Existing audit_events/tasks are reused; no duplicate table.
+- Draft PR #451 implements owner-scoped audit feed, global sanitized worker/scheduler heartbeat only, owner-scoped queue/stage/failure/NO_SIGNAL summaries, safe failure reason codes, idempotent worker tick, append-only guards, NEXUS fresh-session context, dashboard endpoint/UI, PostgreSQL smoke, restart durability and rollback/reapply proof. On exact head 52fc1eea6d84e429059d779a9f1248c78892082e, Gitleaks and branch source policy PASS; RADAR AI tests and Trivy were in progress and browser bundle queued. Check final head before citing overall PASS.
+- Independent Divisi 01/05 review, post-merge CI, live NEXUS/dashboard verification, verified BOS admin identity/owner mapping for platform-wide task queue visibility, and explicit BOS approval for production migration/deployment remain pending. Never weaken owner isolation. Status OPEN; do not mark CLOSED or decrement blocker count.
+- Safety unchanged: Rp0 only; no production mutation/deploy, no orders/testnet/private Binance/withdrawal; Kill Switch, Autonomy Stage, thresholds and paper_trade=false, execute_trade=false, withdraw=false unchanged.
+
+
 > Compact cross-agent handoff. Last verified: 6 December 2026. This file stores durable project facts only; it is not a chat archive.
 
 ## Project and operating rules
