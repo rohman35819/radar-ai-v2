@@ -1,11 +1,11 @@
 name: Read-only Quant Gate signal diagnostic (SELECT only)
 on:
   push:
-    branches: ['audit/quant-agent-execution-20270102']
+    branches: ['audit/quant-gate-signals-20270102']
 permissions:
   contents: read
 concurrency:
-  group: audit-quant-agent-execution-readonly-20270102
+  group: audit-quant-gate-signals-20270102
   cancel-in-progress: false
 jobs:
   readonly-audit:
