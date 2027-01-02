@@ -91,6 +91,7 @@ jobs:
       - name: Verify canonical NEXUS queue quant.analyze retry, dead-letter and idempotency (disposable PostgreSQL)
         run: |
           set -euo pipefail
+          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d postgres -c "CREATE DATABASE quant_queue_test;"
           for pair in \
             "20261127_0001_nexus_private_foundation.sql|20261127_0001_nexus_private_foundation_smoke.sql" \
             "20261127_0002_nexus_learning_engine_v1.sql|20261127_0002_nexus_learning_engine_smoke.sql" \
@@ -104,10 +105,10 @@ jobs:
             "20261204_0008_nexus_quant_agent_dispatch.sql|20261204_0008_nexus_quant_agent_dispatch_smoke.sql"; do
             migration="${pair%%|*}"
             smoke="${pair##*|}"
-            docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -q -U radar_test -d radar_test < "supabase/nexus-migrations/$migration"
-            docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -q -U radar_test -d radar_test < "supabase/nexus-migrations/tests/$smoke"
+            docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -q -U radar_test -d quant_queue_test < "supabase/nexus-migrations/$migration"
+            docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -q -U radar_test -d quant_queue_test < "supabase/nexus-migrations/tests/$smoke"
           done
-          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d radar_test < supabase/nexus-migrations/tests/20270102_quant_analyze_retry_idempotency_smoke.sql
+          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U radar_test -d quant_queue_test < supabase/nexus-migrations/tests/20270102_quant_analyze_retry_idempotency_smoke.sql
       - name: Hostless LIVE readiness and News probe (diagnostic only)
         if: github.head_ref == 'ops/hostless-live-check'
         run: npm run hostless-check
