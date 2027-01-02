@@ -18,6 +18,8 @@ const EXCHANGE_STATUS_URL = PUBLIC_SITE_URL + "/api/exchanges/status";
 // Opt-in only. The environment flag is deliberately absent from production until
 // Divisi 01/05 approval, Quant directional signal readiness and Testnet-free paper drills.
 const PAPER_WORKER_ENABLED = Deno.env.get("NEXUS_PAPER_WORKER_ENABLED") === "true";
+// Must exceed nexus-quant-agent's bounded public-fetch budget (30s) and stay below the 90s lease.
+const QUANT_AGENT_TIMEOUT_MS = 35000;
 const ALLOWED_WORKER_TASKS = new Set([
   "system.healthcheck",
   "knowledge.ingest",
@@ -53,6 +55,36 @@ async function fetchBounded(url: string, timeoutMs: number, asJson: boolean): Pr
   } catch {
     return null;
   }
+}
+
+/** Calls nexus-quant-agent with bounded timeout and preserves sanitized failure reason codes. */
+async function callQuantAgent(body: Record<string, unknown>): Promise<Record<string, unknown>> {
+  let upstream: Response;
+  try {
+    upstream = await fetch(url + "/functions/v1/nexus-quant-agent", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + service, "apikey": service, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(QUANT_AGENT_TIMEOUT_MS),
+    });
+  } catch (error) {
+    const code = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")
+      ? "QUANT_AGENT_TIMEOUT" : "QUANT_AGENT_UNREACHABLE";
+    throw new Error("quant_agent_execution_failed:" + code);
+  }
+  let result: Record<string, unknown> = {};
+  try {
+    const parsed = await upstream.json();
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) result = parsed as Record<string, unknown>;
+  } catch {
+    // Non-JSON body is a real failure; handled with the HTTP status below.
+  }
+  if (!upstream.ok || result.status !== "analysis_complete") {
+    const rawCode = typeof result.error === "string" ? result.error : "";
+    const code = /^[A-Z0-9_]{3,64}$/.test(rawCode) ? rawCode : "UPSTREAM_HTTP_" + upstream.status;
+    throw new Error("quant_agent_execution_failed:" + code);
+  }
+  return result;
 }
 
 
@@ -571,16 +603,9 @@ Deno.serve(async (req: Request) => {
         if (!new Set(["M5", "M15", "M30", "H1", "H4", "D1", "W1"]).has(timeframe)) {
           throw new Error("quant_timeframe_missing_or_invalid");
         }
-        const upstream = await fetch(url + "/functions/v1/nexus-quant-agent", {
-          method: "POST",
-          headers: { "Authorization": "Bearer " + service, "apikey": service, "Content-Type": "application/json" },
-          body: JSON.stringify({
-            symbol, timeframe, task_id: task.id, worker, fencing_token: task.fencing_token,
-          }),
-          signal: AbortSignal.timeout(25000),
+        const result = await callQuantAgent({
+          symbol, timeframe, task_id: task.id, worker, fencing_token: task.fencing_token,
         });
-        const result = await upstream.json().catch(() => ({})) as Record<string, unknown>;
-        if (!upstream.ok || result.status !== "analysis_complete") throw new Error("quant_agent_execution_failed");
         let ictDecision: Record<string, unknown> | null = null;
         if (ictResultId !== null) {
           const { data: decision, error: decisionError } = await db.rpc("nexus_record_ict_quant_decision", {
@@ -644,16 +669,10 @@ Deno.serve(async (req: Request) => {
         const timeframe = typeof parsed.timeframe === "string" ? parsed.timeframe.toUpperCase() : "";
         if (symbol && timeframe && /^[A-Z0-9]{2,15}USDT$/.test(symbol)
           && new Set(["M5", "M15", "M30", "H1", "H4", "D1"]).has(timeframe)) {
-          const upstream = await fetch(url + "/functions/v1/nexus-quant-agent", {
-            method: "POST",
-            headers: { "Authorization": "Bearer " + service, "apikey": service, "Content-Type": "application/json" },
-            body: JSON.stringify({ symbol, timeframe }),
-            signal: AbortSignal.timeout(25000),
+          // The deployed nexus-quant-agent requires the caller's live task lease.
+          quantResult = await callQuantAgent({
+            symbol, timeframe, task_id: task.id, worker, fencing_token: task.fencing_token,
           });
-          quantResult = await upstream.json().catch(() => ({}));
-          if (!upstream.ok || (quantResult as Record<string, unknown>).status !== "analysis_complete") {
-            throw new Error("quant_agent_execution_failed");
-          }
         }
       }
 
