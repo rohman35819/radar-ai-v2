@@ -99,9 +99,9 @@ select jsonb_build_object(
     from nexus.runtime_controls
   ),
   'research_evaluations', (
-    select jsonb_build_object('total', count(*), 'verdicts',
-      (select jsonb_agg(jsonb_build_object('verdict', v, 'n', n) order by n desc)
-       from (select verdict v, count(*) n from nexus.quant_research_evaluations group by 1) t))
+    select jsonb_build_object('total', count(*), 'distinct_provenance', count(distinct provenance_ref),
+      'groups', (select jsonb_agg(jsonb_build_object('group', g, 'n', n) order by n desc)
+       from (select split_part(provenance_ref, ':', 1) g, count(*) n from nexus.quant_research_evaluations group by 1) t))
     from nexus.quant_research_evaluations
   )
 )::text as audit_json;
