@@ -1,83 +1,13 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createDefaultEngine, TIMEFRAME_META, type Candle, type TimeframeId, type BookTicker, type OrderBook } from "./quant/quantEngine.ts";
+import { createDefaultEngine, TIMEFRAME_META, type TimeframeId } from "./quant/quantEngine.ts";
 import { resolveFuturesSource, futuresUrl } from "./quant/futures-source.mts";
+import { fetchJson, isKnownFuturesError, parseCandles, parseOrderBook, parseTicker } from "./quant/futures-fetch.ts";
 import { buildQuantSignal } from "./signal.js";
 
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const SYMBOL_PATTERN = /^[A-Z0-9]{2,15}USDT$/;
 const ALLOWED_TIMEFRAMES = new Set(["M5", "M15", "M30", "H1", "H4", "D1"]);
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-
-const FUTURES_MAX_RETRIES = 2;
-
-/** Bounded retry with capped backoff; failures are logged by reason code only. */
-async function fetchJson(url: string, endpoint: string): Promise<unknown> {
-  for (let attempt = 0; attempt <= FUTURES_MAX_RETRIES; attempt += 1) {
-    try {
-      const response = await fetch(url, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(12000) });
-      if (response.status === 429 || response.status >= 500) {
-        console.error("QUANT_FUTURES_FETCH_RETRY", endpoint, "HTTP_" + response.status, "attempt=" + attempt);
-        if (attempt === FUTURES_MAX_RETRIES) break;
-        await new Promise((resolve) => setTimeout(resolve, Math.min(2000, 250 * 2 ** attempt)));
-        continue;
-      }
-      if (!response.ok) throw new Error("PUBLIC_MARKET_DATA_HTTP_" + response.status);
-      const payload = await response.json();
-      if (payload === null || payload === undefined) throw new Error("PUBLIC_MARKET_DATA_EMPTY");
-      return payload;
-    } catch (error) {
-      if (attempt === FUTURES_MAX_RETRIES) {
-        console.error("QUANT_FUTURES_FETCH_FAIL", endpoint, String(error instanceof Error ? error.message : error));
-        throw error;
-      }
-      await new Promise((resolve) => setTimeout(resolve, Math.min(2000, 250 * 2 ** attempt)));
-    }
-  }
-  throw new Error("PUBLIC_MARKET_DATA_UNAVAILABLE");
-}
-
-function parseCandles(payload: unknown, intervalMs: number, now: number): Candle[] {
-  if (!Array.isArray(payload)) throw new Error("KLINE_SCHEMA_INVALID");
-  const result: Candle[] = [];
-  for (const row of payload) {
-    if (!Array.isArray(row) || row.length < 7) throw new Error("KLINE_SCHEMA_INVALID");
-    const openTime = Number(row[0]), open = Number(row[1]), high = Number(row[2]);
-    const low = Number(row[3]), close = Number(row[4]), volume = Number(row[5]), closeTime = Number(row[6]);
-    if (![openTime, open, high, low, close, volume, closeTime].every(Number.isFinite)
-      || openTime <= 0 || open <= 0 || high <= 0 || low <= 0 || close <= 0 || volume < 0
-      || high < Math.max(open, close, low) || low > Math.min(open, close, high)) throw new Error("KLINE_VALUE_INVALID");
-    if (closeTime < now && closeTime >= openTime + intervalMs - 1) result.push({ openTime, open, high, low, close, volume });
-  }
-  if (result.length < 120) throw new Error("INSUFFICIENT_CLOSED_CANDLES");
-  for (let i = 1; i < result.length; i += 1) {
-    if (result[i]!.openTime - result[i - 1]!.openTime !== intervalMs) throw new Error("KLINE_INTERVAL_GAP");
-  }
-  return result.slice(-250);
-}
-
-function parseTicker(payload: unknown, symbol: string): BookTicker {
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("BOOK_TICKER_INVALID");
-  const row = payload as Record<string, unknown>;
-  const bidPrice = Number(row.bidPrice), bidQty = Number(row.bidQty), askPrice = Number(row.askPrice), askQty = Number(row.askQty);
-  if (![bidPrice, bidQty, askPrice, askQty].every(Number.isFinite) || bidPrice <= 0 || askPrice <= 0
-    || bidQty < 0 || askQty < 0 || askPrice < bidPrice) throw new Error("BOOK_TICKER_INVALID");
-  return { symbol, bidPrice, bidQty, askPrice, askQty };
-}
-
-function parseOrderBook(payload: unknown): OrderBook {
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("ORDER_BOOK_INVALID");
-  const row = payload as Record<string, unknown>;
-  const parseSide = (side: unknown) => {
-    if (!Array.isArray(side) || side.length < 5) throw new Error("ORDER_BOOK_INVALID");
-    return side.slice(0, 100).map((level) => {
-      if (!Array.isArray(level) || level.length < 2) throw new Error("ORDER_BOOK_INVALID");
-      const price = Number(level[0]), qty = Number(level[1]);
-      if (!Number.isFinite(price) || !Number.isFinite(qty) || price <= 0 || qty < 0) throw new Error("ORDER_BOOK_INVALID");
-      return { price, qty };
-    });
-  };
-  return { bids: parseSide(row.bids), asks: parseSide(row.asks) };
-}
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return reply({ error: "POST_REQUIRED" }, 405);
@@ -178,7 +108,6 @@ Deno.serve(async (req: Request) => {
     });
   } catch (error) {
     const code = error instanceof Error ? error.message : "QUANT_ANALYSIS_FAILED";
-    const known = new Set(["PUBLIC_MARKET_DATA_UNAVAILABLE","KLINE_SCHEMA_INVALID","KLINE_VALUE_INVALID","INSUFFICIENT_CLOSED_CANDLES","KLINE_INTERVAL_GAP","BOOK_TICKER_INVALID","ORDER_BOOK_INVALID"]);
-    return reply({ error: known.has(code) ? code : "QUANT_ANALYSIS_FAILED" }, 503);
+    return reply({ error: isKnownFuturesError(code) ? code : "QUANT_ANALYSIS_FAILED" }, 503);
   }
 });

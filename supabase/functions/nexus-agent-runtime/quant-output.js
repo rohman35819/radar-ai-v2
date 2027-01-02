@@ -1,5 +1,13 @@
-export function formatQuantOutput(result) {
+export function formatQuantOutput(result, expected = {}) {
   if (!result || result.status !== "analysis_complete") throw new Error("quant_agent_execution_failed");
+  if (typeof result.symbol !== "string" || typeof result.timeframe !== "string"
+      || (expected.symbol && result.symbol !== expected.symbol)
+      || (expected.timeframe && result.timeframe !== expected.timeframe)) {
+    throw new Error("quant_agent_result_contract_failed");
+  }
+  if (!result.snapshot || typeof result.snapshot !== "object" || Array.isArray(result.snapshot)) {
+    throw new Error("quant_agent_result_contract_failed");
+  }
   const safety = result.safety;
   if (!safety || safety.live_trading !== false || safety.withdrawal !== false ||
       safety.orders_created !== false || safety.testnet_orders_enabled !== false) {
