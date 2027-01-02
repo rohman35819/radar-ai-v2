@@ -21,7 +21,9 @@ test('runtime supplies enough closed candles for every registered formula lookba
     `fetch limit ${limit} must cover ${minReturns} returns plus one candle`);
   assert.ok(agent.includes('limit: String(CANDLE_FETCH_LIMIT)'), 'all kline requests must use the shared limit');
   assert.ok(!agent.includes('limit=250'), 'stale 250-candle fetch must not remain');
-  assert.ok(agent.includes('result.slice(-CANDLE_FETCH_LIMIT)'), 'parser cap must match the fetch limit');
+  assert.ok(agent.includes('now, CANDLE_FETCH_LIMIT)'), 'all parsers must pass CANDLE_FETCH_LIMIT to the shared helper');
+  assert.ok(read('supabase/functions/nexus-quant-agent/quant/futures-fetch.ts').includes('result.slice(-maxCandles)'),
+    'shared parser cap must honour the supplied fetch limit');
 });
 
 test('browser and Edge engines register an identical formula catalogue', async () => {
