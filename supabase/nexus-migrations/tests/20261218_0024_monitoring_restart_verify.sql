@@ -19,7 +19,7 @@ begin
   reset role;
   if not exists (
     select 1 from jsonb_array_elements(v_feed->'tasks') as t(item)
-    where t.item->>'id'='00000000-0000-4000-8000-000000009495'
+    where coalesce(t.item->>'task_id', t.item->>'id')='00000000-0000-4000-8000-000000009495'
       and t.item->>'failure_reason'='lease_expired_retry'
   ) then
     raise exception 'owner audit feed did not read durable retry task after restart';
