@@ -1,0 +1,17 @@
+{
+  "confirmation": "BOS_APPROVED_DEPLOY_QUANT_RUNTIME_20270102",
+  "reason": "P0 quant_agent_execution_failed root-cause fix; reconciled source preserving deployed dd1b55f capabilities",
+  "pinned_sha": "56887299b46deda204c1cd6ce1cc5f961f7471d0",
+  "rollback_sha": "dd1b55f103e4a5fba8ff2716ac1c86777cdbf963",
+  "expected_sha256": {
+    "supabase/functions/nexus-agent-runtime/index.ts": "d8a1b83ebeb5579310a33636c2a9946020740d22a12da99ded67db6743cf36a0",
+    "supabase/functions/nexus-quant-agent/index.ts": "08a6fc56c65d639372896458389f09b9dd10ef1adb5d0aff887fa3bf5063db7e",
+    "supabase/functions/nexus-quant-agent/quant/futures-fetch.ts": "97ef462e98dac216d3c31d8774dc96639ee27f10eceab25b0fff7431f7fb4c4e"
+  },
+  "deployed_functions": ["nexus-agent-runtime", "nexus-quant-agent"],
+  "production_db_migration": false,
+  "permission_or_rls_change": false,
+  "secret_change": false,
+  "order_or_withdrawal_path": false,
+  "status": "PREPARED_ONLY_NOT_TRIGGERED"
+}

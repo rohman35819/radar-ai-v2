@@ -1,0 +1,107 @@
+name: Deploy reconciled Quant runtime (BOS-gated, workflow_dispatch only)
+
+# PREPARED ONLY — NOT TRIGGERED. Requires explicit BOS dispatch with the exact
+# confirmation marker. Deploys ONLY the two Edge Functions from pinned SHA
+# 56887299 (exact deployed dd1b55f base + bounded retry/reason-code fix).
+# No DB migration, no secret/RLS/permission change, no order/withdrawal path, Rp0.
+
+on:
+  workflow_dispatch:
+    inputs:
+      bos_confirmation:
+        description: 'Exact BOS approval string'
+        required: true
+        default: 'BOS_APPROVED_DEPLOY_QUANT_RUNTIME_20270102'
+      pinned_sha:
+        description: 'Pinned reconciled source SHA'
+        required: true
+        default: '56887299b46deda204c1cd6ce1cc5f961f7471d0'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-quant-runtime-reconciled-20270102
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Verify BOS marker, pinned SHA256, preservation and exact-head CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BOS_CONFIRMATION: ${{ inputs.bos_confirmation }}
+          PINNED_SHA: ${{ inputs.pinned_sha }}
+        run: |
+          set -euo pipefail
+          test "$BOS_CONFIRMATION" = "BOS_APPROVED_DEPLOY_QUANT_RUNTIME_20270102"
+          test "$PINNED_SHA" = "56887299b46deda204c1cd6ce1cc5f961f7471d0"
+          git cat-file -e "$PINNED_SHA^{commit}"
+          git checkout -q "$PINNED_SHA"
+          node -e '
+            const fs=require("node:fs"),crypto=require("node:crypto");
+            const m=JSON.parse(fs.readFileSync(".github/quant-runtime-deploy-activation.json","utf8"));
+            if(m.confirmation!=="BOS_APPROVED_DEPLOY_QUANT_RUNTIME_20270102"||m.pinned_sha!==process.env.PINNED_SHA)throw Error("marker mismatch");
+            for(const [f,exp] of Object.entries(m.expected_sha256)){
+              const got=crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex");
+              if(got!==exp)throw Error("SHA256 mismatch: "+f);
+              console.log("SHA256_OK",f,got.slice(0,16));
+            }'
+          RT=supabase/functions/nexus-agent-runtime/index.ts
+          QA=supabase/functions/nexus-quant-agent/index.ts
+          grep -q 'const QUANT_AGENT_TIMEOUT_MS = 35000;' "$RT"
+          grep -q '"quant_agent_execution_failed:" + code' "$RT"
+          grep -q 'const CANDLE_FETCH_LIMIT = 300;' "$QA"
+          grep -q 'nexus_load_quant_formula_history' "$QA"
+          grep -q 'nexus_save_quant_formula_history' "$QA"
+          grep -q 'selectExternalBenchmark' "$QA"
+          for t in quant.analyze quant.universe_scan division.audit division.research orchestration.handoff paper.cycle paper.monitor; do
+            grep -q "\"$t\"" "$RT" || { echo "MISSING_TASK_TYPE $t"; exit 1; }
+          done
+          if grep -R -E 'fapi\.binance\.com|placeOrder|createOrder|withdraw\(' supabase/functions/nexus-agent-runtime supabase/functions/nexus-quant-agent; then
+            echo 'forbidden host or order/withdrawal path'; exit 1;
+          fi
+          gh api "repos/rohman35819/radar-ai-v2/commits/$PINNED_SHA/check-runs?per_page=100" \
+            --jq '[.check_runs[] | select(.name=="test" or (.name|test("security|Gitleaks|Trivy"))) | .conclusion] | unique' > "$RUNNER_TEMP/checks.json"
+          cat "$RUNNER_TEMP/checks.json"
+          grep -q 'success' "$RUNNER_TEMP/checks.json"
+          if grep -q 'failure' "$RUNNER_TEMP/checks.json"; then echo 'exact-head check failed'; exit 1; fi
+          echo 'BOS_GATE_OK source_preserved=True'
+
+  deploy:
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production-activation
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PINNED_SHA: ${{ inputs.pinned_sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Record before metadata (rollback reference)
+        run: |
+          set -euo pipefail
+          curl -fsS -H "Authorization: Bearer $TOKEN" \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/functions" -o "$RUNNER_TEMP/before.json"
+          node -e "const fs=require('node:fs');const r=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/before.json','utf8'));const a=Array.isArray(r)?r:(r.data??[]);for(const slug of ['nexus-agent-runtime','nexus-quant-agent']){const f=a.find(x=>(x.slug||x.name)===slug);if(!f)throw Error('missing '+slug);console.log('before',slug,'status='+(f.status||'unknown'),'verify_jwt='+f.verify_jwt,'updated_at='+(f.updated_at||'n/a'));}"
+      - name: Deploy pinned reconciled Edge Functions
+        run: |
+          set -euo pipefail
+          git checkout -q "$PINNED_SHA"
+          npx --yes supabase@2.59.10 functions deploy nexus-agent-runtime --project-ref "$PROJECT_REF"
+          npx --yes supabase@2.59.10 functions deploy nexus-quant-agent --project-ref "$PROJECT_REF"
+      - name: Verify ACTIVE, verify_jwt and metadata change
+        run: |
+          set -euo pipefail
+          curl -fsS -H "Authorization: Bearer $TOKEN" \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/functions" -o "$RUNNER_TEMP/after.json"
+          node -e "const fs=require('node:fs');const b=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/before.json','utf8'));const a=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/after.json','utf8'));const bl=Array.isArray(b)?b:(b.data??[]);const al=Array.isArray(a)?a:(a.data??[]);for(const slug of ['nexus-agent-runtime','nexus-quant-agent']){const f=al.find(x=>(x.slug||x.name)===slug);const old=bl.find(x=>(x.slug||x.name)===slug);if(!f)throw Error('missing after '+slug);if(f.verify_jwt!==true)throw Error('verify_jwt disabled for '+slug);if(f.status&&f.status!=='ACTIVE')throw Error('not ACTIVE '+slug);console.log('after',slug,'status='+(f.status||'unknown'),'verify_jwt='+f.verify_jwt,'updated_at='+(f.updated_at||'n/a'),'metadata_changed='+(JSON.stringify(old)!==JSON.stringify(f)));}"
+          echo 'RECONCILED_QUANT_RUNTIME_DEPLOY_VERIFIED=true' | tee -a "$GITHUB_STEP_SUMMARY"
