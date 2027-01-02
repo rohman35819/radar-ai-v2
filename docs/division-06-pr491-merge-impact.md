@@ -5,8 +5,8 @@
 
 ## 1. Scope and diff impact
 
-- Target: `main` (base `1e6402ac652e49a0201abf39be2e309f8a3efa5b`), source `hotfix/issue243-nexus-queue-reconcile`.
-- Diff: **29 files, +2309 / -5** at exact head `9f4036f`.
+- Target: `main` (base `4acade626330229fdc9ff00aad4f16afbf354b24`), source `hotfix/issue243-nexus-queue-reconcile`.
+- Branch diff vs original base `1e6402ac`: **39 files, +3118 / -6** at exact head `35eb46e9`. Against latest `main` `4acade62` (after PR #517 merged), `git diff --stat origin/main..HEAD` shows 45 files / +3229 / -46 (includes main-only files absent from this branch); **`git merge-tree --write-tree origin/main 35eb46e9` exits 0 with zero conflicts**.
 - Categories:
   - **CI/workflow (1):** `.github/workflows/test.yml` — adds canonical `nexus` 0001..0008 chain, 10 smoke tests, Stage 0 proof scripts, cancellation + dependency gate migrations/smokes, `deno check` for `nexus-scheduled-worker`. No deployment job or secret added.
   - **Reconciled Edge source/config/test (4):** `supabase/functions/nexus-scheduled-worker/index.ts`, `deno.json`, `supabase/config.toml`, `test/nexus-scheduled-worker.test.js`. Not deployed.
@@ -23,7 +23,7 @@
 
 | Base | Exit | Result |
 |---|---:|---|
-| `origin/main` `1e6402ac` | 0 | **Clean merge** (tree `a7655167d1b9c47c592f1d83ac360cdbef71484c`) |
+| `origin/main` `4acade62` (post PR #517) | 0 | **Clean merge** against latest main (re-verified 2 Jan 2027) |
 | `origin/develop` `f564377f` | 1 | **26 conflicts** — pre-existing main/develop divergence plus add/add conflicts on `supabase/functions/nexus-scheduled-worker/index.ts` and `test/nexus-scheduled-worker.test.js` (develop has six later quant/ICT scheduler commits) |
 
 Do **not** forward-port or bulk-merge PR #491 into `develop` while Paper Trading/Quant work is active; that requires deliberate reconciliation of the quant scheduler layer.
