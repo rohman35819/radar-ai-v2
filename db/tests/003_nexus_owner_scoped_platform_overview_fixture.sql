@@ -94,16 +94,22 @@ begin
 end;
 $rls$;
 
-insert into nexus.agents (id, division_code, name, version, status)
+-- Compatible with both the minimal fixture shape and the canonical NEXUS schema
+-- applied by 20261127_0001..20261204_0007 (prompt_revision is NOT NULL there).
+insert into nexus.agents (id, division_code, name, version, status, prompt_revision)
 values
-  ('00000000-0000-4000-8000-000000000001', '04', 'Quant Trading Agent', '1.0.0', 'approved'),
-  ('00000000-0000-4000-8000-000000000002', '01', 'Security Agent', '1.0.0', 'approved')
-on conflict (id) do nothing;
+  ('00000000-0000-4000-8000-000000000001', '04', 'Quant Trading Agent', '1.0.0', 'approved', 'fixture'),
+  ('00000000-0000-4000-8000-000000000002', '01', 'Security Agent', '1.0.0', 'approved', 'fixture')
+on conflict (division_code, name, version) do nothing;
 
 insert into nexus.runtime_controls
   (id, worker_enabled, paused, kill_switch, autonomy_stage, max_concurrency, daily_budget_usd)
 values (true, true, false, false, 1, 1, 0)
-on conflict (id) do nothing;
+on conflict (id) do update set worker_enabled=excluded.worker_enabled,
+  paused=excluded.paused, kill_switch=excluded.kill_switch,
+  autonomy_stage=excluded.autonomy_stage, max_concurrency=excluded.max_concurrency,
+  daily_budget_usd=excluded.daily_budget_usd, updated_by='fixture',
+  reason='fixture Stage 1 for owner-scoped overview smoke', updated_at=now();
 
 insert into nexus.tasks (id, task_type, requested_by, status, idempotency_key, created_at)
 values

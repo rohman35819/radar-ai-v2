@@ -68,6 +68,11 @@ begin
      or (select available_at<=clock_timestamp() from nexus.tasks where id=v_retry_id) then
     raise exception 'retry must be queued with future backoff';
   end if;
+  -- Divisi 05 finding: assert bounded exponential backoff + jitter band (15..20s on attempt 1).
+  if (select extract(epoch from (available_at-clock_timestamp())) from nexus.tasks where id=v_retry_id)
+     not between 14 and 21 then
+    raise exception 'retry backoff outside pre-registered 15..20s band';
+  end if;
   update nexus.tasks set available_at=clock_timestamp() where id=v_retry_id;
   select * into v_task from public.nexus_claim_task('smoke-retry-worker-2',60);
   if not found or v_task.id<>v_retry_id then raise exception 'second attempt not claimed'; end if;
@@ -138,6 +143,19 @@ begin
   if not public.nexus_start_task(v_id,'smoke-race-worker',v_task.fencing_token,60)
      or not public.nexus_finish_task(v_id,'smoke-race-worker',v_task.fencing_token,true,'healthcheck-ok',null) then
     raise exception 'task could not resume safely after controls restored';
+  end if;
+
+  -- Divisi 05 finding: assert task.deadline_expired audit + dead-letter transition.
+  v_count:= (select count(*) from nexus.audit_events where action='task.deadline_expired');
+  insert into nexus.tasks(task_type,requested_by,status,priority,autonomy_stage,idempotency_key,max_attempts,deadline_at)
+  values('system.healthcheck','worker-lifecycle-smoke','queued',85,'observe','deadline-expired',1,clock_timestamp()+interval '50 milliseconds')
+  returning id into v_id;
+  perform pg_sleep(0.1);
+  perform public.nexus_claim_task('smoke-deadline-worker',60);
+  if (select status from nexus.tasks where id=v_id)<>'dead_letter'
+     or (select output_ref from nexus.tasks where id=v_id)<>'task_deadline_expired'
+     or (select count(*) from nexus.audit_events where action='task.deadline_expired')<>v_count+1 then
+    raise exception 'task.deadline_expired was not audited and dead-lettered';
   end if;
 
   perform public.nexus_record_worker_tick('smoke-scheduler',v_invocation,'idle',null,'scheduled heartbeat test');
